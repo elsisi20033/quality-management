@@ -13,7 +13,7 @@ STATIC = Path(__file__).resolve().parent / "static" / "quality"
 ASSET_VERSIONS = {"base.css": "4", "pages.css": "7", "features.css": "14", "entry.js": "19", "entry-photos.js": "2", "photo-picker.js": "1",
                   "entry-save.js": "1", "capa.css": "2", "capa.js": "3", "offline.js": "5", "geo.js": "5", "push.js": "1",
                   "contact-pick.js": "1", "exports.js": "2", "builder.js": "1",
-                  "followup.css": "1", "order-list.js": "1"}
+                  "followup.css": "2", "order-list.js": "1"}
 PRECACHE = [
     *(static(f"quality/{name}") + f"?v={v}" for name, v in ASSET_VERSIONS.items()),
     # the app's icons and manifest (quality/brand.py) are fetched by the pages themselves, with the logo's version

@@ -1,0 +1,21 @@
+{% load quality_tags %}{% comment %}A report's items that another department answers for (quality/owned/): each department's own percentage, outside the branch's, and where its corrective actions are. Included by detail.html.{% endcomment %}
+<div class="owned-levels">
+  {% for o in owned %}{% with og=o.pct|grade %}
+  <div class="card owned-level">
+    <div class="owned-level-head">
+      <div class="ring {{ og }}" style="--p:{{ o.pct|stringformat:'s' }};--s:76px"><b class="num">{{ o.pct }}%</b></div>
+      <div class="owned-level-text">
+        <b>مستوى {{ o.dept.name }}</b>
+        <span class="muted">بنود مسؤولية {{ o.dept.name }}: مابتدخلش في نسبة الفرع، والإجراء التصحيحي عليها على الإدارة.</span>
+        <div class="chips">
+          <span class="chip num">الدرجة {{ o.score|floatformat:"-2" }} من {{ o.max|floatformat:"-2" }}</span>
+          {% if o.waiting %}<span class="badge g-mid">مستني الإدارة <bdi class="num">{{ o.waiting }}</bdi></span>{% endif %}
+          {% if o.sent %}<span class="badge">مستني مدير الجودة <bdi class="num">{{ o.sent }}</bdi></span>{% endif %}
+          {% if o.done %}<span class="badge g-good">اتقبل <bdi class="num">{{ o.done }}</bdi></span>{% endif %}
+        </div>
+      </div>
+    </div>
+    {% if perm.dept_items.view and o.waiting|add:o.sent|add:o.done %}<a class="btn sm ghost" href="{% url 'owned_items' %}{% if o.sent %}?state=sent{% endif %}">بنود الإدارة</a>{% endif %}
+  </div>
+  {% endwith %}{% endfor %}
+</div>

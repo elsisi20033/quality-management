@@ -39,3 +39,20 @@
 .plan-need-why{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:13px}
 .verify-card .card-title,.visit-complaints-card .card-title{flex-wrap:wrap}
 .verify-row bdi,.dept-item-head bdi{white-space:nowrap}
+
+/* items another department answers for (quality/owned/): its level on a report, its page and the board */
+.owned-levels{display:grid;gap:10px;margin-top:14px}
+.owned-level{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;border:2px solid var(--accent)}
+.owned-level-head{display:flex;gap:12px;align-items:center;min-width:0;flex:1 1 220px}
+.owned-level-text{display:grid;gap:4px;min-width:0}
+.owned-level-text .chips{display:flex;flex-wrap:wrap;gap:6px}
+.owned-tag{background:var(--accent-soft);color:var(--mid-ink);font-size:12px}
+.owned-form{margin-top:10px;display:grid;gap:8px}
+.owned-form .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(max-width:420px){.owned-form .two{grid-template-columns:minmax(0,1fr)}}
+.owned-review{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.owned-review .field{flex:1 1 200px;min-width:0}
+.owned-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.owned-rank{display:grid;gap:4px;padding:8px 0;border-bottom:1px solid var(--line)}
+.owned-rank:last-child{border-bottom:0}
+.owned-rank-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px}

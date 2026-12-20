@@ -65,6 +65,7 @@ def _save_entry(request, branch, date, items, ratings, item_notes, new_photos, d
             line.min_value, line.max_value = (item.min_value, item.max_value) if item.measured else (None, None)
             line.unit = item.unit if item.measured else ""
             line.critical = item.critical
+            line.department_id = item.department_id   # an item another department answers for (quality/owned/)
             # a critical item at 0: told once (again if it was fixed and fell back to 0)
             if not (item.critical and r == 0):
                 line.critical_sent = False

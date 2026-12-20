@@ -1,0 +1,33 @@
+"""Each branch's level in the items a department answers for (e.g. «مستوى خدمة الدليفري» per branch), for the
+department's board and the weekly report."""
+from ..dashboard import _avg, grade, load_visits
+from ..models import EvaluationLine
+from .actions import open_actions
+
+
+def branch_levels(dept, branches, start, end, hide=True):
+    """{"rows": [{"branch", "avg", "grade", "count", "open"}] (weakest first), "avg", "grade", "open"} for `dept`
+    between `start` and `end` on `branches`; None when the department owns no item rated in that time."""
+    ids = list(branches.values_list("pk", flat=True))
+    kinds = set(EvaluationLine.objects.filter(
+        department=dept, evaluation__branch_id__in=ids, evaluation__date__gte=start, evaluation__date__lte=end,
+        evaluation__deleted_at__isnull=True).values_list("evaluation__kind", flat=True).distinct())
+    if not kinds:
+        return None
+    visits = [v for kind in sorted(kinds) for v in load_visits(ids, start, end, kind, hide, dept=dept.pk)]
+    waiting = {}
+    for branch_id in open_actions().filter(dept=dept, evaluation__branch_id__in=ids).values_list(
+            "evaluation__branch_id", flat=True):
+        waiting[branch_id] = waiting.get(branch_id, 0) + 1
+    names = dict(branches.values_list("pk", "name"))
+    rows = []
+    for branch_id in names:
+        pcts = [v["pct"] for v in visits if v["branch"] == branch_id]
+        if not pcts:
+            continue
+        avg = _avg(pcts)
+        rows.append({"branch": names[branch_id], "avg": avg, "grade": grade(avg), "count": len(pcts),
+                     "open": waiting.get(branch_id, 0)})
+    rows.sort(key=lambda r: r["avg"])
+    avg = _avg([v["pct"] for v in visits])
+    return {"rows": rows, "avg": avg, "grade": grade(avg), "open": sum(waiting.values())}

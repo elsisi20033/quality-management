@@ -1,6 +1,8 @@
 """«لوحة الإدارة»: one page per department (الجودة، التشغيل، الدليفري، الكول سنتر...) with what is its own:
 its reports (the report types put in it, step 4) against their targets, the complaints that go to it, and its people.
 The same summary goes into the weekly report for management («الإدارات»)."""
+from types import SimpleNamespace
+
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
 from django.db.models import Sum
@@ -10,6 +12,7 @@ from django.utils import timezone
 from .dashboard import PRESETS, _avg, grade, load_visits, period
 from .insights import Targets, mark
 from .models import Branch, Complaint, Department, report_types
+from .owned import branch_levels
 from .permissions import (DEPT_PREFIX, allowed_branches, can, department_jobs, roles, role_of, sees_report,
                           sees_unapproved)
 
@@ -35,7 +38,15 @@ def summary(dept, start, end, branches, kinds=None, complaints=None, hide=True):
         visits = load_visits(ids, start, end, key, hide)
         avg = _avg([v["pct"] for v in visits])
         reports.append({"t": t, "count": len(visits), "avg": avg, "grade": grade(avg), **mark(avg, Targets(key).get())})
-    out = {"dept": dept, "reports": reports,
+    # the items it answers for in the branches' reports (e.g. delivery in the quality report: quality/owned/):
+    # a row of their own next to its reports, and each branch's level on the board
+    owned = branch_levels(dept, branches, start, end, hide)
+    if owned:
+        reports.append({"t": SimpleNamespace(label="📥 بنود مسؤوليتها في تقارير الفروع",
+                                             name="بنود مسؤوليتها في تقارير الفروع"),
+                        "count": sum(r["count"] for r in owned["rows"]), "avg": owned["avg"],
+                        "grade": owned["grade"]})
+    out = {"dept": dept, "reports": reports, "owned": owned,
            "people": get_user_model().objects.filter(
                is_active=True, profile__role__in=department_jobs(f"{DEPT_PREFIX}{dept.pk}")).count()}
     if complaints is not None:

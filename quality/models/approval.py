@@ -208,6 +208,13 @@ class ApprovalPolicy(models.Model):
         "البند يتبعت للإدارة المسؤولة عن السبب", default=True,
         help_text="لو نوع السبب ليه إدارة: البند بيتبعت لها ترد عليه، ومدير الفرع مش مطلوب منه إجراء وقائي فيه.")
     dept_hours = models.PositiveSmallIntegerField("مدة رد الإدارة على البند (ساعة)", default=48)
+    # items another department answers for (Item.department, e.g. delivery): quality/owned/
+    owned_route = models.BooleanField(
+        "بنود الإدارات تروح لإدارتها بعد الاعتماد", default=True,
+        help_text="البند اللي ليه «إدارة مسؤولة» في «الفروع والبنود»: لو فيه مشكلة بيروح للإدارة دي تكتب الإجراء "
+                  "التصحيحي، ومدير الفرع مش مطلوب منه إجراء عليه. لو اتقفل: مدير الفرع بيكتب الإجراء زي أي بند.")
+    owned_review = models.BooleanField("مدير الجودة يراجع رد الإدارة", default=True,
+                                       help_text="لو اتقفل: رد الإدارة بيتقبل أول ما تبعته.")
     # checking in the next visit that the action was really done (causes/verify.py)
     verify = models.BooleanField("التأكد من تنفيذ الإجراءات في الزيارة اللي بعدها", default=True,
                                  help_text="المشرف في الزيارة الجديدة بيعلّم على إجراءات الزيارات اللي فاتت: اتنفذ "
