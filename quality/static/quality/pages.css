@@ -275,8 +275,13 @@ html[data-theme="dark"] .theme-tgl .sw::after{inset-inline-start:21px}
 .dash-filters:not(.custom){grid-template-columns:1.2fr 1fr 1.3fr auto}
 @media(max-width:720px){.dash-filters,.dash-filters:not(.custom){grid-template-columns:1fr 1fr}.dash-filters .acts{grid-column:1/-1}}
 .dash-row{margin-top:14px}
+/* the parts of the dashboard, in the order of «الإعدادات العامة» (dashboard_layout.py): two half parts side by side */
+.dash-blocks{margin-top:14px}
+.dash-block{min-width:0}
+.dash-block.wide{grid-column:1/-1}
+.dash-block > .card{height:100%}
 .grid.dash-row > .card{min-width:0}
-@media(max-width:980px){.grid.g2.dash-row{grid-template-columns:1fr}}
+@media(max-width:980px){.grid.g2.dash-row,.grid.g2.dash-blocks{grid-template-columns:1fr}}
 .delta{font-weight:800;color:var(--ink-2);display:inline-block}
 .delta.up{color:var(--good-ink)} .delta.down{color:var(--bad-ink)}
 .delta.up::before{content:"▲ ";font-size:.75em} .delta.down::before{content:"▼ ";font-size:.75em}

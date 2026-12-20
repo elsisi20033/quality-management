@@ -1,0 +1,15 @@
+{# «لوحة المتابعة»: the sections of the report, weakest first. Its place on the page is a setting (dashboard_layout.py). #}
+{% load quality_tags %}
+<section class="card">
+  <div class="card-title">الأقسام <span class="muted" style="font-weight:600">الأضعف أولاً</span></div>
+  <div class="rank">
+    {% for s in sections %}
+    <div class="rank-row" title="{{ s.name }}: {{ s.pct }}%">
+      <span class="nm">{{ s.name }}</span>
+      <span class="bar {{ s.grade }}"><span style="--w:{{ s.pct|stringformat:'s' }}%"></span>{% if s.target is not None %}<i class="tgt" style="--t:{{ s.target|stringformat:'s' }}%"></i>{% endif %}</span>
+      <span class="v num" dir="ltr">{{ s.pct }}%</span>
+      {% if s.t_status %}<span class="badge g-{{ s.t_tone }}" title="{{ s.t_label }}: الهدف {{ s.target|floatformat:"-1" }}%">{{ s.t_sign }} <bdi dir="ltr" class="num">{{ s.target|floatformat:"-1" }}%</bdi></span>
+      {% else %}<span class="badge g-{{ s.grade }}">{% if s.grade == "good" %}ممتاز{% elif s.grade == "mid" %}مقبول{% else %}ضعيف{% endif %}</span>{% endif %}
+    </div>{% endfor %}
+  </div>
+</section>

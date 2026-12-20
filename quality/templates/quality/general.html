@@ -1,5 +1,5 @@
 {% extends "quality/base.html" %}
-{% load alert_tags %}
+{% load alert_tags quality_tags %}
 {% block title %}الإعدادات العامة — الإعدادات{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -17,5 +17,6 @@
   {% endfor %}
   {% if can_edit %}<div class="capa-bar"><button class="btn">💾 حفظ الإعدادات</button></div>{% endif %}
 </form>
+<script src="{% asset 'order-list.js' %}"></script>
 {% part_alerts "exports" %}
 {% endblock %}
