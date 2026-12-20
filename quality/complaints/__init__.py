@@ -25,6 +25,7 @@ Permissions: «complaint.view / edit / delete / approve (told of the branch's co
 - photos.py: deleting a photo uploaded by mistake (the 🗑 on the complaint's page)
 - videos.py: checking an uploaded video (kind, size, that it is a video) and deleting one
 - setup_page.py: «إعدادات الشكاوى»
+- visits.py: the branch's complaints next to its quality visits, and the items they are about
 
 Everything is imported here, so urls.py keeps writing `complaints.complaint_list`."""
 from .common import (
@@ -48,6 +49,7 @@ from .dashboard_page import complaint_dashboard
 from .form_page import FIELDS, _initial, complaint_form, lookup
 from .detail_page import complaint_detail, complaint_delete
 from .photos import complaint_photo_delete
+from .visits import recent as recent_complaints, linked_items, visit_complaints
 from .videos import KINDS as VIDEO_KINDS, InvalidVideo, check as check_video, complaint_video_delete
 from .setup_page import (
     TABS, SIMPLE, KIND_LABELS, _next_order, _used, OPTION_FIELD, settings_page, _reach_count, _name, _active,

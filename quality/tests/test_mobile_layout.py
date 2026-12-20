@@ -56,9 +56,28 @@ class MobileLayoutTests(StaticLiveServerTestCase):
         branch = Branch.objects.create(name="فرع باسم طويل شوية علشان نجرب العرض")
         self.evaluation = Evaluation.objects.create(branch=branch, date=datetime.date.today(), created_by=user,
                                                    status="capa")
+        self.followup_data(user, branch)
         client = Client()
         client.force_login(user)
         self.session = client.cookies["sessionid"].value
+
+    def followup_data(self, user, branch):
+        """A long item routed to a department («بنود الإدارات») and an earlier closed visit whose action is checked on
+        the test report's page («اتنفذ فعلاً؟»), so those parts are on the screens too."""
+        from django.utils import timezone
+
+        from ..models import CauseType, CorrectiveAction, Department, EvaluationLine
+        dept = Department.objects.create(name="إدارة الصيانة والمعدات")
+        kind = CauseType.objects.create(name="عطل في المعدات أو الصيانة", department=dept)
+        name = "نظافة الثلاجة الكبيرة من جوه ومن بره والرفوف والجوانات وتاريخ الصلاحية"
+        older = Evaluation.objects.create(branch=branch, date=datetime.date.today() - datetime.timedelta(days=5),
+                                          created_by=user, status="closed")
+        for e in (older, self.evaluation):
+            line = EvaluationLine.objects.create(evaluation=e, item_name=name, max_score=2, rating=0, problem=True)
+            CorrectiveAction.objects.create(
+                evaluation=e, line=line, cause="الكمبروسر بيفصل", immediate="اتنقلت المنتجات",
+                preventive="جدول صيانة شهري موقّع من الفني والمدير", cause_type=kind, dept=dept,
+                dept_at=timezone.now(), updated_at=timezone.now(), review="accepted")
 
     def page_urls(self):
         """Every screen of the app that can be opened: without arguments, or with the test report's number."""

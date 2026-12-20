@@ -117,8 +117,18 @@ def build(start, ds, now=None):
         from .department_board import digest_rows
         departments = digest_rows(start, end)
 
+    capa = None
+    if ds.include_capa:   # each branch's answers to the corrective actions and how well they held (capa_follow.py)
+        from .capa_follow import follow
+        branch_ids = list(Branch.objects.filter(active=True).values_list("pk", flat=True))
+        capa = []
+        for k in kinds(ds):
+            d = follow(branch_ids, start, end, k, now)
+            if d and not d.get("empty"):
+                capa.append({"t": report_types()[k], "d": d})
+
     return {"start": start, "end": end, "sections": sections, "due": due, "plan": plan, "approval": approval,
-            "departments": departments, "generated_at": now}
+            "departments": departments, "capa": capa, "generated_at": now}
 
 
 def render_pdf(start, ds, by=None, now=None):
@@ -244,6 +254,7 @@ def _save(request, ds):
     ds.include_due = bool(post.get("include_due"))
     ds.include_approval = bool(post.get("include_approval"))
     ds.include_departments = bool(post.get("include_departments"))
+    ds.include_capa = bool(post.get("include_capa"))
     ds.save()
     messages.success(request, "اتحفظت إعدادات التقرير الأسبوعي.")
 

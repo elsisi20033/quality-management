@@ -34,6 +34,7 @@
     <label><input type="checkbox" name="include_plan" {% if ds.include_plan %}checked{% endif %}> خطة الزيارات</label>
     <label><input type="checkbox" name="include_approval" {% if ds.include_approval %}checked{% endif %}> الاعتمادات والإجراءات المفتوحة</label>
     <label><input type="checkbox" name="include_departments" {% if ds.include_departments %}checked{% endif %}> الإدارات (تقارير كل إدارة قدام أهدافها وشكاويها)</label>
+    <label><input type="checkbox" name="include_capa" {% if ds.include_capa %}checked{% endif %}> ترتيب الفروع في الرد على الإجراءات التصحيحية وفعاليتها</label>
   </div></div>
   <div class="field"><label>مين يستلمه</label><div class="pick">
     {% for code, name in jobs %}<label><input type="checkbox" name="roles" value="{{ code }}" {% if code in ds.roles %}checked{% endif %}> {{ name }}</label>{% endfor %}

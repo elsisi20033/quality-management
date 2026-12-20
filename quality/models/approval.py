@@ -1,10 +1,33 @@
-"""Corrective actions and their photos, the approval settings per report and substitutes."""
+"""Corrective actions and their photos, the list of cause types, the approval settings per report and substitutes."""
 from django.conf import settings
 from django.db import models
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
 
+from .departments import Department
 from .evaluations import Evaluation, EvaluationLine, _delete_photo_file, photo_path
+
+
+class CauseType(models.Model):
+    """«نوع السبب»: what the branch manager picks as the cause of a problem (the branch itself, maintenance, a
+    supplier …). A type with a department sends the item to that department to answer (causes/routing.py).
+    The list is edited from «إعدادات الاعتماد › أنواع الأسباب»."""
+
+    name = models.CharField("نوع السبب", max_length=80, unique=True)
+    department = models.ForeignKey(Department, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="cause_types", verbose_name="الإدارة المسؤولة",
+                                   help_text="لو اتحددت: البند بيتبعت للإدارة دي ترد عليه وتقفله.")
+    help = models.CharField("شرح قصير", max_length=200, blank=True)
+    active = models.BooleanField("شغّال", default=True)
+    order = models.PositiveIntegerField("الترتيب", default=0)
+
+    class Meta:
+        verbose_name = "نوع سبب"
+        verbose_name_plural = "أنواع الأسباب"
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return self.name
 
 
 class CorrectiveAction(models.Model):
@@ -50,6 +73,26 @@ class CorrectiveAction(models.Model):
     # «رفض الاعتراض» by operations (the report's «يرفض الاعتراض» box): who said the rating was right
     countered_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                      related_name="+")
+    # «نوع السبب» and the department the item was sent to because of it (causes/routing.py)
+    cause_type = models.ForeignKey(CauseType, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+                                   verbose_name="نوع السبب")
+    dept = models.ForeignKey(Department, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+                             verbose_name="اتبعت لإدارة")
+    dept_at = models.DateTimeField("اتبعت للإدارة في", null=True, blank=True)
+    dept_reply = models.TextField("رد الإدارة", blank=True)
+    dept_done_at = models.DateTimeField("الإدارة قفلته في", null=True, blank=True)
+    dept_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                related_name="+")
+    dept_late_sent = models.BooleanField(default=False)   # the «الإدارة اتأخرت» alert went out once
+    # «اتنفذ فعلاً؟»: checked by the supervisor in the branch's next visit (causes/verify.py)
+    VERIFY = [("", "لسه"), ("done", "اتنفذ"), ("not_done", "متنفذش")]
+    verify = models.CharField("التأكد من التنفيذ", max_length=10, choices=VERIFY, blank=True, default="")
+    verify_note = models.CharField("ملاحظة التأكد", max_length=300, blank=True)
+    verify_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                  related_name="+")
+    verify_at = models.DateTimeField(null=True, blank=True)
+    verify_in = models.ForeignKey(Evaluation, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+                                  verbose_name="اتأكد في زيارة")
 
     class Meta:
         verbose_name = "إجراء تصحيحي"
@@ -58,12 +101,17 @@ class CorrectiveAction(models.Model):
 
     FIELDS = ("cause", "immediate", "preventive", "owner", "due")
 
-    def missing(self, need_photo=False):
-        """Labels of what is still empty (and the after-fix photo, when the settings require it). Nothing while
-        the item's rating is disputed, once a dispute took it out of the problems, or once a newer visit settled it."""
+    def missing(self, need_photo=False, need_type=False, to_dept=False):
+        """Labels of what is still empty (and the after-fix photo, when the settings require it, and the cause type
+        when the list is on). Nothing while the item's rating is disputed, once a dispute took it out of the
+        problems, or once a newer visit settled it. An item that goes to a department (`to_dept`, or already sent)
+        doesn't need a preventive action from the branch: the department answers it."""
         if self.superseded or self.dispute == "open" or (self.dispute == "accepted" and not self.line.problem):
             return []
-        out = [self._meta.get_field(f).verbose_name for f in self.FIELDS if not getattr(self, f)]
+        fields = [f for f in self.FIELDS if not (f == "preventive" and (to_dept or self.dept_id))]
+        out = [self._meta.get_field(f).verbose_name for f in fields if not getattr(self, f)]
+        if need_type and not self.cause_type_id:
+            out.insert(0, "نوع السبب")
         if need_photo and not self.photos.exists():
             out.append("صورة بعد التصحيح")
         return out
@@ -153,6 +201,25 @@ class ApprovalPolicy(models.Model):
     escalations = models.JSONField(default=list, blank=True)
     rejects_to = models.JSONField(default=list, blank=True)   # told after `sector_rejects` rejections
     working_days = models.BooleanField("الساعات أيام العمل بس (من غير الجمعة والسبت)", default=True)
+    # «نوع السبب» and sending items to the department responsible for the cause (causes/)
+    cause_types = models.BooleanField("نوع السبب من قائمة في كل بند", default=True,
+                                      help_text="مدير الفرع بيختار نوع السبب (الفرع، صيانة، مورد…) من «أنواع الأسباب».")
+    dept_routing = models.BooleanField(
+        "البند يتبعت للإدارة المسؤولة عن السبب", default=True,
+        help_text="لو نوع السبب ليه إدارة: البند بيتبعت لها ترد عليه، ومدير الفرع مش مطلوب منه إجراء وقائي فيه.")
+    dept_hours = models.PositiveSmallIntegerField("مدة رد الإدارة على البند (ساعة)", default=48)
+    # checking in the next visit that the action was really done (causes/verify.py)
+    verify = models.BooleanField("التأكد من تنفيذ الإجراءات في الزيارة اللي بعدها", default=True,
+                                 help_text="المشرف في الزيارة الجديدة بيعلّم على إجراءات الزيارات اللي فاتت: اتنفذ "
+                                           "ولا لأ.")
+    effect_days = models.PositiveSmallIntegerField(
+        "فعالية الإجراء: المشكلة رجعت خلال (يوم)", default=60,
+        help_text="لو البند بقى خطأ تاني في زيارة خلال المدة دي بعد ما الإجراء اتقبل، يتحسب إن الإجراء مانفعش.")
+    # a branch that keeps not answering (causes/habit.py)
+    habit_count = models.PositiveSmallIntegerField(
+        "تصعيد لو الفرع قفل من غير إجراء (مرة)", default=3,
+        help_text="لو الفرع قفل العدد ده من الزيارات من غير إجراء تصحيحي في المدة اللي تحت. 0 = من غير.")
+    habit_days = models.PositiveSmallIntegerField("في آخر (يوم)", default=30)
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                    related_name="+")
@@ -161,7 +228,7 @@ class ApprovalPolicy(models.Model):
         verbose_name = "إعدادات الاعتماد"
         verbose_name_plural = "إعدادات الاعتماد"
 
-    HOURS = ("approve_hours", "fix_hours", "capa_hours", "review_hours", "capa_fix_hours", "ops_hours")
+    HOURS = ("approve_hours", "fix_hours", "capa_hours", "review_hours", "capa_fix_hours", "ops_hours", "dept_hours")
 
     DEFAULT_ESCALATIONS = [{"hours": 24, "to": ["branch_managers", "ops"]}, {"hours": 48, "to": ["ops"]},
                            {"hours": 72, "to": ["sector"]}]

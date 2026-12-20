@@ -16,6 +16,7 @@ from ..models import (
     ComplaintOption,
     ComplaintResponsible,
     ComplaintType,
+    Item,
 )
 from ..permissions import can, department_choices, expand_jobs, require, roles
 from .telling import BRANCH, OPS, _ops_people, branch_people, job_choices
@@ -88,7 +89,9 @@ def settings_page(request):
             cause_used = dict(Complaint.objects.filter(type=cur.name).values_list("cause").annotate(n=Count("id")))
             cur.cause_rows = [(x, cause_used.get(x.name, 0)) for x in cur.causes.all()]
             cur.resp_ids = {r.pk for r in cur.responsibles.all()}
-        ctx.update(types=types, cur=cur, responsibles=ComplaintResponsible.objects.all())
+            cur.item_ids = set(cur.items.values_list("pk", flat=True))
+        ctx.update(types=types, cur=cur, responsibles=ComplaintResponsible.objects.all(),
+                   quality_items=Item.objects.filter(kind="quality", active=True).order_by("section", "order", "pk"))
     elif tab == "resp":
         used = dict(Complaint.objects.values_list("responsible").annotate(n=Count("id")))
         resps = list(ComplaintResponsible.objects.select_related("department"))
@@ -183,6 +186,8 @@ def _settings_post(request, what, action):
         _order(request, t)
         t.save()
         t.responsibles.set(ComplaintResponsible.objects.filter(pk__in=[x for x in P.getlist("resp") if x.isdigit()]))
+        if "items_set" in P:   # the quality items this type is about (complaints/visits.py)
+            t.items.set(Item.objects.filter(kind="quality", pk__in=[x for x in P.getlist("item") if x.isdigit()]))
         messages.success(request, f"اتحفظ «{t.name}».")
         return _goto_type(request, t)
     if what == "cause":

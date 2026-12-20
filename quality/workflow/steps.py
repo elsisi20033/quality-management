@@ -136,6 +136,9 @@ def submit_capa(e, user, pol=None):
     notify(copies, alert("capa_submitted", الزيارة=name(e), العدد=len(actions), الاعتراضات=objected, المختصر=short),
            capa_url(e), skip=user)
     _set(e, capa_submitted_at=now)
+    # items whose cause is another department's go to it (causes/routing.py)
+    from ..causes import route_items
+    route_items(e, pol)
     if ops:
         _set(e, status="capa_ops", stage_at=now, deadline=add_hours(now, pol.ops_hours, pol), overdue_sent=False)
         notify(ops, alert("capa_ops", الساعات=pol.ops_hours, الزيارة=name(e), الاعتراضات=objected), capa_url(e),

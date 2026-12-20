@@ -88,6 +88,15 @@ class GeneralSettings(models.Model):
     dash_capa_rows = _num("عدد الفروع والمديرين في متابعة الإجراءات", 10, 3, 100, "الأضعف الأول.")
     dash_order = models.JSONField("ترتيب أجزاء لوحة المتابعة", default=_dash_order, blank=True)
     capa_suggestions = _num("اقتراحات الإجراء التصحيحي", 6, 0, 20, "عدد الاقتراحات من إجراءات اتقبلت قبل كده.")
+    # complaints next to the quality visits (complaints/visits.py)
+    complaint_days = _num("شكاوى الفرع اللي تظهر في الزيارة: آخر (يوم)", 30, 0, 365,
+                          "بتظهر في صفحة الزيارة وفي التقييم الجديد، والبنود المرتبطة بيها بتتعلّم. 0 = مقفولة.")
+    # «الفروع اللي محتاجة زيارة» on the visit plan (plan_priority.py): how much each reason weighs
+    plan_suggest = _num("عدد الفروع المقترحة في خطة الزيارات", 5, 0, 50, "الأحوج الأول. 0 = من غير اقتراحات.")
+    plan_w_recurring = _num("وزن كل مشكلة متكررة", 3, 0, 20)
+    plan_w_complaint = _num("وزن كل شكوى", 2, 0, 20)
+    plan_w_grade = _num("وزن كل 10% ناقصين من آخر درجة", 2, 0, 20)
+    plan_w_days = _num("وزن كل أسبوع من غير زيارة", 1, 0, 20)
     # «صانع التقارير»
     builder_sources = models.JSONField("البيانات اللي تتاخد في صانع التقارير", default=_builder_sources, blank=True)
     builder_days = _num("فترة صانع التقارير لما يتفتح (يوم)", 30, 1, 730)

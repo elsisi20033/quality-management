@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% asset 'base.css' %}"><link rel="stylesheet" href="{% asset 'pages.css' %}"><link rel="stylesheet" href="{% asset 'features.css' %}">
+<link rel="stylesheet" href="{% asset 'base.css' %}"><link rel="stylesheet" href="{% asset 'pages.css' %}"><link rel="stylesheet" href="{% asset 'features.css' %}"><link rel="stylesheet" href="{% asset 'followup.css' %}">
 {% block head %}{% endblock %}
 </head>
 <body{% if user.is_authenticated %} data-user="{{ user.pk }}"{% if offline_forms %} data-forms="{{ offline_forms }}"{% endif %}{% if perm.complaint.edit %} data-complaint-form="1"{% endif %}{% if shift %} data-shift="1" data-ping="{{ ping_seconds }}"{% endif %}{% endif %}>
@@ -47,6 +47,7 @@
     <div class="me-menu">{# users, jobs, trash, API and the weekly report's settings are in «الإعدادات» #}
       {% if has_team %}<a href="{% url 'team' %}">🟢 فريقي</a>{% if team_map %}<a href="{% url 'live_map' %}">🗺 خريطة الفريق</a>{% endif %}{% endif %}
       {% if perm.departments.view %}<a href="{% url 'department_boards' %}">🏢 لوحات الإدارات</a>{% endif %}
+      {% if perm.dept_items.view %}<a href="{% url 'dept_items' %}">📥 بنود الإدارات</a>{% endif %}
       {% if sees_plan %}<a href="{% url 'plan' %}">📅 خطة الزيارات</a>{% endif %}
       {% if perm.analysis.view %}<a href="{% url 'analysis' %}">🔬 تحليل البنود</a><a href="{% url 'readings' %}">🌡 القراءات</a>{% endif %}
       {% if perm.builder.view %}<a href="{% url 'builder' %}">📐 صانع التقارير</a>{% endif %}

@@ -9,17 +9,23 @@ Each report that needed one is in one of these states (`report_state`):
 - overdue: still waiting, and its deadline has passed;
 - waiting: still waiting, and its deadline hasn't come yet.
 
+«فعالية الإجراء» (`effect_pct`): of the actions done in closed reports that could be checked, how many held: the
+item wasn't a problem again in the branch's next visit that rated it within «effect_days» days (in «إعدادات
+الاعتماد»), and the supervisor didn't mark it «متنفذش» in a later visit (causes/verify.py).
+
 The numbers are given for all the branches together, per branch and per branch manager. Whether the part shows on
 the dashboard and how many rows its lists show are in «الإعدادات العامة» (`dash_capa`, `dash_capa_rows`)."""
+import datetime
+
 from django.utils import timezone
 
 from . import workflow
 from .general import current as general_settings, grade
-from .models import Evaluation
+from .models import Evaluation, EvaluationLine
 
 STATES = ("on_time", "late", "missed", "superseded", "overdue", "waiting")
 # what is counted on each item (each problem's corrective action)
-ITEM_KEYS = ("items", "written", "accepted", "disputed", "superseded_silent")
+ITEM_KEYS = ("items", "written", "accepted", "disputed", "superseded_silent", "effect_checked", "effect_back")
 
 
 def _blank():
@@ -74,6 +80,9 @@ def _rates(row):
     row["answer_pct"] = round(answered * 100 / due) if due else None
     row["on_time_pct"] = round(row["on_time"] * 100 / due) if due else None
     row["written_pct"] = round(row["written"] * 100 / row["items"]) if row["items"] else None
+    checked = row["effect_checked"]
+    row["effect_pct"] = round((checked - row["effect_back"]) * 100 / checked) if checked else None
+    row["effect_grade"] = grade(row["effect_pct"])
     row["answer_grade"] = grade(row["answer_pct"])
     row["on_time_grade"] = grade(row["on_time_pct"])
     return row
@@ -90,6 +99,52 @@ def reports(branch_ids, start, end, kind):
             .select_related("branch").prefetch_related("actions__line"))
 
 
+def done_actions(e, actions):
+    """The actions of a closed report that were written and not sent back: the ones whose effect can be checked."""
+    if e.status != "closed":
+        return []
+    return [a for a in actions if a.updated_at and not a.superseded and a.review != "rejected"
+            and a.line.item_id and not (a.dispute == "accepted" and not a.line.problem)]
+
+
+def later_ratings(checks, kind, days):
+    """{(branch id, item id): [(date, problem) …]} of the visits after the checked reports, within `days` days."""
+    if not checks:
+        return {}
+    first = min(e.date for e, _ in checks)
+    last = max(e.date for e, _ in checks) + datetime.timedelta(days=days)
+    rows = (EvaluationLine.objects.filter(evaluation__branch_id__in={e.branch_id for e, _ in checks},
+                                          item_id__in={a.line.item_id for _, a in checks}, evaluation__kind=kind,
+                                          evaluation__deleted_at__isnull=True, evaluation__date__gt=first,
+                                          evaluation__date__lte=last)
+            .order_by("evaluation__date").values_list("evaluation__branch_id", "item_id", "evaluation__date",
+                                                      "problem"))
+    out = {}
+    for branch_id, item_id, day, problem in rows:
+        out.setdefault((branch_id, item_id), []).append((day, problem))
+    return out
+
+
+def came_back(e, a, later, days):
+    """True when action `a` didn't hold, False when it held, None when it can't be told yet."""
+    if a.verify == "not_done":
+        return True
+    until = e.date + datetime.timedelta(days=days)
+    after = [problem for day, problem in later.get((e.branch_id, a.line.item_id), []) if e.date < day <= until]
+    if after:
+        return bool(after[0])
+    return False if a.verify == "done" else None
+
+
+def _add_effect(rows, e, a, later, days):
+    back = came_back(e, a, later, days)
+    if back is None:
+        return
+    for row in rows:
+        row["effect_checked"] += 1
+        row["effect_back"] += back
+
+
 def follow(branch_ids, start, end, kind, now=None):
     """The numbers of the dashboard's part, or None when this report has no corrective action (its approval or its
     «الإجراء التصحيحي» stage is switched off in «إعدادات الاعتماد»)."""
@@ -101,6 +156,7 @@ def follow(branch_ids, start, end, kind, now=None):
     now = now or timezone.now()
     total, branches, people = _blank(), {}, {}
     managers_of = {}   # branch id -> its branch managers (looked up once per branch)
+    checks = []        # (report, action, the rows it counts in) for «فعالية الإجراء»
     for e in reports(branch_ids, start, end, kind):
         actions = list(e.actions.all())
         state = report_state(e, actions, capa_due(e, pol), now)
@@ -109,6 +165,7 @@ def follow(branch_ids, start, end, kind, now=None):
         _add(total, state, actions)
         b = branches.setdefault(e.branch_id, {**_blank(), "branch": e.branch})
         _add(b, state, actions)
+        rows_of_e = [total, b]
         if e.branch_id not in managers_of:
             managers_of[e.branch_id] = workflow.branch_managers(e.branch, pol)
         for u in managers_of[e.branch_id]:
@@ -116,13 +173,18 @@ def follow(branch_ids, start, end, kind, now=None):
             if e.branch.name not in p["branches"]:
                 p["branches"].append(e.branch.name)
             _add(p, state, actions)
+            rows_of_e.append(p)
+        checks += [(e, a, rows_of_e) for a in done_actions(e, actions)]
+    later = later_ratings([(e, a) for e, a, _ in checks], kind, pol.effect_days)
+    for e, a, rows_of_e in checks:
+        _add_effect(rows_of_e, e, a, later, pol.effect_days)
     if not total["total"]:
         return {"empty": True}
     rows = general_settings().dash_capa_rows
     branch_rows = sorted((_rates(r) for r in branches.values()), key=_worst_first)
     people_rows = sorted((_rates(r) for r in people.values()), key=_worst_first)
     return {
-        "empty": False, "total": _rates(total), "hours": pol.capa_hours,
+        "empty": False, "total": _rates(total), "hours": pol.capa_hours, "effect_days": pol.effect_days,
         "branches": branch_rows[:rows], "branches_more": max(len(branch_rows) - rows, 0),
         "people": people_rows[:rows], "people_more": max(len(people_rows) - rows, 0),
     }

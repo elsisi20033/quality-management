@@ -26,6 +26,8 @@ SECTIONS = [
                                                   "problem_branches", "procedure_rate", "capa_suggestions",
                                                   "dash_capa", "dash_capa_rows"]),
     ("dashboard", "🧩", "ترتيب لوحة المتابعة", ["dash_order"]),
+    ("followup", "🧭", "الشكاوى في الزيارات واقتراحات الخطة", ["complaint_days", "plan_suggest", "plan_w_recurring",
+                                                              "plan_w_complaint", "plan_w_grade", "plan_w_days"]),
     ("builder", "📐", "صانع التقارير", ["builder_sources", "builder_days", "builder_rows", "builder_screen",
                                        "builder_chart"]),
     ("exports", "📄", "تقارير PDF والإكسيل", ["export_background", "export_parallel", "export_keep_days",

@@ -19,13 +19,19 @@
   </div>
   {% endif %}
   <div class="capa-grid"{% if a.dispute == "open" %} data-dimmed{% endif %}>
+    {% if cause_types %}<div class="field"><label for="cause_type_{{ a.pk }}">نوع السبب <span class="muted">السبب ده تبع مين</span></label>
+      <select class="input" id="cause_type_{{ a.pk }}" name="cause_type_{{ a.pk }}">
+        <option value="">— اختار —</option>
+        {% for t in cause_types %}<option value="{{ t.pk }}" {% if a.cause_type_id == t.pk %}selected{% endif %}>{{ t.name }}{% if pol.dept_routing and t.department and t.department.active %} — يتبعت لـ{{ t.department.name }}{% endif %}</option>{% endfor %}
+      </select>
+      {% if r.to_dept %}<p class="muted" style="margin:4px 0 0">📥 البند ده هيتبعت لـ<b>{{ r.to_dept.name }}</b> ترد عليه بعد ما تبعت الإجراء، ومش مطلوب منك إجراء وقائي فيه.</p>{% endif %}</div>{% endif %}
     <div class="field"><label for="cause_{{ a.pk }}">١. إيه السبب؟ <span class="muted">ليه حصل الخطأ</span></label>
       <textarea class="input" id="cause_{{ a.pk }}" name="cause_{{ a.pk }}" rows="2" placeholder="مثلاً: لا يوجد جدول تنظيف للثلاجة">{{ a.cause }}</textarea>
       {% if r.tips.cause %}<div class="tips" data-for="cause_{{ a.pk }}"><span class="muted">اختار:</span>{% for t in r.tips.cause %}<button type="button" class="tip">{{ t }}</button>{% endfor %}</div>{% endif %}</div>
     <div class="field"><label for="immediate_{{ a.pk }}">٢. عملت إيه دلوقتي؟ <span class="muted">الإجراء الفوري</span></label>
       <textarea class="input" id="immediate_{{ a.pk }}" name="immediate_{{ a.pk }}" rows="2" placeholder="مثلاً: تم تنظيف الثلاجة بالكامل">{{ a.immediate }}</textarea>
       {% if r.tips.immediate %}<div class="tips" data-for="immediate_{{ a.pk }}"><span class="muted">اختار:</span>{% for t in r.tips.immediate %}<button type="button" class="tip">{{ t }}</button>{% endfor %}</div>{% endif %}</div>
-    <div class="field"><label for="preventive_{{ a.pk }}">٣. إزاي متتكررش؟ <span class="muted">الإجراء الوقائي</span></label>
+    <div class="field"><label for="preventive_{{ a.pk }}">٣. إزاي متتكررش؟ <span class="muted">الإجراء الوقائي{% if r.to_dept %} (اختياري: {{ r.to_dept.name }} هترد){% endif %}</span></label>
       <textarea class="input" id="preventive_{{ a.pk }}" name="preventive_{{ a.pk }}" rows="2" placeholder="مثلاً: جدول تنظيف يومي موقّع من الوردية">{{ a.preventive }}</textarea>
       {% if r.tips.preventive %}<div class="tips" data-for="preventive_{{ a.pk }}"><span class="muted">اختار:</span>{% for t in r.tips.preventive %}<button type="button" class="tip">{{ t }}</button>{% endfor %}</div>{% endif %}</div>
     <div class="field"><label>٤. صورة بعد التصحيح{% if not pol.capa_photo %} <span class="muted">(اختياري)</span>{% endif %}</label>
