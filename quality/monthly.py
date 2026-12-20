@@ -199,7 +199,8 @@ def build(branch, month, now=None):
     today = min(now.date(), end)
     sections = [_section(t, branch, start, end, today) for t in report_types().values() if not t.by_chain]
     capa = _capa(branch, now)
-    return {"branch": branch, "start": start, "end": end, "month_label": month_label(start),
+    from .monthly_summary import approved_text   # «ملخص الشهر» written by Claude (imported here: it imports this file)
+    return {"ai_summary": approved_text(branch, start), "branch": branch, "start": start, "end": end, "month_label": month_label(start),
             "sections": sections, "with_reports": [s for s in sections if s["n"]],
             "total_reports": sum(s["n"] for s in sections),
             "capa": capa, "capa_count": sum(len(g["rows"]) for g in capa),
@@ -370,6 +371,10 @@ def _save(request, ms):
         ms.send_time = datetime.time(9, 0)
     ms.roles = [c for c in post.getlist("roles") if c in roles()]
     ms.branch_roles = [c for c in post.getlist("branch_roles") if c in roles()]
+    if post.get("summary_mode") in dict(MonthlySettings.SUMMARY_MODES):
+        ms.summary_mode = post["summary_mode"]
+    if "summary_hint" in post:
+        ms.summary_hint = post["summary_hint"].strip()[:2000]
     ms.save()
     messages.success(request, "اتحفظت إعدادات التقرير الشهري.")
 

@@ -26,6 +26,7 @@ KEPT = {
     "quality.LinePhoto": "صورة في تقرير",
     "quality.CorrectiveAction": "إجراء تصحيحي",
     "quality.CauseType": "نوع سبب (الإجراء التصحيحي)",
+    "quality.MonthlySummary": "ملخص شهري لفرع",
     "quality.ActionPhoto": "صورة إجراء تصحيحي",
     "quality.Product": "منتج",
     "quality.Supplier": "مورد",

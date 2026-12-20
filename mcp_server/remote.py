@@ -3,7 +3,8 @@
 Served at https://<public host>:8443/mcp (Tailscale Funnel routes /mcp here, everything else to Django).
 People add that link as a custom connector in Claude, log in with their app account and click
 "Allow"; only users with MCP permission can connect, and each one sees only their own branches.
-Read-only. The OAuth server lives in Django (quality/oauth.py); this process only verifies tokens.
+Read-only, except save_monthly_summary (the paragraph Claude writes for a branch's monthly report). The OAuth server
+lives in Django (quality/oauth.py); this process only verifies tokens.
 
 Run (systemd unit deploy/quality-mcp.service):
     .venv/bin/uvicorn --app-dir mcp_server remote:app --host 127.0.0.1 --port 8001
@@ -35,6 +36,8 @@ from quality import api, api_more, oauth  # noqa: E402
 from quality.permissions import allowed_branches  # noqa: E402
 
 READ_ONLY = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
+# the one tool that writes: it keeps a paragraph, and writing it again replaces it
+WRITES = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False)
 ISSUER, RESOURCE = oauth.issuer(), oauth.resource_url()
 
 
@@ -72,7 +75,9 @@ server = MCPServer(
         "in get_evaluation), supplier / receiving evaluations (list_supplier_reports), customer complaints from the branches "
         "(list_complaints, get_complaint, complaint_lists), the visit plan (visit_plan), "
         "the weekly and monthly reports (periodic_reports), people and jobs (list_people, org_chart), the approval "
-        "settings, deleted reports, the system log and sign-ins, and the server's resources. Each needs the same "
+        "settings, deleted reports, the system log and sign-ins, and the server's resources. "
+        "One tool writes: save_monthly_summary keeps the paragraph written for a branch's monthly report "
+        "(see monthly_summary_task for what to write). Each needs the same "
         "permission as its page in the app; without it the tool says which permission is missing. Dates are "
         "YYYY-MM-DD. Data is in Arabic; answer in the user's language."
     ),
@@ -244,6 +249,23 @@ async def periodic_reports(kind: str = "weekly", limit: int = 12) -> dict:
     (each branch's monthly report): the last `limit` weeks / months with their summary numbers, and the settings
     (when they're made and who gets them) for whoever may change them."""
     return await _run(api_more.data_periodic, kind, limit)
+
+
+@server.tool(annotations=READ_ONLY)
+async def monthly_summary_task(month: str | None = None) -> dict:
+    """What to write for «ملخص الشهر», the paragraph at the top of each branch's monthly report: the mode (review =
+    a manager approves it first, auto = it goes in at once, off = nothing is taken), the instructions to follow,
+    the month (the one that ended unless `month` YYYY-MM-DD is given) and its branches, each with what is already
+    written. Read each branch's month with the other tools, then call save_monthly_summary once per branch."""
+    return await _run(api_more.data_summary_task, month)
+
+
+@server.tool(annotations=WRITES)
+async def save_monthly_summary(branch_id: int, text: str, month: str | None = None) -> dict:
+    """Keep the paragraph written for one branch's monthly report (Arabic, following the instructions of
+    monthly_summary_task). `month`: any day of the month, YYYY-MM-DD (the month that ended when left out). Writing
+    it again replaces it. Says whether it waits for a manager's approval or went in the report."""
+    return await _run(api_more.save_summary, branch_id, text, month)
 
 
 @server.tool(annotations=READ_ONLY)

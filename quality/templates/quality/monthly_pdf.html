@@ -9,6 +9,7 @@
   .tag { display: inline-block; font-size: 7.5pt; border-radius: 6pt; padding: 0 5pt; background: #fce8ec; color: #D72445; font-weight: 700; }
   .tag.ok { background: #e3f6f0; color: #0d7f63; }
   .capa-head { margin: 10pt 0 3pt; font-weight: 700; }
+  .ai-summary { border-right: 3pt solid #0d7f63; background: #f3faf7; padding: 6pt 9pt; margin: 6pt 0 8pt; line-height: 1.7; }
 </style>
 </head>
 <body>
@@ -23,6 +24,8 @@
     {% if brand_logo_file %}<td style="text-align:left;width:90pt"><img class="logo" src="{{ brand_logo_file }}" alt=""></td>{% endif %}
   </tr></table>
 </div>
+
+{% if ai_summary %}<div class="ai-summary"><b>ملخص الشهر:</b> {{ ai_summary|linebreaksbr }}</div>{% endif %}
 
 <table class="kpis"><tr>
   {% with s=with_reports.0 %}

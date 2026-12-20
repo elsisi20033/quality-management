@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from . import alerts, audit, brand, builder, causes, exports, complaints, general_page, insights, monitor, monthly, push, pwa, suppliers, accounts, analysis, api, api_more, approval, department_board, digest, readings, oauth, plans, presence, security, tracking, views
+from . import alerts, audit, brand, builder, causes, exports, complaints, general_page, insights, monitor, monthly, monthly_summary, push, pwa, suppliers, accounts, analysis, api, api_more, approval, department_board, digest, readings, oauth, plans, presence, security, tracking, views
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -46,6 +46,7 @@ urlpatterns = [
     path("weekly/<int:pk>.pdf", digest.digest_file, name="digest_file"),
     path("monthly/", monthly.monthly, name="monthly"),
     path("monthly/<int:pk>.pdf", monthly.monthly_file, name="monthly_file"),
+    path("monthly/summaries/", monthly_summary.monthly_summaries, name="monthly_summaries"),
     path("notifications/", views.notifications, name="notifications"),
     path("notifications/phone/", views.notification_kinds, name="notification_kinds"),
     path("notifications/<int:pk>/", views.notification_open, name="notification_open"),

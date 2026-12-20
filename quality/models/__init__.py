@@ -44,7 +44,7 @@ from .approval import (
 from .planning import PlannedVisit, Target
 from .periodic import (
     DigestSettings, digest_path, WeeklyDigest, _delete_digest_file, _monthly_roles, _monthly_branch_roles,
-    MonthlySettings, monthly_path, MonthlyReport, _delete_monthly_file,
+    MonthlySettings, monthly_path, MonthlyReport, _delete_monthly_file, MonthlySummary,
 )
 from .suppliers import (
     Product, Supplier, REASON_GROUPS, REJECT_GROUPS, RejectReason, SupplierReport, supplier_photo_path,
