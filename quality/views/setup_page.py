@@ -11,6 +11,7 @@ from ..models import (
     LOCATION_TYPES,
     REPORT_LABELS,
     Branch,
+    Department,
     Evaluation,
     Item,
     Scales,
@@ -175,4 +176,6 @@ def setup(request):
         "shared_count": sum(1 for r in rows if r["shared"]),
         "sections_list": sorted({i.section for i in items if i.section}),
         "report": report, "report_label": rt.name,
+        # «الإدارة المسؤولة عن البند» (quality/owned/): empty = the branch
+        "departments": list(Department.objects.filter(active=True)),
     })

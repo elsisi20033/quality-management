@@ -29,8 +29,9 @@ def sweep(now=None):
             if _sweep_one(e, pols.get(e.kind) or policy(e.kind), now):
                 done += 1
     # items sent to a department whose time ran out (causes/routing.py)
+    from .. import owned
     from ..causes import sweep_departments
-    return done + sweep_departments(now)
+    return done + sweep_departments(now) + owned.sweep(now)
 
 
 def _sweep_one(e, pol, now):

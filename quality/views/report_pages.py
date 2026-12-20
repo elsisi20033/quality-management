@@ -9,7 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
-from .. import causes, workflow
+from .. import causes, owned, workflow
 from ..approval import approval_context
 from ..complaints.visits import visit_complaints
 from ..models import (
@@ -121,15 +121,18 @@ def evaluation_detail(request, pk):
     manager = Evaluation.all_objects if can(request.user, "trash.view") else Evaluation.objects
     evaluation = get_object_or_404(
         workflow.scope_for(request.user, manager.select_related("branch", "created_by", "updated_by")), pk=pk)
-    lines = list(evaluation.lines.prefetch_related("photos"))
+    lines = list(evaluation.lines.select_related("department").prefetch_related("photos"))
     score, max_total, percent = evaluation.totals()
     sections = []
     for name, group in _grouped(lines):
         s = sum((l.score for l in group), Decimal("0"))
         m = sum((l.max_score for l in group), Decimal("0"))
+        depts = {l.department for l in group}
         sections.append({
             "name": name, "lines": group, "score": s, "max": m,
             "pct": (s / m * 100).quantize(Decimal("0.1")) if m else Decimal("0"),
+            # a section whose items are all another department's (quality/owned/) says so
+            "dept": depts.pop() if len(depts) == 1 else None,
         })
     # how many items got each rating (by number and label: items may use different scales)
     # (every option of the report's default scale is listed, even at 0)
@@ -145,6 +148,8 @@ def evaluation_detail(request, pk):
     return render(request, "quality/detail.html", {
         "e": evaluation, "sections": sections, "score": score, "max_total": max_total, "percent": percent,
         "counts": counts, "top": top,
+        # each department's own percentage, outside the branch's, and where its corrective actions are
+        "owned": owned.report_levels(evaluation, lines),
         "can_edit": can_edit,
         "can_night": evaluation.kind == "quality" and not evaluation.deleted_at
                      and (can_edit or can(request.user, "visit_date.edit")),

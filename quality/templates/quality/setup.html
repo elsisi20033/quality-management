@@ -179,6 +179,10 @@
           </select>{% endif %}
           <div class="it-more"><input type="hidden" name="more_{{ r.item.pk }}" value="1">
             <label class="it-crit" title="لو اتقيّم 0 مدير التشغيل بيتبلّغ على طول، من غير ما يستنى الاعتماد"><input type="checkbox" name="critical_{{ r.item.pk }}" value="1"{% if r.item.critical %} checked{% endif %}> 🚨 حرج</label>
+            {% if departments %}<select class="input sm" name="dept_{{ r.item.pk }}" aria-label="الإدارة المسؤولة عن البند" title="الإدارة المسؤولة: بنودها مابتدخلش في نسبة الفرع، والإجراء التصحيحي عليها على الإدارة">
+              <option value="">🏬 مسؤولية الفرع</option>
+              {% for d in departments %}<option value="{{ d.pk }}" {% if r.item.department_id == d.pk %}selected{% endif %}>📥 مسؤولية {{ d.name }}</option>{% endfor %}
+            </select>{% endif %}
             <span class="it-range" title="بند بقراءة (زي حرارة التلاجة): المشرف يكتب الرقم والتقييم بيطلع لوحده. سيبهم فاضيين لو البند بيتقيّم عادي">🌡 قراءة من
               <input class="input sm num" name="min_{{ r.item.pk }}" value="{{ r.item.min_value|default_if_none:''|floatformat:'-2' }}" inputmode="decimal" placeholder="—" aria-label="أقل قيمة مسموحة">
               لـ <input class="input sm num" name="max_{{ r.item.pk }}" value="{{ r.item.max_value|default_if_none:''|floatformat:'-2' }}" inputmode="decimal" placeholder="—" aria-label="أعلى قيمة مسموحة">

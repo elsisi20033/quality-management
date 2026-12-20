@@ -24,6 +24,7 @@ PAGES = {
     "approval_settings": "في إعدادات الاعتماد",
     "cause_types": "بيظبط أنواع الأسباب",
     "dept_items": "بيرد على بنود الإدارة",
+    "owned_items": "بيكتب إجراء بنود مسؤولية الإدارة",
     "trash": "في المحذوفات",
     "report_pdf": "بيطلع تقرير PDF",
     "report_xlsx": "بيطلع تقرير إكسيل",
@@ -95,6 +96,7 @@ ACTIONS = {
     "evaluation_decide", "line_photo_delete",
     # the corrective action page saves one item, one photo or the owner and date of all items as it is written
     "capa_item_save", "capa_photo_add", "capa_shared", "dept_item_answer", "capa_verify",
+    "owned_item_send", "owned_item_review",   # «بنود الإدارات»: the department sends its action, the review
     # buttons on a complaint, a supplier report, a person or a job
     "complaint_delete", "complaint_photo_delete", "complaint_video_delete",
     "complaint_lookup",   # the complaint form asks it for the customer's earlier complaints

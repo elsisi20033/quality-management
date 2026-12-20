@@ -30,4 +30,18 @@
   </div>
   {% empty %}<p class="muted" style="margin:0">مفيش تقارير تبع الإدارة دي. اختار «تبع إدارة» من إعدادات أي تقرير في «الفروع والبنود».</p>{% endfor %}
 </div>
+{% if owned %}
+<div class="card" style="margin-top:14px">
+  <div class="card-title" style="flex-wrap:wrap">📥 مستوى {{ dept.name }} في الفروع <small class="muted">(الأضعف الأول)</small></div>
+  <p class="muted" style="margin:0 0 8px">من البنود اللي مسؤوليتها على الإدارة في تقارير الفروع. مابتدخلش في نسبة الفرع.
+    {% if owned.open %}<a href="{% url 'owned_items' %}">بنود مستنية الإدارة: <bdi class="num">{{ owned.open }}</bdi></a>{% endif %}</p>
+  {% for r in owned.rows %}
+  <div class="owned-rank">
+    <div class="owned-rank-top"><b>{{ r.branch }}</b><b class="num">{{ r.avg }}%</b></div>
+    <span class="bar {{ r.grade }}"><span style="--w:{{ r.avg|stringformat:'s' }}%"></span></span>
+    <small class="muted"><bdi class="num">{{ r.count }}</bdi> تقرير{% if r.open %} · مستني الإدارة <bdi class="num">{{ r.open }}</bdi>{% endif %}</small>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
 {% endblock %}

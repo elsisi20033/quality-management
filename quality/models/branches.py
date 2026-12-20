@@ -42,6 +42,11 @@ class Item(models.Model):
     min_value = models.DecimalField("أقل قيمة مسموحة", max_digits=8, decimal_places=2, null=True, blank=True)
     max_value = models.DecimalField("أعلى قيمة مسموحة", max_digits=8, decimal_places=2, null=True, blank=True)
     unit = models.CharField("الوحدة", max_length=12, blank=True)
+    # «الإدارة المسؤولة عن البند»: empty = the branch. An item of a department (e.g. delivery) shows in the branch's
+    # report but isn't counted in the branch's percentage: it makes the department's own percentage, and its
+    # corrective action goes to the department (quality/owned/)
+    department = models.ForeignKey("Department", null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="owned_items", verbose_name="الإدارة المسؤولة عن البند")
 
     class Meta:
         verbose_name = "بند"

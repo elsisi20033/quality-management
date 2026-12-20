@@ -32,9 +32,11 @@ def _float(path):
 
 def _reports(user):
     """The reports with their percentage (score / max score of their items) and how many items had a problem."""
-    score = Sum(_float("lines__max_score") * _float("lines__rating") / _float("lines__out_of"))
+    # the branch's items only: another department's (quality/owned/) aren't counted in the branch's percentage
+    mine = Q(lines__department__isnull=True)
+    score = Sum(_float("lines__max_score") * _float("lines__rating") / _float("lines__out_of"), filter=mine)
     return (scope_reports(user, Evaluation.objects.all())
-            .annotate(pct=score * 100.0 / NullIf(Sum(_float("lines__max_score")), 0.0),
+            .annotate(pct=score * 100.0 / NullIf(Sum(_float("lines__max_score"), filter=mine), 0.0),
                       problems=Count("lines", filter=Q(lines__problem=True))))
 
 

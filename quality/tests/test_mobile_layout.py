@@ -78,6 +78,12 @@ class MobileLayoutTests(StaticLiveServerTestCase):
                 evaluation=e, line=line, cause="الكمبروسر بيفصل", immediate="اتنقلت المنتجات",
                 preventive="جدول صيانة شهري موقّع من الفني والمدير", cause_type=kind, dept=dept,
                 dept_at=timezone.now(), updated_at=timezone.now(), review="accepted")
+        # an item the department answers for (quality/owned/): its level on the report, its form and its board
+        from ..models import DeptAction
+        line = EvaluationLine.objects.create(evaluation=self.evaluation, item_name=name, max_score=3, rating=1,
+                                             problem=True, section="التغليف والتوصيل لطلبات العملاء", department=dept)
+        DeptAction.objects.create(evaluation=self.evaluation, line=line, dept=dept, review_note="مش كفاية",
+                                  state="returned")
 
     def page_urls(self):
         """Every screen of the app that can be opened: without arguments, or with the test report's number."""
