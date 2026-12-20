@@ -54,7 +54,7 @@
   <a class="card ev" href="{% url 'detail' e.pk %}">
     <div class="top">
       <div class="avatar">{{ e.branch.name|initial }}</div>
-      <div class="who"><b>{{ e.branch }}</b><span class="muted num">{{ e.date|date:"l j F Y" }}{% if e.night %} · 🌙 ليلية{% endif %}</span>{% if e.is_visit or rt.by_chain %}<span class="muted">👤 {{ e.created_by.get_full_name|default:e.created_by.username|default:"—" }}</span>{% endif %}</div>
+      <div class="who"><b>{{ e.branch }}</b><span class="muted num">{{ e.date|date:"l j F Y" }}{% if e.night %} · 🌙 ليلية{% endif %}</span>{% if e.is_visit or rt.by_chain %}<span class="muted">👤 {% if e.created_by %}{{ e.created_by.get_full_name|default:e.created_by.username }}{% else %}—{% endif %}</span>{% endif %}</div>
     </div>
     <div class="mid"><div class="big num">{{ pct }}%</div>
       <span class="badge g-{{ g }}">{% if g == "good" %}ممتاز{% elif g == "mid" %}مقبول{% else %}ضعيف{% endif %}</span></div>

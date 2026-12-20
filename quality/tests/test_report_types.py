@@ -66,6 +66,14 @@ class ReportTypeTests(LoggedIn):
         self.assertContains(r, "＋ تقرير جديد")
         self.assertContains(r, "زيارات الفروع")
 
+    def test_list_shows_report_whose_author_was_deleted(self):
+        # a visit report keeps its row when the person who wrote it is deleted (created_by becomes empty):
+        # the list must still open and show «—» for the author, not fail with a server error
+        Evaluation.objects.create(branch=self.branch, date=self.day, kind="visit", created_by=None)
+        r = self.client.get(reverse("list") + "?report=visit")
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "👤 —")
+
     def test_checklist_report_end_to_end(self):
         t = self.add_type()
         self.assertTrue(t.key.startswith("r") and t.checklist and not t.builtin)
