@@ -1,0 +1,23 @@
+{# «لوحة المتابعة»: the trend of the average, by week or month (dashboard.trend_chart). Its place on the page is a setting (dashboard_layout.py). #}
+{% load quality_tags %}
+<section class="card">
+  <div class="card-title">اتجاه النسبة {% if trend.unit == "week" %}أسبوعياً{% else %}شهرياً{% endif %}
+    <span class="muted" style="font-weight:600">متوسط الزيارات</span></div>
+  {% with c=trend.chart %}{% if c %}
+  <svg class="trend" viewBox="0 0 {{ c.w }} {{ c.h }}" role="img" aria-label="اتجاه متوسط نسبة الزيارات">
+    {% for t in c.yticks %}<line class="grid-l" x1="{{ c.left }}" x2="{{ c.right }}" y1="{{ t.y }}" y2="{{ t.y }}"/>
+    <text class="ax" x="{{ c.left|add:'-8' }}" y="{{ t.y }}" text-anchor="end" dominant-baseline="middle">{{ t.v }}</text>{% endfor %}
+    {% for g in c.goals %}<line class="goal" x1="{{ c.left }}" x2="{{ c.right }}" y1="{{ g.y }}" y2="{{ g.y }}"/>
+    <text class="goal-t" x="{{ c.left|add:'6' }}" y="{{ g.y }}" dy="-5" text-anchor="start">{{ g.label }}</text>{% endfor %}
+    {% for d in c.paths %}<path class="line" d="{{ d }}"/>{% endfor %}
+    {% for p in c.points %}<g class="pt"><circle class="hit" cx="{{ p.x }}" cy="{{ p.y }}" r="14"/><circle class="dot" cx="{{ p.x }}" cy="{{ p.y }}" r="4.5"/>
+      <title>{{ p.b.label }}: {{ p.b.avg }}% ({{ p.b.n }} زيارة)</title></g>{% endfor %}
+    <text class="last-v" x="{{ c.last.x }}" y="{{ c.last.y }}" dy="{{ c.last_dy }}" text-anchor="middle">{{ c.last.b.avg }}%</text>
+    {% for l in c.xlabels %}<text class="ax" x="{{ l.x }}" y="{{ c.bottom|add:'20' }}" text-anchor="middle">{{ l.label }}</text>{% endfor %}
+  </svg>
+  <details class="tbl-view"><summary>عرض كجدول</summary>
+    <table class="table"><thead><tr><th>{% if trend.unit == "week" %}الأسبوع (يبدأ){% else %}الشهر{% endif %}</th><th>الزيارات</th><th>المتوسط</th></tr></thead><tbody>
+    {% for b in trend.buckets %}<tr><td class="num">{{ b.label }}</td><td class="num">{{ b.n }}</td><td class="num">{% if b.avg is not None %}{{ b.avg }}%{% else %}—{% endif %}</td></tr>{% endfor %}
+    </tbody></table></details>
+  {% endif %}{% endwith %}
+</section>

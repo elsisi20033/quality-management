@@ -1,0 +1,16 @@
+{# «لوحة المتابعة»: problems seen in two visits or more and still there. Its place on the page is a setting (dashboard_layout.py). #}
+{% load quality_tags %}
+<section class="card">
+  <div class="card-title">مشاكل متكررة <span class="muted" style="font-weight:600">ظهرت في زيارتين أو أكتر ولسه موجودة</span></div>
+  {% if problems %}
+  <div class="g-table-wrap"><table class="table">
+    <thead><tr><th>الفرع</th><th>البند</th><th>القسم</th><th>ظهرت</th><th>آخر تقييم</th></tr></thead>
+    <tbody>{% for p in problems %}<tr>
+      <td>{{ p.branch.name }}</td><td><b title="{{ p.full }}">{{ p.label }}</b></td><td class="muted">{{ p.section }}</td>
+      <td class="num">{{ p.times }} من {{ p.seen }}</td>
+      <td><span class="badge g-{% if p.last == 0 %}bad{% else %}mid{% endif %} num">{{ p.last }}</span></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% if problems_total > problems|length %}<p class="muted">و{{ problems_total|add:"-12" }} غيرها — التفاصيل في تقرير PDF من صفحة التقييمات.</p>{% endif %}
+  {% else %}<p class="muted">مفيش مشاكل متكررة في الفترة دي.</p>{% endif %}
+</section>

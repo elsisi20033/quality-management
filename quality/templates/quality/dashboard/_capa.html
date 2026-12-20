@@ -1,6 +1,6 @@
 {# «متابعة الإجراءات التصحيحية» on the dashboard (capa_follow.py): how people answer the corrective actions of the period's reports, all together, per branch and per branch manager. #}
 {% with t=capa.total %}
-<section class="card dash-row" id="capa-follow">
+<section class="card" id="capa-follow">
   <div class="card-title">🛠 متابعة الإجراءات التصحيحية <span class="muted" style="font-weight:600">للزيارات اللي محتاجة إجراء في الفترة</span></div>
   {% if capa.empty %}<p class="muted">مفيش زيارات محتاجة إجراء تصحيحي في الفترة دي.</p>{% else %}
   <div class="grid g4">
@@ -24,11 +24,11 @@
   <div class="grid g2" style="margin-top:12px">
     <div>
       <div class="card-title">كل فرع <span class="muted" style="font-weight:600">الأضعف الأول</span></div>
-      {% include "quality/_dashboard_capa_rows.html" with rows=capa.branches more=capa.branches_more by_branch=True %}
+      {% include "quality/dashboard/_capa_rows.html" with rows=capa.branches more=capa.branches_more by_branch=True %}
     </div>
     <div>
       <div class="card-title">كل مدير فرع <span class="muted" style="font-weight:600">الأضعف الأول</span></div>
-      {% if capa.people %}{% include "quality/_dashboard_capa_rows.html" with rows=capa.people more=capa.people_more by_branch=False %}
+      {% if capa.people %}{% include "quality/dashboard/_capa_rows.html" with rows=capa.people more=capa.people_more by_branch=False %}
       {% else %}<p class="muted">مفيش مديرين فروع مسؤولين عن الفروع دي.</p>{% endif %}
     </div>
   </div>

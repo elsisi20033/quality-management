@@ -1,5 +1,5 @@
 {% extends "quality/base.html" %}
-{% load alert_tags %}
+{% load alert_tags quality_tags %}
 {% block title %}الفروع والبنود — إدارة الجودة{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -25,32 +25,7 @@
     <button class="btn">حفظ الترتيب</button>
   </form>
 </details>
-<script>
-(function(){
-  const list=document.querySelector('[data-rt-order]'); if(!list) return;
-  list.addEventListener('click',e=>{
-    const b=e.target.closest('[data-rt-up],[data-rt-down]'); if(!b) return;
-    const li=b.closest('li');
-    if(b.hasAttribute('data-rt-up')){ if(li.previousElementSibling) li.previousElementSibling.before(li); }
-    else if(li.nextElementSibling) li.nextElementSibling.after(li);
-  });
-  // pointer events so it also works with a finger on phones
-  let row=null;
-  list.querySelectorAll('[data-rt-drag]').forEach(h=>h.addEventListener('pointerdown',e=>{
-    if(e.button>0) return; e.preventDefault();
-    row=h.closest('li'); row.classList.add('dragging'); h.setPointerCapture(e.pointerId);
-  }));
-  document.addEventListener('pointermove',e=>{
-    if(!row) return;
-    const el=document.elementFromPoint(e.clientX,e.clientY), over=el&&el.closest('[data-rt-order] li');
-    if(!over||over===row) return;
-    const r=over.getBoundingClientRect();
-    if(e.clientY<r.top+r.height/2) over.before(row); else over.after(row);
-  });
-  const end=()=>{ if(row){ row.classList.remove('dragging'); row=null; } };
-  document.addEventListener('pointerup',end); document.addEventListener('pointercancel',end);
-})();
-</script>{% endif %}
+<script src="{% asset 'order-list.js' %}"></script>{% endif %}
 {% if not adding and perm.rtypes.view %}
 <details class="card fold" id="rtype" style="margin-bottom:14px">
   <summary class="fold-head"><span class="card-title">⚙️ إعدادات «{{ rt.name }}»</span>

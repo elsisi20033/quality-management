@@ -1,0 +1,14 @@
+{# «لوحة المتابعة»: branches × sections, each cell against its target. Its place on the page is a setting (dashboard_layout.py). #}
+{% load quality_tags %}
+<section class="card">
+  <div class="card-title">الفروع × الأقسام <span class="muted" style="font-weight:600">{% if kpi.has_targets %}كل خانة قصاد هدفها: ✓ حقق · ≈ قريب (لحد 5 نقط) · ✗ بعيد{% else %}نسبة كل قسم في كل فرع{% endif %}</span></div>
+  <div class="g-table-wrap"><table class="table mx">
+    <thead><tr><th>الفرع</th><th>الإجمالي</th>{% for c in matrix.cols %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for r in matrix.rows %}<tr>
+      <td><b>{{ r.branch.name }}</b></td>
+      <td class="mx-c {% if r.t_tone %}t-{{ r.t_tone }}{% endif %}"><bdi dir="ltr" class="num">{{ r.avg }}%</bdi>{% if r.target is not None %}<small class="num">🎯 {{ r.target|floatformat:"-1" }}</small>{% endif %}</td>
+      {% for c in r.cells %}<td class="mx-c {% if c.t_tone %}t-{{ c.t_tone }}{% elif c.grade %}g-{{ c.grade }}{% endif %}" title="{{ c.name }}{% if c.target is not None %} — الهدف {{ c.target|floatformat:"-1" }}%: {{ c.t_label }}{% endif %}">{% if c.pct is not None %}<bdi dir="ltr" class="num">{{ c.pct }}%</bdi>{% if c.target is not None %}<small class="num">{{ c.t_sign }} {{ c.target|floatformat:"-1" }}</small>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>{% endfor %}
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% if not kpi.has_targets and perm.targets.edit %}<p class="muted">مفيش أهداف متحددة لسه — <a href="{% url 'targets' %}{% if report != 'quality' %}?report={{ report }}{% endif %}">حدد هدف لكل فرع ولكل قسم</a>.</p>{% endif %}
+</section>
