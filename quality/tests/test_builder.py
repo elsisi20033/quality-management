@@ -85,6 +85,27 @@ class BuilderTests(LoggedIn):
         self.assertEqual(rows["التخزين"], ["3", "50%", "66.7%"])   # 0 and 1 of 2 are problems
         self.assertEqual(rows["النظافة"], ["3", "50%", "33.3%"])
 
+    def test_yes_no_fields_use_their_own_words(self):
+        """A yes / no column shows words that fit it («اتعوّض» / «ماتعوّضش»), not «أه», in the table, the filter
+        and the totals."""
+        r = self.page("data=complaints&run=1&c=branch&c=compensated")
+        cells = sorted(row[1].text for row in r.context["result"].rows)
+        self.assertEqual(cells, ["اتعوّض", "اتعوّض", "ماتعوّضش"])
+        measures = dict(r.context["measures"])
+        self.assertEqual(measures["rate:compensated"], "نسبة «اتعوّض»")
+        self.assertEqual(measures["yes:documented"], "عدد «موثقة»")
+        self.assertNotIn("أه", " ".join(measures.values()))
+        self.assertEqual(r.context["field_info"]["compensated"]["choices"], [["1", "اتعوّض"], ["0", "ماتعوّضش"]])
+
+    def test_totals_without_grouping_show_over_all_rows(self):
+        """«نسبة «اتعوّض»» chosen without a grouping used to do nothing: now it is worked out over every row."""
+        r = self.page("data=complaints&run=1&c=branch&m=rate:compensated&m=yes:compensated&m=sum:comp_cost")
+        res = r.context["result"]
+        self.assertEqual(len(res.rows), 3)   # the list stays
+        self.assertEqual([(name, cell.text) for name, cell in res.summary],
+                         [("نسبة «اتعوّض»", "66.7%"), ("عدد «اتعوّض»", "2"), ("مجموع تكلفة التعويض", "80")])
+        self.assertContains(r, "نسبة «اتعوّض»: <b")
+
     def test_complaints_by_month_with_cost(self):
         res = self.result("data=complaints&run=1&g1=date&p1=month&m=sum:comp_cost")
         self.assertEqual(len(res.rows), 1)

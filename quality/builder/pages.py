@@ -11,7 +11,7 @@ from ..models import SavedReport
 from ..permissions import allowed_branches, can, require, role_choices
 from . import saved as saved_reports
 from . import export
-from .fields import KIND_OPS, OPS, PERIODS, YES_NO
+from .fields import KIND_OPS, OPS, PERIODS
 from .run import COUNT, run
 from .sources import available
 from .spec import Spec, measure_options
@@ -43,7 +43,7 @@ def _field_info(user, spec):
     for key, f in spec.fields.items():
         if not f.filterable:
             continue
-        choices = (f.options(user) if f.kind == "choice" else YES_NO if f.kind == "bool"
+        choices = (f.options(user) if f.kind == "choice" else f.yes_no if f.kind == "bool"
                    else _picks(user, spec, f) if f.kind == "pick" else [])
         out[key] = {"label": f.label, "kind": f.kind, "ops": [[op, OPS[op]] for op in KIND_OPS[f.kind]],
                     "choices": [[str(v), str(label)] for v, label in choices]}

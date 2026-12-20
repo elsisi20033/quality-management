@@ -64,6 +64,9 @@ def xlsx(title, result, period):
     rows = [[_value(c) for c in row] for row in result.rows]
     if result.total:
         rows.append([_value(c) for c in result.total])
+    if result.summary:   # totals chosen without a grouping: under the list, one per line
+        rows.append([])
+        rows += [[name, cell.text] for name, cell in result.summary]
     widths = [max(10, min(45, len(h) + 4)) for h in result.headers]
     ws = _sheet(wb, (title or "تقرير")[:31].replace("/", "-"), result.headers, rows, widths,
                 pct_cols=result.pct_columns, first=True)

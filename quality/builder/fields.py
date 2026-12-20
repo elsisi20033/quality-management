@@ -22,7 +22,6 @@ KIND_OPS = {
     "date": ["gte", "lte", "eq"],
     "bool": ["eq"],
 }
-YES_NO = [("1", "أه"), ("0", "لأ")]
 
 # a date can be grouped by day, week, month or year
 PERIODS = [("day", "يوم"), ("week", "أسبوع"), ("month", "شهر"), ("year", "سنة")]
@@ -32,14 +31,16 @@ class Field:
     """One column. `kind`: text / pick / choice / num / pct / date / bool. `choices`: (value, label) pairs, or a
     function of the user giving them (for «choice»). `compute`: a function of the row (the values of `needs`) for a
     field that isn't a database column: it can't be filtered on. `allowed`: a function of the user, for a field
-    only some people may see. `show`: a function (value, user) -> what is shown (e.g. stars for a phone)."""
+    only some people may see. `words`: what a «bool» field shows for yes and no, in words that fit it («اتعوّض» /
+    «ماتعوّضش»); its totals use the first («نسبة «اتعوّض»»). `show`: a function (value, user) -> what is shown (e.g. stars for a phone)."""
 
     def __init__(self, key, label, kind="text", path=None, choices=None, compute=None, needs=(), allowed=None,
-                 show=None, default=False):
+                 show=None, default=False, words=("تم", "لأ")):
         self.key, self.label, self.kind = key, label, kind
         self.path = None if compute else (path or key)
         self.choices, self.compute, self.needs = choices, compute, tuple(needs)
         self.allowed, self.show, self.default = allowed, show, default
+        self.yes, self.no = words
 
     @property
     def filterable(self):
@@ -48,6 +49,11 @@ class Field:
     @property
     def numeric(self):
         return self.kind in ("num", "pct")
+
+    @property
+    def yes_no(self):
+        """The two values of a «bool» field to pick from in a filter."""
+        return [("1", self.yes), ("0", self.no)]
 
     def options(self, user):
         """The (value, label) pairs of a «choice» field for this user."""
@@ -62,7 +68,7 @@ class Field:
         if labels is not None and self.kind == "choice":
             return labels.get(value, value)
         if self.kind == "bool":
-            return "أه" if value else "لأ"
+            return self.yes if value else self.no
         if self.kind == "date":
             return value.strftime("%Y-%m-%d") if hasattr(value, "strftime") else str(value)
         if self.numeric:

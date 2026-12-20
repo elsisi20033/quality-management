@@ -49,7 +49,8 @@
     </div>
     {% if measures %}
     <div class="field"><label>احسب كمان (غير العدد)</label>
-      <div class="chips">{% for key, label in measures %}<label class="chip-chk"><input type="checkbox" name="m" value="{{ key }}" {% if key in spec.measures %}checked{% endif %}> {{ label }}</label>{% endfor %}</div></div>
+      <div class="chips">{% for key, label in measures %}<label class="chip-chk"><input type="checkbox" name="m" value="{{ key }}" {% if key in spec.measures %}checked{% endif %}> {{ label }}</label>{% endfor %}</div>
+      <small class="muted">من غير تجميع: بيتحسب على كل الصفوف ويظهر فوق الجدول.</small></div>
     {% endif %}
     <div class="grid b-row">
       <div class="field"><label>رتّب حسب</label>
