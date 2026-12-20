@@ -36,6 +36,11 @@ def _stage(row):
     return "خلصت"
 
 
+def _joined(row, main, extra):
+    """A complaint's main cause (or responsible) and its other ones, in one text."""
+    return "، ".join(x for x in [row.get(main), *(row.get(extra) or [])] if x)
+
+
 COMPLAINTS = Source(
     "complaints", "شكاوى العملاء", "💬", "كل شكوى في صف: نوعها وسببها والمسؤول والتعويض والفيد باك",
     [
@@ -48,6 +53,11 @@ COMPLAINTS = Source(
         Field("type", "نوع المشكلة", "pick", default=True),
         Field("cause", "السبب الأولي", "pick", default=True),
         Field("responsible", "المسؤول", "pick", default=True),
+        Field("all_causes", "كل الأسباب", "text", compute=lambda r: _joined(r, "cause", "extra_causes"),
+              needs=("cause", "extra_causes")),
+        Field("all_responsibles", "كل المتسببين", "text",
+              compute=lambda r: _joined(r, "responsible", "extra_responsibles"),
+              needs=("responsible", "extra_responsibles")),
         Field("department", "الإدارة المسؤولة", "pick"),
         Field("driver", "اسم المندوب", "pick"),
         Field("details", "تفاصيل الشكوى", "text"),

@@ -24,8 +24,8 @@
       <dt>العميل</dt><dd>{{ c.customer|default:"—" }} · <span class="num" dir="ltr">{{ c.phone|phone_for:show_phone }}</span></dd>
       <dt>طريقة الطلب</dt><dd>{{ c.channel }}{% if c.order_no %} · أوردر <span class="num">{{ c.order_no }}</span>{% endif %}</dd>
       <dt>الوقت</dt><dd class="num">تنفيذ {{ c.order_time|time:"h:i A"|default:"—" }} · الشكوى {{ c.complaint_time|time:"h:i A"|default:"—" }}</dd>
-      <dt>المشكلة</dt><dd><b>{{ c.type }}</b> — {{ c.cause }}</dd>
-      <dt>المسؤول</dt><dd>{{ c.responsible }}{% if c.driver %} ({{ c.driver }}){% endif %}{% if c.department %} · {{ c.department }}{% endif %}</dd>
+      <dt>المشكلة</dt><dd><b>{{ c.type }}</b> — {{ c.causes_text }}</dd>
+      <dt>المسؤول</dt><dd>{{ c.responsibles_text }}{% if c.driver %} ({{ c.driver }}){% endif %}{% if c.department %} · {{ c.department }}{% endif %}</dd>
       <dt>التفاصيل</dt><dd style="white-space:pre-line">{{ c.details }}</dd>
       <dt>الإجراء</dt><dd>{{ c.action }} · رد العميل: {{ c.reply }}</dd>
       <dt>التعويض</dt><dd>{% if c.compensated %}{{ c.comp_type }}{% if c.comp_cost %} · <b class="num">{{ c.comp_cost|floatformat:"-2" }}</b> جنيه{% endif %}{% else %}لا يوجد{% endif %}</dd>
@@ -72,7 +72,7 @@
 {% if history %}
 <div class="card">
   <div class="card-title">شكاوى تانية لنفس العميل</div>
-  {% for h in history %}<a class="cmp-row" href="{% url 'complaint_detail' h.pk %}"><span class="num muted">{{ h.date|date:"d/m/Y" }}</span><span><b>{{ h.type }}</b> — {{ h.cause }}</span><span>{{ h.branch }}</span></a>{% endfor %}
+  {% for h in history %}<a class="cmp-row" href="{% url 'complaint_detail' h.pk %}"><span class="num muted">{{ h.date|date:"d/m/Y" }}</span><span><b>{{ h.type }}</b> — {{ h.causes_text }}</span><span>{{ h.branch }}</span></a>{% endfor %}
 </div>
 {% endif %}
 

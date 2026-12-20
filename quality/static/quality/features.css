@@ -351,6 +351,7 @@ b.t-near{color:var(--mid-ink)} b.t-far{color:var(--bad-ink)}
 .cmp-dept-line{margin-top:8px;font-size:13px;color:#1d4f8a;background:#e9f1fb;border-radius:8px;padding:6px 10px;display:inline-block}
 .cmp-dept-line[hidden]{display:none}
 html[data-theme="dark"] .cmp-dept-line{background:rgba(59,130,246,.14);color:#a9c4ff}
+.cmp-pick .chip-chk:has(input:disabled){opacity:.45;cursor:not-allowed}
 .cmp-comp{background:var(--surface-2);border:1px dashed var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
 .cmp-comp[hidden]{display:none}
 .note-box[hidden]{display:none}

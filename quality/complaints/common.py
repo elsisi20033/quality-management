@@ -90,7 +90,8 @@ def flagged(kind):
 
 
 def tree(c=None):
-    """The problem types for the form: [{name, capa, safety, causes, suggest: {cause: responsible}: [..], resps: [{name, dept, driver}]}], active only, plus
+    """The problem types for the form: [{name, capa, safety, causes, suggest: {cause: responsible}, max_causes,
+    max_resps (how many may be chosen), resps: [{name, dept, driver}]}], active only, plus
     what complaint `c` already has."""
     resps = {r.pk: r for r in ComplaintResponsible.objects.select_related("department")}
     usual = _usual_responsibles()
@@ -98,9 +99,9 @@ def tree(c=None):
     for t in ComplaintType.objects.prefetch_related("causes", "responsibles"):
         if not t.active and not (c and c.type == t.name):
             continue
-        causes = [x.name for x in t.causes.all() if x.active or (c and c.type == t.name and c.cause == x.name)]
-        rs = [resps[r.pk] for r in t.responsibles.all()
-              if r.active or (c and c.type == t.name and c.responsible == r.name)]
+        mine = c is not None and c.type == t.name   # a stopped choice the complaint already has stays on its form
+        causes = [x.name for x in t.causes.all() if x.active or (mine and x.name in c.all_causes)]
+        rs = [resps[r.pk] for r in t.responsibles.all() if r.active or (mine and r.name in c.all_responsibles)]
         allowed = {r.name for r in rs}
         # the responsible the form picks on its own for each cause: the cause's own, else the usual one
         suggest = {}
@@ -109,7 +110,7 @@ def tree(c=None):
             if name in allowed:
                 suggest[x.name] = name
         out.append({"name": t.name, "capa": t.opens_capa, "safety": t.safety_pool, "causes": causes,
-                    "suggest": suggest,
+                    "suggest": suggest, "max_causes": max(t.max_causes, 1), "max_resps": max(t.max_responsibles, 1),
                     "resps": [{"name": r.name, "dept": r.department.name if r.department else "",
                                "driver": r.asks_driver} for r in rs]})
     return out

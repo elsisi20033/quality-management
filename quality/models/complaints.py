@@ -100,6 +100,9 @@ class ComplaintType(models.Model):
     safety_pool = models.BooleanField("يروح لمشرفين الجودة (سلامة غذاء)", default=False)
     responsibles = models.ManyToManyField(ComplaintResponsible, blank=True, related_name="types",
                                           verbose_name="المسؤولين المسموح بيهم")
+    # how many causes / responsibles one complaint of this type may have (1 = only the main one)
+    max_causes = models.PositiveSmallIntegerField("أقصى عدد أسباب في الشكوى", default=3)
+    max_responsibles = models.PositiveSmallIntegerField("أقصى عدد متسببين في الشكوى", default=3)
     # the quality items a complaint of this type is about: the branch's next visit marks them (complaints/visits.py)
     items = models.ManyToManyField("quality.Item", blank=True, related_name="complaint_types",
                                    verbose_name="بنود الجودة المرتبطة")
@@ -152,6 +155,10 @@ class Complaint(models.Model):
     type = models.CharField("نوع المشكلة", max_length=100, db_index=True)
     cause = models.CharField("السبب الأولي", max_length=100)
     responsible = models.CharField("المسؤول", max_length=100)
+    # more causes / responsibles beside the main ones above (names, as saved). The main responsible decides the
+    # department (and its cost centre); the others' departments are told too.
+    extra_causes = models.JSONField("أسباب تانية", default=list, blank=True)
+    extra_responsibles = models.JSONField("متسببين تانيين", default=list, blank=True)
     department = models.CharField("الإدارة المسؤولة", max_length=100, blank=True)
     department_ref = models.ForeignKey(ComplaintDepartment, null=True, blank=True, on_delete=models.SET_NULL,
                                        related_name="complaints")
@@ -231,6 +238,24 @@ class Complaint(models.Model):
             return "feedback", "مستنية الفيد باك"
         return "done", "خلصت"
 
+
+    @property
+    def all_causes(self):
+        """The main cause, then the others."""
+        return [self.cause, *(self.extra_causes or [])]
+
+    @property
+    def all_responsibles(self):
+        """The main responsible, then the others."""
+        return [self.responsible, *(self.extra_responsibles or [])]
+
+    @property
+    def causes_text(self):
+        return "، ".join(x for x in self.all_causes if x)
+
+    @property
+    def responsibles_text(self):
+        return "، ".join(x for x in self.all_responsibles if x)
 
     @property
     def unverified(self):

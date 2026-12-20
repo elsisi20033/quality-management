@@ -10,7 +10,7 @@ from django.views.decorators.http import require_GET
 
 STATIC = Path(__file__).resolve().parent / "static" / "quality"
 # files the form needs, with the same ?v= the pages use (bump both together)
-ASSET_VERSIONS = {"base.css": "4", "pages.css": "7", "features.css": "13", "entry.js": "19", "entry-photos.js": "2", "photo-picker.js": "1",
+ASSET_VERSIONS = {"base.css": "4", "pages.css": "7", "features.css": "14", "entry.js": "19", "entry-photos.js": "2", "photo-picker.js": "1",
                   "entry-save.js": "1", "capa.css": "2", "capa.js": "3", "offline.js": "5", "geo.js": "5", "push.js": "1",
                   "contact-pick.js": "1", "exports.js": "2", "builder.js": "1",
                   "followup.css": "1", "order-list.js": "1"}

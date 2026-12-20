@@ -54,7 +54,7 @@
   {% for c in rows %}
   <a class="cmp-row" href="{% url 'complaint_detail' c.pk %}">
     <span class="num muted">#{{ c.pk }}</span>
-    <span><b>{{ c.type }}</b> — {{ c.cause }} · {{ c.branch }}</span>
+    <span><b>{{ c.type }}</b> — {{ c.causes_text }} · {{ c.branch }}</span>
     <span class="badge {% if c.stage.0 == 'done' %}g-good{% elif c.stage.0 == 'capa' or c.stage.0 == 'safety' %}g-bad{% else %}g-mid{% endif %}">{{ c.stage.1 }}</span>
     <span class="meta"><span class="num">{{ c.date|date:"d/m/Y" }}</span> · {{ c.customer|default:"—" }} <span class="num" dir="ltr">{{ c.phone|phone_for:show_phone }}</span> · {{ c.channel }}{% if c.compensated and c.comp_cost %} · تعويض <span class="num">{{ c.comp_cost|floatformat:"-2" }}</span>{% endif %}</span>
   </a>

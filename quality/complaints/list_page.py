@@ -69,6 +69,22 @@ def _count_rows(qs, field):
              "width": round(r["n"] * 100 / top) if top else 0} for r in rows]
 
 
+def _count_names(qs, field, extra_field):
+    """Like `_count_rows`, for the cause or the responsible: a complaint with more than one (its `extra_field`) is
+    counted once for each of them."""
+    counts = {r[field]: [r["n"], r["cost"] or 0]
+              for r in qs.values(field).annotate(n=Count("id"), cost=Sum("comp_cost"))}
+    for names, cost in qs.exclude(**{extra_field: []}).values_list(extra_field, "comp_cost"):
+        for name in names or []:
+            row = counts.setdefault(name, [0, 0])
+            row[0] += 1
+            row[1] += cost or 0
+    rows = sorted(counts.items(), key=lambda kv: -kv[1][0])
+    top = rows[0][1][0] if rows else 0
+    return [{"name": name or "—", "n": n, "cost": cost, "width": round(n * 100 / top) if top else 0}
+            for name, (n, cost) in rows]
+
+
 def _dept_cost_rows(qs):
     """The compensation paid for each responsible department (the most first): {name, n (complaints that were
     compensated), dept (the department's name, "" for none: no link), cost, share (% of all the compensation), width (bar)}. Whoever the cost was later charged to."""
@@ -100,8 +116,8 @@ def complaint_list(request):
         "branches": allowed_branches(request.user, Branch.objects.filter(type="sales")),
         "types": ComplaintType.objects.all(), "depts": ComplaintDepartment.objects.all(),
         "stages": [(k, label, stage_counts[k]) for k, label in STAGES],
-        "by_branch": by_branch, "by_type": _count_rows(qs, "type"), "by_cause": _count_rows(qs, "cause")[:8],
-        "by_resp": _count_rows(qs, "responsible"), "dept_cost": _dept_cost_rows(qs),
+        "by_branch": by_branch, "by_type": _count_rows(qs, "type"), "by_cause": _count_names(qs, "cause", "extra_causes")[:8],
+        "by_resp": _count_names(qs, "responsible", "extra_responsibles"), "dept_cost": _dept_cost_rows(qs),
         "repeat": phones.repeat_customers(qs, 10, show_phone), "show_phone": show_phone,
         "query": request.GET.urlencode(),
     })
@@ -133,7 +149,7 @@ def _export(qs, start, end, who=False, show_phone=False):
     for c in qs.select_related("branch", "created_by"):
         row = ([c.pk, c.date, c.branch.name, c.customer, phones.shown(c.phone, show_phone), c.channel, c.order_no,
                    c.order_time.strftime("%H:%M") if c.order_time else "",
-                   c.complaint_time.strftime("%H:%M") if c.complaint_time else "", c.type, c.responsible, c.cause,
+                   c.complaint_time.strftime("%H:%M") if c.complaint_time else "", c.type, c.responsibles_text, c.causes_text,
                    c.driver, c.details, c.action, c.reply, "نعم" if c.compensated else "لا", c.comp_type,
                    float(c.comp_cost), "نعم" if c.documented else "لا", c.notes, c.department, c.final_status,
                    c.ops_rating, c.feedback, c.capa_action, c.stage[1],

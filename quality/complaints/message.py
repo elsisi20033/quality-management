@@ -32,7 +32,7 @@ def whatsapp(c, history=None, show_phone=True):
         f"*طريقة الطلب:* {c.channel}",
         f"*رقم الأوردر:* {c.order_no}" if c.order_no else None,
         f"*تنفيذ الطلب:* {_t12(c.order_time)} | *تلقي الشكوى:* {_t12(c.complaint_time)}", LINE,
-        f"*نوع المشكلة:* {c.type} | *المسؤول:* {c.responsible} | *السبب الأولي:* {c.cause}",
+        f"*نوع المشكلة:* {c.type} | *المسؤول:* {c.responsibles_text} | *السبب الأولي:* {c.causes_text}",
         f"*المندوب:* {c.driver}" if c.driver else None,
         f"*تفاصيل الشكوى:* {c.details}", LINE,
         f"*الإجراء المتخذ:* {c.action}",
