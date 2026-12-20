@@ -38,13 +38,18 @@
   <div class="field"><label>ويوصل كل الفروع لـ</label><div class="pick">
     {% for code, name in jobs %}<label><input type="checkbox" name="roles" value="{{ code }}" {% if code in ms.roles %}checked{% endif %}> {{ name }}</label>{% endfor %}
   </div><small class="muted">بيوصلهم تنبيه واحد فيه لينك الأرشيف، ويقدروا يفتحوا تقرير أي فرع.</small></div>
+  <div class="field"><label for="ms_summary_mode">✍️ ملخص الشهر من كلود</label>
+    <select class="input" id="ms_summary_mode" name="summary_mode">{% for code, label in ms.SUMMARY_MODES %}<option value="{{ code }}" {% if ms.summary_mode == code %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    <small class="muted">كلود بيكتب فقرة لكل فرع عن طريق ربط الـ<bdi>MCP</bdi>. «أراجعه الأول»: بيستنى في <a href="{% url 'monthly_summaries' %}">ملخص الشهر</a> لحد ما توافق. «على طول»: بيدخل التقرير أول ما يتكتب.</small></div>
+  <div class="field"><label for="ms_summary_hint">المطلوب في الملخص</label>
+    <textarea class="input" id="ms_summary_hint" name="summary_hint" rows="3">{{ ms.summary_hint }}</textarea></div>
   <div class="acts"><button class="btn">حفظ</button></div>
 </form>
 </div>
 {% endif %}
 
 <section class="card dash-row">
-  <div class="card-title">الأرشيف{% if month %} <a class="btn ghost sm" href="{% url 'monthly' %}">كل الشهور</a>{% endif %}</div>
+  <div class="card-title">الأرشيف{% if manage and ms.summary_mode != "off" %} <a class="btn ghost sm" href="{% url 'monthly_summaries' %}">✍️ ملخص الشهر</a>{% endif %}{% if month %} <a class="btn ghost sm" href="{% url 'monthly' %}">كل الشهور</a>{% endif %}</div>
   {% if archive %}
   {% for m, label, rs in archive %}
   <h3 class="muted" style="margin:.6rem 0 .3rem">{{ label }}</h3>

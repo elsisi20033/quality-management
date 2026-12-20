@@ -8,6 +8,7 @@ One file per part:
 - complaints.py: customer complaints and their lists
 - org_data.py: the visit plan, the weekly / monthly reports, people and jobs
 - admin_data.py: approval settings, deleted reports, the system log, sign-ins and the server
+- summaries.py: «ملخص الشهر»: what Claude writes for the monthly reports, and saving it (MCP only)
 - endpoints.py: the URLs themselves and their OpenAPI description
 
 Everything is imported here, so urls.py keeps writing `api_more.ROUTES`."""
@@ -23,6 +24,7 @@ from .complaints import (
 )
 from .org_data import data_plan, data_periodic, data_people, data_jobs
 from .admin_data import data_approval_settings, data_trash, data_syslog, data_logins, data_server
+from .summaries import data_summary_task, save_summary
 from .endpoints import (
     _b, _u, _abs, _file, actions, action_photo, supplier_reports, supplier_report, supplier_photo, supplier_lists,
     complaints, complaint, complaint_photo, complaint_lists, plan, periodic, people, jobs, approval_settings, trash,

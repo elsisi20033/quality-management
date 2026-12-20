@@ -77,6 +77,13 @@ class MonthlySettings(models.Model):
     send_time = models.TimeField("الساعة", default=datetime.time(9, 0))
     roles = models.JSONField(default=_monthly_roles, blank=True)            # jobs that get every branch's report
     branch_roles = models.JSONField(default=_monthly_branch_roles, blank=True)   # jobs that get their branches' own
+    # «ملخص الشهر» written by Claude through the MCP connection (monthly_summary.py)
+    SUMMARY_MODES = [("off", "مقفول"), ("review", "أراجعه وأوافق عليه الأول"), ("auto", "يدخل التقرير على طول")]
+    summary_mode = models.CharField("ملخص الشهر من كلود", max_length=10, choices=SUMMARY_MODES, default="review")
+    summary_hint = models.TextField(
+        "المطلوب في الملخص", blank=True,
+        default="فقرة قصيرة بالعامية المصرية لكل فرع: إيه اللي اتحسن الشهر ده، وإيه المشاكل اللي بتتكرر وفين، "
+                "والإجراءات التصحيحية اتردّ عليها ولا لأ، والشكاوى. من غير أرقام كتير ومن غير مقدمات.")
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -114,3 +121,27 @@ class MonthlyReport(models.Model):
 def _delete_monthly_file(sender, instance, **kwargs):
     if instance.pdf:
         instance.pdf.delete(save=False)
+
+
+class MonthlySummary(models.Model):
+    """«ملخص الشهر» of one branch: a paragraph Claude writes through the MCP connection. Shown at the top of the
+    branch's monthly report once approved (on its own when «summary_mode» is «auto»)."""
+
+    STATUSES = [("draft", "مستني المراجعة"), ("approved", "اتوافق عليه")]
+
+    branch = models.ForeignKey(Branch, on_delete=models.CASCADE, related_name="monthly_summaries")
+    month = models.DateField("الشهر")   # its first day
+    text = models.TextField("الملخص")
+    status = models.CharField(max_length=10, choices=STATUSES, default="draft")
+    written_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="+")   # whose Claude wrote it
+    written_at = models.DateTimeField(default=timezone.now)
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                    related_name="+")   # empty when it went in on its own («auto»)
+    approved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "ملخص شهري لفرع"
+        verbose_name_plural = "ملخصات الشهر"
+        ordering = ["-month", "branch__order", "branch__name"]
+        constraints = [models.UniqueConstraint(fields=["branch", "month"], name="monthly_summary_once")]

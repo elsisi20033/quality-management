@@ -40,6 +40,7 @@ PAGES = {
     "digest_file": "بيقرا التقرير الأسبوعي",
     "monthly": "في التقرير الشهري",
     "monthly_file": "بيقرا التقرير الشهري",
+    "monthly_summaries": "بيراجع ملخص الشهر",
     # complaints
     "complaints": "بيتصفح الشكاوى",
     "complaint_dashboard": "على لوحة الشكاوى",

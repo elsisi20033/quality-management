@@ -78,6 +78,10 @@ class MobileLayoutTests(StaticLiveServerTestCase):
                 evaluation=e, line=line, cause="الكمبروسر بيفصل", immediate="اتنقلت المنتجات",
                 preventive="جدول صيانة شهري موقّع من الفني والمدير", cause_type=kind, dept=dept,
                 dept_at=timezone.now(), updated_at=timezone.now(), review="accepted")
+        # a long paragraph on «ملخص الشهر» (of the month that ended: the page opens on it)
+        from .. import monthly_summary
+        from ..models import MonthlySummary
+        MonthlySummary.objects.create(branch=branch, month=monthly_summary.default_month(), text=name * 4)
         # an item the department answers for (quality/owned/): its level on the report, its form and its board
         from ..models import DeptAction
         line = EvaluationLine.objects.create(evaluation=self.evaluation, item_name=name, max_score=3, rating=1,
