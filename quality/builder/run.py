@@ -30,6 +30,7 @@ class Result:
         self.chart = []             # [{label, value, text, width}] for the bars
         self.chart_label = ""       # what the bars show
         self.pct_columns = []       # column numbers (from 1) holding a percentage, for Excel
+        self.summary = []           # [(name, Cell)]: the totals chosen over all the rows, when not grouped
 
 
 # ── reading the rows ───────────────────────────────────────────────────────────────────────────────────────────
@@ -69,7 +70,8 @@ def _apply(qs, field, op, value):
 
 def _used(spec):
     """The fields the report needs: its columns, the grouping and the totals."""
-    keys = [g for g, _ in spec.groups] + [m.split(":")[1] for m in spec.measures] if spec.groups else spec.columns
+    measured = [m.split(":")[1] for m in spec.measures]
+    keys = [g for g, _ in spec.groups] + measured if spec.groups else spec.columns + measured
     return [spec.fields[k] for k in dict.fromkeys(keys) if k in spec.fields]
 
 
@@ -109,7 +111,7 @@ def _cell(field, value, user, labels):
     if field.kind == "choice":
         raw = labels.get(value, value)
     elif field.kind == "bool":
-        raw = "أه" if value else "لأ"
+        raw = field.yes if value else field.no
     elif field.show:
         raw = field.show(value, user)
     return Cell(field.text(value, user, labels), raw, _tone(field, value))
@@ -195,6 +197,16 @@ def _value_cells(spec, values):
     return cells
 
 
+def _summary(spec, rows, out):
+    """Totals chosen without a grouping (e.g. «نسبة «اتعوّض»»): worked out over all the rows, shown above the list."""
+    from .spec import measure_options
+    if not spec.measures or not rows:
+        return
+    names = dict(measure_options(spec.fields))
+    cells = _value_cells(spec, _totals(spec, rows))[2:]
+    out.summary = [(names[m], cell) for m, cell in zip(spec.measures, cells)]
+
+
 def _chart(spec, lines, out):
     """Bars for the groups: the first total chosen, else the count (in the table's order)."""
     i = 2 if spec.measures else 0
@@ -220,4 +232,5 @@ def run(user, spec, limit=None):
         _group(user, spec, rows, out)
     else:
         _list(user, spec, rows, out)
+        _summary(spec, rows, out)
     return out

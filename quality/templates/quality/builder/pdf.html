@@ -19,6 +19,7 @@
   <div class="meta">أعدّه {{ generated_by }} · <span class="num">{{ generated_at|date:"j/n/Y H:i" }}</span></div>
 </div>
 {% if result.truncated %}<p class="muted">البيانات أكتر من <span class="num">{{ result.count }}</span> صف، فالتقرير اتقطع.</p>{% endif %}
+{% if result.summary %}<p>{% for name, cell in result.summary %}{% if not forloop.first %} · {% endif %}{{ name }}: <b class="num">{{ cell.text }}</b>{% endfor %}</p>{% endif %}
 <table class="b-pdf">
   <thead><tr>{% for h in result.headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
   <tbody>

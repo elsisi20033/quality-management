@@ -18,6 +18,9 @@
       {% endfor %}
     </div>
     {% endif %}
+    {% if result.summary %}
+    <div class="chips b-summary" style="margin:0 0 12px">{% for name, cell in result.summary %}<span class="chip">{{ name }}: <b class="num"><bdi>{{ cell.text }}</bdi></b></span>{% endfor %}</div>
+    {% endif %}
     <div class="g-table-wrap"><table class="table stack b-table">
       <thead><tr>{% for h in result.headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
       <tbody>

@@ -9,17 +9,17 @@ from ..general import current as general
 from .fields import KIND_OPS, PERIODS
 
 # what can be worked out over a group of rows, per kind of field
-AGGS = [("avg", "متوسط"), ("sum", "مجموع"), ("min", "أقل"), ("max", "أعلى"), ("yes", "عدد «أه» في"),
-        ("rate", "نسبة «أه» في")]
+AGGS = [("avg", "متوسط"), ("sum", "مجموع"), ("min", "أقل"), ("max", "أعلى"), ("yes", "عدد"), ("rate", "نسبة")]
 KIND_AGGS = {"num": ("sum", "avg", "min", "max"), "pct": ("avg", "min", "max"), "bool": ("yes", "rate")}
 AGG_LABELS = dict(AGGS)
 MAX_FILTERS = 10   # filter rows read from one address
 
 
 def measure_options(fields):
-    """[(key, label)] of the totals that can be worked out for these fields, e.g. ("avg:pct", "متوسط النسبة %")."""
-    return [(f"{agg}:{f.key}", f"{AGG_LABELS[agg]} {f.label}") for f in fields.values()
-            for agg in KIND_AGGS.get(f.kind, ())]
+    """[(key, label)] of the totals that can be worked out for these fields, e.g. ("avg:pct", "متوسط النسبة %"),
+    ("rate:compensated", "نسبة «اتعوّض»"): a yes / no field is counted by its «yes» word."""
+    return [(f"{agg}:{f.key}", f"{AGG_LABELS[agg]} " + (f"«{f.yes}»" if f.kind == "bool" else f.label))
+            for f in fields.values() for agg in KIND_AGGS.get(f.kind, ())]
 
 
 def _date(value):
