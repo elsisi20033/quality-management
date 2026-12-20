@@ -50,6 +50,8 @@ AREAS = [
     ("trash", "المحذوفات", "يشوفها ويتبلغ بيها / يرجّعها / يمسحها نهائي", ("view", "edit", "delete")),
     ("approvals", "صفحة الاعتماد", "اللي مستني الاعتماد والإجراء التصحيحي وأرقام الشهر", ("view",)),
     ("approval_settings", "إعدادات الاعتماد", "المدد والخطوات ومين يتبلغ", ("view", "edit")),
+    ("dept_items", "📥 بنود الإدارات",
+     "يشوف بنود الإجراء التصحيحي اللي اتبعتت لإدارته بسبب نوع السبب / يرد عليها ويقفلها", ("view", "edit")),
     ("branches", "الفروع", "", ("view", "edit", "delete")),
     ("items", "البنود والدرجات والمقاييس", "", ("view", "edit", "delete")),
     ("rtypes", "أنواع التقارير ومواعيدها", "", ("view", "edit", "delete")),
@@ -90,7 +92,7 @@ AREA_LABELS = {code: label for code, label, _, _ in AREAS}
 CAP_GROUPS = [
     ("reports", "📋", "التقارير", ()),
     ("quality", "🛡", "الجودة والتقييمات والاعتماد",
-     ("pending", "approvals", "visit_date", "audit", "geo", "approval_settings", "branches", "items", "rtypes",
+     ("pending", "approvals", "visit_date", "audit", "geo", "approval_settings", "dept_items", "branches", "items", "rtypes",
       "targets", "plan", "due_watch", "digest", "analysis", "builder", "export")),
     ("suppliers", "🚚", "الموردين والاستلام", ("supplier", "supplier_data")),
     ("complaints", "💬", "الشكاوى",
@@ -204,7 +206,8 @@ def _defaults():
     return {
         "quality_manager": {"view_all", *everyone, "builder.view", "builder.edit", *rep("quality", "veda"), *rep("maintenance", "veda"),
                             *rep("visit", "vda"), "pending.view", "visit_date.edit", "audit.view", "geo.view",
-                            "approval_settings.view", "approval_settings.edit", *full("branches", "items", "rtypes"),
+                            "approval_settings.view", "approval_settings.edit", "dept_items.view", "dept_items.edit",
+                            *full("branches", "items", "rtypes"),
                             "targets.view", "targets.edit",
                             "plan.view", "plan.edit", "plan.delete", "due_watch.view", "digest.view", "digest.edit",
                             "team.view", "team_map.view", *full("supplier", "supplier_data"),

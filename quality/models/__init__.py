@@ -7,7 +7,7 @@
 - departments.py: the company's departments (الجودة، التشغيل، الدليفري، الكول سنتر...)
 - accounts.py: jobs, people's profiles, API keys and the Claude (OAuth) connection
 - tracking.py: shifts and the phone's location during a shift
-- approval.py: corrective actions and the approval settings
+- approval.py: corrective actions, the cause types and the approval settings
 - planning.py: the visit plan and the targets
 - periodic.py: the weekly and monthly reports for management
 - suppliers.py: receiving goods from suppliers
@@ -39,7 +39,7 @@ from .departments import Department
 from .accounts import ApiToken, Role, _roles_changed, Profile, OAuthClient, OAuthCode, OAuthToken
 from .tracking import Shift, LocationPing
 from .approval import (
-    CorrectiveAction, ActionPhoto, _delete_action_photo_file, ApprovalPolicy, Delegation,
+    CauseType, CorrectiveAction, ActionPhoto, _delete_action_photo_file, ApprovalPolicy, Delegation,
 )
 from .planning import PlannedVisit, Target
 from .periodic import (

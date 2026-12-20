@@ -57,6 +57,7 @@
 <p class="legend">✓ حقق الهدف · ≈ قريب (ناقص لحد 5 نقط) · ✗ بعيد. الأحسن والأضعف بمتوسط تقارير الأسبوع.</p>
 
 {% if departments %}{% include "quality/_digest_departments.html" %}{% endif %}
+{% if capa %}{% include "quality/_digest_capa.html" %}{% endif %}
 
 {# ---------- problems across the company ---------- #}
 {% for s in sections %}{% if s.d.company %}

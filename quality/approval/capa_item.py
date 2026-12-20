@@ -11,10 +11,10 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .. import workflow
+from .. import causes, workflow
 from ..general import current as general
 from ..images import InvalidImage, shrink
-from ..models import ActionPhoto
+from ..models import ActionPhoto, CauseType
 from .decide import _visit
 
 TEXT_FIELDS = ("cause", "immediate", "preventive", "owner")
@@ -40,7 +40,14 @@ def save_dispute(post, a):
 
 
 def _values(a):
-    return (a.cause, a.immediate, a.preventive, a.owner, a.due, a.dispute, a.dispute_reason, a.dispute_rating)
+    return (a.cause_type_id, a.cause, a.immediate, a.preventive, a.owner, a.due, a.dispute, a.dispute_reason,
+            a.dispute_rating)
+
+
+def _cause_type(post, a):
+    """The «نوع السبب» chosen for item `a` (an active type from the list, or none)."""
+    raw = post.get(f"cause_type_{a.pk}", "")
+    a.cause_type = CauseType.objects.filter(pk=raw, active=True).first() if raw.isdigit() else None
 
 
 def apply_fields(post, a, user, disputer):
@@ -54,6 +61,8 @@ def apply_fields(post, a, user, disputer):
             setattr(a, f, post.get(f"{f}_{a.pk}", "").strip()[:2000 if f != "owner" else 150])
     if f"due_{a.pk}" in post:
         a.due = _date(post.get(f"due_{a.pk}", ""))
+    if f"cause_type_{a.pk}" in post:
+        _cause_type(post, a)
     if _values(a) != before:
         touch(a, user)
 
@@ -98,14 +107,18 @@ def rejected_unchanged(e, a):
     return not (a.updated_at and e.stage_at and a.updated_at > e.stage_at)
 
 
-def missing_of(e, a, need_photo):
-    """What item `a` still needs before the action can be sent (the labels shown to the branch manager)."""
+def missing_of(e, a, need_photo, pol=None):
+    """What item `a` still needs before the action can be sent (the labels shown to the branch manager). The cause
+    type is asked for when its list is on; an item whose cause goes to a department needs no preventive action."""
     if a.superseded:
         return []
     if a.dispute == "open":
         return [] if a.dispute_reason else ["سبب الاعتراض"]
-    out = ([FIX_REJECTED] if rejected_unchanged(e, a) else []) + a.missing(need_photo)
-    prev = workflow.previous_action(e, a.line.item_id) if a.line.item_id and a.preventive else None
+    pol = pol or workflow.policy(e.kind)
+    need_type, to_dept = causes.types_on(pol), causes.goes_to(a, pol) is not None
+    out = ([FIX_REJECTED] if rejected_unchanged(e, a) else []) + a.missing(need_photo, need_type, to_dept)
+    prev = (workflow.previous_action(e, a.line.item_id) if a.line.item_id and a.preventive and not to_dept
+            else None)
     if prev and _norm(prev.preventive) == _norm(a.preventive):
         out.append(SAME_AS_LAST)
     return out
@@ -119,7 +132,8 @@ def state_of(a, missing):
         return "disp" if not missing else "part"
     if not missing:
         return "done"
-    started = any(getattr(a, f) for f in ("cause", "immediate", "preventive")) or a.photos.exists()
+    started = (any(getattr(a, f) for f in ("cause", "immediate", "preventive")) or a.cause_type_id
+               or a.photos.exists())
     return "part" if started else "todo"
 
 
@@ -133,7 +147,8 @@ def _writer_visit(request, pk):
 
 
 def _item_json(e, a):
-    missing = missing_of(e, a, workflow.policy(e.kind).capa_photo)
+    pol = workflow.policy(e.kind)
+    missing = missing_of(e, a, pol.capa_photo, pol)
     return {"id": a.pk, "state": state_of(a, missing), "missing": missing}
 
 

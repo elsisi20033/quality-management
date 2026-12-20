@@ -22,6 +22,7 @@ class DigestSettings(models.Model):
     include_due = models.BooleanField("التقارير اللي متعملتش في معادها", default=True)
     include_approval = models.BooleanField("الاعتماد والإجراءات التصحيحية المفتوحة", default=True)
     include_departments = models.BooleanField("الإدارات: تقارير كل إدارة قدام أهدافها وشكاويها", default=True)
+    include_capa = models.BooleanField("ترتيب الفروع في الرد على الإجراءات التصحيحية وفعاليتها", default=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

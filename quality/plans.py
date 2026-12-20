@@ -15,7 +15,8 @@ from . import alerts
 from .general import current as general
 from .insights import plan_compliance
 from .models import WEEKDAYS, Branch, Evaluation, Notification, PlannedVisit, report_types, week_start
-from .permissions import can, can_fill, descendants, own_branches, role_of
+from .permissions import allowed_branches, can, can_fill, descendants, own_branches, role_of
+from .plan_priority import needs_visit
 
 
 STATES = {
@@ -158,6 +159,9 @@ def plan(request):
         # «الالتزام بالخطة»: the last «plan_days» of «الإعدادات العامة» (4 weeks at first)
         "compliance": plan_compliance(today - datetime.timedelta(days=general().plan_days - 1), today, today, shown),
         "compliance_days": general().plan_days,
+        # «الفروع اللي محتاجة زيارة» (plan_priority.py), for whoever plans
+        "needs_visit": needs_visit(allowed_branches(request.user, Branch.objects.filter(active=True)), today)
+                       if people else [],
         "has_last_week": bool(people) and PlannedVisit.objects.filter(
             date__range=(start - datetime.timedelta(days=7), start - datetime.timedelta(days=1)),
             assignee__in=people).exists(),

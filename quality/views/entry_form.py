@@ -9,6 +9,7 @@ from django.shortcuts import render
 from django.utils import timezone
 
 from .. import workflow
+from ..complaints.visits import visit_complaints
 from ..general import current as general
 from ..models import (
     Evaluation,
@@ -91,6 +92,8 @@ def _entry_context(request, branches, items, *, selected, notes_by_item, photos_
         "need_reason": _lock_state(request.user, existing) == "reason",
         "need_photo": _need_photo(report),
         "today_plan": today_plan(request.user),
+        # the branch's recent complaints, and the items they are about (complaints/visits.py)
+        **(visit_complaints(request.user, branch, _parse_date(date) or today) if report == "quality" else {}),
     })
 
 

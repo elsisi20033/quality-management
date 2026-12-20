@@ -74,6 +74,7 @@
 {% empty %}
 <div class="card empty"><h3>مفيش حد تحتك بيعمل تقارير</h3></div>
 {% endfor %}
+{% if needs_visit %}{% include "quality/_plan_need.html" %}{% endif %}
 {% with c=compliance %}{% if c.total.planned %}
 <section class="card compl" id="compliance">
   <div class="card-title">📈 الالتزام بالخطة <span class="muted" style="font-weight:600">آخر <span class="num">{{ compliance_days }}</span> يوم ({{ c.start|date:"j/n" }} – {{ c.end|date:"j/n" }}) · الأضعف أولاً</span></div>

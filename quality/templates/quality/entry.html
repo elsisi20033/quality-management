@@ -100,6 +100,7 @@
     {% if perm.items.edit %}<a class="btn" href="{% url 'setup' %}{% if report != 'quality' %}?report={{ report }}{% endif %}#paste">إضافة بنود</a>{% endif %}
   </div>
   {% else %}
+  {% if branch_complaints %}{% include "quality/complaints/_visit_complaints.html" %}{% endif %}
   <div class="fold-bar">
     <span class="muted">{{ sections|length }} مجموعات — افتح المجموعة علشان {% if rt.checklist %}تعلّم على{% else %}تقيّم{% endif %} بنودها</span>
     <button type="button" class="btn ghost sm" id="foldAll" data-open="0">فتح الكل</button>
@@ -124,7 +125,7 @@
       {% with note=item_notes|get:item.pk photos=item_photos|get:item.pk %}
       <div class="item{% if item.pk in missing %} missing{% endif %}" data-max="{{ item.max_score|stringformat:"s" }}" data-top="{{ item.rating.top }}"{% if item.measured %} data-measured{% endif %}>
         <div class="item-main">
-          <div class="name">{% if item.critical %}<span class="badge g-bad crit" title="لو اتقيّم 0 مدير التشغيل بيتبلّغ على طول">حرج</span> {% endif %}{{ item.name }}{% if not rt.checklist %}<small class="num">الدرجة العظمى: {{ item.max_score|floatformat:"-2" }}</small>{% endif %}</div>
+          <div class="name">{% if item.critical %}<span class="badge g-bad crit" title="لو اتقيّم 0 مدير التشغيل بيتبلّغ على طول">حرج</span> {% endif %}{{ item.name }}{% if item.pk in complaint_items %} <span class="cmp-mark" title="فيه شكوى عميل على الفرع مرتبطة بالبند ده">💬 فيه شكوى</span>{% endif %}{% if not rt.checklist %}<small class="num">الدرجة العظمى: {{ item.max_score|floatformat:"-2" }}</small>{% endif %}</div>
           {% if item.measured %}<div class="reading">
             <button type="button" class="btn ghost sm" data-sign title="سالب / موجب" aria-label="سالب أو موجب">±</button>
             <input class="input num" type="text" inputmode="decimal" autocomplete="off" name="value_{{ item.pk }}" value="{{ readings|get:item.pk|default:'' }}" data-reading

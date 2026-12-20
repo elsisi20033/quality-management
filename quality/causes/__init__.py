@@ -1,0 +1,25 @@
+"""What happens around the cause of a problem and after its corrective action:
+
+1. «نوع السبب»: the branch manager picks the cause type of each item from a list (the branch itself, maintenance, a
+   supplier …), edited from «إعدادات الاعتماد › أنواع الأسباب».
+2. A cause type with a department sends the item to that department: it answers and closes it from «بنود الإدارات»,
+   with a deadline and a «late» alert; the branch manager isn't asked for a preventive action there.
+3. «اتنفذ فعلاً؟»: in the branch's next visit, the supervisor marks the earlier actions done or not done.
+4. A branch that keeps closing visits without a corrective action is escalated.
+
+Each part can be switched off and its numbers changed from «إعدادات الاعتماد» (ApprovalPolicy). One file per part:
+
+- common.py: whether the cause type list is in use, and the department an item goes to
+- types_page.py: «أنواع الأسباب»: adding, renaming, ordering, switching off and deleting cause types
+- routing.py: sending items to their department, its answer, and the alert when it's late
+- inbox_page.py: «بنود الإدارات»: the items sent to a department, to answer and close
+- verify.py: «اتنفذ فعلاً؟» on the page of the branch's next visit
+- habit.py: escalating a branch that keeps closing visits without a corrective action
+
+Everything is imported here, so the rest of the app writes `from . import causes` and `causes.route_items(...)`."""
+from .common import types_on, active_types, goes_to, dept_people
+from .types_page import cause_types
+from .routing import route_items, answer, sweep_departments, open_items
+from .inbox_page import dept_items, dept_item_answer
+from .verify import verify_rows, verify_context, capa_verify
+from .habit import check_habit

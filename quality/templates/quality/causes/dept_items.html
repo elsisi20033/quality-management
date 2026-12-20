@@ -1,0 +1,50 @@
+{% extends "quality/base.html" %}
+{% comment %}«بنود الإدارات»: corrective-action items sent to a department because of their cause type (causes/inbox_page.py).{% endcomment %}
+{% block title %}بنود الإدارات — إدارة الجودة{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>📥 بنود {% if mine and not every %}{{ mine.name }}{% else %}الإدارات{% endif %}</h1>
+    <p>بنود من الإجراء التصحيحي سببها تبع الإدارة (زي الصيانة أو المورد). اكتب عملتوا إيه علشان المشكلة متتكررش واقفل البند: مدير الفرع والمعتمد بيتبلّغوا بالرد.</p></div>
+</div>
+
+<form method="get" class="dept-filters">
+  {% if every %}<div class="field"><label for="di_dept">الإدارة</label>
+    <select class="input" id="di_dept" name="dept" onchange="this.form.submit()">
+      <option value="">كل الإدارات</option>
+      {% for d in choices %}<option value="{{ d.pk }}" {% if dept_id == d.pk %}selected{% endif %}>{{ d }}</option>{% endfor %}
+    </select></div>{% endif %}
+  <div class="chips">
+    <a class="chip{% if state == 'open' %} on{% endif %}" href="?state=open{% if every and dept_id %}&dept={{ dept_id }}{% endif %}">مفتوحة</a>
+    <a class="chip{% if state == 'done' %} on{% endif %}" href="?state=done{% if every and dept_id %}&dept={{ dept_id }}{% endif %}">اتقفلت</a>
+  </div>
+</form>
+
+{% for r in rows %}{% with a=r.a %}
+<div class="card dept-item">
+  <div class="dept-item-head">
+    <b>{{ a.line.item_name }}</b>
+    <span class="muted">{{ a.evaluation.branch.name }} · <bdi class="num">{{ a.evaluation.date|date:"Y-m-d" }}</bdi>{% if every %} · {{ a.dept.name }}{% endif %}</span>
+    {% if state == "open" and r.due %}<span class="badge {% if r.due < now %}g-bad{% else %}g-mid{% endif %}">الرد قبل <bdi class="num">{{ r.due|date:"Y-m-d H:i" }}</bdi></span>{% endif %}
+  </div>
+  <dl class="capa-read">
+    {% if a.cause_type %}<dt>نوع السبب</dt><dd>{{ a.cause_type.name }}</dd>{% endif %}
+    <dt>السبب زي ما كتبه الفرع</dt><dd>{{ a.cause|default:"—"|linebreaksbr }}</dd>
+    <dt>الفرع عمل إيه</dt><dd>{{ a.immediate|default:"—"|linebreaksbr }}</dd>
+    {% if a.line.note %}<dt>ملاحظة المشرف</dt><dd>{{ a.line.note|linebreaksbr }}</dd>{% endif %}
+    {% if a.dept_done_at %}<dt>رد الإدارة</dt><dd>{{ a.dept_reply|linebreaksbr }} <span class="muted">— {{ a.dept_by.get_full_name|default:a.dept_by.username|default:"" }} <bdi class="num">{{ a.dept_done_at|date:"Y-m-d" }}</bdi></span></dd>{% endif %}
+  </dl>
+  <a class="btn sm ghost" href="{% url 'detail' a.evaluation_id %}">فتح الزيارة</a>
+  {% if r.can_answer %}
+  <form method="post" action="{% url 'dept_item_answer' a.pk %}" class="dept-answer">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <div class="field"><label for="reply_{{ a.pk }}">رد الإدارة</label>
+      <textarea class="input" id="reply_{{ a.pk }}" name="reply" rows="2" required placeholder="مثلاً: اتغيّر الكمبروسر واتعمل جدول صيانة شهري"></textarea></div>
+    <button class="btn">رد واقفل البند</button>
+  </form>
+  {% endif %}
+</div>
+{% endwith %}{% empty %}
+<div class="card"><p class="muted" style="margin:0">{% if state == "open" %}مفيش بنود مستنية رد. 👌{% else %}مفيش بنود اتقفلت لسه.{% endif %}</p></div>
+{% endfor %}
+{% if rows|length >= most %}<p class="muted">بيظهر أحدث <bdi class="num">{{ most }}</bdi> بند بس.</p>{% endif %}
+{% endblock %}

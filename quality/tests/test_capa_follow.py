@@ -122,3 +122,68 @@ class CapaFollowPageTests(_Visits):
         self.approved_visit()
         ApprovalPolicy.objects.filter(kind="quality").update(capa=False)
         self.assertIsNone(self.numbers())
+
+
+class CapaEffectTests(_Visits):
+    """«فعالية الإجراء»: an accepted action whose problem came back in the branch's next visit, or was marked
+    «متنفذش», didn't hold; the days counted come from «إعدادات الاعتماد»."""
+
+    def closed_visit(self, days_ago):
+        e = self.approved_visit(days_ago=days_ago)
+        self.write_capa(e)
+        self.client.force_login(self.qm)
+        self.client.post(reverse("capa", args=[e.pk]), {"action": "accept"})
+        e.refresh_from_db()
+        self.assertEqual(e.status, "closed")
+        return e
+
+    def test_the_problem_came_back(self):
+        self.closed_visit(days_ago=6)
+        self.approved_visit(days_ago=2, ra=0)
+        t = self.numbers()["total"]
+        self.assertEqual((t["effect_checked"], t["effect_back"], t["effect_pct"]), (1, 1, 0))
+
+    def test_the_problem_didnt_come_back(self):
+        self.closed_visit(days_ago=6)
+        self.approved_visit(days_ago=2, ra=2)
+        t = self.numbers()["total"]
+        self.assertEqual((t["effect_checked"], t["effect_back"], t["effect_pct"]), (1, 0, 100))
+
+    def test_marked_not_done_in_a_later_visit(self):
+        e = self.closed_visit(days_ago=6)
+        e.actions.update(verify="not_done")
+        self.assertEqual(self.numbers()["total"]["effect_back"], 1)
+
+    def test_a_later_visit_past_the_days_isnt_counted(self):
+        from ..models import ApprovalPolicy
+        self.closed_visit(days_ago=6)
+        self.approved_visit(days_ago=2, ra=0)
+        ApprovalPolicy.objects.filter(kind="quality").update(effect_days=3)
+        t = self.numbers()["total"]
+        self.assertEqual((t["effect_checked"], t["effect_pct"]), (0, None))
+
+    def test_shown_on_the_dashboard(self):
+        self.closed_visit(days_ago=6)
+        self.approved_visit(days_ago=2, ra=2)
+        self.client.force_login(self.qm)
+        today = timezone.localdate()
+        page = self.client.get(reverse("dashboard"), {"p": "custom", "to": today.isoformat(),
+                                                      "from": (today - datetime.timedelta(days=30)).isoformat()})
+        self.assertContains(page, "فعالية الإجراء")
+
+
+class DigestCapaTests(_Visits):
+    """The weekly report's part «الرد على الإجراءات التصحيحية», switched on and off from its settings."""
+
+    def test_in_the_weekly_report_and_switched_off(self):
+        from ..digest import build
+        from ..models import DigestSettings, week_start
+        e = self.approved_visit(days_ago=1)
+        self.write_capa(e)
+        ds = DigestSettings.get()
+        start = week_start(e.date)
+        data = build(start, ds)
+        self.assertEqual([c["t"].key for c in data["capa"]], ["quality"])
+        self.assertEqual(data["capa"][0]["d"]["branches"][0]["branch"], self.branch)
+        ds.include_capa = False
+        self.assertIsNone(build(start, ds)["capa"])

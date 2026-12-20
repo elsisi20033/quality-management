@@ -100,6 +100,9 @@ class ComplaintType(models.Model):
     safety_pool = models.BooleanField("يروح لمشرفين الجودة (سلامة غذاء)", default=False)
     responsibles = models.ManyToManyField(ComplaintResponsible, blank=True, related_name="types",
                                           verbose_name="المسؤولين المسموح بيهم")
+    # the quality items a complaint of this type is about: the branch's next visit marks them (complaints/visits.py)
+    items = models.ManyToManyField("quality.Item", blank=True, related_name="complaint_types",
+                                   verbose_name="بنود الجودة المرتبطة")
     active = models.BooleanField("نشط", default=True)
     order = models.PositiveIntegerField("الترتيب", default=0)
 
