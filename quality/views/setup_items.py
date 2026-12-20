@@ -6,7 +6,8 @@ from django.contrib import messages
 from django.db import transaction
 from django.db.models import Max
 
-from ..models import LOCATION_TYPES, Item, ItemScope, RatingScale
+from ..models import LOCATION_TYPES, Department, Item, ItemScope, RatingScale
+from ..owned import set_item_department
 from .entry_form import parse_reading
 
 
@@ -171,6 +172,13 @@ def _save_matrix(request):
                         if getattr(item, f) != v:
                             setattr(item, f, v)
                             fields.append(f)
+            dept_changed = False
+            if f"dept_{item.pk}" in request.POST:   # «الإدارة المسؤولة عن البند» (quality/owned/)
+                raw = request.POST.get(f"dept_{item.pk}", "")
+                dept_id = int(raw) if raw.isdigit() and Department.objects.filter(pk=raw).exists() else None
+                if dept_id != item.department_id:
+                    set_item_department(item, dept_id)   # old reports follow too
+                    dept_changed = True
             if f"scale_{item.pk}" in request.POST:
                 raw = request.POST.get(f"scale_{item.pk}", "")
                 scale_id = int(raw) if raw.isdigit() and RatingScale.objects.filter(pk=raw).exists() else None
@@ -178,6 +186,7 @@ def _save_matrix(request):
                     item.scale_id, fields = scale_id, fields + ["scale"]
             if fields:
                 item.save(update_fields=fields)
+            if fields or dept_changed:
                 changed += 1
         if request.POST.get("reordered"):
             current = dict(Item.objects.filter(pk__in=ids).values_list("pk", "order"))

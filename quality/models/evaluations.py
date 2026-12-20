@@ -195,11 +195,18 @@ class Evaluation(models.Model):
         return self.status in ("capa", "capa_ops", "capa_review", "capa_returned", "closed")
 
     def totals(self):
-        lines = list(self.lines.all())
+        """(score, max score, percentage) of the branch: the items of another department (quality/owned/) aren't
+        counted here, they make that department's own percentage (owned_totals)."""
+        lines = [l for l in self.lines.all() if not l.department_id]
         score = sum((l.score for l in lines), Decimal("0"))
         max_total = sum((l.max_score for l in lines), Decimal("0"))
         percent = (score / max_total * 100) if max_total else Decimal("0")
         return score, max_total, percent.quantize(Decimal("0.1"))
+
+    def owned_totals(self):
+        """The percentage of each department that owns items in this report: [{"dept", "score", "max", "pct"}]."""
+        from ..owned import levels
+        return levels(self.lines.select_related("department"))
 
 
 class EvaluationLine(models.Model):
@@ -222,6 +229,9 @@ class EvaluationLine(models.Model):
     unit = models.CharField(max_length=12, blank=True)
     critical = models.BooleanField(default=False)          # the item was «حرج» when saved
     critical_sent = models.BooleanField(default=False)     # the operations manager was told about its 0
+    # the department that owns the item (a copy of Item.department, kept the same when the item's department
+    # changes, so old reports follow too): empty = the branch's, counted in the branch's percentage
+    department = models.ForeignKey("Department", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
 
     class Meta:
         ordering = ["id"]

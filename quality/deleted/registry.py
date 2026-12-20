@@ -25,6 +25,7 @@ KEPT = {
     "quality.Target": "هدف",
     "quality.LinePhoto": "صورة في تقرير",
     "quality.CorrectiveAction": "إجراء تصحيحي",
+    "quality.DeptAction": "إجراء بند مسؤولية إدارة",
     "quality.CauseType": "نوع سبب (الإجراء التصحيحي)",
     "quality.MonthlySummary": "ملخص شهري لفرع",
     "quality.ActionPhoto": "صورة إجراء تصحيحي",

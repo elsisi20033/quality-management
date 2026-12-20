@@ -8,6 +8,7 @@
 - accounts.py: jobs, people's profiles, API keys and the Claude (OAuth) connection
 - tracking.py: shifts and the phone's location during a shift
 - approval.py: corrective actions, the cause types and the approval settings
+- owned.py: the corrective action of an item another department answers for (e.g. delivery)
 - planning.py: the visit plan and the targets
 - periodic.py: the weekly and monthly reports for management
 - suppliers.py: receiving goods from suppliers
@@ -41,6 +42,7 @@ from .tracking import Shift, LocationPing
 from .approval import (
     CauseType, CorrectiveAction, ActionPhoto, _delete_action_photo_file, ApprovalPolicy, Delegation,
 )
+from .owned import DeptAction
 from .planning import PlannedVisit, Target
 from .periodic import (
     DigestSettings, digest_path, WeeklyDigest, _delete_digest_file, _monthly_roles, _monthly_branch_roles,

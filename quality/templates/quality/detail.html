@@ -117,6 +117,7 @@
 <div class="card" style="margin-top:14px"><div class="card-title">ملاحظات</div><div>{{ e.notes|linebreaksbr }}</div></div>
 {% endif %}
 
+{% if owned %}{% include "quality/owned/_report_levels.html" %}{% endif %}
 {% if verify_rows %}{% include "quality/causes/_verify.html" %}{% endif %}
 {% if branch_complaints %}{% include "quality/complaints/_visit_complaints.html" %}{% endif %}
 
@@ -124,7 +125,7 @@
   {% for s in sections %}{% with sg=s.pct|grade %}
   <div class="card">
     <div class="card-title" style="justify-content:space-between">
-      <span>{{ s.name }}</span><span class="badge g-{{ sg }} num">{{ s.pct }}%</span>
+      <span>{{ s.name }}{% if s.dept %} <span class="badge owned-tag">مسؤولية {{ s.dept.name }}</span>{% endif %}</span><span class="badge g-{{ sg }} num">{{ s.pct }}%</span>
     </div>
     <div class="bar {{ sg }}" style="margin-bottom:6px"><span style="--w:{{ s.pct|stringformat:'s' }}%"></span></div>
     {% for l in s.lines %}

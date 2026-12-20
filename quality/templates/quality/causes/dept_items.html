@@ -6,6 +6,7 @@
   <div><h1>📥 بنود {% if mine and not every %}{{ mine.name }}{% else %}الإدارات{% endif %}</h1>
     <p>بنود من الإجراء التصحيحي سببها تبع الإدارة (زي الصيانة أو المورد). اكتب عملتوا إيه علشان المشكلة متتكررش واقفل البند: مدير الفرع والمعتمد بيتبلّغوا بالرد.</p></div>
 </div>
+{% include "quality/owned/_tabs.html" with tab="causes" %}
 
 <form method="get" class="dept-filters">
   {% if every %}<div class="field"><label for="di_dept">الإدارة</label>

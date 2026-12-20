@@ -40,7 +40,8 @@ def branch_report(branch, evaluations):
     """evaluations: this branch's evaluations in the period (lines+items prefetched)."""
     visits = []
     for e in sorted(evaluations, key=lambda e: e.date):
-        lines = list(e.lines.all())
+        # the branch's items only: another department's (quality/owned/) aren't counted against the branch
+        lines = [l for l in e.lines.all() if not l.department_id]
         score = sum((l.score for l in lines), D0)
         max_total = sum((l.max_score for l in lines), D0)
         visits.append({

@@ -1,0 +1,5 @@
+{% comment %}The two lists of «بنود الإدارات»: items sent because of their cause type (causes/) and the items the department answers for in the reports (owned/).{% endcomment %}
+<nav class="owned-tabs" aria-label="بنود الإدارات">
+  <a class="chip{% if tab == 'owned' %} on{% endif %}" href="{% url 'owned_items' %}">بنود مسؤولية الإدارة في التقارير</a>
+  <a class="chip{% if tab == 'causes' %} on{% endif %}" href="{% url 'dept_items' %}">بنود سببها تبع الإدارة</a>
+</nav>

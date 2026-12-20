@@ -11,7 +11,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("quality", "0077_complaint_many_causes"),
+        ("quality", "0078_owned_items"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

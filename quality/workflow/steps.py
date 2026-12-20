@@ -47,6 +47,7 @@ def after_save(e, user, created, previous):
         return
     if e.locked:
         sync_actions(e)
+        owned.sync(e, pol)
         if e.status == "capa" and not e.actions.exists():
             close(e, user, pol=pol)
 
@@ -84,6 +85,8 @@ def approve(e, user, auto=False, pol=None, direct=False, actor=None):
         tell(e, "auto_approved", alert("auto_approved", الساعات=pol.approve_hours, الزيارة=name(e)), url(e), pol)
     if e.status != "capa":
         close(e, None if auto else user, pol=pol, quiet=True)
+    # the problems in items another department answers for go to it (quality/owned/)
+    owned.sync(e, pol)
     # a newer visit settles the corrective actions still waited for in an older one (and the other way round)
     settle_older(e, actor)
     if e.status == "capa":
@@ -225,5 +228,6 @@ def close(e, user, pol=None, quiet=False):
         tell(e, "closed", alert("closed", التقرير=what(e), الزيارة=name(e)), url(e), pol, skip=user)
 
 
-# imported last: newer_visit.py closes visits with close() above
+# imported last: newer_visit.py closes visits with close() above, and owned/ uses the workflow package
+from .. import owned  # noqa: E402
 from .newer_visit import settle_from_newer, settle_older  # noqa: E402

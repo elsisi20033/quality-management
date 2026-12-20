@@ -82,6 +82,12 @@ class MobileLayoutTests(StaticLiveServerTestCase):
         from .. import monthly_summary
         from ..models import MonthlySummary
         MonthlySummary.objects.create(branch=branch, month=monthly_summary.default_month(), text=name * 4)
+        # an item the department answers for (quality/owned/): its level on the report, its form and its board
+        from ..models import DeptAction
+        line = EvaluationLine.objects.create(evaluation=self.evaluation, item_name=name, max_score=3, rating=1,
+                                             problem=True, section="التغليف والتوصيل لطلبات العملاء", department=dept)
+        DeptAction.objects.create(evaluation=self.evaluation, line=line, dept=dept, review_note="مش كفاية",
+                                  state="returned")
 
     def page_urls(self):
         """Every screen of the app that can be opened: without arguments, or with the test report's number."""
