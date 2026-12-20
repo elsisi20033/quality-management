@@ -56,3 +56,7 @@
 .owned-rank{display:grid;gap:4px;padding:8px 0;border-bottom:1px solid var(--line)}
 .owned-rank:last-child{border-bottom:0}
 .owned-rank-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px}
+/* «الإدارة المسؤولة عن البند» in «الفروع والبنود»: small, and highlighted when it isn't the branch */
+.it-more .it-dept,.mx-sec .it-dept{width:auto;max-width:100%;height:30px;padding:0 8px;font-size:13px}
+.it-dept.on{background:var(--accent-soft);border-color:var(--accent);color:var(--mid-ink);font-weight:700}
+.mx-sec-in{flex-wrap:wrap}
