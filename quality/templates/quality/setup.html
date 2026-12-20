@@ -158,7 +158,11 @@
     <tbody class="mx-group closed" data-key="{{ g.key }}">
       <tr class="mx-sec" role="button" tabindex="0"><td colspan="{{ types|length|add:1 }}"><span class="mx-sec-in">
         <span class="chev"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></span>
-        {{ g.key|default:"بدون قسم" }} <span class="badge g-good num" data-count>{{ g.list|length }} بند</span></span></td></tr>
+        {{ g.key|default:"بدون قسم" }} <span class="badge g-good num" data-count>{{ g.list|length }} بند</span>
+        {% if departments %}<select class="input sm it-dept" data-dept-all aria-label="مسؤولية بنود القسم كله" title="اختار الإدارة المسؤولة عن كل بنود القسم مرة واحدة، وبعدين «حفظ التعديلات»">
+          <option value="-">📥 مسؤولية القسم كله…</option><option value="">🏬 الفرع</option>
+          {% for d in departments %}<option value="{{ d.pk }}">📥 {{ d.name }}</option>{% endfor %}
+        </select>{% endif %}</span></td></tr>
       {% for r in g.list %}
       <tr class="mx-row" data-types="{% for t, sc in r.cells %}{% if sc is not None %}{{ t }} {% endif %}{% endfor %}{% if r.shared %}shared{% endif %}">
         <td><input type="hidden" name="ids" value="{{ r.item.pk }}">
@@ -179,7 +183,7 @@
           </select>{% endif %}
           <div class="it-more"><input type="hidden" name="more_{{ r.item.pk }}" value="1">
             <label class="it-crit" title="لو اتقيّم 0 مدير التشغيل بيتبلّغ على طول، من غير ما يستنى الاعتماد"><input type="checkbox" name="critical_{{ r.item.pk }}" value="1"{% if r.item.critical %} checked{% endif %}> 🚨 حرج</label>
-            {% if departments %}<select class="input sm" name="dept_{{ r.item.pk }}" aria-label="الإدارة المسؤولة عن البند" title="الإدارة المسؤولة: بنودها مابتدخلش في نسبة الفرع، والإجراء التصحيحي عليها على الإدارة">
+            {% if departments %}<select class="input sm it-dept{% if r.item.department_id %} on{% endif %}" name="dept_{{ r.item.pk }}" aria-label="الإدارة المسؤولة عن البند" title="الإدارة المسؤولة: بنودها مابتدخلش في نسبة الفرع، والإجراء التصحيحي عليها على الإدارة">
               <option value="">🏬 مسؤولية الفرع</option>
               {% for d in departments %}<option value="{{ d.pk }}" {% if r.item.department_id == d.pk %}selected{% endif %}>📥 مسؤولية {{ d.name }}</option>{% endfor %}
             </select>{% endif %}
@@ -378,6 +382,22 @@ document.querySelectorAll('.br-row .input').forEach(i=>['input','change'].forEac
     });
   }
   q.addEventListener('input',filter); t.addEventListener('change',filter);
+})();
+</script>
+<script>
+// «الإدارة المسؤولة عن البند» (quality/owned/): the choice in a section's header sets every item of the section;
+// a chosen department is highlighted. Saved with «حفظ التعديلات» like the rest of the table.
+(function(){
+  const mark=s=>s.classList.toggle('on',s.value!=='');
+  document.querySelectorAll('select[name^="dept_"]').forEach(s=>s.addEventListener('change',()=>mark(s)));
+  document.querySelectorAll('[data-dept-all]').forEach(all=>{
+    ['click','keydown'].forEach(ev=>all.addEventListener(ev,e=>e.stopPropagation()));   // don't fold the section
+    all.addEventListener('change',()=>{
+      if(all.value==='-') return;
+      all.closest('tbody').querySelectorAll('select[name^="dept_"]').forEach(s=>{s.value=all.value; mark(s);});
+      all.value='-';
+    });
+  });
 })();
 </script>
 {% part_alerts "reports" %}

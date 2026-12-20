@@ -97,6 +97,7 @@ body.auth{min-height:100vh;display:grid;place-items:center;background:radial-gra
 .it-btn.danger:hover{border-color:var(--bad);color:var(--bad);background:var(--bad-soft)}
 .it-btn input{position:absolute;opacity:0;pointer-events:none}
 .it-edit{display:grid;gap:6px;margin-top:8px}
+.it-edit[hidden]{display:none}   /* only open after «✎ تعديل» */
 .it-edit textarea.input{height:auto;padding:8px 10px;line-height:1.6}
 .it-deleted{display:none;color:var(--bad);font-size:12px;font-weight:700;margin-top:4px}
 tr.to-delete{background:var(--bad-soft)}

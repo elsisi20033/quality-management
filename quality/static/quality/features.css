@@ -322,6 +322,9 @@ html[data-theme="dark"] .night-check{background:rgba(99,102,241,.18);color:#c3c5
 b.t-near{color:var(--mid-ink)} b.t-far{color:var(--bad-ink)}
 .mx th,.mx td{text-align:center;white-space:nowrap}
 .mx th:first-child,.mx td:first-child{text-align:start}
+/* the item's cell: its inputs one under the other, never running over the score boxes beside it */
+.mx td:first-child{white-space:normal}
+.mx td:first-child .short-in,.mx td:first-child .scale-in{display:block}
 .mx-c small{display:block;font-size:11.5px;opacity:.8;margin-top:1px}
 .mx-c.t-good{color:var(--good-ink);background:var(--good-soft)}
 .mx-c.t-mid{color:var(--mid-ink);background:var(--mid-soft)}

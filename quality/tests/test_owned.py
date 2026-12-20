@@ -179,4 +179,6 @@ class SettingsTests(_Owned):
         self.a.refresh_from_db()
         self.assertEqual(self.a.department, self.delivery)
         self.assertEqual(e.totals()[2], 100)
-        self.assertIn("مسؤولية الدليفري", self.client.get(reverse("setup")).content.decode())
+        page = self.client.get(reverse("setup")).content.decode()
+        self.assertIn("مسؤولية الدليفري", page)
+        self.assertIn("مسؤولية القسم كله", page)   # one choice for every item of a section
