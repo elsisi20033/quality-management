@@ -36,6 +36,7 @@ def _complaint_json(c, photo_ref=None, who=True, show_phone=True):
            "phone": shown(c.phone, show_phone),
            "channel": c.channel, "order_no": c.order_no, "order_time": c.order_time,
            "complaint_time": c.complaint_time, "type": c.type, "cause": c.cause, "responsible": c.responsible,
+           "all_causes": c.all_causes, "all_responsibles": c.all_responsibles,
            "department": c.department, "driver": c.driver, "details": c.details, "action": c.action,
            "customer_reply": c.reply, "compensated": c.compensated, "compensation_type": c.comp_type,
            "compensation_cost": c.comp_cost, "documented": c.documented, "notes": c.notes,
@@ -65,7 +66,7 @@ def data_complaints(bqs, branch=None, date_from=None, date_to=None, type=None, s
     cause and responsible, the compensation paid and the customers who complained more than once."""
     from django.db.models import Count, Sum
 
-    from ..complaints import STAGES, _stage_q
+    from ..complaints import STAGES, _count_names, _stage_q
     from ..complaints import phone as phones
     show_phone = _sees_phone(user)
     qs = _complaints(user).prefetch_related("photos")
@@ -91,13 +92,16 @@ def data_complaints(bqs, branch=None, date_from=None, date_to=None, type=None, s
         qs = qs.filter(Q(details__icontains=q) | Q(customer__icontains=q) | Q(notes__icontains=q))
     count = lambda field: [{"name": r[field] or "—", "count": r["n"], "compensation": r["cost"] or 0}
                            for r in qs.values(field).annotate(n=Count("id"), cost=Sum("comp_cost")).order_by("-n")]
+    # a complaint with more than one cause / responsible counts once for each
+    names = lambda field, extra: [{"name": r["name"], "count": r["n"], "compensation": r["cost"]}
+                                  for r in _count_names(qs, field, extra)]
     limit, offset, page = _page(qs, limit, offset)
     return {
         "count": qs.count(), "limit": limit, "offset": offset, "from": d_from, "to": d_to,
         "compensation_total": qs.aggregate(s=Sum("comp_cost"))["s"] or 0,
         "by_stage": [{"stage": k, "label": label, "count": qs.filter(_stage_q(k)).count()} for k, label in STAGES],
-        "by_branch": count("branch__name"), "by_type": count("type"), "by_cause": count("cause"),
-        "by_responsible": count("responsible"), "by_department": count("department"),
+        "by_branch": count("branch__name"), "by_type": count("type"), "by_cause": names("cause", "extra_causes"),
+        "by_responsible": names("responsible", "extra_responsibles"), "by_department": count("department"),
         "repeat_customers": [{"phone": r["phone"], "complaints": r["n"], "last_complaint_id": r["ref"]}
                              for r in phones.repeat_customers(qs, 20, show_phone)],
         "results": [_complaint_json(c, who=_who(user), show_phone=show_phone) for c in page],

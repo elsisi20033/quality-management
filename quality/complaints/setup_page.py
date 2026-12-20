@@ -52,6 +52,15 @@ def _used(field, name):
     return Complaint.objects.filter(**{field: name}).count()
 
 
+def _uses(qs, field, extra_field):
+    """{name: complaints that have it}, as the main cause / responsible or as one of the others."""
+    used = dict(qs.values_list(field).annotate(n=Count("id")))
+    for names in qs.exclude(**{extra_field: []}).values_list(extra_field, flat=True):
+        for name in names or []:
+            used[name] = used.get(name, 0) + 1
+    return used
+
+
 OPTION_FIELD = {"channel": "channel", "action": "action", "reply": "reply", "comp": "comp_type",
                 "final": "final_status", "feedback": "feedback", "safety": "safety_action"}
 
@@ -85,12 +94,12 @@ def settings_page(request):
         for t in types:
             t.used = used.get(t.name, 0)
         if cur:
-            cause_used = dict(Complaint.objects.filter(type=cur.name).values_list("cause").annotate(n=Count("id")))
+            cause_used = _uses(Complaint.objects.filter(type=cur.name), "cause", "extra_causes")
             cur.cause_rows = [(x, cause_used.get(x.name, 0)) for x in cur.causes.all()]
             cur.resp_ids = {r.pk for r in cur.responsibles.all()}
         ctx.update(types=types, cur=cur, responsibles=ComplaintResponsible.objects.all())
     elif tab == "resp":
-        used = dict(Complaint.objects.values_list("responsible").annotate(n=Count("id")))
+        used = _uses(Complaint.objects, "responsible", "extra_responsibles")
         resps = list(ComplaintResponsible.objects.select_related("department"))
         for r in resps:
             r.used = used.get(r.name, 0)
@@ -143,6 +152,17 @@ def _active(request):
     return bool(request.POST.get("active"))
 
 
+def _count(request, field, current):
+    """How many causes / responsibles a type allows: a whole number from 1 to 10 (1 = only the main one).
+    Not sent (an older page): stays as it is."""
+    value = request.POST.get(field)
+    if value is None:
+        return current
+    if not value.isdigit() or not 1 <= int(value) <= 10:
+        raise ValueError("أقصى عدد الأسباب والمتسببين لازم يكون رقم من 1 لـ 10.")
+    return int(value)
+
+
 def _order(request, obj):
     o = request.POST.get("order", "")
     if o.isdigit():
@@ -180,6 +200,8 @@ def _settings_post(request, what, action):
             return ""
         t.name, t.active, t.opens_capa = _name(request), _active(request), bool(P.get("opens_capa"))
         t.safety_pool = bool(P.get("safety_pool"))
+        t.max_causes = _count(request, "max_causes", t.max_causes)
+        t.max_responsibles = _count(request, "max_responsibles", t.max_responsibles)
         _order(request, t)
         t.save()
         t.responsibles.set(ComplaintResponsible.objects.filter(pk__in=[x for x in P.getlist("resp") if x.isdigit()]))
@@ -193,7 +215,7 @@ def _settings_post(request, what, action):
             return _goto_type(request, t)
         x = get_object_or_404(ComplaintCause, pk=P.get("pk"), type=t)
         if action == "delete":
-            _delete(request, x, Complaint.objects.filter(type=t.name, cause=x.name).count())
+            _delete(request, x, _uses(Complaint.objects.filter(type=t.name), "cause", "extra_causes").get(x.name, 0))
             return _goto_type(request, t)
         x.name, x.active = _name(request), _active(request)
         rid = P.get("responsible", "")
@@ -212,7 +234,7 @@ def _settings_post(request, what, action):
             return f"#r{r.pk}"
         r = get_object_or_404(ComplaintResponsible, pk=P.get("pk"))
         if action == "delete":
-            _delete(request, r, _used("responsible", r.name))
+            _delete(request, r, _uses(Complaint.objects, "responsible", "extra_responsibles").get(r.name, 0))
             return ""
         r.name, r.department, r.asks_driver, r.active = (_name(request), dept, bool(P.get("asks_driver")),
                                                          _active(request))

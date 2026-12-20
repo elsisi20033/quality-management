@@ -11,7 +11,7 @@ each complaint."""
 from .. import alerts
 from ..alerts.registry import Alert
 from ..permissions import allowed_branches, can, role_choices
-from .telling import OPS, _ops_people, _people, _staff, branch_people, safety_pool, tell
+from .telling import OPS, _ops_people, _people, _staff, branch_people, departments, safety_pool, tell
 
 # ── who can be told ────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -82,7 +82,7 @@ def setting(code):
 
 def _values(c, extra):
     dept = c.department_ref
-    values = {"رقم": c.pk, "الفرع": c.branch, "النوع": c.type, "السبب": c.cause,
+    values = {"رقم": c.pk, "الفرع": c.branch, "النوع": c.type, "السبب": c.causes_text,
               "الإدارة": dept.name if dept else (c.department or "")}
     values.update(extra)
     return values
@@ -98,7 +98,7 @@ def people(c, codes, cap="complaint.view"):
     out = {}
     for code in codes or ():
         if code == "department":
-            found = _people(c.department_ref.roles, c.branch, cap) if c.department_ref else []
+            found = [u for dept in departments(c) for u in _people(dept.roles, c.branch, cap)]
         elif code == "branch":
             found = branch_people(c.branch)
         elif code == "ops":

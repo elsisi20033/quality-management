@@ -1,4 +1,5 @@
-"""Who is told about a complaint. A new one goes to the department of whoever is responsible for it:
+"""Who is told about a complaint. A new one goes to the department of whoever is responsible for it
+(and, when more than one responsible was chosen, to each of their departments):
 
 - on the branch (تجهيز، تعبئة، موظف فرع) → «إدارة التشغيل»: the branch's own manager («@branch») and its operations
   managers («@ops», from the organisation chart);
@@ -70,6 +71,18 @@ def _people(role_codes, branch, cap):
         for u in branch_people(branch):
             out.setdefault(u.pk, u)
     return list(out.values())
+
+
+def departments(c):
+    """The departments told about complaint `c`: its own (the main responsible's), then those of its other
+    responsibles (each once)."""
+    from ..models import ComplaintResponsible
+    out = [c.department_ref] if c.department_ref else []
+    names = c.extra_responsibles or []
+    for r in ComplaintResponsible.objects.filter(name__in=names).select_related("department"):
+        if r.department and r.department not in out:
+            out.append(r.department)
+    return out
 
 
 def full_name(user):

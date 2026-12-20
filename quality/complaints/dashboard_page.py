@@ -19,7 +19,7 @@ from ..models import CARE_CENTRE, Branch
 from ..permissions import allowed_branches, require
 from .common import scoped
 from . import phone as phones
-from .list_page import STAGES, _count_rows, _dept_cost_rows, _stage_q
+from .list_page import STAGES, _count_names, _count_rows, _dept_cost_rows, _stage_q
 from .tabs import tabs_context
 
 
@@ -120,8 +120,8 @@ def complaint_dashboard(request):
         "stages": [(k, label, qs.filter(_stage_q(k)).count()) for k, label in STAGES],
         "rows": rows, "quiet": quiet if not branch else [],
         "trend": _trend(qs, start, end) if total else None,
-        "by_type": _count_rows(qs, "type"), "by_cause": _count_rows(qs, "cause")[:10],
-        "by_resp": _count_rows(qs, "responsible"), "by_dept": _count_rows(qs, "department"),
+        "by_type": _count_rows(qs, "type"), "by_cause": _count_names(qs, "cause", "extra_causes")[:10],
+        "by_resp": _count_names(qs, "responsible", "extra_responsibles"), "by_dept": _count_rows(qs, "department"),
         "by_channel": _count_rows(qs, "channel"), "by_charge": _charge_rows(qs),
         "dept_cost": _dept_cost_rows(qs),
         "repeat": phones.repeat_customers(qs, 8, phones.sees_phone(request.user)),

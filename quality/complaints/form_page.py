@@ -40,6 +40,25 @@ FIELDS = ("phone", "customer", "branch", "channel", "order_no", "order_time", "c
           "notes", "date", "charge")
 
 
+def _extras(post, key, allowed, main):
+    """The other causes / responsibles ticked beside the main one: only allowed names, each once, not the main."""
+    out = []
+    for name in post.getlist(key):
+        name = name.strip()
+        if name in allowed and name != main and name not in out:
+            out.append(name)
+    return out
+
+
+def _too_many(t, causes, resps):
+    """The error for more causes / responsibles than the problem type allows (its settings), or None."""
+    if len(causes) + 1 > t["max_causes"]:
+        return f"أقصى عدد أسباب لـ«{t['name']}» هو {t['max_causes']}."
+    if len(resps) + 1 > t["max_resps"]:
+        return f"أقصى عدد متسببين لـ«{t['name']}» هو {t['max_resps']}."
+    return None
+
+
 def default_channel():
     """The order channel a new complaint starts on: the first active one ticked «الافتراضي» in «طرق الطلب»."""
     from ..models import ComplaintOption
@@ -55,7 +74,8 @@ def _initial(c):
     return {"phone": c.phone, "customer": c.customer, "branch": str(c.branch_id), "channel": c.channel,
             "order_no": c.order_no, "order_time": c.order_time.strftime("%H:%M") if c.order_time else "",
             "complaint_time": c.complaint_time.strftime("%H:%M") if c.complaint_time else "", "type": c.type,
-            "cause": c.cause, "responsible": c.responsible, "driver": c.driver, "details": c.details,
+            "cause": c.cause, "responsible": c.responsible, "extra_causes": list(c.extra_causes or []),
+            "extra_responsibles": list(c.extra_responsibles or []), "driver": c.driver, "details": c.details,
             "action": c.action, "reply": c.reply, "compensated": "1" if c.compensated else "0",
             "comp_type": c.comp_type, "comp_cost": _plain(c.comp_cost) if c.compensated else "",
             "notes": c.notes, "date": c.date.isoformat(),
@@ -97,6 +117,11 @@ def complaint_form(request, pk=None):
         branch = branches.filter(pk=d["branch"]).first() if d["branch"].isdigit() else None
         t = by_type.get(d["type"])
         resp = next((r for r in t["resps"] if r["name"] == d["responsible"]), None) if t else None
+        d["extra_causes"] = _extras(P, "extra_cause", t["causes"], d["cause"]) if t else []
+        d["extra_responsibles"] = _extras(P, "extra_responsible", [r["name"] for r in t["resps"]],
+                                          d["responsible"]) if t else []
+        # the driver's name is asked when any of the chosen responsibles asks for it
+        chosen = [r for r in t["resps"] if r["name"] in [d["responsible"], *d["extra_responsibles"]]] if t else []
         order_time, complaint_time = _time(d["order_time"]), _time(d["complaint_time"])
         date = _date(d["date"]) if c is not None else timezone.localdate()
         if c is None and offline:   # recorded on the phone with no connection: the day it was recorded (a week back)
@@ -130,6 +155,9 @@ def complaint_form(request, pk=None):
                 errors.append("اختار السبب الأولي.")
             if not resp:
                 errors.append("اختار المسؤول.")
+            too_many = _too_many(t, d["extra_causes"], d["extra_responsibles"])
+            if too_many:
+                errors.append(too_many)
         if not d["details"]:
             errors.append("اكتب تفاصيل الشكوى.")
         if d["action"] not in lists["action"]:
@@ -180,9 +208,10 @@ def complaint_form(request, pk=None):
                 obj.order_time, obj.complaint_time = order_time, complaint_time
                 type_changed = obj.type != t["name"]
                 obj.type, obj.cause, obj.responsible = t["name"], d["cause"], resp["name"]
+                obj.extra_causes, obj.extra_responsibles = d["extra_causes"], d["extra_responsibles"]
                 if is_new or obj.department_ref_id != getattr(dept, "pk", None) or not obj.department:
                     obj.department_ref, obj.department = dept, dept.name if dept else ""
-                obj.driver = d["driver"][:120] if resp["driver"] else ""
+                obj.driver = d["driver"][:120] if any(r["driver"] for r in chosen) else ""
                 obj.details, obj.action, obj.reply = d["details"], d["action"], d["reply"]
                 obj.compensated = comp
                 obj.comp_type = d["comp_type"] if comp else ""

@@ -35,6 +35,7 @@ from .phone import CAP as PHONE_CAP, HIDDEN as HIDDEN_PHONE, sees_phone, shown a
 from .message import LINE, _t12, whatsapp, _plain, past_count
 from .telling import (
     OPS, OPS_LABEL, BRANCH, BRANCH_LABEL, branch_people, safety_pool, _ops_people, _people, job_choices, tell,
+    departments,
     _notify_one,
 )
 from .alerts import (
@@ -43,7 +44,7 @@ from .alerts import (
 )
 from .followup import log, save_charge, may_safety, take_safety, save_safety
 from .tabs import PAGES, PAGE_CAPS, report_tabs, tabs_context, complaints_instead
-from .list_page import STAGES, _stage_q, _filtered, _count_rows, complaint_list, _export
+from .list_page import STAGES, _stage_q, _filtered, _count_rows, _count_names, complaint_list, _export
 from .dashboard_page import complaint_dashboard
 from .form_page import FIELDS, _initial, complaint_form, lookup
 from .detail_page import complaint_detail, complaint_delete

@@ -44,9 +44,14 @@
       <div class="chips cmp-pick" id="typeChips">{% for t in types %}<label class="chip-chk"><input type="radio" name="type" value="{{ t.name }}" {% if d.type == t.name %}checked{% endif %}> {{ t.name }}</label>{% endfor %}</div></div>
     <div class="field"><label for="f-cause">السبب الأولي *</label>
       <select class="input" id="f-cause" name="cause" data-val="{{ d.cause|default:'' }}"><option value="">اختار نوع المشكلة الأول</option></select></div>
+    <div class="field" id="extraCauseBox" hidden><span class="lbl-t">أسباب تانية <small class="muted" id="extraCauseHint"></small></span>
+      <div class="chips cmp-pick" id="extraCauseChips"></div></div>
     <div class="field"><span class="lbl-t">المسؤول *</span>
       <div class="chips cmp-pick" id="respChips" data-val="{{ d.responsible|default:'' }}"><span class="muted">اختار نوع المشكلة الأول</span></div>
       <div class="cmp-dept-line" id="deptLine" hidden>الإدارة المسؤولة: <b></b></div></div>
+    <div class="field" id="extraRespBox" hidden><span class="lbl-t">متسببين تانيين <small class="muted" id="extraRespHint"></small></span>
+      <div class="chips cmp-pick" id="extraRespChips"></div>
+      <div class="cmp-dept-line" id="extraDeptLine" hidden>هيتبلّغ كمان: <b></b></div></div>
     <div class="field" id="driverBox" hidden><label for="f-driver">اسم المندوب</label><input class="input" id="f-driver" name="driver" value="{{ d.driver|default:'' }}"></div>
     <div class="note-box forced" id="capaNote" hidden>⚠️ النوع ده بيطلب إجراء تصحيحي من الفرع: مدير الفرع هيتبلغ.</div>
     <div class="field"><label for="f-details">تفاصيل الشكوى *</label>
@@ -90,13 +95,17 @@
   </div>
   <div class="sup-save"><button class="btn" {% if not types or not branches %}disabled{% endif %}>💾 {% if c %}حفظ التعديل{% else %}حفظ الشكوى{% endif %}</button></div>
 </form>
-{{ types|json_script:"cmpTypes" }}{{ needs_comp|json_script:"cmpNeedsComp" }}{{ has_cost|json_script:"cmpHasCost" }}
+{{ types|json_script:"cmpTypes" }}{{ d.extra_causes|default_if_none:""|json_script:"cmpExtraCauses" }}{{ d.extra_responsibles|default_if_none:""|json_script:"cmpExtraResps" }}{{ needs_comp|json_script:"cmpNeedsComp" }}{{ has_cost|json_script:"cmpHasCost" }}
 <script>
 (function(){
   const touched={};   // what the person chose by hand: an earlier complaint doesn't change it
   const form=document.getElementById('cmpForm'), types=JSON.parse(document.getElementById('cmpTypes').textContent);
   const needsComp=JSON.parse(document.getElementById('cmpNeedsComp').textContent), hasCost=JSON.parse(document.getElementById('cmpHasCost').textContent);
   const cause=document.getElementById('f-cause'), respBox=document.getElementById('respChips');
+  // the other causes / responsibles ticked beside the main one (as saved, or from a draft)
+  const extras={cause:JSON.parse(document.getElementById('cmpExtraCauses').textContent)||[],
+                responsible:JSON.parse(document.getElementById('cmpExtraResps').textContent)||[]};
+  const ticked=n=>[...form.querySelectorAll('input[name="'+n+'"]:checked')].map(x=>x.value);
   const val=n=>{const x=form.querySelector('input[name="'+n+'"]:checked'); return x?x.value:'';};
   const show=(id,on)=>{document.getElementById(id).hidden=!on;};
   function curType(){ return types.find(t=>t.name===val('type')); }
@@ -114,14 +123,44 @@
         l.append(i,' '+r.name); respBox.append(l);
       });
     }
+    fillExtra('extra_cause','extraCauseBox','extraCauseChips','extraCauseHint', t?t.causes:[], t?t.max_causes:1, keep?extras.cause:ticked('extra_cause'));
+    fillExtra('extra_responsible','extraRespBox','extraRespChips','extraRespHint', t?t.resps.map(r=>r.name):[], t?t.max_resps:1, keep?extras.responsible:ticked('extra_responsible'));
     show('capaNote', !!(t&&t.capa)); fillResp();
+  }
+  // the chips of the other causes / responsibles; hidden when the type allows only one (its settings)
+  function fillExtra(name, boxId, chipsId, hintId, names, most, old){
+    const box=document.getElementById(chipsId);
+    box.replaceChildren(); box.dataset.most=most;
+    names.forEach(n=>{
+      const l=document.createElement('label'); l.className='chip-chk';
+      const i=document.createElement('input'); i.type='checkbox'; i.name=name; i.value=n; i.checked=old.includes(n);
+      l.append(i,' '+n); box.append(l);
+    });
+    document.getElementById(hintId).textContent='(اختياري، لحد \u2068'+(most-1)+'\u2069)';
+    show(boxId, most>1 && names.length>1);
+    limitExtra();
+  }
+  // the main one isn't offered again as an "other" (hidden), and no more than the type allows
+  function limitExtra(){
+    [['extraCauseChips',cause.value],['extraRespChips',val('responsible')]].forEach(([id,main])=>{
+      const box=document.getElementById(id), most=(+box.dataset.most||1)-1;
+      const boxes=[...box.querySelectorAll('input')];
+      boxes.forEach(i=>{ if(i.value===main) i.checked=false; });
+      const n=boxes.filter(i=>i.checked).length;
+      boxes.forEach(i=>{ i.disabled=(i.value===main)||(!i.checked && n>=most); i.parentNode.style.display=(i.value===main)?'none':''; });
+    });
   }
   function fillResp(){
     const t=curType(), r=t&&t.resps.find(x=>x.name===val('responsible'));
     const line=document.getElementById('deptLine');
     line.hidden=!(r&&r.dept); if(r) line.querySelector('b').textContent=r.dept;
     const cd=document.getElementById('chargeDept'); if(cd) cd.textContent=(r&&r.dept)||'الإدارة المسؤولة';
-    show('driverBox', !!(r&&r.driver));
+    // the departments of the other responsibles are told too
+    const others=t?t.resps.filter(x=>ticked('extra_responsible').includes(x.name)):[];
+    const depts=[...new Set(others.map(x=>x.dept).filter(x=>x && x!==(r&&r.dept)))];
+    const more=document.getElementById('extraDeptLine');
+    more.hidden=!depts.length; more.querySelector('b').textContent=depts.join('، ');
+    show('driverBox', !!(r&&r.driver) || others.some(x=>x.driver));
   }
   function fillComp(){
     const yes=val('compensated')==='1', no=val('compensated')==='0';
@@ -138,7 +177,8 @@
       if(i){ i.checked=true; fillResp(); }
     }
     if(n==='channel'||n==='branch') touched[n]=true;
-    if(n==='responsible') fillResp();
+    if(n==='cause'||n==='responsible'||n==='extra_cause'||n==='extra_responsible') limitExtra();
+    if(n==='responsible'||n==='extra_responsible') fillResp();
     if(n==='reply' && needsComp.includes(val('reply'))){ const y=form.querySelector('input[name=compensated][value="1"]'); if(y) y.checked=true; }
     if(n==='compensated'||n==='comp_type'||n==='reply') fillComp();
   });
@@ -211,6 +251,7 @@
         else if(k==='videos') videos.push(v instanceof File?v:new File([v],v.name||'video.mp4',{type:v.type})); return; }
       if(k==='cause'){ cause.dataset.val=v; return; }
       if(k==='responsible'){ respBox.dataset.val=v; return; }
+      if(k==='extra_cause'||k==='extra_responsible'){ extras[k.slice(6)].push(v); return; }
       if(k==='branch'||k==='channel') touched[k]=true;
       const el=form.querySelector('[name="'+CSS.escape(k)+'"]');
       if(!el) return;
