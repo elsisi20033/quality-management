@@ -1,0 +1,15 @@
+{% comment %}«الفروع اللي محتاجة زيارة» on the visit plan (plan_priority.py): the branches that need a quality visit most, with the reasons.{% endcomment %}
+<section class="card" id="needs-visit">
+  <div class="card-title">🧭 الفروع اللي محتاجة زيارة <span class="muted" style="font-weight:600">الأحوج الأول — ابدأ بيهم في الخطة</span></div>
+  <div class="plan-need">
+    {% for r in needs_visit %}
+    <div class="plan-need-row">
+      <span class="badge num">{{ forloop.counter }}</span>
+      <div><b>{{ r.branch.name }}</b>
+        <div class="plan-need-why muted">{% for w in r.why %}<span>{{ w }}</span>{% endfor %}</div></div>
+      <span class="badge g-{% if forloop.counter <= 2 %}bad{% else %}mid{% endif %} num" title="النقط">{{ r.score }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  <p class="muted" style="margin:8px 0 0">النقط من المشاكل المتكررة والشكاوى وآخر درجة والمدة من آخر زيارة. وزن كل سبب وعدد الفروع من «الإعدادات العامة».</p>
+</section>

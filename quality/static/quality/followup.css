@@ -1,0 +1,41 @@
+/* What follows a corrective action: cause types, the departments' items, checking an action in the next visit,
+   complaints next to a visit and the visit plan's suggestions (quality/causes/, complaints/visits.py,
+   plan_priority.py). Loaded after features.css. */
+
+/* «أنواع الأسباب» */
+.cause-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1.4fr) minmax(0,.5fr) auto auto;gap:10px;align-items:end;padding:10px 0;border-bottom:1px solid var(--line)}
+.cause-row:last-child{border-bottom:0}
+.cause-row > *{min-width:0}
+.cause-row.off{opacity:.6}
+.cause-acts{flex-wrap:wrap}
+@media(max-width:820px){.cause-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:420px){.cause-row{grid-template-columns:minmax(0,1fr)}}
+
+/* «بنود الإدارات» */
+.dept-filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:12px}
+.dept-filters .field{min-width:0;max-width:280px;flex:1 1 180px}
+.chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.dept-item-head{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:8px}
+.dept-item-head > *{min-width:0;overflow-wrap:anywhere}
+.dept-answer{margin-top:10px;display:grid;gap:8px}
+
+/* «اتنفذ فعلاً؟» on a visit's page */
+.verify-row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px 14px;padding:10px 0;border-bottom:1px solid var(--line)}
+.verify-row:last-of-type{border-bottom:0}
+.verify-row > *{min-width:0;overflow-wrap:anywhere}
+.verify-pick{display:flex;flex-wrap:wrap;gap:6px}
+@media(max-width:620px){.verify-row{grid-template-columns:minmax(0,1fr)}}
+
+/* complaints of the branch next to a visit, and an item a complaint is about */
+.visit-complaints{display:grid;gap:6px}
+.visit-complaints a{display:flex;flex-wrap:wrap;gap:4px 10px;min-width:0}
+.cmp-mark{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--mid-soft);color:var(--mid-ink)}
+
+/* «الفروع اللي محتاجة زيارة» on the visit plan */
+.plan-need{display:grid;gap:6px}
+.plan-need-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.plan-need-row:last-child{border-bottom:0}
+.plan-need-row > *{min-width:0;overflow-wrap:anywhere}
+.plan-need-why{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:13px}
+.verify-card .card-title,.visit-complaints-card .card-title{flex-wrap:wrap}
+.verify-row bdi,.dept-item-head bdi{white-space:nowrap}

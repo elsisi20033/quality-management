@@ -1,5 +1,5 @@
-"""Deadlines, run at most once a minute: approve / accept automatically when the time runs out, remind, escalate, and
-close a report whose corrective action never came."""
+"""Deadlines, run at most once a minute: approve / accept automatically when the time runs out, remind, escalate,
+close a report whose corrective action never came, and tell a department that is late answering an item."""
 import time
 
 from django.db import transaction
@@ -28,7 +28,9 @@ def sweep(now=None):
             e = Evaluation.objects.select_for_update(of=("self",)).select_related("branch", "created_by").get(pk=e.pk)
             if _sweep_one(e, pols.get(e.kind) or policy(e.kind), now):
                 done += 1
-    return done
+    # items sent to a department whose time ran out (causes/routing.py)
+    from ..causes import sweep_departments
+    return done + sweep_departments(now)
 
 
 def _sweep_one(e, pol, now):
@@ -99,6 +101,9 @@ def _close_missed(e, pol, now):
     why = "ماتعدّلش الإجراء التصحيحي المرفوض" if returned else "ماتبعتش إجراء تصحيحي"
     tell(e, "capa_missed", alert("capa_missed", التقرير=what(e), السبب=why, الساعات=pol.capa_close_hours,
                                  الزيارة=name(e)), url(e), pol, also=capa_writers(e.branch, pol, e))
+    # a branch that keeps closing visits like this is escalated (causes/habit.py)
+    from ..causes import check_habit
+    check_habit(e, pol)
     return True
 
 

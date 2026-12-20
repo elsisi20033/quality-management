@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from . import alerts, audit, brand, builder, exports, complaints, general_page, insights, monitor, monthly, push, pwa, suppliers, accounts, analysis, api, api_more, approval, department_board, digest, readings, oauth, plans, presence, security, tracking, views
+from . import alerts, audit, brand, builder, causes, exports, complaints, general_page, insights, monitor, monthly, push, pwa, suppliers, accounts, analysis, api, api_more, approval, department_board, digest, readings, oauth, plans, presence, security, tracking, views
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -27,6 +27,10 @@ urlpatterns = [
     path("critical/<int:pk>/", views.critical_line, name="critical_line"),
     path("approvals/", approval.approvals, name="approvals"),
     path("approvals/settings/", approval.approval_settings, name="approval_settings"),
+    path("approvals/causes/", causes.cause_types, name="cause_types"),
+    path("departments/items/", causes.dept_items, name="dept_items"),
+    path("departments/items/<int:pk>/answer/", causes.dept_item_answer, name="dept_item_answer"),
+    path("evaluations/<int:pk>/verify/", causes.capa_verify, name="capa_verify"),
     path("trash/", views.trash, name="trash"),
     path("trash/<int:pk>/restore/", views.deleted_restore, name="deleted_restore"),
     path("trash/<int:pk>/purge/", views.deleted_purge, name="deleted_purge"),

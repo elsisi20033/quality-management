@@ -117,6 +117,9 @@
 <div class="card" style="margin-top:14px"><div class="card-title">ملاحظات</div><div>{{ e.notes|linebreaksbr }}</div></div>
 {% endif %}
 
+{% if verify_rows %}{% include "quality/causes/_verify.html" %}{% endif %}
+{% if branch_complaints %}{% include "quality/complaints/_visit_complaints.html" %}{% endif %}
+
 <div class="sec-cols" style="margin-top:14px">
   {% for s in sections %}{% with sg=s.pct|grade %}
   <div class="card">
@@ -125,7 +128,7 @@
     </div>
     <div class="bar {{ sg }}" style="margin-bottom:6px"><span style="--w:{{ s.pct|stringformat:'s' }}%"></span></div>
     {% for l in s.lines %}
-    <div class="line" id="line-{{ l.pk }}"><span class="dot r{{ l.tone }}"{% if l.label %} title="{{ l.label }}"{% endif %}>{% if e.rtype.checklist %}{% if l.problem %}✗{% else %}✓{% endif %}{% else %}{{ l.rating }}{% endif %}</span><span class="name">{% if l.critical %}<span class="badge g-bad crit">حرج</span> {% endif %}{{ l.item_name }}{% if l.label %} <small class="muted">· {{ l.label }}</small>{% endif %}{% if l.value is not None %} <span class="reading-chip{% if l.problem %} out{% endif %} num">🌡 {{ l.value_label }} <small>(المسموح {{ l.range_label }})</small></span>{% endif %}</span>
+    <div class="line" id="line-{{ l.pk }}"><span class="dot r{{ l.tone }}"{% if l.label %} title="{{ l.label }}"{% endif %}>{% if e.rtype.checklist %}{% if l.problem %}✗{% else %}✓{% endif %}{% else %}{{ l.rating }}{% endif %}</span><span class="name">{% if l.critical %}<span class="badge g-bad crit">حرج</span> {% endif %}{{ l.item_name }}{% if l.item_id in complaint_items %} <span class="cmp-mark" title="فيه شكوى عميل على الفرع مرتبطة بالبند ده">💬 فيه شكوى</span>{% endif %}{% if l.label %} <small class="muted">· {{ l.label }}</small>{% endif %}{% if l.value is not None %} <span class="reading-chip{% if l.problem %} out{% endif %} num">🌡 {{ l.value_label }} <small>(المسموح {{ l.range_label }})</small></span>{% endif %}</span>
       <span class="sc num">{{ l.score|floatformat:"-2" }} من {{ l.max_score|floatformat:"-2" }}</span></div>
     {% if l.note or l.photos.all %}
     <div class="line-extra">

@@ -1,0 +1,21 @@
+{% comment %}The weekly report's «الرد على الإجراءات التصحيحية»: per report, the branches that answer least first (capa_follow.follow).{% endcomment %}
+<h3 class="sec">الرد على الإجراءات التصحيحية</h3>
+{% for c in capa %}{% with t=c.d.total %}
+<p><b>{{ c.t.name }}</b>: اتبعت إجراء في <b class="num">{{ t.answer_pct|default_if_none:"—" }}%</b> من الزيارات ·
+  في الميعاد <b class="num">{{ t.on_time_pct|default_if_none:"—" }}%</b> ·
+  فعالية الإجراء <b class="num">{{ t.effect_pct|default_if_none:"—" }}%</b> ·
+  اتقفل من غير رد <b class="num">{{ t.closed_silent }}</b></p>
+<table class="grid">
+  <thead><tr><th>الفرع</th><th class="c">محتاجة إجراء</th><th class="c">التفاعل</th><th class="c">في الميعاد</th><th class="c">اتقفل من غير رد</th><th class="c">فعالية الإجراء</th></tr></thead>
+  {% for r in c.d.branches %}<tr>
+    <td class="item-label">{{ r.branch.name }}</td>
+    <td class="c num">{{ r.total }}</td>
+    <td class="c num">{% if r.answer_pct is not None %}<span class="{{ r.answer_grade }}">{{ r.answer_pct }}%</span>{% else %}—{% endif %}</td>
+    <td class="c num">{% if r.on_time_pct is not None %}<span class="{{ r.on_time_grade }}">{{ r.on_time_pct }}%</span>{% else %}—{% endif %}</td>
+    <td class="c num">{{ r.closed_silent }}</td>
+    <td class="c num">{% if r.effect_pct is not None %}<span class="{{ r.effect_grade }}">{{ r.effect_pct }}%</span>{% else %}—{% endif %}</td>
+  </tr>{% endfor %}
+</table>
+{% if c.d.branches_more %}<p class="legend">و{{ c.d.branches_more }} فرع غيرهم (العدد من «الإعدادات العامة»).</p>{% endif %}
+{% endwith %}{% endfor %}
+<p class="legend">الأضعف في الرد الأول. «فعالية الإجراء»: الإجراءات اللي المشكلة مارجعتش بعدها في الزيارة اللي بعدها ومحدش علّم إنها متنفذش.</p>

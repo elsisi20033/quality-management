@@ -25,6 +25,7 @@ KEPT = {
     "quality.Target": "هدف",
     "quality.LinePhoto": "صورة في تقرير",
     "quality.CorrectiveAction": "إجراء تصحيحي",
+    "quality.CauseType": "نوع سبب (الإجراء التصحيحي)",
     "quality.ActionPhoto": "صورة إجراء تصحيحي",
     "quality.Product": "منتج",
     "quality.Supplier": "مورد",

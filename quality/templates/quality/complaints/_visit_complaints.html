@@ -1,0 +1,10 @@
+{% comment %}The branch's recent complaints next to a visit (complaints/visits.py): on the new report page and a visit's page.{% endcomment %}
+<div class="card visit-complaints-card" style="margin-top:14px">
+  <div class="card-title">💬 شكاوى الفرع في آخر <bdi class="num">{{ complaint_days }}</bdi> يوم <span class="muted" style="font-weight:600">البنود المرتبطة بيها متعلّمة «فيه شكوى»</span></div>
+  <div class="visit-complaints">
+    {% for c in branch_complaints %}<a href="{% url 'complaint_detail' c.pk %}">
+      <bdi class="num muted">{{ c.date|date:"Y-m-d" }}</bdi> <b>{{ c.type }}</b> <span class="muted">· {{ c.cause }}</span></a>
+    {% endfor %}
+  </div>
+  {% if branch_complaints_more %}<p class="muted" style="margin:6px 0 0">و<bdi class="num">{{ branch_complaints_more }}</bdi> شكوى تانية.</p>{% endif %}
+</div>
