@@ -10,6 +10,7 @@ from django.shortcuts import redirect, render
 from .complaints.videos import KIND_CHOICES as VIDEO_KIND_CHOICES
 from .models import WEEKDAYS, GeneralSettings
 from .models.general import _server_limits
+from .order_list import OrderListField
 from .permissions import can, require
 
 # (key, icon, title, the fields in it); the key is the section's anchor on the page (#gen-<key>)
@@ -24,6 +25,7 @@ SECTIONS = [
     ("analysis", "📊", "الخطة واللوحة والتحليل", ["plan_days", "dashboard_period", "analysis_period", "analysis_top",
                                                   "problem_branches", "procedure_rate", "capa_suggestions",
                                                   "dash_capa", "dash_capa_rows"]),
+    ("dashboard", "🧩", "ترتيب لوحة المتابعة", ["dash_order"]),
     ("followup", "🧭", "الشكاوى في الزيارات واقتراحات الخطة", ["complaint_days", "plan_suggest", "plan_w_recurring",
                                                               "plan_w_complaint", "plan_w_grade", "plan_w_days"]),
     ("builder", "📐", "صانع التقارير", ["builder_sources", "builder_days", "builder_rows", "builder_screen",
@@ -60,6 +62,7 @@ class GeneralForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         from .analysis import PRESETS as ANALYSIS
         from .builder import SOURCES
+        from .dashboard_layout import BLOCKS
         from .dashboard import PRESETS as DASHBOARD
         super().__init__(*args, **kwargs)
         self.fields["dashboard_period"] = forms.ChoiceField(label="فترة اللوحة لما تتفتح", choices=_periods(DASHBOARD))
@@ -68,6 +71,10 @@ class GeneralForm(forms.ModelForm):
             label="البيانات اللي تتاخد في صانع التقارير", required=False, widget=forms.CheckboxSelectMultiple,
             choices=[(key, s.label) for key, s in SOURCES.items()],
             help_text="اللي مش متعلّم مبيظهرش في صانع التقارير لحد.")
+        self.fields["dash_order"] = OrderListField(
+            label="ترتيب أجزاء لوحة المتابعة", required=False, choices=[(key, name) for key, name, _ in BLOCKS],
+            help_text="اسحب الجزء أو استخدم الأسهم، وبعدين احفظ. الأجزاء اللي جنب بعض في الشاشة الكبيرة: "
+                      "اتجاه النسبة وترتيب الفروع والبنود والأقسام، لو اتنين منهم ورا بعض.")
         for name, field in self.fields.items():
             if isinstance(field, forms.IntegerField):
                 field.widget.attrs.update({"class": "input num", "inputmode": "numeric"})

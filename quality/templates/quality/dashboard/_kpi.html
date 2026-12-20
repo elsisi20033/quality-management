@@ -1,0 +1,21 @@
+{# «لوحة المتابعة»: the numbers at the top: average, visits, branches under target, recurring problems. Its place on the page is a setting (dashboard_layout.py). #}
+{% load quality_tags %}
+<div class="grid g4">
+  <div class="card stat"><div class="lbl">متوسط النسبة</div>
+    <div class="val num">{{ kpi.avg }}%</div>
+    <div class="bar {{ kpi.grade }}" style="margin:8px 0 6px"><span style="--w:{{ kpi.avg|stringformat:'s' }}%"></span></div>
+    {% if kpi.target is not None %}<div class="sub t-line">🎯 الهدف <bdi dir="ltr" class="num">{{ kpi.target|floatformat:"-1" }}%</bdi> <span class="badge g-{{ kpi.t_tone }}">{{ kpi.t_sign }} {{ kpi.t_label }}</span></div>{% endif %}
+    <div class="sub">{% if kpi.delta is not None %}<span dir="ltr" class="delta {% if kpi.delta > 0 %}up{% elif kpi.delta < 0 %}down{% endif %} num">{{ kpi.delta|signed }}</span> عن الفترة اللي قبلها (<bdi dir="ltr">{{ kpi.prev_avg }}%</bdi>){% else %}مفيش زيارات في الفترة اللي قبلها للمقارنة{% endif %}</div></div>
+  <div class="card stat"><div class="lbl">الزيارات</div>
+    <div class="val num">{{ kpi.visits }}</div>
+    <div class="sub num">{{ kpi.visited }} من {{ kpi.branches }} فرع اتزاروا{% if kpi.prev_visits %} · {{ kpi.prev_visits }} في الفترة اللي قبلها{% endif %}</div></div>
+  {% if kpi.hit or kpi.near or kpi.far %}<div class="card stat"><div class="lbl">فروع تحت الهدف</div>
+    <div class="val num" {% if kpi.far %}style="color:var(--bad-ink)"{% endif %}>{{ kpi.near|add:kpi.far }}</div>
+    <div class="sub num">{{ kpi.hit }} حققوا · {{ kpi.near }} قريبين · {{ kpi.far }} بعاد</div></div>
+  {% else %}<div class="card stat"><div class="lbl">فروع أقل من <bdi dir="ltr">{{ general.grade_mid }}%</bdi></div>
+    <div class="val num" {% if kpi.below %}style="color:var(--bad-ink)"{% endif %}>{{ kpi.below }}</div>
+    <div class="sub">متوسطها في الفترة «ضعيف»</div></div>{% endif %}
+  <div class="card stat"><div class="lbl">مشاكل متكررة</div>
+    <div class="val num" {% if kpi.recurring %}style="color:var(--bad-ink)"{% endif %}>{{ kpi.recurring }}</div>
+    <div class="sub num">{{ kpi.open }} جديدة · {{ kpi.improved }} اتحلّت</div></div>
+</div>

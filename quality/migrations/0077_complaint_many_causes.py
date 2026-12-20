@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("quality", "0075_capa_causes_and_followup"),
+        ("quality", "0076_dashboard_order"),
     ]
 
     operations = [

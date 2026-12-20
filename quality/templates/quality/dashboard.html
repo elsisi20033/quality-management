@@ -6,6 +6,7 @@
   <div><h1>لوحة المتابعة</h1>
     <p class="num">من {{ start|date:"j F Y" }} إلى {{ end|date:"j F Y" }}</p></div>
   <div class="head-acts">{% if perm.targets.view %}<a class="btn ghost" href="{% url 'targets' %}{% if report != 'quality' %}?report={{ report }}{% endif %}">🎯 الأهداف</a>{% endif %}{% if perm.analysis.view %}<a class="btn ghost" href="{% url 'analysis' %}{% if report != 'quality' %}?report={{ report }}{% endif %}">🔬 تحليل البنود</a>{% endif %}
+{% if perm.general.edit %}<a class="btn ghost" href="{% url 'general_settings' %}#gen-dashboard" title="ترتيب أجزاء اللوحة">↕️ ترتيب اللوحة</a>{% endif %}
   <a class="btn ghost" href="{% url 'list' %}?from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}{% if branch %}&branch={{ branch }}{% endif %}{% if report != 'quality' %}&report={{ report }}{% endif %}">التقييمات والتقارير ←</a></div>
 </div>
 {% if server_alerts %}<a class="card srv-alert{% for a in server_alerts %}{% if a.level == 'bad' %} bad{% endif %}{% endfor %}" href="{% url 'server' %}">
@@ -57,140 +58,9 @@
 </div>
 {% else %}
 
-<div class="grid g4" style="margin-top:14px">
-  <div class="card stat"><div class="lbl">متوسط النسبة</div>
-    <div class="val num">{{ kpi.avg }}%</div>
-    <div class="bar {{ kpi.grade }}" style="margin:8px 0 6px"><span style="--w:{{ kpi.avg|stringformat:'s' }}%"></span></div>
-    {% if kpi.target is not None %}<div class="sub t-line">🎯 الهدف <bdi dir="ltr" class="num">{{ kpi.target|floatformat:"-1" }}%</bdi> <span class="badge g-{{ kpi.t_tone }}">{{ kpi.t_sign }} {{ kpi.t_label }}</span></div>{% endif %}
-    <div class="sub">{% if kpi.delta is not None %}<span dir="ltr" class="delta {% if kpi.delta > 0 %}up{% elif kpi.delta < 0 %}down{% endif %} num">{{ kpi.delta|signed }}</span> عن الفترة اللي قبلها (<bdi dir="ltr">{{ kpi.prev_avg }}%</bdi>){% else %}مفيش زيارات في الفترة اللي قبلها للمقارنة{% endif %}</div></div>
-  <div class="card stat"><div class="lbl">الزيارات</div>
-    <div class="val num">{{ kpi.visits }}</div>
-    <div class="sub num">{{ kpi.visited }} من {{ kpi.branches }} فرع اتزاروا{% if kpi.prev_visits %} · {{ kpi.prev_visits }} في الفترة اللي قبلها{% endif %}</div></div>
-  {% if kpi.hit or kpi.near or kpi.far %}<div class="card stat"><div class="lbl">فروع تحت الهدف</div>
-    <div class="val num" {% if kpi.far %}style="color:var(--bad-ink)"{% endif %}>{{ kpi.near|add:kpi.far }}</div>
-    <div class="sub num">{{ kpi.hit }} حققوا · {{ kpi.near }} قريبين · {{ kpi.far }} بعاد</div></div>
-  {% else %}<div class="card stat"><div class="lbl">فروع أقل من <bdi dir="ltr">{{ general.grade_mid }}%</bdi></div>
-    <div class="val num" {% if kpi.below %}style="color:var(--bad-ink)"{% endif %}>{{ kpi.below }}</div>
-    <div class="sub">متوسطها في الفترة «ضعيف»</div></div>{% endif %}
-  <div class="card stat"><div class="lbl">مشاكل متكررة</div>
-    <div class="val num" {% if kpi.recurring %}style="color:var(--bad-ink)"{% endif %}>{{ kpi.recurring }}</div>
-    <div class="sub num">{{ kpi.open }} جديدة · {{ kpi.improved }} اتحلّت</div></div>
+<div class="grid g2 dash-blocks">
+  {% for b in blocks %}<div class="dash-block{% if b.wide %} wide{% endif %}" data-block="{{ b.key }}">{% include b.template %}</div>
+  {% endfor %}
 </div>
-
-{% if capa %}{% include "quality/_dashboard_capa.html" %}{% endif %}
-
-<div class="grid g2 dash-row">
-  <section class="card">
-    <div class="card-title">اتجاه النسبة {% if trend.unit == "week" %}أسبوعياً{% else %}شهرياً{% endif %}
-      <span class="muted" style="font-weight:600">متوسط الزيارات</span></div>
-    {% with c=trend.chart %}{% if c %}
-    <svg class="trend" viewBox="0 0 {{ c.w }} {{ c.h }}" role="img" aria-label="اتجاه متوسط نسبة الزيارات">
-      {% for t in c.yticks %}<line class="grid-l" x1="{{ c.left }}" x2="{{ c.right }}" y1="{{ t.y }}" y2="{{ t.y }}"/>
-      <text class="ax" x="{{ c.left|add:'-8' }}" y="{{ t.y }}" text-anchor="end" dominant-baseline="middle">{{ t.v }}</text>{% endfor %}
-      {% for g in c.goals %}<line class="goal" x1="{{ c.left }}" x2="{{ c.right }}" y1="{{ g.y }}" y2="{{ g.y }}"/>
-      <text class="goal-t" x="{{ c.left|add:'6' }}" y="{{ g.y }}" dy="-5" text-anchor="start">{{ g.label }}</text>{% endfor %}
-      {% for d in c.paths %}<path class="line" d="{{ d }}"/>{% endfor %}
-      {% for p in c.points %}<g class="pt"><circle class="hit" cx="{{ p.x }}" cy="{{ p.y }}" r="14"/><circle class="dot" cx="{{ p.x }}" cy="{{ p.y }}" r="4.5"/>
-        <title>{{ p.b.label }}: {{ p.b.avg }}% ({{ p.b.n }} زيارة)</title></g>{% endfor %}
-      <text class="last-v" x="{{ c.last.x }}" y="{{ c.last.y }}" dy="{{ c.last_dy }}" text-anchor="middle">{{ c.last.b.avg }}%</text>
-      {% for l in c.xlabels %}<text class="ax" x="{{ l.x }}" y="{{ c.bottom|add:'20' }}" text-anchor="middle">{{ l.label }}</text>{% endfor %}
-    </svg>
-    <details class="tbl-view"><summary>عرض كجدول</summary>
-      <table class="table"><thead><tr><th>{% if trend.unit == "week" %}الأسبوع (يبدأ){% else %}الشهر{% endif %}</th><th>الزيارات</th><th>المتوسط</th></tr></thead><tbody>
-      {% for b in trend.buckets %}<tr><td class="num">{{ b.label }}</td><td class="num">{{ b.n }}</td><td class="num">{% if b.avg is not None %}{{ b.avg }}%{% else %}—{% endif %}</td></tr>{% endfor %}
-      </tbody></table></details>
-    {% endif %}{% endwith %}
-  </section>
-
-  <section class="card">
-    <div class="card-title">ترتيب الفروع <span class="muted" style="font-weight:600">الأضعف أولاً</span></div>
-    <div class="rank">
-      {% for r in rows %}
-      <a class="rank-row" href="?{% if report != 'quality' %}report={{ report }}&{% endif %}p={{ preset }}{% if preset == 'custom' %}&from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}{% endif %}&branch={{ r.branch.pk }}" title="{{ r.visits }} زيارة · آخر زيارة {{ r.last_date|date:'j/n' }}: {{ r.last }}%">
-        <span class="nm">{{ r.branch.name }}</span>
-        <span class="bar {{ r.grade }}"><span style="--w:{{ r.avg|stringformat:'s' }}%"></span>{% if r.target is not None %}<i class="tgt" style="--t:{{ r.target|stringformat:'s' }}%"></i>{% endif %}</span>
-        <span class="v num" dir="ltr">{{ r.avg }}%</span>
-        {% if r.t_status %}<span class="badge g-{{ r.t_tone }}" title="{{ r.t_label }}: الهدف {{ r.target|floatformat:"-1" }}%">{{ r.t_sign }} <bdi dir="ltr" class="num">{{ r.target|floatformat:"-1" }}%</bdi></span>
-        {% else %}<span class="badge g-{{ r.grade }}">{% if r.grade == "good" %}ممتاز{% elif r.grade == "mid" %}مقبول{% else %}ضعيف{% endif %}</span>{% endif %}
-      </a>
-      <div class="rank-sub muted num">{{ r.visits }} زيارة · آخر زيارة {{ r.last_date|date:"j/n" }}: <bdi dir="ltr">{{ r.last }}%</bdi>{% if r.delta is not None %} · <span dir="ltr" class="delta {% if r.delta > 0 %}up{% elif r.delta < 0 %}down{% endif %}">{{ r.delta|signed }}</span> من أول زيارة{% endif %}{% if r.t_status and r.t_status != "hit" %} · <b class="t-{{ r.t_status }}">ناقصه <bdi dir="ltr" class="num">{{ r.t_gap|floatformat:"-1"|cut:"-" }}</bdi> عن الهدف</b>{% endif %}{% if r.recurring %} · <b style="color:var(--bad-ink)">{{ r.recurring }} متكررة</b>{% endif %}</div>
-      {% endfor %}
-    </div>
-    {% if not_visited %}
-    <div class="nv"><b>ما اتزارش في الفترة:</b>
-      {% for n in not_visited %}<span class="chip">{{ n.branch.name }} <span class="muted num">{% if n.last %}آخر زيارة من {{ n.days }} يوم{% else %}ولا مرة{% endif %}</span></span>{% endfor %}
-    </div>{% endif %}
-    {% if few_visits %}
-    <div class="nv"><b title="متوسط الفرع {{ avg_visits }} زيارة في الفترة">زيارات قليلة <span class="muted" style="font-weight:600">(أقل من نص متوسط الفروع: <bdi class="num">{{ avg_visits }}</bdi>)</span>:</b>
-      {% for n in few_visits %}<span class="chip">{{ n.branch.name }} <span class="muted num">{{ n.visits }} زيارة · آخرها من {{ n.days }} يوم</span></span>{% endfor %}
-    </div>{% endif %}
-  </section>
-</div>
-
-<div class="grid g2 dash-row">
-  <section class="card">
-    <div class="card-title">أكتر البنود اللي بتضيّع درجات</div>
-    {% if weak %}
-    <div class="g-table-wrap"><table class="table weak">
-      <thead><tr><th>البند</th><th>مرات المشكلة</th><th>درجات ضايعة</th><th class="hide-sm">الفروع</th></tr></thead>
-      <tbody>{% for it in weak %}<tr>
-        <td><b title="{{ it.full }}">{{ it.label }}</b><div class="muted" style="font-size:12.5px">{{ it.section }}<span class="show-sm"> · {{ it.branch_names|length }} فرع</span></div></td>
-        <td class="num">{{ it.bad }} من {{ it.seen }}{% if it.zeros %} <span class="chip g-bad" title="مرات اتقيّم فيها صفر">{{ it.zeros }} صفر</span>{% endif %}</td>
-        <td class="num">{{ it.lost|floatformat:"-1" }}</td>
-        <td class="hide-sm" style="font-size:13px">{{ it.branch_names|join:"، " }}</td>
-      </tr>{% endfor %}</tbody>
-    </table></div>
-    {% else %}<p class="muted">مفيش أي بند اتقيّم أقل من 2 في الفترة دي 👏</p>{% endif %}
-  </section>
-
-  <section class="card">
-    <div class="card-title">الأقسام <span class="muted" style="font-weight:600">الأضعف أولاً</span></div>
-    <div class="rank">
-      {% for s in sections %}
-      <div class="rank-row" title="{{ s.name }}: {{ s.pct }}%">
-        <span class="nm">{{ s.name }}</span>
-        <span class="bar {{ s.grade }}"><span style="--w:{{ s.pct|stringformat:'s' }}%"></span>{% if s.target is not None %}<i class="tgt" style="--t:{{ s.target|stringformat:'s' }}%"></i>{% endif %}</span>
-        <span class="v num" dir="ltr">{{ s.pct }}%</span>
-        {% if s.t_status %}<span class="badge g-{{ s.t_tone }}" title="{{ s.t_label }}: الهدف {{ s.target|floatformat:"-1" }}%">{{ s.t_sign }} <bdi dir="ltr" class="num">{{ s.target|floatformat:"-1" }}%</bdi></span>
-        {% else %}<span class="badge g-{{ s.grade }}">{% if s.grade == "good" %}ممتاز{% elif s.grade == "mid" %}مقبول{% else %}ضعيف{% endif %}</span>{% endif %}
-      </div>{% endfor %}
-    </div>
-  </section>
-</div>
-
-{% if matrix %}
-<section class="card dash-row">
-  <div class="card-title">الفروع × الأقسام <span class="muted" style="font-weight:600">{% if kpi.has_targets %}كل خانة قصاد هدفها: ✓ حقق · ≈ قريب (لحد 5 نقط) · ✗ بعيد{% else %}نسبة كل قسم في كل فرع{% endif %}</span></div>
-  <div class="g-table-wrap"><table class="table mx">
-    <thead><tr><th>الفرع</th><th>الإجمالي</th>{% for c in matrix.cols %}<th>{{ c }}</th>{% endfor %}</tr></thead>
-    <tbody>{% for r in matrix.rows %}<tr>
-      <td><b>{{ r.branch.name }}</b></td>
-      <td class="mx-c {% if r.t_tone %}t-{{ r.t_tone }}{% endif %}"><bdi dir="ltr" class="num">{{ r.avg }}%</bdi>{% if r.target is not None %}<small class="num">🎯 {{ r.target|floatformat:"-1" }}</small>{% endif %}</td>
-      {% for c in r.cells %}<td class="mx-c {% if c.t_tone %}t-{{ c.t_tone }}{% elif c.grade %}g-{{ c.grade }}{% endif %}" title="{{ c.name }}{% if c.target is not None %} — الهدف {{ c.target|floatformat:"-1" }}%: {{ c.t_label }}{% endif %}">{% if c.pct is not None %}<bdi dir="ltr" class="num">{{ c.pct }}%</bdi>{% if c.target is not None %}<small class="num">{{ c.t_sign }} {{ c.target|floatformat:"-1" }}</small>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>{% endfor %}
-    </tr>{% endfor %}</tbody>
-  </table></div>
-  {% if not kpi.has_targets and perm.targets.edit %}<p class="muted">مفيش أهداف متحددة لسه — <a href="{% url 'targets' %}{% if report != 'quality' %}?report={{ report }}{% endif %}">حدد هدف لكل فرع ولكل قسم</a>.</p>{% endif %}
-</section>{% endif %}
-
-{% if company %}
-<section class="card dash-row">
-  <div class="card-title">🏢 مشاكل على مستوى الشركة <span class="muted" style="font-weight:600">نفس البند فيه مشكلة في فروع كتير</span></div>
-  {% include "quality/_company_problems.html" with rows=company %}
-</section>{% endif %}
-
-<section class="card dash-row">
-  <div class="card-title">مشاكل متكررة <span class="muted" style="font-weight:600">ظهرت في زيارتين أو أكتر ولسه موجودة</span></div>
-  {% if problems %}
-  <div class="g-table-wrap"><table class="table">
-    <thead><tr><th>الفرع</th><th>البند</th><th>القسم</th><th>ظهرت</th><th>آخر تقييم</th></tr></thead>
-    <tbody>{% for p in problems %}<tr>
-      <td>{{ p.branch.name }}</td><td><b title="{{ p.full }}">{{ p.label }}</b></td><td class="muted">{{ p.section }}</td>
-      <td class="num">{{ p.times }} من {{ p.seen }}</td>
-      <td><span class="badge g-{% if p.last == 0 %}bad{% else %}mid{% endif %} num">{{ p.last }}</span></td>
-    </tr>{% endfor %}</tbody>
-  </table></div>
-  {% if problems_total > problems|length %}<p class="muted">و{{ problems_total|add:"-12" }} غيرها — التفاصيل في تقرير PDF من صفحة التقييمات.</p>{% endif %}
-  {% else %}<p class="muted">مفيش مشاكل متكررة في الفترة دي.</p>{% endif %}
-</section>
 {% endif %}
 {% endblock %}

@@ -1,0 +1,8 @@
+{# quality/order_list.py: rows to put in order (drag ⋮⋮ or the arrows); the script is order-list.js. #}
+<ol class="rt-order" data-rt-order id="{{ widget.attrs.id }}">
+  {% for key, label in widget.rows %}<li class="rt-row"><input type="hidden" name="{{ widget.name }}" value="{{ key }}">
+    <span class="it-drag" data-rt-drag title="اسحب لتغيير الترتيب" aria-label="سحب">⋮⋮</span>
+    <span class="rt-name">{{ label }}</span>
+    <span class="rt-mv"><button type="button" class="it-btn" data-rt-up title="لفوق" aria-label="لفوق">▲</button><button type="button" class="it-btn" data-rt-down title="لتحت" aria-label="لتحت">▼</button></span>
+  </li>{% endfor %}
+</ol>
