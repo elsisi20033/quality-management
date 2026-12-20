@@ -1,0 +1,29 @@
+{% comment %}One item for whoever doesn't write it (inside capa/_item.html): what was written, then the
+   reviewer's, operations' or the objection's choices.{% endcomment %}
+  {% if a.dispute != "open" and not a.superseded %}<dl class="capa-read">
+    <dt>السبب</dt><dd>{{ a.cause|default:"—"|linebreaksbr }}</dd>
+    <dt>الإجراء الفوري</dt><dd>{{ a.immediate|default:"—"|linebreaksbr }}</dd>
+    <dt>الإجراء الوقائي</dt><dd>{{ a.preventive|default:"—"|linebreaksbr }}</dd>
+    <dt>المسؤول · موعد التنفيذ</dt><dd>{{ a.owner|default:"—" }} · <span class="num">{{ a.due|date:"Y-m-d"|default:"—" }}</span></dd>
+    <dt>دليل التنفيذ</dt><dd>{% if a.photos.all %}<div class="thumbs">{% for p in a.photos.all %}<a href="{{ p.image.url }}" data-lightbox><img src="{{ p.image.url }}" alt="بعد التصحيح" loading="lazy"></a>{% endfor %}</div>{% else %}—{% endif %}</dd>
+  </dl>{% endif %}
+  {% if reviewer and a.dispute == "open" %}
+  <div class="capa-dispute-review" data-dreview>
+    <label class="chk"><input type="radio" name="dispute_ok_{{ a.pk }}" value="1"> قبول الاعتراض — التقييم يبقى</label>
+    <select class="input" name="dispute_new_{{ a.pk }}" aria-label="التقييم الجديد">
+      {% for o in r.choices %}<option value="{{ o.value }}" {% if a.dispute_rating == o.value %}selected{% endif %}>{{ o.value }} — {{ o.label }}</option>{% endfor %}
+    </select>
+    <label class="chk"><input type="radio" name="dispute_ok_{{ a.pk }}" value="0"> رفض الاعتراض (البند يرجع لمدير الفرع يكتب إجراء)</label>
+    <textarea class="input" name="dispute_reply_{{ a.pk }}" rows="2" placeholder="سبب رفض الاعتراض، مثلاً: الصورة واضحة إن الثلاجة متسخة" hidden></textarea>
+  </div>
+  {% elif counter and a.dispute == "open" %}
+  <div class="capa-review">
+    <label class="chk"><input type="checkbox" name="counter_{{ a.pk }}" value="1" data-bad> ⚖ أرفض الاعتراض — البند متقيّم صح</label>
+    <textarea class="input" name="counter_why_{{ a.pk }}" rows="2" placeholder="ليه البند سليم، مثلاً: الصورة واضحة إن الثلاجة متسخة" hidden></textarea>
+  </div>
+  {% elif reviewer and not a.superseded or ops and a.dispute != "open" and not a.superseded %}
+  <div class="capa-review">
+    <label class="chk"><input type="checkbox" name="bad_{{ a.pk }}" value="1" data-bad> الإجراء ده مش مقبول</label>
+    <textarea class="input" name="why_{{ a.pk }}" rows="2" placeholder="سبب الرفض، مثلاً: الإجراء الوقائي غير واضح" hidden></textarea>
+  </div>
+  {% endif %}

@@ -1,0 +1,30 @@
+{% load quality_tags %}<!doctype html>
+{# «صانع التقارير» as a PDF: the title, the period, then the same table as the page (with the totals) #}
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>{{ report_title }}</title>
+{% include "quality/_pdf_style.html" %}
+<style>
+  .b-pdf th { background: #0D7F63; color: #fff; padding: 4pt 5pt; font-size: 9pt; text-align: start; }
+  .b-pdf td { border-bottom: .6pt solid #e1e6ee; padding: 3pt 5pt; font-size: 9pt; vertical-align: top; }
+  .b-pdf tr.total td { background: #f1f4f8; font-weight: 700; }
+  .t-good { color: #12805c; font-weight: 700; } .t-mid { color: #a86b00; font-weight: 700; } .t-bad { color: #c21d3b; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="cover"><div class="stripe"></div>
+  <h1>{{ report_title }}</h1>
+  <div class="meta">{{ scope }} · <span class="num">{{ result.count }}</span> صف</div>
+  <div class="meta">أعدّه {{ generated_by }} · <span class="num">{{ generated_at|date:"j/n/Y H:i" }}</span></div>
+</div>
+{% if result.truncated %}<p class="muted">البيانات أكتر من <span class="num">{{ result.count }}</span> صف، فالتقرير اتقطع.</p>{% endif %}
+<table class="b-pdf">
+  <thead><tr>{% for h in result.headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+  <tbody>
+    {% for row in result.rows %}<tr>{% for cell in row %}<td{% if cell.tone %} class="t-{{ cell.tone }} num"{% endif %}>{{ cell.text }}</td>{% endfor %}</tr>{% endfor %}
+    {% if result.total %}<tr class="total">{% for cell in result.total %}<td>{{ cell.text }}</td>{% endfor %}</tr>{% endif %}
+  </tbody>
+</table>
+</body>
+</html>

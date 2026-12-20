@@ -1,0 +1,213 @@
+{% extends "quality/base.html" %}
+{% load quality_tags %}
+{% block title %}{{ e.branch }} — {{ e.date|date:"Y-m-d" }}{% endblock %}
+{% block content %}{% export_background as bg %}
+{% with g=percent|grade %}
+{% if e.deleted_at %}<div class="card trash-note">
+  <div>🗑 التقييم ده <b>ممسوح</b> — مسحه <b>{{ e.deleted_by_label|default:"مستخدم محذوف" }}</b> <span class="num" dir="ltr">{{ e.deleted_at|date:"Y-m-d H:i" }}</span>. مش ظاهر في التقييمات ولا التقارير.</div>
+  {% if perm.trash.edit %}<form method="post" action="{% url 'evaluation_restore' e.pk %}">{% csrf_token %}<button class="btn">استرجاع التقييم</button></form>{% endif %}
+</div>{% endif %}
+<div class="card detail-hero">
+  <div class="ring {{ g }}" style="--p:{{ percent|stringformat:'s' }};--s:140px"><b class="num">{{ percent }}%</b></div>
+  <div class="ttl">
+    <span class="badge g-{{ g }}">{% if g == "good" %}ممتاز{% elif g == "mid" %}مقبول{% else %}ضعيف{% endif %}</span>
+    {% if e.kind == "maintenance" %}<span class="badge maint">🛠 تقرير صيانة أسبوعي</span>{% elif e.kind == "visit" %}<span class="badge maint">🏬 زيارة فرع · التقييم من {{ top }}</span>{% elif e.kind != "quality" %}<span class="badge maint">{{ e.rtype.label }}{% if e.rtype.weekly %} · أسبوعي{% endif %}{% if e.rtype.checklist %} · تشيك ليست{% endif %}</span>{% endif %}
+    {% if e.night %}<span class="badge night">🌙 زيارة ليلية</span>{% endif %}
+    <h1 style="margin-top:8px">{{ e.branch }}</h1>
+    <p class="muted num" style="margin:2px 0 0">{{ e.date|date:"l، j F Y" }}</p>
+    <div class="chips">
+      {% if e.rtype.checklist %}<span class="chip num">تم {{ score|floatformat:"-2" }} من {{ max_total|floatformat:"-2" }}</span>{% else %}<span class="chip num">الدرجة {{ score|floatformat:"-2" }} من {{ max_total|floatformat:"-2" }}</span>{% endif %}
+      {% for c in counts %}<span class="chip"><span class="dot r{{ c.tone }}">{% if e.rtype.checklist %}{% if c.tone == 2 %}✓{% else %}✗{% endif %}{% else %}{{ c.r }}{% endif %}</span>{{ c.n }} {{ c.label }}</span>{% endfor %}
+    </div>
+    <p class="muted" style="margin:10px 0 0">
+      {% if e.created_by %}{% if e.is_visit %}الزيارة بتاعة{% else %}أدخله{% endif %} <b>{{ e.created_by.first_name|default:e.created_by.username }}</b> {{ e.created_at|date:"Y-m-d H:i" }}{% endif %}
+      {% if e.updated_by and e.updated_at|date:"YmdHi" != e.created_at|date:"YmdHi" %} · آخر تعديل <b>{{ e.updated_by.first_name|default:e.updated_by.username }}</b> {{ e.updated_at|date:"Y-m-d H:i" }}{% endif %}
+    </p>
+    {% if place %}<p class="geo-line" style="margin:8px 0 0">
+      {% if place.start %}<span class="badge {% if place.start.status == 'inside' %}g-good{% elif place.start.status == 'outside' %}g-bad{% else %}g-mid{% endif %}">{% if place.start.status == 'outside' %}⚠️{% else %}📍{% endif %} {{ place.start.text }}{% if place.start.at %} <span class="num">{{ place.start.at|date:"H:i" }}</span>{% endif %}</span>
+      {% if place.minutes is not None %}<span class="muted num">→ {{ place.minutes }} دقيقة →</span>{% endif %}{% endif %}
+      <span class="badge {% if place.status == 'inside' %}g-good{% elif place.status == 'outside' or place.status == 'none' %}g-bad{% else %}g-mid{% endif %}">{% if place.status == 'inside' %}📍{% else %}⚠️{% endif %} {{ place.text }}{% if place.start and place.at %} <span class="num">{{ place.at|date:"H:i" }}</span>{% endif %}</span>
+      {% if e.geo_lat is not None and has_team %}<a class="muted" href="https://www.google.com/maps?q={{ e.geo_lat|stringformat:'.6f' }},{{ e.geo_lng|stringformat:'.6f' }}" target="_blank" rel="noopener">فتح على الخريطة</a>{% if e.geo_at %} <span class="muted">· {{ e.geo_at|date:"H:i" }}</span>{% endif %}{% endif %}
+    </p>{% endif %}
+  </div>
+  <div class="acts">
+    {% if not e.rtype.by_chain and perm.export.view %}<a class="btn ghost" target="_blank"{% if bg %} data-export="pdf"{% endif %} href="{% url 'report_pdf' %}?{% if e.kind != "quality" %}report={{ e.kind }}&{% endif %}branch={{ e.branch_id }}&from={{ e.date|date:'Y-m' }}-01&to={{ e.date|date:'Y-m-d' }}">تقرير الشهر PDF</a>{% endif %}
+    <a class="btn ghost" href="{% url 'list' %}?{% if e.kind != 'quality' %}report={{ e.kind }}&{% endif %}branch={{ e.branch_id }}">{% if e.kind == "maintenance" %}كل تقارير صيانة الفرع{% elif e.kind == "visit" %}كل زيارات الفرع{% elif e.kind == "quality" %}كل تقييمات الفرع{% else %}كل «{{ e.kind_label }}» للفرع{% endif %}</a>
+    {% if can_edit or can_night or perm.visit_date.edit and not e.deleted_at or can_delete and not e.deleted_at %}<div class="acts-admin">
+    {% if can_edit %}<a class="btn ghost" href="{% url 'entry' %}?{% if e.kind != 'quality' %}report={{ e.kind }}&{% endif %}branch={{ e.branch_id }}&date={{ e.date|date:'Y-m-d' }}{% if e.kind == 'quality' %}&night={% if e.night %}1{% else %}0{% endif %}{% endif %}">تعديل</a>{% endif %}
+    {% if can_night %}
+    <form method="post" action="{% url 'evaluation_night' e.pk %}">{% csrf_token %}
+      <input type="hidden" name="night" value="{% if e.night %}0{% else %}1{% endif %}">
+      <button class="btn ghost">{% if e.night %}شيل علامة «زيارة ليلية»{% else %}🌙 علّمها زيارة ليلية{% endif %}</button></form>
+    {% endif %}
+    {% if perm.visit_date.edit and not e.deleted_at %}
+    <button type="button" class="btn ghost" id="dateBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>تغيير التاريخ</button>
+    {% endif %}
+    {% if can_delete and not e.deleted_at %}
+    <form method="post" action="{% url 'evaluation_delete' e.pk %}" id="delEval">{% csrf_token %}
+      <button class="btn ghost danger" title="مسح التقييم كله">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>مسح التقييم</button>
+    </form>
+    {% endif %}
+    </div>{% endif %}
+  </div>
+</div>
+{% endwith %}
+
+{% if flow %}
+<div class="card status-card st-{{ e.status }}" style="margin-top:14px">
+  <div class="st-txt">
+    <span class="badge st-{{ e.status }}">{% if e.status == "closed" %}🔒 {% endif %}{{ flow.label }}</span>
+    {% if e.status == "pending" %}<span>مستنية اعتماد {{ e.approver_title }}{% if flow.time_left %} · <b>{{ flow.time_left }}</b>{% endif %}</span>
+    {% elif e.status == "returned" %}<span><b>سبب الرفض:</b> {{ e.return_reason }}{% if flow.time_left %} · <b>{{ flow.time_left }}</b> للتعديل{% endif %}</span>
+    {% elif e.status == "capa" or e.status == "capa_returned" %}<span>مدير الفرع يكتب إجراء تصحيحي لـ <b class="num">{{ flow.todo }}</b> خطأ{% if flow.time_left %} · <b>{{ flow.time_left }}</b>{% endif %}{% if e.escalation >= 2 %} · <span class="badge g-bad">اتصعّدت</span>{% endif %}</span>
+    {% elif e.status == "capa_ops" %}<span>الإجراء التصحيحي مستني اعتماد التشغيل{% if flow.time_left %} · <b>{{ flow.time_left }}</b>{% endif %}</span>
+    {% elif e.status == "capa_review" %}<span>الإجراء التصحيحي مستني مراجعة {{ e.approver_title }}{% if flow.time_left %} · <b>{{ flow.time_left }}</b>{% endif %}</span>
+    {% elif e.status == "closed" %}<span class="muted num">اتقفلت {{ e.closed_at|date:"Y-m-d H:i" }}</span>{% endif %}
+    {% if e.approved_at and e.status != "pending" and e.status != "returned" %}<span class="muted">{% if e.auto_approved %}اتعمدت تلقائياً من غير مراجعة{% elif e.approved_by %}اعتمدها <b>{{ e.approved_by.first_name|default:e.approved_by.username }}</b>{% endif %} <span class="num" dir="ltr">{{ e.approved_at|date:"Y-m-d H:i" }}</span></span>{% endif %}
+    {% if flow.can_decide and e.geo_lat is None and e.kind == "quality" or flow.can_decide and e.geo_lat is None and e.kind == "maintenance" %}<span class="badge g-bad">⚠️ اتحفظت من غير موقع{% if e.geo_error == "denied" %} (إذن الموقع مقفول على موبايل المشرف){% endif %} — اتأكد إن الزيارة حصلت فعلاً</span>{% endif %}
+    {% if flow.rejected_twice %}<span class="badge g-bad">اترفضت {{ e.returns }} مرات — كلّم المشرف مباشرة</span>{% endif %}
+  </div>
+  <div class="st-acts">
+    {% if flow.can_decide %}<form method="post" action="{% url 'evaluation_decide' e.pk %}">{% csrf_token %}<button class="btn" name="action" value="approve">✓ اعتماد</button></form>{% endif %}
+    {% if flow.can_decide or flow.can_send_back %}<button type="button" class="btn ghost danger" id="rejectBtn">رفض ورجوع للمشرف</button>{% endif %}
+    {% if flow.can_capa %}<a class="btn" href="{% url 'capa' e.pk %}">✎ اكتب الإجراء التصحيحي</a>
+    {% elif flow.can_review %}<a class="btn" href="{% url 'capa' e.pk %}">مراجعة الإجراء التصحيحي</a>
+    {% elif flow.can_ops %}<a class="btn" href="{% url 'capa' e.pk %}">اعتماد الإجراء التصحيحي</a>
+    {% elif flow.actions %}<a class="btn ghost" href="{% url 'capa' e.pk %}">الإجراء التصحيحي</a>{% endif %}
+  </div>
+</div>
+{% if flow.can_decide or flow.can_send_back %}
+<dialog class="dlg" id="rejectDlg">
+  <form method="post" action="{% url 'evaluation_decide' e.pk %}">{% csrf_token %}<input type="hidden" name="action" value="reject">
+    <h3>رفض الزيارة</h3>
+    <p class="muted">الزيارة هترجع للمشرف يعدّلها، ومش هيوصل أي إشعار لمدير الفرع أو التشغيل. لو المشكلة في مصداقية الزيارة نفسها (الموقع أو التاريخ) المشرف يعيد الزيارة بالكامل.</p>
+    <div class="field"><label for="reason">سبب الرفض بالتحديد</label>
+      <textarea class="input" id="reason" name="reason" rows="3" required placeholder="مثلاً: صورة بند نظافة الثلاجة ناقصة"></textarea></div>
+    <div class="dlg-acts"><button class="btn danger">رفض</button><button type="button" class="btn ghost" data-close>إلغاء</button></div>
+  </form>
+</dialog>
+<script>
+(function(){const d=document.getElementById('rejectDlg');
+  document.getElementById('rejectBtn').addEventListener('click',()=>{d.showModal();d.querySelector('textarea').focus();});
+  d.querySelector('[data-close]').addEventListener('click',()=>d.close());})();
+</script>
+{% endif %}
+{% endif %}
+
+{% if perm.visit_date.edit and not e.deleted_at %}
+<dialog class="dlg" id="dateDlg">
+  <form method="post" action="{% url 'evaluation_change_date' e.pk %}">{% csrf_token %}
+    <h3>تغيير تاريخ الزيارة</h3>
+    <p class="muted">{{ e.branch }} — التاريخ الحالي <b class="num" dir="ltr">{{ e.date|date:"Y-m-d" }}</b>. كل البنود والملاحظات والصور هتفضل زي ما هي، والتغيير هيتسجل في سجل التعديلات.</p>
+    <div class="field"><label for="newDate">التاريخ الجديد</label>
+      <input class="input" type="date" id="newDate" name="date" value="{{ e.date|date:'Y-m-d' }}" max="{% now 'Y-m-d' %}" required></div>
+    <div class="dlg-acts"><button class="btn">حفظ التاريخ</button><button type="button" class="btn ghost" data-close>إلغاء</button></div>
+  </form>
+</dialog>
+<script>
+(function(){const d=document.getElementById('dateDlg');
+  document.getElementById('dateBtn').addEventListener('click',()=>{d.showModal();d.querySelector('input').focus();});
+  d.querySelector('[data-close]').addEventListener('click',()=>d.close());})();
+</script>
+{% endif %}
+
+{% if e.notes %}
+<div class="card" style="margin-top:14px"><div class="card-title">ملاحظات</div><div>{{ e.notes|linebreaksbr }}</div></div>
+{% endif %}
+
+<div class="sec-cols" style="margin-top:14px">
+  {% for s in sections %}{% with sg=s.pct|grade %}
+  <div class="card">
+    <div class="card-title" style="justify-content:space-between">
+      <span>{{ s.name }}</span><span class="badge g-{{ sg }} num">{{ s.pct }}%</span>
+    </div>
+    <div class="bar {{ sg }}" style="margin-bottom:6px"><span style="--w:{{ s.pct|stringformat:'s' }}%"></span></div>
+    {% for l in s.lines %}
+    <div class="line" id="line-{{ l.pk }}"><span class="dot r{{ l.tone }}"{% if l.label %} title="{{ l.label }}"{% endif %}>{% if e.rtype.checklist %}{% if l.problem %}✗{% else %}✓{% endif %}{% else %}{{ l.rating }}{% endif %}</span><span class="name">{% if l.critical %}<span class="badge g-bad crit">حرج</span> {% endif %}{{ l.item_name }}{% if l.label %} <small class="muted">· {{ l.label }}</small>{% endif %}{% if l.value is not None %} <span class="reading-chip{% if l.problem %} out{% endif %} num">🌡 {{ l.value_label }} <small>(المسموح {{ l.range_label }})</small></span>{% endif %}</span>
+      <span class="sc num">{{ l.score|floatformat:"-2" }} من {{ l.max_score|floatformat:"-2" }}</span></div>
+    {% if l.note or l.photos.all %}
+    <div class="line-extra">
+      {% if l.note %}<div class="note">{{ l.note|linebreaksbr }}</div>{% endif %}
+      {% if l.photos.all %}<div class="thumbs">{% for p in l.photos.all %}
+        <span class="ph-wrap"><a href="{{ p.image.url }}" data-lightbox><img src="{{ p.image.url }}" alt="صورة {{ l.item_name }}" loading="lazy"></a>
+        {% if can_edit %}{% url 'line_photo_delete' p.pk as del_url %}{% include "quality/_photo_del.html" with url=del_url %}{% endif %}</span>
+      {% endfor %}</div>{% endif %}
+    </div>
+    {% endif %}
+    {% endfor %}
+  </div>
+  {% endwith %}{% endfor %}
+</div>
+{% if history is not None %}
+<details class="card history" style="margin-top:14px">
+  <summary class="card-title">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>
+    سجل التعديلات <span class="badge num">{{ history|length }}</span>
+    <span class="muted hint">مين عدّل إيه — القديم والجديد</span>
+  </summary>
+  {% for h in history %}
+  <div class="h-entry">
+    <div class="h-head">
+      {% with k=h.details.0.kind %}{% if k == "deleted" %}<span class="badge g-bad">اتمسح</span>{% elif k == "restored" %}<span class="badge g-good">رجع</span>
+      {% elif k == "status" %}<span class="badge st-pending">الاعتماد</span>
+      {% else %}<span class="badge {% if h.created %}g-good{% else %}g-mid{% endif %}">{% if h.created %}إنشاء{% else %}تعديل{% endif %}</span>{% endif %}{% endwith %}
+      <b>{{ h.user.first_name|default:h.user_label|default:"مستخدم محذوف" }}</b>
+      <span class="muted num" dir="ltr">{{ h.at|date:"Y-m-d H:i" }}</span>
+      {% if h.created %}<span class="chip num">الدرجة {{ h.new_percent }}%</span>
+      {% elif h.old_percent != h.new_percent %}<span class="chip num">الدرجة <s>{{ h.old_percent }}%</s> ← <b>{{ h.new_percent }}%</b></span>{% endif %}
+    </div>
+    {% if h.details %}<ul class="h-list">
+      {% for d in h.details %}<li>
+        {% if d.kind == "status" %}<span class="h-what">{% if d.new == "approved" %}✓ اعتماد الزيارة{% elif d.new == "auto_approved" %}✓ اعتماد تلقائي (المدة خلصت من غير مراجعة){% elif d.new == "returned" %}↩ رفض ورجوع للمشرف{% elif d.new == "resubmitted" %}اتعدّلت بعد الرفض واتبعتت تاني{% elif d.new == "capa_submitted" %}مدير الفرع بعت الإجراء التصحيحي{% elif d.new == "capa_resubmitted" %}مدير الفرع عدّل الإجراء وبعته تاني{% elif d.new == "capa_accepted" %}✓ قبول الإجراء التصحيحي{% elif d.new == "capa_auto" %}✓ قبول تلقائي للإجراء (المدة خلصت){% elif d.new == "capa_missed" %}🔒 اتقفلت معتمدة من غير إجراء تصحيحي (المدة النهائية خلصت — اتسجلت على مدير الفرع){% elif d.new == "capa_rejected" %}↩ رفض الإجراء التصحيحي{% elif d.new == "ops_approved" %}✓ التشغيل اعتمد الإجراء التصحيحي{% elif d.new == "ops_rejected" %}↩ التشغيل رفض الإجراء التصحيحي{% elif d.new == "ops_auto" %}مدة اعتماد التشغيل خلصت والإجراء عدّى تلقائياً{% elif d.new == "capa_back_disputes" %}↩ رجوع لمدير الفرع بعد الرد على الاعتراض{% elif d.new == "disputes_settled" %}⚖ الرد على اعتراضات مدير الفرع{% elif d.new == "superseded" %}🔁 زيارة أحدث قفلت بنود من الإجراء التصحيحي{% elif d.new == "disputes_countered" %}⚖ التشغيل رفض اعتراض مدير الفرع (البند سليم){% else %}{{ d.new }}{% endif %}</span>
+          {% if d.old %}<div class="h-txt">السبب: {{ d.old }}</div>{% endif %}
+        {% elif d.kind == "dispute" %}<span class="h-what">⚖ {% if d.new == "filed" %}اعتراض على تقييم{% elif d.new == "accepted" %}قبول الاعتراض على{% else %}رفض الاعتراض على{% endif %} «{{ d.item }}»</span>
+          {% if d.old %}<div class="h-txt">{% if d.new == "rejected" %}سبب الرفض{% else %}سبب الاعتراض{% endif %}: {{ d.old }}</div>{% endif %}
+        {% elif d.kind == "superseded" %}<span class="h-what">«{{ d.item }}»: {% if d.new == "fixed" %}✅ اتحلت{% else %}🔁 اتكررت{% endif %} في زيارة يوم <bdi class="num">{{ d.old }}</bdi></span>
+        {% elif d.kind == "reason" %}<span class="h-what">سبب التعديل بعد الاعتماد</span><div class="h-txt"><b>{{ d.new }}</b></div>
+        {% elif d.kind == "deleted" %}<span class="h-what">اتمسح التقييم واتنقل للمحذوفات</span>
+        {% elif d.kind == "restored" %}<span class="h-what">رجع التقييم من المحذوفات</span>
+        {% elif d.kind == "night" %}<span class="h-what">{% if d.new %}🌙 اتعلّمت زيارة ليلية{% else %}اتشالت علامة الزيارة الليلية{% endif %}</span>
+        {% elif d.kind == "date" %}<span class="h-what">تاريخ الزيارة</span>
+          <span class="h-chg num" dir="ltr"><s>{{ d.old }}</s> → <b>{{ d.new }}</b></span>
+        {% elif d.kind == "notes" %}<span class="h-what">الملاحظات العامة</span>
+          <div class="h-txt">{% if d.old %}<s>{{ d.old }}</s>{% else %}<i class="muted">(فاضية)</i>{% endif %} ← {% if d.new %}<b>{{ d.new }}</b>{% else %}<i class="muted">(اتمسحت)</i>{% endif %}</div>
+        {% else %}
+          <span class="h-what">{% if d.section %}<span class="muted">{{ d.section }} · </span>{% endif %}{{ d.item }}</span>
+          {% if d.kind == "rating" %}<span class="h-chg"><span class="dot r{{ d.old|tone:top }}">{{ d.old }}</span> ← <span class="dot r{{ d.new|tone:top }}">{{ d.new }}</span></span>
+          {% elif d.kind == "note" %}<div class="h-txt">ملاحظة: {% if d.old %}<s>{{ d.old }}</s>{% else %}<i class="muted">(مفيش)</i>{% endif %} ← {% if d.new %}<b>{{ d.new }}</b>{% else %}<i class="muted">(اتمسحت)</i>{% endif %}</div>
+          {% elif d.kind == "photos_added" %}<span class="h-chg">📷 صور: {{ d.old }} ← {{ d.new }} <span class="muted">(اتضاف)</span></span>
+          {% elif d.kind == "photos_removed" %}<span class="h-chg">📷 صور: {{ d.old }} ← {{ d.new }} <span class="muted">(اتمسح)</span></span>
+          {% elif d.kind == "item_added" %}<span class="h-chg">بند جديد <span class="dot r{{ d.new|tone:top }}">{{ d.new }}</span></span>
+          {% elif d.kind == "item_removed" %}<span class="h-chg">اتشال من التقييم (كان <span class="dot r{{ d.old|tone:top }}">{{ d.old }}</span>)</span>{% endif %}
+        {% endif %}
+      </li>{% endfor %}
+    </ul>{% elif h.created %}<p class="muted h-none">أول إدخال للتقييم.</p>{% endif %}
+  </div>
+  {% empty %}
+  <p class="muted h-none">مفيش تعديلات متسجلة. التقييم ده اتعمل قبل تشغيل السجل، فاللي معروف بس: {% if e.created_by %}أدخله {{ e.created_by.first_name|default:e.created_by.username }}{% endif %}{% if e.updated_by %} · آخر تعديل {{ e.updated_by.first_name|default:e.updated_by.username }} {{ e.updated_at|date:"Y-m-d H:i" }}{% endif %}.</p>
+  {% endfor %}
+</details>
+{% endif %}
+{% if can_delete and not e.deleted_at %}
+<script>
+document.getElementById('delEval').addEventListener('submit',e=>{
+  if(!confirm('مسح {{ e.what|escapejs }} «{{ e.branch.name|escapejs }}» بتاريخ {{ e.date|date:"Y-m-d" }}؟\n\nهيختفي من التقييمات والتقارير.')) e.preventDefault();
+});
+</script>
+{% endif %}
+<dialog class="lightbox" id="lb"><img alt=""></dialog>
+{% if can_edit %}<script>
+document.querySelectorAll('form.ph-del').forEach(f=>f.addEventListener('submit',e=>{ if(!confirm(f.dataset.confirm)) e.preventDefault(); }));
+</script>{% endif %}
+<script>
+(function(){
+  const lb=document.getElementById('lb'), img=lb.querySelector('img');
+  document.querySelectorAll('[data-lightbox]').forEach(a=>a.addEventListener('click',e=>{
+    if(!lb.showModal) return; e.preventDefault(); img.src=a.href; lb.showModal();
+  }));
+  lb.addEventListener('click',()=>lb.close());
+})();
+</script>
+{% endblock %}

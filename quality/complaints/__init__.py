@@ -1,0 +1,55 @@
+"""Customer complaints (شكاوى العملاء): the call centre records a complaint about a branch, the department it goes to
+hears of it, customer care («قسم الفيدباك والمتابعة») calls the customer back (feedback), and a type
+that asks for it (سلامة الغذاء) waits for the branch's corrective action. Saving one builds the WhatsApp message the
+call centre used to copy from the sheet, and notifies the department's people.
+
+Every list on the screen (order channels, problem types and their causes, responsibles, departments, actions,
+replies, compensation types, final statuses, feedback results) is kept in «الإعدادات › إعدادات الشكاوى»; branches
+come from «الفروع والبنود» (active sales branches). A complaint keeps the names it was saved with.
+
+Permissions: «complaint.view / edit / delete / approve (told of the branch's corrective action) / capa (writing it)», by branch;
+«complaint_data.view / edit / delete» for the settings. One file per part:
+
+- common.py: cleaning what was typed (phone, money, dates), which complaints a person sees, and the lists
+- phone.py: the customer's number: who sees it («complaint_phone.view»), stars for everyone else, searching by it
+- message.py: the WhatsApp message
+- telling.py: finding the people of a complaint (its department's jobs, the branch, the food-safety pool)
+- alerts.py: every alert a complaint sends and who gets it (on / off, who and its text: the «التنبيهات» tab,
+  quality/alerts/)
+- tabs.py: the «💬 الشكاوى» tab beside the report tabs (dashboard, reports list, new report)
+- list_page.py: the complaints list, its filters and the Excel export (the tab of «التقييمات والتقارير»)
+- dashboard_page.py: the complaints dashboard (the tab of «اللوحة»)
+- form_page.py: recording (the tab of «تقييم جديد») and editing a complaint, and looking up a customer by phone
+- followup.py: after sending: verified or not, who pays the compensation, the food-safety pool, the complaint's log
+- detail_page.py: one complaint: feedback, corrective action, delete (no review step for now)
+- photos.py: deleting a photo uploaded by mistake (the 🗑 on the complaint's page)
+- videos.py: checking an uploaded video (kind, size, that it is a video) and deleting one
+- setup_page.py: «إعدادات الشكاوى»
+
+Everything is imported here, so urls.py keeps writing `complaints.complaint_list`."""
+from .common import (
+    _DIGITS, PHONE_RE, clean_phone, _money, _date, _time, scoped, form_branches, options, flagged,
+    tree,
+)
+from .phone import CAP as PHONE_CAP, HIDDEN as HIDDEN_PHONE, sees_phone, shown as shown_phone, repeat_customers
+from .message import LINE, _t12, whatsapp, _plain, past_count
+from .telling import (
+    OPS, OPS_LABEL, BRANCH, BRANCH_LABEL, branch_people, safety_pool, _ops_people, _people, job_choices, tell,
+    _notify_one,
+)
+from .alerts import (
+    WHO, WHO_LABELS, ALERTS, PARTS, CAPS, setting, people, recipients, text_of, send, new_alerts, notify_new,
+    told_names,
+)
+from .followup import log, save_charge, may_safety, take_safety, save_safety
+from .tabs import PAGES, PAGE_CAPS, report_tabs, tabs_context, complaints_instead
+from .list_page import STAGES, _stage_q, _filtered, _count_rows, complaint_list, _export
+from .dashboard_page import complaint_dashboard
+from .form_page import FIELDS, _initial, complaint_form, lookup
+from .detail_page import complaint_detail, complaint_delete
+from .photos import complaint_photo_delete
+from .videos import KINDS as VIDEO_KINDS, InvalidVideo, check as check_video, complaint_video_delete
+from .setup_page import (
+    TABS, SIMPLE, KIND_LABELS, _next_order, _used, OPTION_FIELD, settings_page, _reach_count, _name, _active,
+    _order, _settings_post, _goto_type, _delete,
+)

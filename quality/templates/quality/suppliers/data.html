@@ -1,0 +1,51 @@
+{% extends "quality/base.html" %}
+{% block title %}{{ spec.title }} — الإعدادات{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ spec.icon }} {{ spec.title }}</h1><p>البيانات اللي بتظهر في تقييم الموردين. التقارير القديمة بتفضل بالاسم اللي اتحفظت بيه حتى لو غيّرته أو مسحته. اللي مش عايزه يظهر تاني من غير ما تمسحه: شيل علامة «نشط».</p></div>
+  <a class="btn ghost" href="{% url 'settings' %}">← الإعدادات</a>
+</div>
+<nav class="rtabs" aria-label="القايمة">{% for k, icon, title in tabs %}<a class="{% if k == tab %}on{% endif %}" href="?tab={{ k }}">{{ icon }} {{ title }}</a>{% endfor %}</nav>
+
+{% if perm.supplier_data.edit %}
+<form method="post" class="card sup-add">{% csrf_token %}<input type="hidden" name="tab" value="{{ tab }}"><input type="hidden" name="action" value="add">
+  <div class="card-title">إضافة {{ spec.one }}</div>
+  <div class="sup-add-row">
+    {% if groups|length > 1 %}<div class="field sup-grp"><label>المجموعة</label><select class="input" name="group">{% for g, t in groups %}<option value="{{ g }}">{{ t }}</option>{% endfor %}</select></div>{% endif %}
+    {% for k, label in spec.fields %}<div class="field"><label>{{ label }}</label><input class="input" name="{{ k }}" {% if k == "name" %}required autofocus{% endif %}></div>{% endfor %}
+    <div class="acts"><button class="btn">+ إضافة</button></div>
+  </div>
+</form>
+{% endif %}
+
+<div class="card">
+  {% if rows %}
+  <table class="table sup-tbl">
+    <thead><tr>{% if groups|length > 1 %}<th>المجموعة</th>{% endif %}{% for k, label in spec.fields %}<th>{{ label }}</th>{% endfor %}<th>الترتيب</th><th>نشط</th>{% if not spec.groups %}<th>تقارير</th>{% endif %}<th></th></tr></thead>
+    <tbody>{% for r, fields in rows %}
+      <tr id="row{{ r.pk }}"{% if not r.active %} class="off"{% endif %}>
+        {% if groups|length > 1 %}<td>{% if perm.supplier_data.edit %}<select class="input sm" form="f{{ r.pk }}" name="group" aria-label="المجموعة">{% for g, t in groups %}<option value="{{ g }}" {% if r.group == g %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>{% else %}{{ r.get_group_display }}{% endif %}</td>{% endif %}
+        {% for k, label, v in fields %}
+        <td>{% if perm.supplier_data.edit %}<input class="input sm" form="f{{ r.pk }}" name="{{ k }}" value="{{ v }}" aria-label="{{ label }}"{% if k == "name" %} required{% endif %}>{% else %}{{ v|default:"—" }}{% endif %}</td>
+        {% endfor %}
+        <td>{% if perm.supplier_data.edit %}<input class="input sm num ord" form="f{{ r.pk }}" name="order" value="{{ r.order }}" inputmode="numeric" aria-label="الترتيب">{% else %}{{ r.order }}{% endif %}</td>
+        <td>{% if perm.supplier_data.edit %}<input type="checkbox" form="f{{ r.pk }}" name="active" value="1" {% if r.active %}checked{% endif %} aria-label="نشط">{% elif r.active %}✓{% else %}—{% endif %}</td>
+        {% if not spec.groups %}<td class="num">{{ r.used }}</td>{% endif %}
+        <td class="sup-row-acts">
+          {% if perm.supplier_data.edit %}<button class="btn sm" form="f{{ r.pk }}" name="action" value="save">حفظ</button>{% endif %}
+          {% if perm.supplier_data.delete %}<button class="btn sm ghost danger" form="f{{ r.pk }}" name="action" value="delete" formnovalidate data-del="«{{ r.name }}»{% if r.used %} موجود في {{ r.used }} تقرير، والتقارير دي هتفضل بالاسم بس{% endif %}">مسح</button>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}</tbody>
+  </table>
+  {% for r, fields in rows %}<form method="post" id="f{{ r.pk }}" hidden>{% csrf_token %}<input type="hidden" name="tab" value="{{ tab }}"><input type="hidden" name="pk" value="{{ r.pk }}"></form>{% endfor %}
+  {% else %}
+  <div class="empty"><div class="ico">{{ spec.icon }}</div><h3>مفيش {{ spec.title }} لسه</h3></div>
+  {% endif %}
+</div>
+<script>
+document.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',e=>{
+  if(!confirm('تمسح '+b.dataset.del+'؟')) e.preventDefault();
+}));
+</script>
+{% endblock %}

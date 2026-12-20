@@ -1,0 +1,10 @@
+[Unit]
+Description=نسخة احتياطية لإدارة الجودة (%i): قاعدة البيانات + الصور
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/quality-app
+ExecStart=%h/quality-app/deploy/backup.sh %i
+Nice=10
+IOSchedulingClass=idle

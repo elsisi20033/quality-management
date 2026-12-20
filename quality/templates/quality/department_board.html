@@ -1,0 +1,33 @@
+{% extends "quality/base.html" %}
+{% block title %}لوحة إدارة {{ dept.name }} — إدارة الجودة{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ dept }}</h1>
+    <p>تقارير الإدارة قدام أهدافها، والشكاوى اللي راحت لها، من <bdi>{{ start|date:"j/n/Y" }}</bdi> لـ<bdi>{{ end|date:"j/n/Y" }}</bdi></p></div>
+  {% if perm.jobs.view %}<a class="btn ghost" href="{% url 'org' %}?dept={{ dept.pk }}">وظايف الإدارة</a>{% endif %}
+</div>
+<form method="get" class="card filters user-filters">
+  <div class="field"><label>الإدارة</label><select class="input" onchange="location.href=this.value">
+    {% for d in departments %}<option value="{% url 'department_board' d.pk %}?p={{ preset }}" {% if d.pk == dept.pk %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></div>
+  <div class="field"><label>الفترة</label><select class="input" name="p" onchange="this.form.requestSubmit()">
+    {% for k, label in presets %}{% if k != "custom" %}<option value="{{ k }}" {% if preset == k %}selected{% endif %}>{{ label }}</option>{% endif %}{% endfor %}</select></div>
+</form>
+
+<div class="grid g3" style="margin-top:14px">
+  <div class="card stat"><div class="lbl">الناس في الإدارة</div><div class="val num">{{ people }}</div></div>
+  {% if complaints is not None %}<div class="card stat"><div class="lbl">الشكاوى اللي راحت لها</div><div class="val num">{{ complaints }}</div>
+    {% if compensation %}<div class="sub">تعويضات <bdi class="num">{{ compensation|floatformat:"-2" }}</bdi></div>{% endif %}</div>{% endif %}
+  <div class="card stat"><div class="lbl">تقارير الإدارة</div><div class="val num">{{ reports|length }}</div></div>
+</div>
+
+<div class="card" style="margin-top:14px">
+  <div class="card-title">📋 التقارير قدام الأهداف</div>
+  {% for r in reports %}
+  <div class="rank-row">
+    <span><b>{{ r.t.label }}</b> <small class="muted"><bdi>{{ r.count }}</bdi> تقرير</small></span>
+    <span>{% if r.avg is not None %}<span class="bar"><span class="bg-{{ r.grade }}" style="width:{{ r.avg|stringformat:'s' }}%"></span></span> <b class="num">{{ r.avg }}%</b>{% else %}<span class="muted">مفيش تقارير في الفترة دي</span>{% endif %}</span>
+    <span>{% if r.t_status %}<span class="badge g-{{ r.t_tone }}">{{ r.t_sign }} {{ r.t_label }} (<bdi>{{ r.target|floatformat:"-1" }}%</bdi>)</span>{% elif r.target %}<span class="muted">الهدف <bdi>{{ r.target|floatformat:"-1" }}%</bdi></span>{% else %}<span class="muted">مفيش هدف</span>{% endif %}</span>
+  </div>
+  {% empty %}<p class="muted" style="margin:0">مفيش تقارير تبع الإدارة دي. اختار «تبع إدارة» من إعدادات أي تقرير في «الفروع والبنود».</p>{% endfor %}
+</div>
+{% endblock %}

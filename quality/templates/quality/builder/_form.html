@@ -1,0 +1,74 @@
+{% load quality_tags %}{# the report's choices; a GET form, so the address is the report (it can be saved, shared or bookmarked) #}
+<form class="b-form" method="get" id="bForm">
+  <input type="hidden" name="run" value="1">
+  {% if current %}<input type="hidden" name="saved" value="{{ current.pk }}">{% endif %}
+
+  <section class="card b-step">
+    <div class="card-title">1. البيانات والفترة</div>
+    <div class="grid b-row">
+      <div class="field"><label>البيانات</label>
+        <select class="input" name="data" data-b-source>
+          {% for s in sources %}<option value="{{ s.key }}" {% if s.key == src.key %}selected{% endif %}>{{ s.icon }} {{ s.label }}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label>من</label><input class="input" type="date" name="from" value="{{ spec.start|date:'Y-m-d' }}"></div>
+      <div class="field"><label>إلى</label><input class="input" type="date" name="to" value="{{ spec.end|date:'Y-m-d' }}"></div>
+    </div>
+    {% if branches %}
+    <details class="b-branches"{% if spec.branches %} open{% endif %}>
+      <summary>الفروع: {% if spec.branches %}<bdi class="num">{{ spec.branches|length }}</bdi> مختارة{% else %}كل الفروع{% endif %}</summary>
+      <div class="chips">{% for b in branches %}<label class="chip-chk"><input type="checkbox" name="b" value="{{ b.pk }}" {% if b.pk in spec.branches %}checked{% endif %}> {{ b.name }}</label>{% endfor %}</div>
+    </details>
+    {% endif %}
+  </section>
+
+  {# after the report is shown the other steps fold up, so the result is near the top on a phone #}
+  <details class="b-more"{% if not ran %} open{% endif %}>
+  <summary class="btn ghost">⚙ الأعمدة والفلاتر والتجميع</summary>
+  <section class="card b-step">
+    <div class="card-title">2. الأعمدة <span class="muted" style="font-weight:600">اللي تظهر لما التقرير مش متجمّع</span></div>
+    <div class="chips">{% for key, f in fields.items %}<label class="chip-chk"><input type="checkbox" name="c" value="{{ key }}" {% if key in spec.columns %}checked{% endif %}> {{ f.label }}</label>{% endfor %}</div>
+  </section>
+
+  {% include "quality/builder/_filters.html" %}
+
+  <section class="card b-step">
+    <div class="card-title">4. التجميع والحسابات <span class="muted" style="font-weight:600">اختياري: مثلاً عدد الشكاوى لكل فرع، أو متوسط النسبة لكل شهر</span></div>
+    <div class="grid b-row">
+      <div class="field"><label>جمّع حسب</label>
+        <select class="input" name="g1" data-b-group="p1"><option value="">من غير تجميع (كل صف لوحده)</option>
+          {% for f in groupable %}<option value="{{ f.key }}" data-date="{% if f.kind == 'date' %}1{% endif %}" {% if spec.groups.0.0 == f.key %}selected{% endif %}>{{ f.label }}</option>{% endfor %}
+        </select></div>
+      <div class="field" data-b-period="p1"><label>كل</label>
+        <select class="input" name="p1">{% for k, label in periods %}<option value="{{ k }}" {% if spec.groups.0.1 == k or not spec.groups.0.1 and k == "month" %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="field"><label>وبعدين حسب</label>
+        <select class="input" name="g2" data-b-group="p2"><option value="">—</option>
+          {% for f in groupable %}<option value="{{ f.key }}" data-date="{% if f.kind == 'date' %}1{% endif %}" {% if spec.groups.1.0 == f.key %}selected{% endif %}>{{ f.label }}</option>{% endfor %}
+        </select></div>
+      <div class="field" data-b-period="p2"><label>كل</label>
+        <select class="input" name="p2">{% for k, label in periods %}<option value="{{ k }}" {% if spec.groups.1.1 == k or not spec.groups.1.1 and k == "month" %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    </div>
+    {% if measures %}
+    <div class="field"><label>احسب كمان (غير العدد)</label>
+      <div class="chips">{% for key, label in measures %}<label class="chip-chk"><input type="checkbox" name="m" value="{{ key }}" {% if key in spec.measures %}checked{% endif %}> {{ label }}</label>{% endfor %}</div></div>
+    {% endif %}
+    <div class="grid b-row">
+      <div class="field"><label>رتّب حسب</label>
+        <select class="input" name="sort"><option value="">الترتيب العادي</option>
+          <option value="{{ count_key }}" {% if spec.sort == count_key %}selected{% endif %}>العدد (لما يكون متجمّع)</option>
+          {% for key, label in measures %}{% if key in spec.measures %}<option value="{{ key }}" {% if spec.sort == key %}selected{% endif %}>{{ label }}</option>{% endif %}{% endfor %}
+          {% for key, f in fields.items %}<option value="{{ key }}" {% if spec.sort == key %}selected{% endif %}>{{ f.label }}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label>الاتجاه</label>
+        <select class="input" name="desc"><option value="">من الصغير للكبير</option><option value="1" {% if spec.desc %}selected{% endif %}>من الكبير للصغير</option></select></div>
+    </div>
+  </section>
+
+  </details>
+
+  <div class="b-acts">
+    <button class="btn">عرض التقرير</button>
+    {% export_background as bg %}
+    <button class="btn ghost" formaction="{% url 'builder_xlsx' %}"{% if bg %} data-export="xlsx" data-source="builder"{% endif %}>⬇ Excel</button>
+    <button class="btn ghost" formaction="{% url 'builder_pdf' %}" formtarget="_blank"{% if bg %} data-export="pdf" data-source="builder"{% endif %}>⬇ PDF</button>
+  </div>
+</form>

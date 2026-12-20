@@ -1,0 +1,63 @@
+{% extends "quality/base.html" %}
+{% block title %}القراءات — إدارة الجودة{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>🌡 القراءات</h1>
+    <p class="muted">الأرقام اللي المشرفين بيكتبوها (زي حرارة التلاجة والفريزر)، لكل فرع على مدار الوقت، قدام المسموح.</p></div>
+</div>
+{% if not items %}
+<div class="card empty"><h3>مفيش بنود بقراءة لسه</h3>
+  <p class="muted">من «الفروع والبنود» حط لأي بند «🌡 قراءة من … لـ …» (مثلاً حرارة التلاجة من 0 لـ 5 °م، أو الفريزر لـ ‎-18)، والمشرف هيكتب الرقم بدل ما يختار تقييم.</p>
+  {% if perm.items.edit %}<a class="btn" href="{% url 'setup' %}#matrix">الفروع والبنود</a>{% endif %}</div>
+{% else %}
+<form class="card read-filter" method="get">
+  <label class="field"><span>البند</span>
+    <select class="input" name="item" onchange="this.form.submit()">{% for i in items %}<option value="{{ i.pk }}"{% if i.pk == item.pk %} selected{% endif %}>{{ i.label }} ({{ i.range_label }})</option>{% endfor %}</select></label>
+  <span class="seg-links">{% for code, label in periods %}<button class="btn sm {% if code != period %}ghost{% endif %}" name="period" value="{{ code }}">{{ label }}</button>{% endfor %}</span>
+</form>
+
+<div class="grid g3" style="margin-top:14px">
+  <div class="stat"><div class="lbl">قراءات</div><div class="val num">{{ total }}</div><div class="sub num">من {{ start|date:"j/n" }} لـ {{ end|date:"j/n" }}</div></div>
+  <div class="stat"><div class="lbl">برّه المسموح</div><div class="val num">{% if out_pct is not None %}{{ out_pct }}%{% else %}—{% endif %}</div><div class="sub num">{{ out }} قراءة</div></div>
+  <div class="stat"><div class="lbl">المسموح</div><div class="val num" dir="auto">{{ range }}</div><div class="sub">{{ item.label }}</div></div>
+</div>
+
+{% if not panels %}<div class="card empty" style="margin-top:14px"><p class="muted">مفيش قراءات للبند ده في المدة دي.</p></div>{% endif %}
+<div class="read-grid">
+{% for p in panels %}
+<figure class="card read-panel">
+  <figcaption><b>{{ p.branch }}</b>
+    <span class="muted num">{{ p.count }} قراءة</span>
+    {% if p.out %}<span class="badge g-bad">✗ {{ p.out }} برّه المسموح</span>{% else %}<span class="badge g-good">✓ كله في المسموح</span>{% endif %}
+    {% if p.last %}<span class="muted">آخر قراءة <b class="num" dir="ltr">{{ p.last.value_label }}</b></span>{% endif %}</figcaption>
+  <svg viewBox="0 0 {{ W }} {{ H }}" class="read-svg" dir="ltr" role="img" aria-label="قراءات {{ item.label }} في {{ p.branch }}">
+    <rect class="r-band" x="{{ plot_left }}" y="{{ p.band.y }}" width="{{ plot_width }}" height="{{ p.band.h }}"/>
+    {% for g in p.grid %}<line class="r-grid" x1="{{ plot_left }}" x2="{{ plot_right }}" y1="{{ g.y }}" y2="{{ g.y }}"/><text class="r-tick" x="{{ plot_left|add:"-6" }}" y="{{ g.y }}" text-anchor="end" dominant-baseline="middle">{{ g.label }}</text>{% endfor %}
+    {% for l in p.limits %}<line class="r-limit" x1="{{ plot_left }}" x2="{{ plot_right }}" y1="{{ l.y }}" y2="{{ l.y }}"/><text class="r-limit-t" x="{{ plot_right }}" y="{{ l.y }}" dy="-4" text-anchor="end">{{ l.label }}</text>{% endfor %}
+    <line class="r-axis" x1="{{ plot_left }}" x2="{{ plot_right }}" y1="{{ plot_bottom }}" y2="{{ plot_bottom }}"/>
+    {% for t in p.xlabels %}<text class="r-tick" x="{{ t.x }}" y="{{ plot_bottom|add:"16" }}" text-anchor="middle">{{ t.label }}</text>{% endfor %}
+    {% if p.points|length > 1 %}<polyline class="r-line" points="{{ p.path }}"/>{% endif %}
+    {% for pt in p.points %}<a href="{{ pt.url }}" class="r-pt{% if not pt.ok %} out{% endif %}"><title>{{ pt.tip }}</title>
+      <circle class="r-hit" cx="{{ pt.x }}" cy="{{ pt.y }}" r="12"/>
+      {% if pt.ok %}<circle class="r-dot" cx="{{ pt.x }}" cy="{{ pt.y }}" r="4"/>{% else %}<rect class="r-dot" x="{{ pt.x|add:"-5" }}" y="{{ pt.y|add:"-5" }}" width="10" height="10" transform="rotate(45 {{ pt.x }} {{ pt.y }})"/>{% endif %}
+    </a>{% endfor %}
+    {% for pt in p.labelled %}<text class="r-val" x="{{ pt.x }}" y="{{ pt.y }}" dy="-10" text-anchor="middle">{{ pt.label }}</text>{% endfor %}
+  </svg>
+</figure>
+{% endfor %}
+</div>
+<p class="muted read-key">المساحة الخضرا = المسموح · <span class="r-key ok">●</span> قراءة في المسموح · <span class="r-key out">◆</span> برّه المسموح (مكتوب رقمها) · دوس على أي نقطة تفتح الزيارة.</p>
+
+{% if rows %}<details class="card" style="margin-top:14px"><summary class="card-title">كل القراءات في جدول <span class="badge num">{{ rows|length }}</span></summary>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>التاريخ</th><th>الفرع</th><th>القراءة</th><th>المسموح وقتها</th><th></th><th>المشرف</th></tr></thead>
+    <tbody>{% for r in rows %}{% with l=r.line %}<tr>
+      <td class="num"><a href="{% url 'detail' l.evaluation.pk %}#line-{{ l.pk }}">{{ l.evaluation.date|date:"Y-m-d" }}</a>{% if l.evaluation.night %} 🌙{% endif %}</td>
+      <td>{{ l.evaluation.branch }}</td><td class="num" dir="ltr"><b>{{ l.value_label }}</b></td><td class="num" dir="auto">{{ l.range_label }}</td>
+      <td>{% if r.ok %}<span class="badge g-good">✓</span>{% else %}<span class="badge g-bad">✗ برّه</span>{% endif %}</td>
+      <td>{% firstof l.evaluation.created_by.first_name l.evaluation.created_by.username "—" %}</td>
+    </tr>{% endwith %}{% endfor %}</tbody>
+  </table></div>
+</details>{% endif %}
+{% endif %}
+{% endblock %}

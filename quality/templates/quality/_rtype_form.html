@@ -1,0 +1,63 @@
+{% comment %}a report type's settings: `t` = the type (empty = a new one){% endcomment %}
+<form method="post" class="fold-body rt-form">{% csrf_token %}<input type="hidden" name="kind" value="rtype_save">
+  {% if t %}<input type="hidden" name="id" value="{{ t.pk|default:'' }}"><input type="hidden" name="key" value="{{ t.key }}"><input type="hidden" name="report" value="{{ t.key }}">{% endif %}
+  <div class="grid g3">
+    <div class="field"><label>اسم التقرير</label><input class="input" name="name" value="{{ t.name|default:'' }}" maxlength="60" required placeholder="مثلاً: تشيك ليست فتح الفرع"></div>
+    <div class="field"><label>الأيقونة</label><input class="input rt-icon" name="icon" value="{{ t.icon|default:'📋' }}" maxlength="8" aria-label="الأيقونة"></div>
+    <div class="field"><label>تبع إدارة</label><select class="input" name="department">
+      <option value="">— من غير إدارة —</option>
+      {% for d in rt_departments %}<option value="{{ d.pk }}" {% if t.department_id == d.pk %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></div>
+  </div>
+  {% if t.builtin %}
+  <p class="muted">ده من التقارير الأساسية في البرنامج: بتقدر تغيّر اسمه وأيقونته بس، وقواعده (بيتعمل كل قد إيه ومين يشوف تقاريره) ثابتة. مين يعمله ويعتمده: من صلاحيات الوظايف.</p>
+  {% else %}
+  <div class="grid g2">
+    <div class="field"><label>طريقة التقييم</label><div class="opts">
+      {% for v, label in rt_modes %}<label><input type="radio" name="mode" value="{{ v }}" {% if t.mode|default:'scored' == v %}checked{% endif %}>
+        <span>{{ label }}<small>{% if v == "checklist" %}كل بند «تم» أو «لم يتم»، والنتيجة = عدد اللي اتعمل من الكل. من غير درجات.{% else %}كل بند ليه درجة، وبيتقيّم بطرق التقييم (مطابق / جزئي / غير مطابق أو غيرها).{% endif %}</small></span></label>{% endfor %}
+    </div></div>
+    <div class="field"><label>بيتعمل كل قد إيه</label><div class="opts">
+      {% for v, label in rt_periods %}<label><input type="radio" name="period" value="{{ v }}" {% if t.period|default:'day' == v %}checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+    </div></div>
+    <div class="field"><label>مين يشوفه</label><div class="opts">
+      {% for v, label in rt_audiences %}<label><input type="radio" name="audience" value="{{ v }}" {% if t.audience|default:'branch' == v %}checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+    </div></div>
+    {% if not t.pk %}<div class="field"><label>صلاحياته زي</label><div class="opts">
+      {% for v, label in rt_like %}<label><input type="radio" name="like" value="{{ v }}" {% if v == 'quality' %}checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+    </div>
+    <small class="muted">التقرير الجديد بياخد نفس صلاحيات التقرير ده في كل الوظايف (يشوف / يعمل / يمسح / يعتمد / إجراء تصحيحي)، وبعدين تغيّرها من صفحة الوظيفة.</small></div>
+    {% else %}<p class="muted">مين يشوفه ويعمله ويعتمده: من صلاحيات الوظايف (سطر «{{ t.name }}»).</p>{% endif %}
+  </div>
+  {% if t.pk %}<label class="check"><input type="checkbox" name="active" {% if t.active %}checked{% endif %}> شغال (لو اتقفل: محدش يقدر يعمل تقرير جديد، والقديم بيفضل)</label>{% endif %}
+  {% endif %}
+  {% if not t.per_person and not t.by_chain %}
+  <fieldset class="rt-due" data-period="{{ t.period|default:'day' }}"><legend>⏰ معاد التقرير</legend>
+    <p class="muted">لو التقرير معملش لحد المعاد ده، اللي بيعمله للفرع ومديره بيتبلغوا، والفرع بيظهر في اللوحة في «الفروع اللي معملتش». سيب الساعة فاضية لو مش عاوز تنبيه.</p>
+    <div class="grid g3">
+      <div class="field"><label>لحد الساعة</label><input class="input" type="time" name="due_time" value="{{ t.due_time|time:'H:i' }}"></div>
+      <div class="field when-week"><label>يوم</label><select class="input" name="due_day">
+        {% for d, name in rt_weekdays %}<option value="{{ d }}" {% if t.due_days and t.due_days.0 == d or not t.due_days and d == 3 %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+        <small class="muted">من أيام الأسبوع (السبت للجمعة)</small></div>
+    </div>
+    <div class="jobs when-day" aria-label="الأيام اللي بيتعمل فيها">{% for d, name in rt_weekdays %}<label><input type="checkbox" name="due_days" value="{{ d }}" {% if not t.due_days or d in t.due_days %}checked{% endif %}> {{ name }}</label>{% endfor %}</div>
+    <small class="muted when-day">الأيام اللي مطلوب فيها كل يوم.</small>
+  </fieldset>
+  {% endif %}
+  <div class="acts">{% if perm.rtypes.edit %}<button class="btn">{% if t %}حفظ{% else %}إضافة التقرير{% endif %}</button>{% endif %}
+    {% if t.pk and t.key != 'quality' and perm.rtypes.delete %}<button class="btn ghost danger" form="rtDel{{ t.pk }}">🗑 مسح التقرير</button>{% endif %}
+    {% if t %}<span class="muted">التقارير اللي اتعملت: <b class="num">{{ rt_reports }}</b>{% if perm.approval_settings.view %} · الاعتماد: <a href="{% url 'approval_settings' %}?report={{ t.key }}">إعدادات الاعتماد</a>{% endif %}</span>{% endif %}
+  </div>
+</form>
+{% if t.pk and t.key != 'quality' and perm.rtypes.delete %}<form method="post" id="rtDel{{ t.pk }}" data-confirm="{% if rt_reports %}«{{ t.name }}» عليه {{ rt_reports }} تقرير ومينفعش يتمسح. اقفله بدل المسح.{% else %}مسح «{{ t.name }}» وكل بنوده؟{% endif %}" data-block="{% if rt_reports %}1{% endif %}">{% csrf_token %}
+  <input type="hidden" name="kind" value="rtype_delete"><input type="hidden" name="id" value="{{ t.pk }}"></form>{% endif %}
+<script>
+document.querySelectorAll('.rt-form:not([data-due])').forEach(f=>{
+  f.dataset.due='1';
+  const box=f.querySelector('.rt-due'); if(!box) return;
+  const set=()=>{ const r=f.querySelector('input[name=period]:checked'); const p=r?r.value:box.dataset.period;
+    const a=f.querySelector('input[name=audience]:checked');
+    box.hidden = p==='person' || (a && a.value==='chain'); box.querySelectorAll('.when-week').forEach(e=>e.hidden=p!=='week');
+    box.querySelectorAll('.when-day').forEach(e=>e.hidden=p!=='day'); };
+  f.querySelectorAll('input[name=period],input[name=audience]').forEach(i=>i.addEventListener('change',set)); set();
+});
+</script>

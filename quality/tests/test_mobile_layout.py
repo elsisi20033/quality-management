@@ -1,0 +1,100 @@
+"""On a phone no page may be wider than the screen (no sideways scrolling, nothing cut off at the edge).
+
+Opens every page of the app in a phone-size browser (Playwright + Chromium), in light and dark mode, and checks
+that the page is not wider than the screen. Skipped when Playwright is not installed
+(`pip install playwright && playwright install chromium` to run it on your machine, or set CHROMIUM_PATH
+to a Chromium you already have).
+"""
+import datetime
+import os
+import unittest
+
+from django.contrib.auth.models import User
+from django.contrib.staticfiles.testing import StaticLiveServerTestCase
+from django.test import Client
+from django.urls import NoReverseMatch, reverse
+
+from ..models import Branch, Evaluation
+from ..presence_labels import PAGES
+from .helpers import setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
+
+try:
+    from playwright.sync_api import sync_playwright
+except ImportError:  # not installed (as on the CI server): the test is skipped
+    sync_playwright = None
+
+# Pages that are not an ordinary screen of the app (files, the login screen …)
+NOT_SCREENS = {"login", "report_pdf", "report_xlsx", "builder_pdf", "builder_xlsx"}
+
+# Screens that show more with choices in the address: «صانع التقارير» with a report listed, then grouped
+WITH_QUERY = [("builder", "?data=complaints&run=1&c=date&c=branch&c=type&c=details&fk=type&fo=eq&fv=x"),
+              ("builder", "?data=evaluations&run=1&g1=branch&g2=date&p2=week&m=avg:pct&m=min:pct")]
+
+# The narrowest phones in use are 320 px wide (iPhone SE); 393 px is a common Android phone.
+PHONES = [{"width": 320, "height": 640}, {"width": 393, "height": 851}]
+
+# Says which elements stick out of the screen, so a failure names what to fix.
+FIND_WIDE = """() => {
+  const w = document.documentElement.clientWidth, out = [];
+  if (document.documentElement.scrollWidth <= w) return out;
+  document.querySelectorAll('main *').forEach(e => {
+    const r = e.getBoundingClientRect();
+    if (r.width && (r.left < -1 || r.right > w + 1)) out.push(e.tagName + '.' + e.className);
+  });
+  return out.length ? out.slice(0, 5) : ['(the page is wider than the screen)'];
+}"""
+
+
+@unittest.skipIf(sync_playwright is None, "Playwright is not installed")
+class MobileLayoutTests(StaticLiveServerTestCase):
+    maxDiff = None  # show every page that is too wide, not only the first
+
+    def setUp(self):
+        # Playwright runs its own event loop; Django's database calls are safe here (one thread per test)
+        os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] = "true"
+        user = User.objects.create_superuser("phone", "", "x")
+        branch = Branch.objects.create(name="فرع باسم طويل شوية علشان نجرب العرض")
+        self.evaluation = Evaluation.objects.create(branch=branch, date=datetime.date.today(), created_by=user,
+                                                   status="capa")
+        client = Client()
+        client.force_login(user)
+        self.session = client.cookies["sessionid"].value
+
+    def page_urls(self):
+        """Every screen of the app that can be opened: without arguments, or with the test report's number."""
+        urls = []
+        for name in sorted(PAGES):
+            if name in NOT_SCREENS:
+                continue
+            for args in ([], [self.evaluation.pk]):
+                try:
+                    urls.append(reverse(name, args=args))
+                    break
+                except NoReverseMatch:
+                    continue
+        return urls + [reverse(name) + query for name, query in WITH_QUERY]
+
+    def test_no_page_is_wider_than_a_phone(self):
+        wide = []
+        with sync_playwright() as pw:
+            # CHROMIUM_PATH: a Chromium already on the machine, when Playwright's own download is not there
+            browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
+            for dark in (False, True):
+                for phone in PHONES:
+                    context = browser.new_context(viewport=phone, is_mobile=True, has_touch=True)
+                    context.add_cookies([{"name": "sessionid", "value": self.session, "url": self.live_server_url}])
+                    if dark:  # the app keeps the dark mode choice in the phone's storage
+                        context.add_init_script("localStorage.setItem('theme', 'dark')")
+                    page = context.new_page()
+                    for url in self.page_urls():
+                        response = page.goto(self.live_server_url + url)
+                        if not response or response.status != 200 or "html" not in response.headers.get(
+                                "content-type", ""):
+                            continue
+                        found = page.evaluate(FIND_WIDE)
+                        if found:
+                            mode = "dark" if dark else "light"
+                            wide.append(f"{url} ({phone['width']}px, {mode}): {', '.join(found)}")
+                    context.close()
+            browser.close()
+        self.assertEqual(wide, [], "these pages scroll sideways on a phone")

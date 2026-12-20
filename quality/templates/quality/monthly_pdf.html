@@ -1,0 +1,115 @@
+{% load quality_tags %}<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>{{ report_title }} — {{ scope }}</title>
+{% include "quality/_pdf_style.html" %}
+<style>
+  .chips span { display: inline-block; border: .8pt solid #dfe4ea; border-radius: 8pt; padding: 1pt 7pt; margin: 0 0 3pt 3pt; font-size: 8.5pt; }
+  .tag { display: inline-block; font-size: 7.5pt; border-radius: 6pt; padding: 0 5pt; background: #fce8ec; color: #D72445; font-weight: 700; }
+  .tag.ok { background: #e3f6f0; color: #0d7f63; }
+  .capa-head { margin: 10pt 0 3pt; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<div class="cover"><div class="stripe"></div>
+  <table><tr>
+    <td>
+      <h1>التقرير الشهري — {{ branch.name }}</h1>
+      <div class="meta"><b>شهر {{ month_label }}</b> · من <span class="num">{{ start|date:"j/n/Y" }}</span> إلى <span class="num">{{ end|date:"j/n/Y" }}</span></div>
+      <div class="meta">أعدّه {{ generated_by }} · <span class="num">{{ generated_at|date:"j/n/Y H:i" }}</span></div>
+    </td>
+    {% if brand_logo_file %}<td style="text-align:left;width:90pt"><img class="logo" src="{{ brand_logo_file }}" alt=""></td>{% endif %}
+  </tr></table>
+</div>
+
+<table class="kpis"><tr>
+  {% with s=with_reports.0 %}
+  <td><div class="kpi"><div class="l">التقارير المعتمدة في الشهر</div><div class="v num">{{ total_reports }}</div><div class="s">{% for x in with_reports %}{% if not forloop.first %} · {% endif %}{{ x.t.name }} {{ x.n }}{% empty %}مفيش تقارير{% endfor %}</div></div></td>
+  <td><div class="kpi"><div class="l">{% if s %}متوسط {{ s.t.name }}{% else %}المتوسط{% endif %}</div><div class="v num {{ s.grade }}">{% if s.avg is not None %}{{ s.avg }}%{% else %}—{% endif %}</div><div class="s">{% if s.delta is not None %}<span class="ltr">{% if s.delta > 0 %}+{% endif %}{{ s.delta }}</span> عن الشهر اللي فات{% else %}&nbsp;{% endif %}</div></div></td>
+  {% endwith %}
+  <td><div class="kpi"><div class="l">مخالفات متكررة</div><div class="v num {% if recurring_count %}bad{% else %}good{% endif %}">{{ recurring_count }}</div><div class="s">بند اتكرر في الشهر أو من الشهر اللي فات</div></div></td>
+  <td><div class="kpi"><div class="l">إجراءات تصحيحية مفتوحة</div><div class="v num {% if capa_count %}bad{% else %}good{% endif %}">{{ capa_count }}</div><div class="s">لحد يوم عمل التقرير</div></div></td>
+</tr></table>
+
+<h3 class="sec">الدرجات</h3>
+<table class="grid">
+  <thead><tr><th>التقرير</th><th class="c">عدد التقارير</th><th>متوسط الشهر</th><th class="c">الشهر اللي فات</th><th class="c">الفرق</th><th class="c">مخالفات</th><th class="c">متكررة</th></tr></thead>
+  {% for s in sections %}<tr>
+    <td class="item-label">{{ s.t.icon }} {{ s.t.name }}</td>
+    <td class="c num">{{ s.n }}</td>
+    <td>{% if s.avg is not None %}<span class="bar"><span class="bg-{{ s.grade }}" style="width:{{ s.avg|stringformat:'s' }}%"></span></span><b class="num {{ s.grade }}">{{ s.avg }}%</b>{% else %}<span class="muted">مفيش تقارير</span>{% endif %}</td>
+    <td class="c num">{% if s.prev_avg is not None %}{{ s.prev_avg }}%{% else %}—{% endif %}</td>
+    <td class="c num">{% if s.delta is not None %}<b class="ltr {% if s.delta >= 0 %}delta-up{% else %}delta-down{% endif %}">{% if s.delta > 0 %}+{% endif %}{{ s.delta }}</b>{% else %}—{% endif %}</td>
+    <td class="c num">{{ s.problems }}</td>
+    <td class="c num {% if s.recurring %}bad{% endif %}">{{ s.recurring|length }}</td>
+  </tr>{% endfor %}
+</table>
+
+{# ---------- each report with reports this month ---------- #}
+{% for s in with_reports %}
+<section class="newpage">
+  <div class="branch-title"><h2>{{ s.t.icon }} {{ s.t.name }}</h2><span class="muted num">{{ s.n }} تقرير{% if s.avg is not None %} · متوسط {{ s.avg }}%{% endif %}</span></div>
+
+  <h3 class="sec">تقارير الشهر</h3>
+  <table class="grid">
+    <thead><tr><th>التاريخ</th><th>الدرجة</th><th class="c">مخالفات</th><th>عمله</th></tr></thead>
+    {% for r in s.reports %}<tr>
+      <td class="num">{{ r.date|date:"j/n/Y" }}{% if r.night %} <span class="muted">🌙 ليلي</span>{% endif %}</td>
+      <td><span class="bar"><span class="bg-{{ r.grade }}" style="width:{{ r.pct|stringformat:'s' }}%"></span></span><b class="num {{ r.grade }}">{{ r.pct }}%</b></td>
+      <td class="c num {% if r.problems %}bad{% endif %}">{{ r.problems }}</td>
+      <td class="muted">{{ r.by }}</td>
+    </tr>{% endfor %}
+  </table>
+
+  {% if s.sections %}
+  <h3 class="sec">درجة كل قسم <span class="muted">(الأضعف أولاً)</span></h3>
+  <table class="grid">
+    <thead><tr><th>القسم</th><th>النسبة</th></tr></thead>
+    {% for sec in s.sections %}<tr><td class="item-label">{{ sec.name }}</td><td><span class="bar"><span class="bg-{{ sec.grade }}" style="width:{{ sec.pct|stringformat:'s' }}%"></span></span><b class="num {{ sec.grade }}">{{ sec.pct }}%</b></td></tr>{% endfor %}
+  </table>
+  {% endif %}
+
+  <h3 class="sec">المخالفات المتكررة</h3>
+  {% if s.recurring %}
+  <table class="grid">
+    <thead><tr><th>البند</th><th class="c">اتكررت</th><th class="c">في كل تقرير</th><th class="c">الشهر اللي فات</th><th class="c">آخر تقرير</th></tr></thead>
+    {% for r in s.recurring %}<tr>
+      <td><span class="item-label">{{ r.label }}</span> <span class="item-sec">{{ r.section }}</span>{% if r.full != r.label %}<div class="note">{{ r.full }}</div>{% endif %}</td>
+      <td class="c num bad"><b>{{ r.times }}</b> من {{ r.seen }}</td>
+      <td class="c"><span class="trail">{% for f in r.flags %}<span class="{% if f is None %}tn{% elif f %}t0{% else %}t2{% endif %}"></span>{% endfor %}</span></td>
+      <td class="c">{% if r.before %}<span class="tag">كانت موجودة</span>{% else %}—{% endif %}</td>
+      <td class="c">{% if r.still %}<span class="tag">لسه موجودة</span>{% else %}<span class="tag ok">اتصلحت</span>{% endif %}</td>
+    </tr>{% endfor %}
+  </table>
+  <div class="legend"><span class="trail"><span class="t0"></span></span> مخالفة <span class="trail"><span class="t2"></span></span> سليم <span class="trail"><span class="tn"></span></span> متقيّمش — بالترتيب من أول الشهر لآخره.</div>
+  {% else %}<p class="good">✓ مفيش مخالفات متكررة الشهر ده.</p>{% endif %}
+
+  {% if s.once %}
+  <h3 class="sec">مخالفات ظهرت مرة واحدة</h3>
+  <p class="chips">{% for r in s.once %}<span>{{ r.label }}{% if not r.still %} <span class="good">✓</span>{% endif %}</span>{% endfor %}</p>
+  {% endif %}
+</section>
+{% endfor %}
+
+{# ---------- open corrective actions ---------- #}
+<section class="newpage">
+  <div class="branch-title"><h2>الإجراءات التصحيحية المفتوحة</h2><span class="muted num">{{ capa_count }} مخالفة في {{ capa|length }} تقرير</span></div>
+  {% if capa %}
+  {% for g in capa %}
+  <div class="capa-head">{{ g.type }} · <span class="num">{{ g.e.date|date:"j/n/Y" }}</span> <span class="muted">(من {{ g.days }} يوم)</span> — {{ g.status }}{% if g.late %} <span class="tag">عدّى المعاد {{ g.deadline|date:"j/n H:i" }}</span>{% endif %}</div>
+  <table class="grid">
+    <thead><tr><th>البند</th><th>حالة الإجراء</th><th>المسؤول</th><th class="c">موعد التنفيذ</th></tr></thead>
+    {% for r in g.rows %}<tr>
+      <td><span class="item-label">{{ r.label }}</span> <span class="item-sec">{{ r.section }}</span></td>
+      <td class="{{ r.tone }}">{{ r.state }}</td>
+      <td class="muted">{{ r.owner|default:"—" }}</td>
+      <td class="c num {% if r.late_due %}bad{% endif %}">{% if r.due %}{{ r.due|date:"j/n/Y" }}{% else %}—{% endif %}</td>
+    </tr>{% endfor %}
+  </table>
+  {% endfor %}
+  {% else %}<p class="good">✓ مفيش إجراءات تصحيحية مفتوحة للفرع.</p>{% endif %}
+</section>
+</body>
+</html>

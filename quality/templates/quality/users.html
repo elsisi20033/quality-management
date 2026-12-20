@@ -1,0 +1,67 @@
+{% extends "quality/base.html" %}
+{% load quality_tags %}
+{% block title %}المستخدمين — إدارة الجودة{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>المستخدمين والصلاحيات</h1><p>كل مستخدم له وظيفة بصلاحيات افتراضية، وتقدر تزوّد أو تشيل صلاحيات لأي مستخدم من صفحته</p></div>
+  {% if perm.users.edit %}<a class="btn" href="{% url 'user_new' %}">+ مستخدم جديد</a>{% endif %}
+</div>
+
+<div class="org-strip">
+  {% if perm.jobs.view %}<a class="card org-link" href="{% url 'org' %}">🏢 <b>الهيكل التنظيمي والوظائف</b><span class="muted">مين تبع مين، وصلاحيات كل وظيفة، وتضيف وظايف جديدة</span></a>{% endif %}
+  <a class="card org-link online-link" href="?online=1"><span class="dot-on"></span> <b class="num">{{ online_count }}</b> متصل دلوقتي</a>
+</div>
+
+<form method="get" class="card filters user-filters" style="margin-top:14px">
+  <div class="field"><label>بحث</label><input class="input" type="search" name="q" value="{{ f.q }}" placeholder="الاسم أو اسم الدخول…"></div>
+  <div class="field"><label>الإدارة</label><select class="input" name="dept" onchange="this.form.requestSubmit()"><option value="">كل الإدارات</option>
+    {% for d in departments %}<option value="{{ d.pk }}" {% if f.dept == d.pk|stringformat:"s" %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></div>
+  <div class="field"><label>الوظيفة</label><select class="input" name="role" onchange="this.form.requestSubmit()"><option value="">كل الوظايف</option>
+    {% for code, name in roles %}<option value="{{ code }}" {% if f.role == code %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+  <div class="field"><label>الفرع</label><select class="input" name="branch" onchange="this.form.requestSubmit()"><option value="">كل الفروع</option>
+    {% for b in branches %}<option value="{{ b.pk }}" {% if f.branch == b.pk|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>
+  <div class="field"><label>الحساب</label><select class="input" name="status" onchange="this.form.requestSubmit()"><option value="">الكل</option>
+    <option value="active" {% if f.status == "active" %}selected{% endif %}>نشط</option>
+    <option value="off" {% if f.status == "off" %}selected{% endif %}>موقوف</option></select></div>
+  <div class="field"><label>الاتصال</label><select class="input" name="online" onchange="this.form.requestSubmit()"><option value="">الكل</option>
+    <option value="1" {% if f.online == "1" %}selected{% endif %}>متصل دلوقتي</option></select></div>
+  <div class="acts"><button class="btn">عرض</button>{% if filtered %}<a class="btn ghost" href="{% url 'users' %}">مسح</a>{% endif %}</div>
+</form>
+<p class="muted" style="margin:10px 2px">{{ rows|length }} مستخدم{% if filtered %} حسب الفلتر{% endif %}</p>
+
+<div class="grid cards">
+  {% for r in rows %}{% with u=r.u p=r.u.profile %}
+  <div class="card ev user-card{% if not u.is_active %} off{% endif %}">
+    <a class="stretch" href="{% url 'user_edit' u.pk %}" aria-label="تعديل {{ u.first_name|default:u.username }}"></a>
+    <div class="top">
+      <div class="avatar">{{ u.first_name|default:u.username|initial }}</div>
+      <div class="who"><b>{{ u.first_name|default:u.username }}</b><span class="muted" dir="ltr">@{{ u.username }}</span></div>
+      {% if u.is_active %}<span class="badge g-good">نشط</span>{% else %}<span class="badge g-bad">موقوف</span>{% endif %}
+      {% if p.awaiting_signup and u.is_active %}<span class="badge g-mid" title="لسه مفتحش لينك الدعوة ومختارش كلمة سر">مستني التسجيل</span>{% endif %}
+      {% if p.must_change_password and u.is_active %}<span class="badge g-mid" title="لسه داخل بكلمة السر المؤقتة">مؤقتة</span>{% endif %}
+    </div>
+    <div class="presence{% if r.online %} on{% endif %}">
+      {% if r.online %}<span class="dot-on"></span> متصل دلوقتي{% if p.activity %} — <b>{{ p.activity }}</b>{% endif %}
+      {% elif p.last_seen %}<span class="dot-off"></span> آخر ظهور من {{ p.last_seen|timesince }}{% if p.activity %} <span class="muted">({{ p.activity }})</span>{% endif %}
+      {% else %}<span class="dot-off"></span> مش متصل{% endif %}
+    </div>
+    <div class="chips" style="margin-top:0">
+      <span class="chip role-{{ r.role|default:'none' }}">{% if r.role %}{{ r.role|role_label }}{% else %}بدون وظيفة{% endif %}</span>{% if r.dept %}<span class="chip">{{ r.dept }}</span>{% endif %}{% if r.mcp %}<span class="chip" title="يقدر يربط Claude">🤖 MCP</span>{% endif %}
+      {% if r.custom %}<span class="chip" title="صلاحيات متعدّلة عن الدور">✅ صلاحيات مخصصة</span>{% endif %}
+      {% if r.all %}<span class="chip">كل الفروع</span>
+      {% elif p %}{% for b in p.branches.all %}<span class="chip">{{ b.name }}</span>{% empty %}<span class="chip g-bad">من غير فروع</span>{% endfor %}{% endif %}
+    </div>
+    <div class="foot"><span>آخر دخول: {% if u.last_login %}<span class="num">{{ u.last_login|date:"Y-m-d H:i" }}</span>{% else %}لسه{% endif %}</span>
+      {% if u != user and perm.users.edit %}<form method="post" action="{% url 'user_toggle' u.pk %}" class="quick-toggle" data-name="{{ u.first_name|default:u.username }}" data-active="{{ u.is_active|yesno:'1,' }}">{% csrf_token %}<input type="hidden" name="next" value="users">
+        <button class="btn sm {% if u.is_active %}ghost warn{% else %}ghost{% endif %}">{% if u.is_active %}إيقاف{% else %}تفعيل{% endif %}</button></form>{% else %}<span>(انت)</span>{% endif %}</div>
+  </div>
+  {% endwith %}{% empty %}
+  <div class="card empty"><h3>مفيش مستخدمين{% if filtered %} بالفلتر ده{% endif %}</h3></div>
+  {% endfor %}
+</div>
+<script>
+document.querySelectorAll('.quick-toggle').forEach(f=>f.addEventListener('submit',e=>{
+  if(f.dataset.active && !confirm('إيقاف «'+f.dataset.name+'»؟ مش هيقدر يدخل لحد ما تفعّله تاني.')) e.preventDefault();
+}));
+</script>
+{% endblock %}

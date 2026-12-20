@@ -1,0 +1,63 @@
+"""Server-side photo shrinking: every uploaded image is re-encoded before it is stored."""
+import io
+import uuid
+
+from django.core.files.base import ContentFile
+from PIL import Image, ImageOps, UnidentifiedImageError
+
+try:  # HEIC/HEIF photos from phones (Chrome can't decode them, so they reach the server as-is)
+    from pillow_heif import register_heif_opener
+
+    register_heif_opener()
+except ImportError:  # pragma: no cover
+    pass
+
+# the longest edge, the JPEG quality and the biggest upload are in «الإعدادات العامة» (general.py)
+Image.MAX_IMAGE_PIXELS = 60_000_000  # refuse decompression bombs
+
+
+class InvalidImage(ValueError):
+    pass
+
+
+def shrink(upload):
+    """Return (ContentFile jpeg, original_size). Raises InvalidImage."""
+    from .general import current
+    s = current()
+    original_size = upload.size
+    if original_size > s.upload_mb * 1024 * 1024:
+        raise InvalidImage(f"الصورة أكبر من {s.upload_mb} ميجا")
+    try:
+        img = Image.open(upload)
+        img.load()
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
+        raise InvalidImage("الملف مش صورة صالحة")
+
+    img = ImageOps.exif_transpose(img)  # respect phone rotation, then drop EXIF (location etc.)
+    if img.mode not in ("RGB", "L"):
+        background = Image.new("RGB", img.size, "white")
+        rgba = img.convert("RGBA")
+        background.paste(rgba, mask=rgba.split()[-1])
+        img = background
+    img.thumbnail((s.image_side, s.image_side), Image.LANCZOS)
+
+    buf = io.BytesIO()
+    img.save(buf, "JPEG", quality=s.image_quality, optimize=True, progressive=True)
+    return ContentFile(buf.getvalue(), name=f"{uuid.uuid4().hex}.jpg"), original_size
+
+
+def report_thumb(photo, side=700):
+    """Small JPEG copy of a stored photo for PDF reports (cached under MEDIA_ROOT/thumbs). Returns a file:// URI."""
+    from pathlib import Path
+
+    from django.conf import settings
+
+    src = Path(photo.image.path)
+    dst = Path(settings.MEDIA_ROOT) / "thumbs" / f"{src.stem}_{side}.jpg"
+    if not dst.exists() or dst.stat().st_mtime < src.stat().st_mtime:
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        with Image.open(src) as img:
+            img = img.convert("RGB")
+            img.thumbnail((side, side), Image.LANCZOS)
+            img.save(dst, "JPEG", quality=70, optimize=True)
+    return dst.resolve().as_uri()

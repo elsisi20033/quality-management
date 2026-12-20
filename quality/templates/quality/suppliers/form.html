@@ -1,0 +1,92 @@
+{% extends "quality/base.html" %}
+{% block title %}{% if r %}تعديل تقييم مورد{% else %}تقييم استلام جديد{% endif %} — إدارة الجودة{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>🚚 {% if r %}تعديل تقييم مورد{% else %}تقييم استلام جديد{% endif %}</h1>
+    <p>اختار المنتج والمورد، واكتب الكمية اللي وصلت واللي اترفضت وسبب الرفض.</p></div>
+  <a class="btn ghost" href="{% if r %}{% url 'supplier_detail' r.pk %}{% else %}{% url 'suppliers' %}{% endif %}">← رجوع</a>
+</div>
+{% if errors %}<div class="card note-box forced" role="alert">{% for e in errors %}<div>⚠️ {{ e }}</div>{% endfor %}</div>{% endif %}
+{% if not products or not suppliers %}
+<div class="card note-box">لازم يبقى فيه {% if not products %}منتجات{% endif %}{% if not products and not suppliers %} و{% endif %}{% if not suppliers %}موردين{% endif %} الأول.
+  {% if perm.supplier_data.edit %}ضيفهم من <a href="{% url 'supplier_data' %}?tab={% if not products %}products{% else %}suppliers{% endif %}">الإعدادات</a>.{% else %}اطلب من مدير الجودة يضيفهم.{% endif %}</div>
+{% endif %}
+<form method="post" enctype="multipart/form-data" class="sup-form" id="supForm">{% csrf_token %}
+  <div class="card">
+    <div class="grid g2">
+      <div class="field"><label for="f-product">المنتج</label>
+        <select class="input" id="f-product" name="product" required><option value="">اختار المنتج</option>
+          {% for p in products %}<option value="{{ p.pk }}" data-unit="{{ p.unit }}" {% if d.product == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.name }}{% if not p.active %} (متوقف){% endif %}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label for="f-supplier">المورد</label>
+        <select class="input" id="f-supplier" name="supplier" required><option value="">اختار المورد</option>
+          {% for s in suppliers %}<option value="{{ s.pk }}" {% if d.supplier == s.pk|stringformat:"s" %}selected{% endif %}>{{ s.name }}{% if not s.active %} (متوقف){% endif %}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label for="f-date">التاريخ</label>
+        <input class="input" type="date" id="f-date" name="date" value="{{ d.date }}" max="{{ today|date:'Y-m-d' }}" required></div>
+      <div class="field"><label for="f-total">الكمية الإجمالية <span class="muted unit-lbl"></span></label>
+        <input class="input num" id="f-total" name="total_qty" inputmode="decimal" value="{{ d.total_qty|default:'' }}" required></div>
+    </div>
+  </div>
+
+  <div class="card sup-rej" id="safetyCard">
+    <div class="card-title">🛑 الرفض لسلامة الغذاء</div>
+    <div class="field"><label for="f-safety">الكمية المرفوضة (سلامة غذاء) <span class="muted unit-lbl"></span></label>
+      <input class="input num" id="f-safety" name="rejected_safety" inputmode="decimal" value="{{ d.rejected_safety|default:'' }}" placeholder="0"></div>
+    <div class="chips">
+      {% for n in choices.safety %}<label class="chip-chk"><input type="checkbox" name="safety_reasons" value="{{ n }}" {% if n in d.safety_reasons %}checked{% endif %}> {{ n }}</label>{% endfor %}
+    </div>
+  </div>
+
+  <div class="card sup-rej" id="qualityCard">
+    <div class="card-title">⚠️ الرفض للجودة</div>
+    <div class="field"><label for="f-quality">الكمية المرفوضة (جودة) <span class="muted unit-lbl"></span></label>
+      <input class="input num" id="f-quality" name="rejected_quality" inputmode="decimal" value="{{ d.rejected_quality|default:'' }}" placeholder="0"></div>
+    <div class="chips">
+      {% for n in choices.quality %}<label class="chip-chk"><input type="checkbox" name="quality_reasons" value="{{ n }}" {% if n in d.quality_reasons %}checked{% endif %}> {{ n }}</label>{% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="field"><label for="f-other">أسباب رفض أخرى</label>
+      <textarea class="input" id="f-other" name="other_reason" rows="2" placeholder="لو السبب مش في القايمة اكتبه هنا">{{ d.other_reason|default:'' }}</textarea></div>
+    <small class="muted" id="rejPct"></small>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📝 ملاحظات مع القبول</div>
+    <div class="chips" style="margin-top:0">
+      {% for n in choices.accept %}<label class="chip-chk"><input type="checkbox" name="accept_checks" value="{{ n }}" {% if n in d.accept_checks %}checked{% endif %}> {{ n }}</label>{% endfor %}
+    </div>
+    <div class="field" style="margin-top:12px"><label for="f-notes">ملاحظات أخرى</label>
+      <textarea class="input" id="f-notes" name="acceptance_notes" rows="2">{{ d.acceptance_notes|default:'' }}</textarea></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">الصور <small class="muted">(لحد {{ max_photos }})</small></div>
+    {% if r and r.photos.all %}
+    <div class="thumbs sup-thumbs sup-old">{% for p in r.photos.all %}
+      <label class="sup-ph"><img src="{{ p.image.url }}" alt="صورة" loading="lazy"><span class="chk-mini"><input type="checkbox" name="remove_photo" value="{{ p.pk }}"> امسحها</span></label>
+    {% endfor %}</div>
+    {% endif %}
+    <div class="thumbs" style="margin-top:8px">{% include "quality/_photo_picker.html" with name="photos" input_id="f-photos" max=max_photos have=r.photos.all|length %}</div>
+  </div>
+
+  <div class="sup-save"><button class="btn" {% if not products or not suppliers %}disabled{% endif %}>💾 حفظ</button></div>
+</form>
+<script>
+(function(){
+  const prod=document.getElementById('f-product'), tot=document.getElementById('f-total');
+  const saf=document.getElementById('f-safety'), qua=document.getElementById('f-quality'), pct=document.getElementById('rejPct');
+  const num=v=>parseFloat(String(v||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,]/g,'.'));
+  function unit(){const o=prod.selectedOptions[0];document.querySelectorAll('.unit-lbl').forEach(s=>s.textContent=o&&o.dataset.unit?'('+o.dataset.unit+')':'');}
+  function calc(){
+    const t=num(tot.value), s=num(saf.value)||0, q=num(qua.value)||0, r=s+q;
+    pct.textContent = t>0 && r>0 ? (r>t ? 'المرفوض أكبر من الإجمالي' : 'إجمالي المرفوض '+r+' · نسبة الرفض '+(r/t*100).toFixed(1)+'%') : '';
+    document.getElementById('safetyCard').classList.toggle('dim', !(s>0));
+    document.getElementById('qualityCard').classList.toggle('dim', !(q>0));
+  }
+  prod.addEventListener('change',unit); [tot,saf,qua].forEach(i=>i.addEventListener('input',calc)); unit(); calc();
+})();
+</script>
+{% endblock %}

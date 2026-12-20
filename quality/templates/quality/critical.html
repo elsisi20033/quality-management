@@ -1,0 +1,20 @@
+{% extends "quality/base.html" %}
+{% block title %}بند حرج — {{ e.branch }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>🚨 بند حرج اتقيّم 0</h1>
+    <p class="muted"><b>{{ e.branch }}</b> · <span class="num">{{ e.date|date:"l، j F Y" }}</span>{% if e.created_by %} · المشرف <b>{{ e.created_by.first_name|default:e.created_by.username }}</b>{% endif %}</p>
+  </div>
+</div>
+<div class="card">
+  <div class="line"><span class="dot r{{ line.tone }}">{{ line.rating }}</span><span class="name"><span class="badge g-bad crit">حرج</span> {{ line.item_name }}{% if line.label %} <small class="muted">· {{ line.label }}</small>{% endif %}{% if line.value is not None %} <span class="reading-chip out num">🌡 {{ line.value_label }} <small>(المسموح {{ line.range_label }})</small></span>{% endif %}</span></div>
+  <div class="line-extra">
+    {% if line.note %}<div class="note">{{ line.note|linebreaksbr }}</div>{% endif %}
+    {% if line.photos.all %}<div class="thumbs">{% for p in line.photos.all %}
+      <a href="{{ p.image.url }}" target="_blank" rel="noopener"><img src="{{ p.image.url }}" alt="صورة {{ line.item_name }}" loading="lazy"></a>
+    {% endfor %}</div>{% endif %}
+  </div>
+  <p class="muted" style="margin:12px 0 0">التنبيه ده بيوصل على طول ومش بيستنى اعتماد الزيارة. باقي التقرير هيبان لك بعد ما يتعمد، ومدير الفرع هيكتب الإجراء التصحيحي بعد الاعتماد.</p>
+</div>
+{% endblock %}

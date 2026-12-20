@@ -1,0 +1,152 @@
+{% load static quality_tags %}<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<script>(function(){try{var t=localStorage.getItem('theme');if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();</script>
+
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+{% include "quality/_brand_head.html" %}
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>{% block title %}إدارة الجودة{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% asset 'base.css' %}"><link rel="stylesheet" href="{% asset 'pages.css' %}"><link rel="stylesheet" href="{% asset 'features.css' %}">
+{% block head %}{% endblock %}
+</head>
+<body{% if user.is_authenticated %} data-user="{{ user.pk }}"{% if offline_forms %} data-forms="{{ offline_forms }}"{% endif %}{% if perm.complaint.edit %} data-complaint-form="1"{% endif %}{% if shift %} data-shift="1" data-ping="{{ ping_seconds }}"{% endif %}{% endif %}>
+{% with u=request.resolver_match.url_name %}
+<header class="topbar"><div class="in">
+  <a class="logo" href="/">{% if brand_logo %}<i class="has-img"><img src="{{ brand_logo }}" alt="الشعار"></i>{% else %}<i>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M12 3l7 4v5c0 4.5-3 8-7 9-4-1-7-4.5-7-9V7z"/></svg>
+  </i>{% endif %}{{ app_name|default:"إدارة الجودة" }}</a>
+  {% if user.is_authenticated %}
+  {% if not must_change %}<nav class="nav">
+    {% if new_entry %}<a href="{{ new_entry.url }}" title="{{ new_entry.title }}" class="{% if u == 'entry' or u == 'complaint_new' %}on{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>{{ new_entry.label }}</a>{% endif %}
+    <a href="{% url 'dashboard' %}" class="{% if u == 'dashboard' or u == 'complaint_dashboard' %}on{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>اللوحة</a>
+{% if perm.reports %}    <a href="{% url 'list' %}" class="{% if u == 'list' or u == 'detail' or u == 'complaints' or u == 'complaint_detail' or u == 'complaint_edit' %}on{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>التقييمات</a>{% endif %}
+    {% if perm.approvals.view %}<a href="{% url 'approvals' %}" class="{% if u == 'approvals' or u == 'capa' or u == 'approval_settings' %}on{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/></svg>الاعتماد</a>{% endif %}
+    {% if perm.supplier.view %}<a href="{% url 'suppliers' %}" class="{% if u == 'suppliers' or u == 'supplier_new' or u == 'supplier_detail' or u == 'supplier_edit' %}on{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 5h14v11H1zM15 9h4l4 4v3h-8z"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="18.5" cy="18.5" r="2"/></svg>الموردين</a>{% endif %}
+    {% if not perm.reports and perm.complaint.view or not perm.reports and perm.complaint.edit %}<a href="{% url 'complaints' %}" class="{% if u == 'complaints' or u == 'complaint_detail' or u == 'complaint_edit' %}on{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>الشكاوى</a>{% endif %}
+    {% if perm.settings %}<a href="{% url 'settings' %}" class="{% if u == 'settings' or u == 'setup' or u == 'supplier_data' or u == 'complaint_settings' %}on{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>الإعدادات</a>{% endif %}
+  </nav>{% endif %}
+  {% if not must_change %}<a class="bell{% if unread %} has{% endif %}" href="{% url 'notifications' %}" title="التنبيهات" aria-label="التنبيهات{% if unread %} ({{ unread }} جديد){% endif %}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+    {% if unread %}<b class="num">{{ unread|stringformat:"d" }}</b>{% endif %}</a>{% endif %}
+  <details class="me">
+    <summary><span class="me-av">{{ user.first_name|default:user.username|slice:":1" }}</span><span class="me-txt"><b>{{ user.first_name|default:user.username }}</b><small>{{ role_label }}</small></span></summary>
+    <div class="me-menu">{# users, jobs, trash, API and the weekly report's settings are in «الإعدادات» #}
+      {% if has_team %}<a href="{% url 'team' %}">🟢 فريقي</a>{% if team_map %}<a href="{% url 'live_map' %}">🗺 خريطة الفريق</a>{% endif %}{% endif %}
+      {% if perm.departments.view %}<a href="{% url 'department_boards' %}">🏢 لوحات الإدارات</a>{% endif %}
+      {% if sees_plan %}<a href="{% url 'plan' %}">📅 خطة الزيارات</a>{% endif %}
+      {% if perm.analysis.view %}<a href="{% url 'analysis' %}">🔬 تحليل البنود</a><a href="{% url 'readings' %}">🌡 القراءات</a>{% endif %}
+      {% if perm.builder.view %}<a href="{% url 'builder' %}">📐 صانع التقارير</a>{% endif %}
+      {% if sees_digests and not perm.digest.edit %}<a href="{% url 'digests' %}">📊 التقرير الأسبوعي</a>{% endif %}
+      {% if sees_monthly and not perm.digest.edit %}<a href="{% url 'monthly' %}">🗓 التقرير الشهري</a>{% endif %}
+      <a href="{% url 'help' %}">📖 شرح النظام</a>
+      <button type="button" class="theme-tgl" id="themeTgl" role="switch" aria-checked="false"><span>🌙 الوضع الليلي</span><span class="sw"></span></button>
+      <a href="{% url 'notifications' %}#pushCard">📲 إشعارات الموبايل</a>
+      <a href="{% url 'password_change' %}">🔑 تغيير كلمة السر</a>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>🚪 تسجيل خروج</button></form>
+    </div>
+  </details>
+  {% endif %}
+</div></header>
+{% endwith %}
+
+{% if user.is_authenticated %}<div class="sync-bar" id="syncBar" role="status" hidden></div>{% endif %}
+{% if can_shift and not must_change %}<div class="shift-bar{% if shift %} on{% endif %}" id="shiftBar"><div class="in">
+  {% if shift %}
+  <span class="dot-on"></span><span>في الشيفت من <b class="num">{{ shift.started_at|time:"H:i" }}</b></span>
+  <span class="muted shift-where" id="shiftWhere" role="status"></span>
+  <form method="post" action="{% url 'shift_end' %}" data-geo-form data-confirm="تنهي الشيفت دلوقتي؟">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button class="btn ghost sm">⏹ إنهاء الشيفت</button></form>
+  {% else %}
+  <span class="dot-off"></span><span class="muted">مش في شيفت</span>
+  <form method="post" action="{% url 'shift_start' %}" data-geo-form>{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button class="btn sm">▶ ابدأ الشيفت</button></form>
+  {% endif %}
+</div></div>{% endif %}
+
+{% if messages %}<div class="toasts">{% for m in messages %}<div class="toast {{ m.tags }}">{{ m }}</div>{% endfor %}</div>{% endif %}
+
+{% if not must_change and request.resolver_match.url_name != "capa" and capa_todo %}
+<section class="todo-bar" aria-label="مطلوب منك"><div class="in">
+  <b>📋 مطلوب منك: إجراء تصحيحي</b>
+  {% for t in capa_todo|slice:":4" %}<a class="todo-item{% if t.late %} late{% elif t.soon %} soon{% endif %}" href="{% url 'capa' t.e.pk %}">
+    <span>{{ t.e.branch }} <span class="num muted">{{ t.e.date|date:"Y-m-d" }}</span>{% if t.e.status == "capa_returned" %} · <span class="muted">اترفض ومحتاج تعديل</span>{% endif %}</span>
+    <span class="num">{% if t.todo %}{{ t.todo }} من {{ t.total }} بند{% else %}جاهز للإرسال{% endif %}</span>
+    {% if t.left %}<span class="badge {% if t.late %}g-bad{% elif t.soon %}g-mid{% else %}g-good{% endif %}">{{ t.left }}</span>{% endif %}
+  </a>{% endfor %}
+  {% if capa_todo|length > 4 %}<span class="muted">و{{ capa_todo|length|add:"-4" }} كمان في «الاعتماد»</span>{% endif %}
+</div></section>
+{% endif %}
+<main>{% block content %}{% endblock %}</main>
+<script>
+// phones: the bottom nav is 1 or 2 lines tall (long labels wrap), so tell the CSS its real height;
+// sticky action bars (CAPA send/accept, entry dock) sit above it instead of under it
+(function(){
+  const nav=document.querySelector('.topbar .nav'), root=document.documentElement;
+  if(!nav) return;
+  function set(){ root.style.setProperty('--nav-h', getComputedStyle(nav).position==='fixed' ? nav.offsetHeight+'px' : '0px'); }
+  set(); addEventListener('resize', set);
+  if(window.ResizeObserver) new ResizeObserver(set).observe(nav);
+  // iPhone (above all the home-screen app): after the keyboard closes, Safari can leave "fixed" things where the
+  // keyboard's top was, so the bottom nav floats in the middle of the page. Hide it while typing (the keyboard
+  // covers it anyway), and once the keyboard is gone make Safari place it again.
+  const typing=el=>el && el.matches && el.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=file]),textarea,select,[contenteditable=""],[contenteditable=true]');
+  function replace(){
+    nav.style.transform='translateZ(0)';
+    requestAnimationFrame(()=>{ nav.style.transform=''; window.scrollTo(window.scrollX, window.scrollY); set(); });
+  }
+  addEventListener('focusin', e=>{ if(typing(e.target)) root.classList.add('kb-open'); });
+  addEventListener('focusout', e=>{
+    if(!typing(e.target)) return;
+    setTimeout(()=>{ if(!typing(document.activeElement)){ root.classList.remove('kb-open'); replace(); } }, 80);
+  });
+  const vv=window.visualViewport;
+  if(vv) vv.addEventListener('resize', ()=>{ if(vv.height >= window.innerHeight*0.85 && !typing(document.activeElement)) replace(); });
+  addEventListener('pageshow', replace);
+})();
+</script>
+<script>
+(function(){
+  const root=document.documentElement, btn=document.getElementById('themeTgl'), meta=document.querySelector('meta[name=theme-color]');
+  function apply(dark){
+    if(dark) root.setAttribute('data-theme','dark'); else root.removeAttribute('data-theme');
+    if(btn) btn.setAttribute('aria-checked', dark?'true':'false');
+    if(meta) meta.setAttribute('content', dark?'#161d29':'{{ theme_color|default:"#0d7f63"|escapejs }}');
+  }
+  apply(root.getAttribute('data-theme')==='dark');
+  if(btn) btn.addEventListener('click',()=>{
+    const dark=root.getAttribute('data-theme')!=='dark';
+    try{localStorage.setItem('theme', dark?'dark':'light');}catch(e){}
+    apply(dark);
+  });
+})();
+</script>
+{% if user.is_authenticated %}<script src="{% asset 'offline.js' %}"></script><script src="{% asset 'geo.js' %}"></script><script src="{% asset 'push.js' %}"></script><script src="{% asset 'photo-picker.js' %}"></script><script src="{% asset 'contact-pick.js' %}"></script><script src="{% asset 'exports.js' %}" data-start="{% url 'export_start' %}"></script>{% endif %}
+{% if user.is_authenticated %}<script>
+(function(){   // "still here": once a minute while the page is visible (who's online, on the users page)
+  function beat(){
+    if(document.visibilityState!=='visible' || !navigator.onLine) return;
+    const t=document.querySelector('[name=csrfmiddlewaretoken]'); if(!t) return;
+    const b=new FormData(); b.append('page', location.pathname+location.search);
+    fetch('{% url "presence" %}',{method:'POST',body:b,headers:{'X-CSRFToken':t.value},credentials:'same-origin'}).catch(()=>{});
+  }
+  setInterval(beat,60000);
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') beat(); });
+})();
+</script>{% endif %}
+{% block foot %}{% endblock %}
+</body>
+</html>

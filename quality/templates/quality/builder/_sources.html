@@ -1,0 +1,12 @@
+{# the kinds of data to build a report from #}
+{% if sources %}
+<div class="grid b-sources">
+  {% for s in sources %}
+  <a class="card set-card" href="?data={{ s.key }}"><span class="set-ico">{{ s.icon }}</span>
+    <span><b>{{ s.label }}</b><span class="muted">{{ s.help }}</span></span></a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card empty"><h3>مفيش بيانات متاحة ليك في صانع التقارير</h3>
+  <p class="muted">محتاج صلاحية تشوف التقارير أو الشكاوى أو الموردين أو الخطة.</p></div>
+{% endif %}

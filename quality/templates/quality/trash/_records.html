@@ -1,0 +1,21 @@
+{# «المحذوفات»: everything deleted that isn't a report (a complaint, a user, a branch, a supplier …), from quality/deleted/ #}
+<h2 class="set-head" style="margin-top:18px"><span class="set-ico">🗂</span><span>حاجات تانية اتمسحت<small class="muted">شكاوى، موردين، مستخدمين، فروع، إعدادات … بكل اللي اتمسح معاها</small></span></h2>
+<div class="card notif-list">
+  {% for r in records %}
+  <div class="trash-row">
+    <div class="tr-main">
+      <b><span class="badge maint">{{ r.model }}</span> {{ r.object_label }}</b>
+      <small class="muted">مسحه <b>{{ r.user_label|default:"السيستم" }}</b> <span class="num" dir="ltr">{{ r.at|date:"Y-m-d H:i" }}</span>{% if r.parts %} · ومعاه: {% for name, n in r.parts.items %}<bdi>{{ n }}</bdi> {{ name }}{% if not forloop.last %}، {% endif %}{% endfor %}{% endif %}</small>
+    </div>
+    <div class="tr-acts">
+      {% if perm.trash.edit %}<form method="post" action="{% url 'deleted_restore' r.pk %}">{% csrf_token %}<button class="btn">استرجاع</button></form>{% endif %}
+      {% if perm.trash.delete %}<form method="post" action="{% url 'deleted_purge' r.pk %}" class="purge-record" data-name="{{ r.model }} «{{ r.object_label }}»">{% csrf_token %}<button class="btn ghost danger">مسح نهائي</button></form>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+<script>
+document.querySelectorAll('form.purge-record').forEach(f=>f.addEventListener('submit',e=>{
+  if(!confirm('مسح '+f.dataset.name+' نهائياً؟\n\nهيتمسح باللي معاه، ومش هيرجع تاني.')) e.preventDefault();
+}));
+</script>

@@ -1,0 +1,153 @@
+{% load quality_tags %}<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>{{ report_title }} — {{ scope }}</title>
+{% include "quality/_pdf_style.html" %}
+</head>
+<body>
+
+<div class="cover"><div class="stripe"></div>
+  <table><tr>
+    <td>
+      <h1>{{ report_title }}</h1>
+      <div class="meta"><b>{{ scope }}</b> · الفترة من <span class="num">{{ date_from|date:"j/n/Y" }}</span> إلى <span class="num">{{ date_to|date:"j/n/Y" }}</span></div>
+      <div class="meta">أعدّه {{ generated_by }} · <span class="num">{{ generated_at|date:"j/n/Y H:i" }}</span></div>
+    </td>
+    {% if brand_logo_file %}<td style="text-align:left;width:90pt"><img class="logo" src="{{ brand_logo_file }}" alt=""></td>{% endif %}
+  </tr></table>
+</div>
+
+{% if not reports %}
+  <div class="empty"><h3>مفيش زيارات في الفترة دي</h3><p>جرّب فترة تانية أو فرع تاني.</p></div>
+{% endif %}
+
+{% if reports and not single %}
+  {# ---------- overview for several branches ---------- #}
+  <table class="kpis"><tr>
+    <td><div class="kpi"><div class="l">عدد الزيارات</div><div class="v num">{{ total_visits }}</div><div class="s">{{ reports|length }} فرع</div></div></td>
+    <td><div class="kpi"><div class="l">متوسط الاسكور</div><div class="v num {{ avg|grade }}">{{ avg }}%</div><div class="s">كل الزيارات</div></div></td>
+    <td><div class="kpi"><div class="l">مشاكل متكررة</div><div class="v num bad">{{ reports|sum_len:"recurring" }}</div><div class="s">ظهرت في أكتر من زيارة</div></div></td>
+    <td><div class="kpi"><div class="l">مشاكل اتحلّت</div><div class="v num good">{{ reports|sum_len:"improved" }}</div><div class="s">بقت مطابقة في آخر زيارة</div></div></td>
+  </tr></table>
+
+  <h3 class="sec">ملخص الفروع</h3>
+  <table class="grid">
+    <thead><tr><th>الفرع</th><th class="c">الزيارات</th><th>متوسط الاسكور</th><th class="c">أول ← آخر زيارة</th><th class="c">متكررة</th><th class="c">مفتوحة</th><th class="c">اتحلّت</th></tr></thead>
+    {% for r in reports %}{% with s=r.s %}
+    <tr>
+      <td class="item-label">{{ r.branch.name }}</td>
+      <td class="c num">{{ s.visits }}</td>
+      <td><span class="bar"><span class="bg-{{ s.avg|grade }}" style="width:{{ s.avg|stringformat:'s' }}%"></span></span><b class="num {{ s.avg|grade }}">{{ s.avg }}%</b></td>
+      <td class="c num">{% if s.delta is not None %}{{ s.first }}% ← {{ s.last }}% <b class="ltr {% if s.delta >= 0 %}delta-up{% else %}delta-down{% endif %}">({% if s.delta > 0 %}+{% endif %}{{ s.delta }})</b>{% else %}{{ s.last }}%{% endif %}</td>
+      <td class="c num bad">{{ s.recurring|length }}</td>
+      <td class="c num mid">{{ s.open|length }}</td>
+      <td class="c num good">{{ s.improved|length }}</td>
+    </tr>
+    {% endwith %}{% endfor %}
+  </table>
+
+  {% if cross %}
+  <h3 class="sec">مشاكل موجودة في أكتر من فرع</h3>
+  <table class="grid">
+    <thead><tr><th>المشكلة</th><th class="c">عدد الفروع</th><th>الفروع</th></tr></thead>
+    {% for c in cross %}<tr><td class="item-label">{{ c.label }}</td><td class="c num">{{ c.branches|length }}</td><td>{{ c.branches|join:"، " }}</td></tr>{% endfor %}
+  </table>
+  {% endif %}
+{% endif %}
+
+{% for r in reports %}{% with s=r.s %}
+<section class="{% if not single or not forloop.first %}newpage{% endif %}">
+  <div class="branch-title"><h2>{{ r.branch.name }}</h2><span class="muted">{{ r.branch.get_type_display }}</span></div>
+
+  <table class="kpis"><tr>
+    <td><div class="kpi"><div class="l">عدد الزيارات</div><div class="v num">{{ s.visits }}</div><div class="s">في الفترة</div></div></td>
+    <td><div class="kpi"><div class="l">متوسط الاسكور</div><div class="v num {{ s.avg|grade }}">{{ s.avg }}%</div><div class="s">أعلى {{ s.best.pct }}% · أقل {{ s.worst.pct }}%</div></div></td>
+    <td><div class="kpi"><div class="l">آخر زيارة</div><div class="v num {{ s.last|grade }}">{{ s.last }}%</div>{% with lv=r.visits|last %}<div class="s num">{{ lv.date|date:"j/n/Y" }}</div>{% endwith %}</div></td>
+    <td><div class="kpi"><div class="l">التغيّر</div>
+      <div class="v num {% if s.delta is None %}{% elif s.delta >= 0 %}good{% else %}bad{% endif %}">{% if s.delta is None %}—{% else %}<span class="ltr">{% if s.delta > 0 %}+{% endif %}{{ s.delta }}</span>{% endif %}</div>
+      <div class="s">{% if s.delta is None %}زيارة واحدة بس{% else %}من أول لآخر زيارة{% endif %}</div></div></td>
+  </tr></table>
+
+  <div class="summary">
+    <h3>الخلاصة</h3>
+    <ul>
+      {% if s.delta is not None %}
+        <li>{% if s.delta > 0 %}الاسكور <b class="good">اتحسن</b>{% elif s.delta < 0 %}الاسكور <b class="bad">اتراجع</b>{% else %}الاسكور <b>ثابت</b>{% endif %}
+          من <b class="num">{{ s.first }}%</b> في أول زيارة لـ <b class="num">{{ s.last }}%</b> في آخر زيارة.</li>
+      {% else %}<li>زيارة واحدة في الفترة دي، الاسكور <b class="num">{{ s.last }}%</b>. محتاجين زيارة تانية علشان نقيس التحسن.</li>{% endif %}
+      {% if s.recurring %}<li><b class="bad">{{ s.recurring|length }} مشكلة متكررة</b> ظهرت في أكتر من زيارة ولسه موجودة: {% for p in s.recurring|slice:":4" %}{{ p.label }}{% if not forloop.last %}، {% endif %}{% endfor %}{% if s.recurring|length > 4 %} وغيرها{% endif %}.</li>{% endif %}
+      {% if s.open %}<li><b class="mid">{{ s.open|length }} مشكلة مفتوحة</b> ظهرت في آخر زيارة ومحتاجة متابعة.</li>{% endif %}
+      {% if s.improved %}<li><b class="good">{{ s.improved|length }} مشكلة اتحلّت</b> وبقت مطابقة في آخر زيارة: {% for p in s.improved|slice:":4" %}{{ p.label }}{% if not forloop.last %}، {% endif %}{% endfor %}{% if s.improved|length > 4 %} وغيرها{% endif %}.</li>{% endif %}
+      {% if not r.problems %}<li><b class="good">مفيش أي مشاكل</b> في كل زيارات الفترة.</li>{% endif %}
+    </ul>
+  </div>
+
+  <h3 class="sec">الزيارات</h3>
+  <table class="grid">
+    <thead><tr><th class="c">#</th><th>التاريخ</th><th>المشرف</th><th>الاسكور</th><th class="c">عدد المشاكل</th></tr></thead>
+    {% for v in r.visits %}
+    <tr>
+      <td class="c num muted">{{ forloop.counter }}</td>
+      <td class="num">{{ v.date|date:"j/n/Y" }} <span class="muted">{{ v.date|date:"l" }}</span>{% if v.e.night %} <span class="muted">🌙 ليلية</span>{% endif %}</td>
+      <td>{{ v.by }}</td>
+      <td><span class="bar"><span class="bg-{{ v.pct|grade }}" style="width:{{ v.pct|stringformat:'s' }}%"></span></span><b class="num {{ v.pct|grade }}">{{ v.pct }}%</b> <span class="muted num">({{ v.score|floatformat:"-2" }} من {{ v.max|floatformat:"-2" }})</span></td>
+      <td class="c num">{% if v.problems %}{{ v.problems }}{% if v.zeros %} <span class="bad">({{ v.zeros }} غير مطابق)</span>{% endif %}{% else %}<span class="good">—</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  {% if r.sections %}
+  <h3 class="sec">الأقسام</h3>
+  <table class="grid">
+    <thead><tr><th>القسم</th>{% if s.visits > 1 %}<th class="c">أول زيارة</th>{% endif %}<th class="c">آخر زيارة</th>{% if s.visits > 1 %}<th class="c">التغيّر</th>{% endif %}</tr></thead>
+    {% for sec in r.sections %}
+    <tr><td class="item-label">{{ sec.name }}</td>
+      {% if s.visits > 1 %}<td class="c num">{% if sec.first is not None %}{{ sec.first }}%{% else %}—{% endif %}</td>{% endif %}
+      <td class="c num {{ sec.last|grade }}"><b>{% if sec.last is not None %}{{ sec.last }}%{% else %}—{% endif %}</b></td>
+      {% if s.visits > 1 %}<td class="c num">{% if sec.delta is None %}—{% elif sec.delta > 0 %}<b class="delta-up">▲ {{ sec.delta }}</b>{% elif sec.delta < 0 %}<b class="delta-down">▼ {{ sec.delta|cut:"-" }}</b>{% else %}<span class="muted">=</span>{% endif %}</td>{% endif %}
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+
+  {% if r.problems %}
+  <h3 class="sec">المشاكل ومتابعتها</h3>
+  <table class="grid">
+    <thead><tr><th>البند</th><th class="c">ظهرت</th><th class="c">في الزيارات</th><th class="c">الحالة</th><th>آخر ملاحظة</th></tr></thead>
+    {% for p in r.problems %}
+    <tr>
+      <td><div class="item-label">{{ p.label }}</div><div class="item-sec">{{ p.section }}</div></td>
+      <td class="c num">{{ p.times }} من {{ p.seen }}</td>
+      <td class="c trail">{% for t in p.cells %}<span class="{% if t is None %}tn{% else %}t{{ t.tone }}{% endif %}">{% if t is not None %}{{ t.rating }}{% endif %}</span>{% endfor %}</td>
+      <td class="c"><span class="pill {{ p.status_tone }}">{{ p.status_label }}</span></td>
+      <td class="note">{{ p.last_note }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  <div class="legend">
+    <span class="trail"><span class="t2"></span></span> مطابق
+    <span class="trail" style="margin-right:8pt"><span class="t1"></span></span> جزئي
+    <span class="trail" style="margin-right:8pt"><span class="t0"></span></span> غير مطابق
+    <span class="trail" style="margin-right:8pt"><span class="tn"></span></span> مش متقيّم
+    — الدواير بترتيب الزيارات من اليمين (الأقدم) للشمال (الأحدث).
+    <b class="bad">متكررة</b>: ظهرت في زيارتين أو أكتر ولسه موجودة · <b class="mid">مفتوحة</b>: أول مرة تظهر في آخر زيارة · <b class="good">اتحلّت</b>: بقت مطابقة في آخر زيارة.
+  </div>
+  {% endif %}
+
+  {% if r.photo_problems %}
+  <h3 class="sec">صور المشاكل</h3>
+  {% for p in r.photo_problems %}
+  <div class="ph-block">
+    <div class="ph-title">{{ p.label }} <span class="pill {{ p.status_tone }}">{{ p.status_label }}</span> <span class="item-sec">· {{ p.section }}</span></div>
+    {% for ph in p.photos %}<div class="ph"><img src="{{ ph.src }}" alt="">
+      <div class="cap"><span class="dot t{{ ph.tone }}"></span><span class="num">{{ ph.date|date:"j/n/Y" }}</span>{% if ph.label %} · {{ ph.label }}{% endif %}{% if ph.note %} — {{ ph.note }}{% endif %}</div>
+    </div>{% endfor %}
+  </div>
+  {% endfor %}
+  {% endif %}
+</section>
+{% endwith %}{% endfor %}
+
+</body>
+</html>

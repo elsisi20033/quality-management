@@ -1,0 +1,250 @@
+"""MCP server for the quality-management app (read-only).
+
+It talks to the app's REST API, so it can run on any computer that can reach the app.
+
+Setup:
+    pip install "mcp==2.3.0"
+    QUALITY_API_URL=https://<host>:8443/api/v1  QUALITY_API_KEY=qa_...  python quality_mcp.py
+
+Create the key on the app's "API و MCP" page. It sees with its user's permissions, like the remote MCP.
+"""
+import json
+import os
+import urllib.error
+import urllib.parse
+import urllib.request
+
+from mcp.server.mcpserver import Image, MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+from mcp_types import ToolAnnotations
+
+API_URL = os.environ.get("QUALITY_API_URL", "").rstrip("/")
+API_KEY = os.environ.get("QUALITY_API_KEY", "")
+TIMEOUT = 30
+READ_ONLY = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
+
+server = MCPServer(
+    name="quality-app",
+    title="إدارة الجودة",
+    version="1.0.0",
+    instructions=(
+        "Read-only access to the quality-management system: branches, checklist items, reports with scores, "
+        "problems and notes, period reports, and shifts. Three kinds of report (the `report` argument): "
+        "'quality' (quality evaluations, one per branch per day plus one night visit), 'maintenance' (weekly "
+        "maintenance report) and 'visit' (branch visits by branch / operations managers, unrelated to quality); "
+        "reports added in the app have "
+        "keys like 'r4' (a checklist report: 1 = done, 0 = not done). Quality and maintenance "
+        "ratings: 2 = compliant (full score), 1 = partial (half), 0 = non-compliant. Visit ratings: 3 = "
+        "excellent, 2 = acceptable, 1 = weak. Items can also have their own scale (rating out of `out_of`, "
+        "with `rating_label`; `problem` = needs a corrective action). Grades (`grade`: good / mid / bad) follow the app's general settings (at first good >= 90%, mid >= 75%). Problem status: "
+        "recurring (2+ visits and still there), open (first time), improved (no longer a problem in the latest visit). "
+        "Each report says where the phone was when it was saved (place). Also: corrective actions and objections, "
+        "supplier / receiving evaluations, customer complaints, the visit plan, weekly and monthly reports, people and jobs, approval "
+        "settings, deleted reports, the system log, sign-ins and the server. Dates are YYYY-MM-DD. Names and notes "
+        "are in Arabic; answer in the user's language."
+    ),
+)
+
+
+class ApiFailure(ToolError):
+    """Shown to the model as the tool's error message."""
+
+
+def _get(path, params=None, raw=False):
+    if not API_URL or not API_KEY:
+        raise ApiFailure("Set QUALITY_API_URL and QUALITY_API_KEY in the MCP server's environment.")
+    query = {k: v for k, v in (params or {}).items() if v not in (None, "")}
+    url = f"{API_URL}/{path.lstrip('/')}" + (f"?{urllib.parse.urlencode(query)}" if query else "")
+    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {API_KEY}",
+                                               "User-Agent": "quality-mcp/1.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+            body = resp.read()
+    except urllib.error.HTTPError as e:
+        try:
+            msg = json.loads(e.read()).get("error", e.reason)
+        except Exception:
+            msg = e.reason
+        raise ApiFailure(f"API error {e.code}: {msg}") from None
+    except urllib.error.URLError as e:
+        raise ApiFailure(f"Cannot reach the quality app at {API_URL}: {e.reason}") from None
+    return body if raw else json.loads(body)
+
+
+@server.tool(annotations=READ_ONLY)
+def list_branches(active_only: bool = False) -> dict:
+    """List branches (id, name, type: sales/production/warehouse/bakery, active), with how many
+    evaluations each has and the date of its last evaluation."""
+    return _get("branches", {"active": "1" if active_only else None})
+
+
+@server.tool(annotations=READ_ONLY)
+def list_items(location_type: str | None = None, report: str = "quality") -> dict:
+    """List the active checklist items (section, full name, short name) and their max score per location
+    type. Pass location_type (sales, production, warehouse, bakery) to get only that type's items.
+    report: 'quality' (default), 'maintenance' or 'visit'."""
+    return _get("items", {"type": location_type, "report": report})
+
+
+@server.tool(annotations=READ_ONLY)
+def list_evaluations(branch_id: int | None = None, date_from: str | None = None, date_to: str | None = None,
+                     order: str = "new", limit: int = 50, offset: int = 0, report: str = "quality") -> dict:
+    """List reports with score, percent, grade, number of problem items, who made them and where they were saved.
+    Filter by branch_id and an inclusive date range (YYYY-MM-DD). order: 'new' (newest first) or 'old'.
+    Page with limit (max 500) and offset; 'count' is the total number of matches.
+    report: 'quality' (default), 'maintenance' (weekly) or 'visit' (branch visits, rated 1-3)."""
+    return _get("evaluations", {"branch": branch_id, "from": date_from, "to": date_to, "order": order,
+                                "limit": limit, "offset": offset, "report": report})
+
+
+@server.tool(annotations=READ_ONLY)
+def get_evaluation(evaluation_id: int) -> dict:
+    """Full detail of one report: every section and item with its rating (0/1/2, or 1/2/3 on a visit), score and note,
+    photo URLs (fetch them with get_photo), general notes, and the edit history (who changed what)."""
+    return _get(f"evaluations/{int(evaluation_id)}")
+
+
+@server.tool(annotations=READ_ONLY)
+def visit_report(branch_id: int | None = None, date_from: str | None = None, date_to: str | None = None,
+                 report: str = "quality") -> dict:
+    """Period report (same as the app's PDF): per branch — number of visits, average/first/last percent and
+    change, section percents, and every problem item with status recurring/open/improved, how many times it
+    happened and the last note; plus problems shared by several branches. Defaults to this month so far.
+    report: 'quality' (default), 'maintenance' or 'visit'."""
+    return _get("report", {"branch": branch_id, "from": date_from, "to": date_to, "report": report})
+
+
+@server.tool(annotations=READ_ONLY)
+def list_shifts(date: str | None = None) -> dict:
+    """Shifts on one day (YYYY-MM-DD, default today): who is on shift now, shift times, last location (which
+    branch, inside it or how far, how many minutes ago), the branches they spent time in, and events."""
+    return _get("shifts", {"date": date})
+
+
+@server.tool(annotations=READ_ONLY)
+def list_corrective_actions(branch_id: int | None = None, date_from: str | None = None, date_to: str | None = None,
+                            state: str | None = None, report: str | None = None, limit: int = 50,
+                            offset: int = 0) -> dict:
+    """Corrective actions for problem items (newest report first): cause, immediate / preventive action, owner, due
+    date, the review, photo URLs after the fix and any objection to the rating.
+    state: 'open', 'accepted', 'rejected' or 'disputed'."""
+    return _get("actions", {"branch": branch_id, "from": date_from, "to": date_to, "state": state, "report": report,
+                            "limit": limit, "offset": offset})
+
+
+@server.tool(annotations=READ_ONLY)
+def list_supplier_reports(supplier_id: int | None = None, product_id: int | None = None, date_from: str | None = None,
+                          date_to: str | None = None, rejected_only: bool = False, limit: int = 50,
+                          offset: int = 0) -> dict:
+    """Supplier (receiving) evaluations: quantities, rejection % (food safety / quality), reasons; plus a summary
+    per supplier."""
+    return _get("suppliers/reports", {"supplier": supplier_id, "product": product_id, "from": date_from,
+                                      "to": date_to, "rejected": "1" if rejected_only else None, "limit": limit,
+                                      "offset": offset})
+
+
+@server.tool(annotations=READ_ONLY)
+def get_supplier_report(report_id: int) -> dict:
+    """One supplier evaluation in full, with photo URLs."""
+    return _get(f"suppliers/reports/{int(report_id)}")
+
+
+@server.tool(annotations=READ_ONLY)
+def supplier_lists() -> dict:
+    """Products, suppliers (contacts) and the rejection reasons / acceptance notes."""
+    return _get("suppliers/lists")
+
+
+@server.tool(annotations=READ_ONLY)
+def list_complaints(branch_id: int | None = None, date_from: str | None = None, date_to: str | None = None,
+                    type: str | None = None, stage: str | None = None, department: str | None = None,
+                    phone: str | None = None, search: str | None = None, limit: int = 100, offset: int = 0) -> dict:
+    """Customer complaints (default: the last 30 days) with type, cause, responsible, action, compensation, review,
+    feedback and the branch's corrective action; plus counts per stage / branch / type / cause / responsible and
+    repeat customers; who pays the compensation (charged_to: dept / branch / care), whether it was verified, and
+    the food-safety follow-up. stage: 'safety', 'capa', 'feedback' or 'done'."""
+    return _get("complaints", {"branch": branch_id, "from": date_from, "to": date_to, "type": type, "stage": stage,
+                               "department": department, "phone": phone, "q": search, "limit": limit,
+                               "offset": offset})
+
+
+@server.tool(annotations=READ_ONLY)
+def get_complaint(complaint_id: int) -> dict:
+    """One complaint in full, with its WhatsApp message, photo URLs and the same customer's earlier complaints."""
+    return _get(f"complaints/{int(complaint_id)}")
+
+
+@server.tool(annotations=READ_ONLY)
+def complaint_lists() -> dict:
+    """Complaint types with causes and responsibles, departments, channels, actions, replies, compensation."""
+    return _get("complaints/lists")
+
+
+@server.tool(annotations=READ_ONLY)
+def visit_plan(week: str | None = None, person_id: int | None = None) -> dict:
+    """One week's visit plan (any day of the week, default this week): per person, planned visits and their state."""
+    return _get("plan", {"week": week, "person": person_id})
+
+
+@server.tool(annotations=READ_ONLY)
+def periodic_reports(kind: str = "weekly", limit: int = 12) -> dict:
+    """Weekly reports for management ('weekly') or each branch's monthly report ('monthly'): summaries and settings."""
+    return _get("periodic", {"kind": kind, "limit": limit})
+
+
+@server.tool(annotations=READ_ONLY)
+def list_people(include_inactive: bool = False) -> dict:
+    """Users: job, branches, permissions, Claude access, last seen; delegations."""
+    return _get("people", {"inactive": "1" if include_inactive else None})
+
+
+@server.tool(annotations=READ_ONLY)
+def org_chart() -> dict:
+    """The organisation chart: jobs, their permissions and people."""
+    return _get("jobs")
+
+
+@server.tool(annotations=READ_ONLY)
+def approval_settings() -> dict:
+    """Approval procedure per report: steps, hours, automatic approval, who is told, escalation."""
+    return _get("approval-settings")
+
+
+@server.tool(annotations=READ_ONLY)
+def deleted_reports(limit: int = 50, offset: int = 0) -> dict:
+    """Reports in the trash: who deleted them and when."""
+    return _get("trash", {"limit": limit, "offset": offset})
+
+
+@server.tool(annotations=READ_ONLY)
+def system_log(area: str | None = None, person_id: int | None = None, search: str | None = None,
+               date_from: str | None = None, date_to: str | None = None, limit: int = 50, offset: int = 0) -> dict:
+    """System log: who changed what in users, permissions, items and settings."""
+    return _get("syslog", {"area": area, "person": person_id, "q": search, "from": date_from, "to": date_to,
+                           "limit": limit, "offset": offset})
+
+
+@server.tool(annotations=READ_ONLY)
+def sign_ins(kind: str | None = None, username: str | None = None, limit: int = 50) -> dict:
+    """Sign-ins with IP and device, blocked addresses and protection settings."""
+    return _get("logins", {"kind": kind, "user": username, "limit": limit})
+
+
+@server.tool(annotations=READ_ONLY)
+def server_status(hours: int = 24) -> dict:
+    """Server resources now and over the last 6 / 24 / 72 hours."""
+    return _get("server", {"hours": hours})
+
+
+@server.tool(annotations=READ_ONLY)
+def get_photo(photo_id: int, kind: str = "item") -> Image:
+    """View a photo by id: kind 'item' (problem photo), 'action' (after a fix), 'supplier' or 'complaint'."""
+    path = {"item": "photos", "action": "action-photos", "supplier": "suppliers/photos",
+            "complaint": "complaints/photos"}.get(kind)
+    if not path:
+        raise ApiFailure("kind must be 'item', 'action', 'supplier' or 'complaint'")
+    return Image(data=_get(f"{path}/{int(photo_id)}", raw=True), format="jpeg")
+
+
+if __name__ == "__main__":
+    server.run()

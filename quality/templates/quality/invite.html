@@ -1,0 +1,44 @@
+{% load static %}<!doctype html>
+{# The page an invite link opens (accounts/invite.py): the person picks their password and goes into the app. #}
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<script>(function(){try{var t=localStorage.getItem('theme');if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+{% include "quality/_brand_head.html" %}
+<meta name="robots" content="noindex">
+<title>تسجيل حساب جديد — إدارة الجودة</title>
+<link rel="stylesheet" href="{% static 'quality/base.css' %}?v=1"><link rel="stylesheet" href="{% static 'quality/pages.css' %}?v=1"><link rel="stylesheet" href="{% static 'quality/features.css' %}?v=1">
+</head>
+<body class="auth">
+<main class="auth-wrap">
+  <div class="auth-brand">
+    {% if brand_logo %}<img src="{{ brand_logo }}" alt="الشعار">{% else %}<i><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M12 3l7 4v5c0 4.5-3 8-7 9-4-1-7-4.5-7-9V7z"/></svg></i>{% endif %}
+    <h1>{{ app_name|default:"إدارة الجودة" }}</h1>
+  </div>
+  {% if expired %}
+  <div class="card auth-card" style="text-align:center">
+    <h2>اللينك ده مبقاش شغال</h2>
+    <p class="muted">يا إما اتستخدم قبل كده، يا إما عدّى عليه أكتر من المدة المسموحة، يا إما اتعمل لينك أجدد منه. اطلب من مدير النظام يبعتلك لينك جديد.</p>
+    <a class="btn" href="{% url 'login' %}">صفحة الدخول</a>
+  </div>
+  {% elif country_message %}
+  <div class="card auth-card"><div class="form-err">🌍 {{ country_message }}</div></div>
+  {% else %}
+  <form method="post" class="card auth-card" novalidate>{% csrf_token %}
+    <h2>أهلاً {{ invited.first_name|default:invited.username }} 👋</h2>
+    <p class="muted" style="margin-top:0">اختار كلمة السر بتاعتك علشان تكمّل. هتدخل بيها بعد كده مع اسم الدخول <b dir="ltr">{{ invited.username }}</b>.</p>
+    {# the browser's password manager saves the pair: user name + new password #}
+    <input type="text" name="username" value="{{ invited.username }}" autocomplete="username" hidden>
+    {% for f in form %}
+    <div class="field" style="margin-top:12px"><label for="{{ f.id_for_label }}">{% if forloop.first %}كلمة السر{% else %}اكتبها تاني للتأكيد{% endif %}</label>
+      <input class="input" type="password" name="{{ f.html_name }}" id="{{ f.id_for_label }}" autocomplete="new-password" required dir="ltr">
+      {% for e in f.errors %}<div class="field-err">{{ e }}</div>{% endfor %}</div>
+    {% endfor %}
+    <p class="muted">8 حروف على الأقل، ومتكونش أرقام بس أو شبه اسمك.</p>
+    <button class="btn" style="width:100%;margin-top:10px">حفظ ودخول</button>
+  </form>
+  {% endif %}
+</main>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# quality-app MCP server (read-only)
+
+Two ways to connect, same tools:
+- `quality_mcp.py` — local: runs on your computer and reads the app through its REST API with an API key (below).
+- `remote.py` — remote: runs on the server next to Django; people add its `/mcp` link in Claude and sign in (OAuth).
+
+Local setup (Claude Desktop / Code):
+
+1. Open **API و MCP** in the app («الإعدادات») and create a key. Anyone allowed to connect Claude (MCP) can make keys for themselves; a key sees only what its user sees in the app, like the remote MCP.
+2. `pip install -r requirements.txt` (Python 3.10+).
+3. Run with `QUALITY_API_URL=https://<host>:8443/api/v1 QUALITY_API_KEY=qa_... python quality_mcp.py`
+   — or register it in Claude; the docs page has copy-paste configs.
+
+Tools: `list_branches`, `list_items`, `list_evaluations`, `get_evaluation` (with approval and corrective actions), `visit_report`, `list_shifts`, `list_corrective_actions`, `list_supplier_reports`, `get_supplier_report`, `supplier_lists`, `visit_plan`, `periodic_reports`, `list_people`, `org_chart`, `approval_settings`, `deleted_reports`, `system_log`, `sign_ins`, `server_status`, `get_photo` (problem, after-fix or supplier photo). Over the remote MCP each one needs the same permission as its page in the app.

@@ -1,0 +1,18 @@
+{% extends "quality/base.html" %}
+{% block title %}الإعدادات — إدارة الجودة{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>⚙️ الإعدادات</h1><p>كل إعدادات النظام، متقسمة مجموعات.</p></div></div>
+{% if groups|length > 1 %}<nav class="set-jump" aria-label="مجموعات الإعدادات">
+  {% for g in groups %}<a class="chip" href="#set-{{ g.key }}">{{ g.icon }} {{ g.title }}</a>{% endfor %}
+</nav>{% endif %}
+{% for g in groups %}
+<section class="set-group" id="set-{{ g.key }}">
+  <h2 class="set-head"><span class="set-ico">{{ g.icon }}</span><span>{{ g.title }}<small class="muted">{{ g.help }}</small></span></h2>
+  <div class="grid cards set-cards">
+    {% for title, icon, help, url, on in g.cards %}
+    <a class="card set-card" href="{{ url }}"><span class="set-ico">{{ icon }}</span><span><b>{{ title }}</b><small class="muted">{{ help }}</small></span></a>
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

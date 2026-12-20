@@ -1,0 +1,5 @@
+<a class="q-row" href="{% if e.status == 'capa' or e.status == 'capa_returned' or e.status == 'capa_ops' or e.status == 'capa_review' %}{% url 'capa' e.pk %}{% else %}{% url 'detail' e.pk %}{% endif %}">
+  <span class="q-main"><b>{% if e.kind != "quality" %}<span class="badge">{{ e.kind_label }}</span> {% endif %}{{ e.branch }} <span class="muted num">{{ e.date|date:"Y-m-d" }}</span></b>
+    <span class="muted">{{ e.status_label }}{% if e.created_by %} · {{ e.created_by.first_name|default:e.created_by.username }}{% endif %}{% if e.status == "returned" and e.return_reason %} · {{ e.return_reason|truncatechars:60 }}{% endif %}</span></span>
+  <span>{% if e.status == "pending" and e.geo_lat is None and e.kind == "quality" or e.status == "pending" and e.geo_lat is None and e.kind == "maintenance" %}<span class="badge g-bad" title="المشرف حفظها والموبايل مش بيدّي الموقع">📍 من غير موقع</span> {% endif %}{% if e.escalation >= 2 %}<span class="badge g-bad">اتصعّدت</span> {% endif %}{% if e.left %}<span class="badge {% if e.left == 'المدة خلصت' %}g-bad{% else %}g-mid{% endif %}">{{ e.left }}</span>{% endif %}</span>
+</a>

@@ -1,0 +1,138 @@
+"""The page «الإعدادات › الإعدادات العامة»: the numbers the whole app works with, in sections (GeneralSettings; read
+through general.py)."""
+from decimal import Decimal
+
+from django import forms
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied
+from django.shortcuts import redirect, render
+
+from .complaints.videos import KIND_CHOICES as VIDEO_KIND_CHOICES
+from .models import WEEKDAYS, GeneralSettings
+from .models.general import _server_limits
+from .permissions import can, require
+
+# (key, icon, title, the fields in it); the key is the section's anchor on the page (#gen-<key>)
+SECTIONS = [
+    ("brand", "🏷", "اسم البرنامج واللوجو", ["app_name", "theme_color", "logo"]),
+    ("grades", "🎯", "الدرجات والأهداف", ["grade_good", "grade_mid", "target_near"]),
+    ("week", "📅", "أيام الإجازة والزيارة الليلية", ["weekend", "night_from", "night_to"]),
+    ("photos", "📷", "الصور والفيديو", ["photos_item", "photos_action", "photos_complaint", "photos_supplier",
+                                       "photos_report", "image_side", "image_quality", "upload_mb",
+                                       "videos_complaint", "video_mb", "video_kinds"]),
+    ("geo", "📍", "مكان الموبايل والاتصال", ["geo_accuracy_m", "geo_stale_min", "geo_same_place_m", "online_minutes"]),
+    ("analysis", "📊", "الخطة واللوحة والتحليل", ["plan_days", "dashboard_period", "analysis_period", "analysis_top",
+                                                  "problem_branches", "procedure_rate", "capa_suggestions",
+                                                  "dash_capa", "dash_capa_rows"]),
+    ("builder", "📐", "صانع التقارير", ["builder_sources", "builder_days", "builder_rows", "builder_screen",
+                                       "builder_chart"]),
+    ("exports", "📄", "تقارير PDF والإكسيل", ["export_background", "export_parallel", "export_keep_days",
+                                             "export_stuck_min"]),
+]
+
+# the most one request may carry (deploy/nginx.conf: client_max_body_size 300m), with room for the rest of the form
+UPLOAD_LIMIT_MB = 290
+
+# the readings of «موارد الجهاز» and their names, for the server section
+SERVER_READINGS = [("cpu", "المعالج (%)"), ("load", "الحمل لكل نواة"), ("mem", "الذاكرة (%)"), ("swap", "الـSwap (%)"),
+                   ("disk", "المساحة (%)"), ("temp", "الحرارة (°)"), ("db_ms", "رد قاعدة البيانات (ملّي ثانية)")]
+
+
+def _periods(presets):
+    return [(k, v) for k, v in presets.items() if k != "custom"]
+
+
+class GeneralForm(forms.ModelForm):
+    weekend = forms.TypedMultipleChoiceField(
+        label="أيام الإجازة", required=False, coerce=int, widget=forms.CheckboxSelectMultiple,
+        choices=list(enumerate(WEEKDAYS)),
+        help_text="الأيام دي مش بتتحسب في مدد الاعتماد لما «أيام العمل بس» تكون شغالة.")
+    video_kinds = forms.MultipleChoiceField(
+        label="أنواع الفيديو المسموحة في الشكوى", required=False, widget=forms.CheckboxSelectMultiple,
+        choices=VIDEO_KIND_CHOICES, help_text="الآيفون بيصوّر MOV، والأندرويد MP4 أو 3GP.")
+
+    class Meta:
+        model = GeneralSettings
+        exclude = ["server_limits", "updated_at"]
+
+    def __init__(self, *args, **kwargs):
+        from .analysis import PRESETS as ANALYSIS
+        from .builder import SOURCES
+        from .dashboard import PRESETS as DASHBOARD
+        super().__init__(*args, **kwargs)
+        self.fields["dashboard_period"] = forms.ChoiceField(label="فترة اللوحة لما تتفتح", choices=_periods(DASHBOARD))
+        self.fields["analysis_period"] = forms.ChoiceField(label="فترة التحليل لما يتفتح", choices=_periods(ANALYSIS))
+        self.fields["builder_sources"] = forms.MultipleChoiceField(
+            label="البيانات اللي تتاخد في صانع التقارير", required=False, widget=forms.CheckboxSelectMultiple,
+            choices=[(key, s.label) for key, s in SOURCES.items()],
+            help_text="اللي مش متعلّم مبيظهرش في صانع التقارير لحد.")
+        for name, field in self.fields.items():
+            if isinstance(field, forms.IntegerField):
+                field.widget.attrs.update({"class": "input num", "inputmode": "numeric"})
+            elif isinstance(field, forms.ChoiceField) and not isinstance(field, forms.MultipleChoiceField):
+                field.widget.attrs.update({"class": "input"})
+            elif isinstance(field, forms.CharField) and not isinstance(field, forms.MultipleChoiceField):
+                field.widget.attrs.update({"class": "input"})
+        self.fields["theme_color"].widget.input_type = "color"   # the phone's colour picker
+        self.fields["logo"].widget.attrs.update({"class": "input", "accept": "image/png,image/jpeg,image/webp"})
+        # two boxes per reading of the server: yellow from / red from
+        saved = (self.instance.server_limits or {}) if self.instance else {}
+        for key, label in SERVER_READINGS:
+            warn, crit = saved.get(key) or _server_limits()[key]
+            for part, value, word in (("warn", warn, "أصفر من"), ("crit", crit, "أحمر من")):
+                self.fields[f"lim_{key}_{part}"] = forms.DecimalField(
+                    label=f"{label}: {word}", initial=value, min_value=0, max_digits=8, decimal_places=2,
+                    widget=forms.NumberInput(attrs={"class": "input num", "step": "any"}))
+
+    def sections(self):
+        """[(key, icon, title, [bound fields])] for the page, the server's limits last."""
+        out = [(key, icon, title, [self[n] for n in names]) for key, icon, title, names in SECTIONS]
+        limits = [self[f"lim_{key}_{part}"] for key, _ in SERVER_READINGS for part in ("warn", "crit")]
+        return out + [("server", "🖥", "حدود موارد الجهاز", limits)]
+
+    def clean(self):
+        data = super().clean()
+        good, mid = data.get("grade_good"), data.get("grade_mid")
+        if good is not None and mid is not None and mid >= good:
+            self.add_error("grade_mid", "لازم تكون أقل من «ممتاز من».")
+        if len(data.get("weekend") or []) >= 7:
+            self.add_error("weekend", "لازم يفضل يوم شغل واحد على الأقل.")
+        videos, video_mb = data.get("videos_complaint"), data.get("video_mb")
+        if videos and not data.get("video_kinds"):
+            self.add_error("video_kinds", "اختار نوع واحد على الأقل، أو خلّي «أقصى فيديوهات» 0.")
+        photos, photo_mb = data.get("photos_complaint"), data.get("upload_mb")
+        if None not in (videos, video_mb, photos, photo_mb) and videos * video_mb + photos * photo_mb > UPLOAD_LIMIT_MB:
+            self.add_error("video_mb", f"الشكوى بكل صورها وفيديوهاتها لازم تكون أقل من {UPLOAD_LIMIT_MB} ميجا "
+                                       f"(دلوقتي {videos * video_mb + photos * photo_mb}). قلّل الحجم أو العدد.")
+        for key, label in SERVER_READINGS:
+            warn, crit = data.get(f"lim_{key}_warn"), data.get(f"lim_{key}_crit")
+            if warn is not None and crit is not None and warn >= crit:
+                self.add_error(f"lim_{key}_crit", "لازم يكون أكبر من الأصفر.")
+        return data
+
+    def save(self, commit=True):
+        obj = super().save(commit=False)
+        obj.server_limits = {key: [_plain(self.cleaned_data[f"lim_{key}_warn"]),
+                                   _plain(self.cleaned_data[f"lim_{key}_crit"])] for key, _ in SERVER_READINGS}
+        if commit:
+            obj.save()
+        return obj
+
+
+def _plain(value):
+    """A Decimal as a JSON number: 90 stays 90, 1.5 stays 1.5."""
+    value = Decimal(value)
+    return int(value) if value == value.to_integral_value() else float(value)
+
+
+@require("general.view")
+def general_settings(request):
+    s = GeneralSettings.get()
+    if request.method == "POST" and not can(request.user, "general.edit"):
+        raise PermissionDenied
+    form = GeneralForm(request.POST or None, request.FILES or None, instance=s)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "اتحفظت الإعدادات العامة.")
+        return redirect("general_settings")
+    return render(request, "quality/general.html", {"form": form, "can_edit": can(request.user, "general.edit")})

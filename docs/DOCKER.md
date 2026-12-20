@@ -1,0 +1,112 @@
+# التشغيل على Docker (PostgreSQL + nginx) وبيئة الـ Staging
+
+## المكونات (`docker-compose.yml`)
+| الخدمة | الدور |
+|---|---|
+| `db` | PostgreSQL 17 (volume `pgdata`) |
+| `web` | Django + gunicorn، بيعمل `migrate` لوحده مع كل تشغيل |
+| `mcp` | الـ MCP لـ Claude (نفس الـ image) |
+| `nginx` | الواجهة: `/` للتطبيق، `/mcp` للـ MCP، والصور (volume `media`) |
+
+**الصور محمية:** Django يتأكد إن المستخدم داخل وإن الفرع من صلاحياته، وبعدها nginx يبعت الملف
+(`X-Accel-Redirect`). أي مسار مش صورة مسجّلة في قاعدة البيانات بيرجع 404.
+
+## بيئتين على نفس الجهاز
+| البيئة | ملف الإعدادات | البورت | مفتوحة لمين |
+|---|---|---|---|
+| `prod` | `.env.prod` | 8000 | الشبكة + Tailscale Funnel |
+| `staging` | `.env.staging` | 8100 | الشبكة الداخلية / tailnet بس (من غير Funnel) |
+
+كل بيئة ليها containers وقاعدة بيانات وصور منفصلة تماماً.
+
+**Staging بـ HTTPS (للموبايل):** الموبايل مش بيدي الموقع (الشيفت وخريطة الفريق) غير على لينك https، فالـ staging متاح كمان على
+`https://<اسم-الجهاز>.<tailnet>.ts.net:8101/` (جوه الـ tailnet بس — لازم Tailscale على الموبايل):
+`tailscale serve --bg --https=8101 http://127.0.0.1:8100` (مش 8100 نفسه، لأن الـ Docker ماسك البورت ده على كل الكروت)،
+واللينك ده مكتوب في `DJANGO_CSRF_TRUSTED_ORIGINS` في `.env.staging`.
+لو الـ `web` اتعمله recreate لوحده (تغيير في `.env.staging`) وطلع 502: `deploy/docker.sh staging restart nginx`.
+
+```bash
+deploy/make-docker-env.sh staging          # مرة واحدة: بيكتب .env.staging (كلمات سر عشوائية)
+deploy/docker.sh staging up -d --build     # تشغيل / تحديث بعد أي تعديل في الكود
+deploy/docker.sh staging ps                # الحالة
+deploy/docker.sh staging logs -f web       # اللوج
+deploy/docker.sh staging down              # إيقاف (البيانات بتفضل)
+deploy/docker.sh staging down -v           # إيقاف ومسح البيانات خالص
+```
+
+نسخ البيانات الحالية (SQLite + الصور) لبيئة فاضية، مع مقارنة عدد الصفوف في الآخر:
+```bash
+deploy/sqlite-to-docker.sh staging
+```
+ملف SQLite بيتقري بس ومش بيتعدّل. نسخة من التصدير بتتحفظ في `backups/`.
+
+## الانتقال من الـ systemd للـ Docker (prod) — خطوة بخطوة
+1. جرّب على staging الأول (اللي فات) وافتح http://192.168.1.10:8100/ وراجع.
+2. `deploy/make-docker-env.sh prod` ← بياخد أسماء الهوستات والمفتاح السري من `.env` الحالي، فمحدش بيتعمله خروج.
+3. وقّف الخدمة القديمة: `systemctl --user disable --now quality-app quality-mcp`
+4. `deploy/docker.sh prod up -d --build` ثم `deploy/sqlite-to-docker.sh prod`
+5. `deploy/funnel-on.sh --docker` (الـ `/mcp` بقى بيعدّي من nginx على 8000)
+6. جرّب الدخول والصور والتقرير من الموبايل.
+
+**الرجوع لو فيه مشكلة:** `deploy/docker.sh prod down` ← `systemctl --user enable --now quality-app quality-mcp` ← `deploy/funnel-on.sh`.
+ملف `db.sqlite3` مالوش أي علاقة بالـ Docker، فالرجوع ليه آمن. بس أي تقييمات اتسجلت على Docker بعد النقل مش هتكون فيه.
+
+## النسخ الاحتياطي التلقائي (قاعدة البيانات + الصور)
+`deploy/backup.sh prod` بياخد نسخة من PostgreSQL (`pg_dump`) ومن فولدر الصور، ويتأكد إن النسخة سليمة قبل ما يحتفظ بيها،
+ويمسح القديم. النسخ بتتحفظ في `backups/auto/<env>/`:
+
+| المسار | فيه إيه |
+|---|---|
+| `db/db-YYYYmmdd-HHMMSS.dump` | قاعدة البيانات كاملة (بتتراجع بـ `pg_restore -l` قبل ما تتحفظ) |
+| `media/YYYYmmdd-HHMMSS/` | كل الصور. الصور اللي ما اتغيرتش بتبقى hard link للنسخة اللي قبلها، فكل ليلة بتاخد مساحة الصور الجديدة بس |
+| `LAST_OK` / `backup.log` | ميعاد آخر نسخة ناجحة، وسطر لكل تشغيل |
+
+**الاحتفاظ:** كل نسخ آخر 14 يوم + أول نسخة من كل شهر لآخر 6 شهور (`BACKUP_KEEP_DAILY` و `BACKUP_KEEP_MONTHLY` في `.env.prod`).
+**نسخة برا الجهاز (اختياري):** `BACKUP_COPY_TO=user@host:/path` في `.env.prod` ← بعد كل نسخة بيعمل `rsync` ليها.
+
+**نسخة على جوجل درايف (كل ليلة بعد النسخة):** `deploy/setup-gdrive.sh` مرة واحدة على السيرفر. بيسطّب `rclone` لو مش موجود،
+ويطلب تشغيل سطر `rclone authorize "drive" "eyJzY29wZSI6ImRyaXZlLmZpbGUifQ"` على جهاز فيه متصفح (ويندوز: `rclone.exe` من
+https://rclone.org/downloads/)، تسجّل دخول بحساب جوجل اللي هيشيل النسخ وتلزق السطر اللي يطلع. بعدها بيكتب
+`BACKUP_GDRIVE=gdrive:quality-backups/prod` في `.env.prod` ويرفع آخر نسخة كتجربة.
+- على الدرايف في فولدر `quality-backups/prod`: ‏`db/` نفس ملفات قاعدة البيانات اللي على الجهاز (نفس الاحتفاظ: 14 يوم + 6 شهور)،
+  و `media/` نسخة واحدة حالية من الصور (كل ليلة بيرفع الصور الجديدة بس؛ اللي اتمسح بيروح سلة مهملات الدرايف 30 يوم).
+- الصلاحية `drive.file`: ‏rclone يشوف الملفات اللي هو عملها بس، مش باقي الدرايف.
+- لو الرفع فشل النسخة اللي على الجهاز بتفضل سليمة؛ بيتكتب `DRIVE_FAILED` وتظهر في «موارد الجهاز» (جوجل درايف: الرفع فشل).
+- رفع آخر نسخة تاني من غير نسخة جديدة: `deploy/backup.sh prod --drive-only`. ‏إيقافه: امسح سطر `BACKUP_GDRIVE` من `.env.prod`.
+- **تطبيق جوجل في وضع Testing؟** جوجل بيلغي الربط كل 7 أيام. إعادة الربط: `rclone authorize "drive" "<client_id>" "<client_secret>"`
+  على جهاز فيه متصفح، وبعدين `deploy/gdrive-relink.sh prod < token.json` على السيرفر. السكربت بيكتب `DRIVE_LINK_EXPIRES`،
+  ولوحة المتابعة و«موارد الجهاز» بيحذّروا قبل ما الربط يخلص بيومين. بعد نشر التطبيق (Publish app، محتاج رابط
+  `/privacy/` العام كسياسة خصوصية): `BACKUP_GDRIVE_LINK_DAYS=0` في `.env.prod` وإعادة ربط مرة أخيرة.
+- الاسترجاع من الدرايف: `rclone copy gdrive:quality-backups/prod/db/db-<time>.dump backups/` و
+  `rclone copy gdrive:quality-backups/prod/media backups/media-from-drive`، وبعدين `deploy/restore.sh` زي تحت.
+
+```bash
+deploy/install-backup-timer.sh                     # مرة واحدة: نسخة كل ليلة 3:30 للـ prod (systemd user timer)
+systemctl --user list-timers 'quality-backup@*'    # الميعاد الجاي واللي فات
+systemctl --user start quality-backup@prod         # نسخة دلوقتي
+journalctl --user -u quality-backup@prod           # اللوج
+cat backups/auto/prod/LAST_OK
+```
+
+**الاسترجاع** (`deploy/restore.sh`): بيحفظ قاعدة البيانات الحالية الأول في `backups/before-restore-…dump`، يوقف التطبيق،
+يرجّع النسخة، ويشغّل التطبيق تاني. جرّبه على staging بنسخة من prod:
+```bash
+deploy/restore.sh staging backups/auto/prod/db/db-<time>.dump backups/auto/prod/media/<time> --yes
+deploy/restore.sh prod    backups/auto/prod/db/db-<time>.dump --yes-prod     # prod محتاج --yes-prod
+```
+
+## موارد الجهاز (الإعدادات ← موارد الجهاز)
+صفحة لمدير النظام (صلاحية «🖥 موارد الجهاز» في جدول الصلاحيات، ومش متعلّمة لحد غيره) فيها: المعالج والحمل، الذاكرة والـ Swap،
+مساحة كل قرص، الحرارة والكهربا لو الجهاز بيبيّنها، حجم قاعدة البيانات والصور والنسخ الاحتياطية، حالة الخدمات (قاعدة البيانات و MCP و nginx)،
+وآخر نسخة احتياطية تلقائية. ولو فيه ضغط بيظهر تنبيه فوق لوحة المتابعة.
+- مفيش حاجة تتسطّب على الجهاز: من جوه الـ container ‏`/proc` و `/sys` بيورّوا أرقام الجهاز كله. فولدر `backups/` متوصّل للـ web للقراءة بس.
+- قراءة كل 5 دقايق في thread جوه واحد من عمّال gunicorn، ونحتفظ بآخر 72 ساعة بس (حوالي 860 سطر). أحجام الفولدرات بتتحسب كل ساعة.
+- الإعدادات (في `.env.<env>`، اختياري): `MONITOR_INTERVAL=300`، `MONITOR_KEEP_HOURS=72`، `MONITOR_OFF=1` يوقف القراءات،
+  `MONITOR_SERVICES=host:port=اسم,…` الخدمات اللي تتشيك.
+- لو «النسخ الاحتياطية: مش متاحة»: الفولدر `backups/` مقفول على يوزر تاني غير uid 1000 اللي التطبيق شغّال بيه.
+
+## CI (GitHub Actions)
+`.github/workflows/ci.yml` بيشتغل مع كل push على `main` ومع كل Pull Request:
+- الاختبارات على PostgreSQL وعلى SQLite.
+- `makemigrations --check` (مفيش migration ناقصة).
+- بناء الـ Docker image والتأكد إن إعدادات nginx سليمة.

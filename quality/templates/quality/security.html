@@ -1,0 +1,85 @@
+{% extends "quality/base.html" %}
+{% load alert_tags %}
+{% block title %}الحماية وسجل الدخول — إدارة الجودة{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>🛡 الحماية وسجل الدخول</h1><p>بيمنع البرامج الآلية اللي بتشتغل بحساب حقيقي وبتراقب التقارير، وبيوريك كل دخول اتعمل ومنين.</p></div>
+  <a class="btn ghost" href="{% url 'settings' %}">الإعدادات</a></div>
+
+{% if stopped %}
+<div class="card" style="margin-top:14px;border-color:var(--bad, #c0392b)">
+  <h3>⚠️ حسابات اتوقفت تلقائي</h3>
+  <p class="muted">لو ده غلط، افتح الحساب من صفحة المستخدمين وشغّله تاني، ويفضّل تغيّر الباسورد.</p>
+  <ul>{% for u in stopped %}<li><a href="{% url 'user_edit' u.pk %}">{{ u.get_full_name|default:u.username }}</a></li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<form class="card" method="post" style="margin-top:14px">{% csrf_token %}
+  {% for f in form.basic %}{% include "quality/_setting_field.html" %}{% endfor %}
+  <details{% if form.errors %} open{% endif %}><summary><b>⚙ حدود الحماية (متقدم)</b> <span class="muted">إمتى الفتح يتحسب آلي، وإمتى عنوان يتمنع</span></summary>
+    <div class="grid g2" style="margin-top:10px">{% for f in form.advanced %}{% include "quality/_setting_field.html" %}{% endfor %}</div>
+  </details>
+  {% if can_edit %}<div class="acts"><button class="btn">حفظ</button></div>{% endif %}
+</form>
+
+<div class="card" style="margin-top:14px">
+  <h3>🌍 الدخول حسب الدولة</h3>
+  <p>{% if allowed_now %}النظام مسموح الدخول منه من: <b>{{ allowed_now }}</b> بس.{% else %}مفيش منع بالدولة: الدخول من أي دولة (اكتب الدول في خانة «الدول المسموح الدخول منها» فوق).{% endif %}</p>
+  <p class="muted">مدير النظام مستثنى دايماً، والشبكة الداخلية وTailscale مسموحين دايماً. لو الدولة مش معروفة الدخول بيعدّي. ربط Claude والـ API مش بيتأثروا.</p>
+  {% if country_exceptions %}
+  <table class="table"><thead><tr><th>المستخدم</th><th>مسموح له من</th></tr></thead><tbody>
+  {% for x in country_exceptions %}<tr>
+    <td><a href="{% url 'user_edit' x.user.pk %}">{{ x.user.get_full_name|default:x.user.username }}</a>{% if x.admin %} <span class="chip">مدير نظام: مستثنى دايماً</span>{% endif %}</td>
+    <td>{{ x.rule }}</td>
+  </tr>{% endfor %}
+  </tbody></table>
+  {% else %}<p class="muted">مفيش مستخدمين ليهم استثناء. الاستثناء بيتعمل من صفحة تعديل المستخدم ← «الدخول من».</p>{% endif %}
+</div>
+
+{% if auto_blocked %}
+<div class="card" style="margin-top:14px;overflow-x:auto">
+  <h3>عناوين ممنوعة تلقائي (سكانرز)</h3>
+  <p class="muted">عناوين طلبت صفحات كتير مش موجودة في دقيقة، زي البرامج اللي بتدوّر على ملفات سرية. بتتمنع 24 ساعة لوحدها.</p>
+  <table class="table stack"><thead><tr><th>العنوان</th><th>الدولة</th><th>ممنوع لحد</th><th>السبب</th><th></th></tr></thead><tbody>
+  {% for b in auto_blocked %}<tr>
+    <td class="num" data-label="العنوان"><span class="ltr" dir="ltr">{{ b.ip }}</span></td><td data-label="الدولة">{% if b.country %}{{ b.country.flag }} {{ b.country.name }}{% else %}<span class="muted">—</span>{% endif %}</td><td class="num" data-label="ممنوع لحد"><span class="ltr" dir="ltr">{{ b.until|date:"Y-m-d H:i" }}</span></td>
+    <td class="wrap-any">{{ b.reason }}{% if b.times > 1 %} <span class="chip">{{ b.times }} مرات</span>{% endif %}</td>
+    <td>{% if can_edit %}<form method="post">{% csrf_token %}<button class="btn ghost" name="unblock" value="{{ b.pk }}">إلغاء المنع</button></form>{% endif %}</td>
+  </tr>{% endfor %}
+  </tbody></table>
+</div>
+{% endif %}
+
+<form class="card filters" method="get" style="margin-top:14px">
+  <div class="field"><label>النوع</label>
+    <select class="input" name="kind"><option value="">الكل</option>
+      {% for code, label in kinds %}<option value="{{ code }}" {% if f.kind == code %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></div>
+  <div class="field"><label>اسم الدخول</label><input class="input" name="user" value="{{ f.user }}"></div>
+  <div class="acts"><button class="btn">عرض</button></div>
+</form>
+
+<div class="card" style="margin-top:14px;overflow-x:auto">
+  <h3>سجل الدخول</h3>
+  {% if rows %}
+  <table class="table stack">
+    <thead><tr><th>الوقت</th><th>الحساب</th><th>إيه اللي حصل</th><th>الجهاز</th><th>العنوان</th><th>الدولة</th></tr></thead>
+    <tbody>
+    {% for e in rows %}
+      <tr>
+        <td class="num nowrap"><span class="ltr" dir="ltr">{{ e.at|date:"Y-m-d H:i:s" }}</span></td>
+        <td><b>{{ e.user.get_full_name|default:e.username|default:"—" }}</b></td>
+        <td class="wrap-any"><span class="badge {% if e.kind == 'ok' %}{% if e.new_device %}g-mid{% else %}g-good{% endif %}{% elif e.kind == 'kicked' %}g-mid{% else %}g-bad{% endif %}">{{ e.get_kind_display }}</span>
+          {% if e.new_device %}<span class="chip">جهاز جديد</span>{% endif %}
+          {% if e.note %}<div class="muted">{{ e.note }}</div>{% endif %}</td>
+        <td class="nowrap" title="{{ e.agent }}" data-label="الجهاز">{{ e.device }}</td>
+        <td class="num nowrap" data-label="العنوان"><span class="ltr" dir="ltr">{{ e.ip }}</span></td>
+        <td class="nowrap" data-label="الدولة">{% if e.country %}{{ e.country.flag }} {{ e.country.name }}{% else %}<span class="muted">—</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted" style="font-size:.85em;margin-top:8px">الدولة من قاعدة <a href="{{ geo_credit.1 }}" target="_blank" rel="noopener">{{ geo_credit.0 }}</a> على السيرفر نفسه (العنوان مش بيتبعت لحد). لو ظاهرة «—» يبقى القاعدة لسه بتنزل أو العنوان مش معروف.</p>
+  {% else %}<p class="muted">لسه مفيش حاجة هنا.</p>{% endif %}
+</div>
+{% part_alerts "security" %}
+{% endblock %}

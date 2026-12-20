@@ -1,0 +1,94 @@
+{% extends "quality/base.html" %}
+{% load quality_tags %}
+{% block title %}موارد الجهاز — إدارة الجودة{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>🖥 موارد الجهاز</h1>
+    <p>شغّال من غير ما يقفل من <b>{{ uptime|duration_ar }}</b> · <span class="num">{{ cores }}</span> نواة · بيتحدّث كل دقيقة</p></div>
+  <div class="head-acts"><span class="badge srv-overall g-{{ overall }}">{% if overall == "good" %}✓{% else %}⚠{% endif %} {{ overall_text }}</span>
+    <a class="btn ghost" href="?h={{ hours }}">تحديث</a></div>
+</div>
+
+<div class="grid g4">
+  <div class="card stat"><div class="lbl">المعالج</div>
+    <div class="val num">{{ cpu|default_if_none:"—" }}{% if cpu is not None %}%{% endif %}</div>
+    <div class="bar {{ levels.cpu }}" style="margin:8px 0 6px"><span style="--w:{{ cpu|default:0|stringformat:'s' }}%"></span></div>
+    <div class="sub">الحمل: <span class="num g-txt-{{ levels.load }}">{{ load_per_core|default_if_none:"—" }}</span> لكل نواة{% if load %} <small class="num" dir="ltr">({{ load.0 }} / {{ load.1 }} / {{ load.2 }})</small>{% endif %}</div></div>
+  <div class="card stat"><div class="lbl">الذاكرة (RAM)</div>
+    {% if mem %}<div class="val num">{{ mem.pct }}%</div>
+    <div class="bar {{ levels.mem }}" style="margin:8px 0 6px"><span style="--w:{{ mem.pct|stringformat:'s' }}%"></span></div>
+    <div class="sub">{{ mem.used|bytes_ar }} من {{ mem.total|bytes_ar }}{% if mem.swap_total %} · Swap <span class="num g-txt-{{ levels.swap }}">{{ mem.swap_pct }}%</span>{% endif %}</div>
+    {% else %}<div class="val">—</div>{% endif %}</div>
+  <div class="card stat"><div class="lbl">المساحة{% if disk_max %} <small class="muted">(أكتر قرص مليان)</small>{% endif %}</div>
+    {% with d=disk_max %}{% if d %}<div class="val num">{{ d.pct }}%</div>
+    <div class="bar {{ d.level }}" style="margin:8px 0 6px"><span style="--w:{{ d.pct|stringformat:'s' }}%"></span></div>
+    <div class="sub">فاضل {{ d.free|bytes_ar }} من {{ d.total|bytes_ar }}</div>
+    {% else %}<div class="val">—</div>{% endif %}{% endwith %}</div>
+  <div class="card stat"><div class="lbl">{% if temp is not None %}الحرارة{% else %}الكهربا{% endif %}</div>
+    {% if temp is not None %}<div class="val num g-txt-{{ levels.temp }}">{{ temp }}°</div>
+    <div class="sub">بيبقى تقيل من <span class="num">{{ limits.temp.0 }}°</span> وخطر من <span class="num">{{ limits.temp.1 }}°</span></div>{% endif %}
+    {% if power %}<div class="sub">{% if power.ac %}🔌 على الكهربا{% elif power.ac is False %}<b class="g-txt-bad">🔋 شغّال على البطارية</b>{% endif %}{% if power.battery is not None %} · البطارية <span class="num">{{ power.battery }}%</span>{% endif %}</div>
+    {% elif temp is None %}<div class="val">—</div><div class="sub">الجهاز مش بيبيّن الحرارة</div>{% endif %}</div>
+</div>
+
+<div class="grid g2 dash-row">
+  <section class="card">
+    <div class="card-title">💽 الأقراص</div>
+    {% for d in disks %}<div class="srv-disk">
+      <div class="srv-row"><span>{% for l in d.labels %}<span class="chip">{{ l }}</span> {% endfor %}</span>
+        <b class="num g-txt-{{ d.level }}"><bdi dir="ltr">{{ d.pct }}%</bdi></b></div>
+      <div class="bar {{ d.level }}"><span style="--w:{{ d.pct|stringformat:'s' }}%"></span></div>
+      <small class="muted">فاضل <b>{{ d.free|bytes_ar }}</b> من {{ d.total|bytes_ar }}</small>
+    </div>{% empty %}<p class="muted">مش قادر أقرا الأقراص.</p>{% endfor %}
+  </section>
+  <section class="card">
+    <div class="card-title">📦 التطبيق واخد قد إيه</div>
+    <div class="srv-row"><span>قاعدة البيانات</span><b class="num">{{ sizes.db_bytes|bytes_ar }}</b></div>
+    <div class="srv-row"><span>الصور</span><b class="num">{{ sizes.media_bytes|bytes_ar }}</b></div>
+    <div class="srv-row"><span>النسخ الاحتياطية</span><b class="num">{% if sizes.backups_bytes is None %}<small class="muted">مش متاحة</small>{% else %}{{ sizes.backups_bytes|bytes_ar }}{% endif %}</b></div>
+    {% if web_mem %}<div class="srv-row"><span>ذاكرة التطبيق نفسه</span><b class="num">{{ web_mem|bytes_ar }}</b></div>{% endif %}
+    <small class="muted">{% if sizes.at %}الأحجام اتحسبت {{ sizes.at|date:"H:i" }} (بتتحسب كل ساعة).{% endif %}</small>
+  </section>
+</div>
+
+<div class="grid g2 dash-row">
+  <section class="card">
+    <div class="card-title">🧩 الخدمات</div>
+    {% for s in services %}<div class="srv-row"><span><span class="srv-dot {{ s.level }}"></span> {{ s.name }}</span><small class="g-txt-{{ s.level }}">{{ s.detail }}</small></div>{% endfor %}
+  </section>
+  <section class="card">
+    <div class="card-title">🗄 النسخ الاحتياطية</div>
+    {% for b in backups.auto %}<div class="srv-row"><span><span class="srv-dot {{ b.level }}"></span> النسخ التلقائي ({{ b.env }})</span>
+      <small class="g-txt-{{ b.level }}">{% if b.when %}آخر نسخة {{ b.when|timesince }}{% else %}{{ b.text }}{% endif %}</small></div>
+      {% if b.drive %}<div class="srv-row"><span><span class="srv-dot {{ b.drive.level }}"></span> جوجل درايف ({{ b.env }})</span>
+      <small class="g-txt-{{ b.drive.level }}"{% if b.drive.failed %} title="{{ b.drive.text }}"{% endif %}>{% if b.drive.failed %}الرفع فشل من {{ b.drive.when|timesince }}{% else %}آخر رفع من {{ b.drive.when|timesince }}{% endif %}</small></div>
+      {% if b.drive.expires %}<div class="srv-row"><span><span class="srv-dot {{ b.drive.link }}"></span> ربط جوجل درايف ({{ b.env }})</span>
+      <small class="g-txt-{{ b.drive.link }}">{% if b.drive.link == 'bad' %}خلص، محتاج تسجيل دخول تاني{% else %}بيخلص بعد {{ b.drive.expires|timeuntil }}{% endif %}</small></div>{% endif %}{% endif %}
+    {% empty %}<div class="srv-row"><span><span class="srv-dot mid"></span> النسخ التلقائي</span><small class="g-txt-mid">{% if backups.readable %}مش متفعّل لسه{% else %}فولدر النسخ مش متاح للتطبيق{% endif %}</small></div>{% endfor %}
+    {% if backups.last_dump %}<div class="srv-row"><span>آخر نسخة يدوي</span><small class="muted"><bdi dir="ltr">{{ backups.last_dump.name }}</bdi> · من {{ backups.last_dump.when|timesince }}</small></div>{% endif %}
+  </section>
+</div>
+
+<section class="card dash-row">
+  <div class="card-title">📈 اللي فات
+    <span class="srv-ranges">{% for h, label in ranges %}<a class="chip{% if h == hours %} on{% endif %}" href="?h={{ h }}">{{ label }}</a>{% endfor %}</span></div>
+  {% if charts %}
+  <div class="grid g2 srv-charts">
+    {% for s in charts %}<div class="srv-chart">
+      <div class="srv-row"><b>{{ s.title }}</b>
+        <small class="muted">دلوقتي <b class="num g-txt-{{ s.level }}"><bdi dir="ltr">{{ s.now }}{{ s.unit }}</bdi></b> · متوسط <bdi dir="ltr" class="num">{{ s.avg }}{{ s.unit }}</bdi> · أعلى <bdi dir="ltr" class="num g-txt-{{ s.max_level }}">{{ s.max }}{{ s.unit }}</bdi></small></div>
+      {% with c=s.chart %}<svg class="trend srv-trend" viewBox="0 0 {{ c.w }} {{ c.h }}" role="img" aria-label="{{ s.title }}">
+        {% for t in c.yticks %}<line class="grid-l" x1="{{ c.left }}" x2="{{ c.right }}" y1="{{ t.y }}" y2="{{ t.y }}"/>
+        <text class="ax" x="{{ c.left|add:'-6' }}" y="{{ t.y }}" text-anchor="end" dominant-baseline="middle">{{ t.v }}</text>{% endfor %}
+        {% for l in c.limits %}<line class="lim {{ l.cls }}" x1="{{ c.left }}" x2="{{ c.right }}" y1="{{ l.y }}" y2="{{ l.y }}"/>{% endfor %}
+        {% for d in c.paths %}<path class="line" d="{{ d }}"/>{% endfor %}
+        <circle class="dot" cx="{{ c.last.x }}" cy="{{ c.last.y }}" r="3.5"/>
+        {% for l in c.xlabels %}<text class="ax" x="{{ l.x }}" y="{{ c.bottom|add:'16' }}" text-anchor="middle">{{ l.label }}</text>{% endfor %}
+      </svg>{% endwith %}
+    </div>{% endfor %}
+  </div>
+  <p class="muted" style="margin:10px 0 0">الخط الأصفر: بداية الضغط · الأحمر: خطر. القراءات بتتسجل كل <span class="num">{{ interval_min }}</span> دقايق ونحتفظ بآخر <span class="num">{{ keep_hours }}</span> ساعة بس، فمش بتاخد مساحة.</p>
+  {% else %}<p class="muted">لسه مفيش قراءات متسجلة. أول قراءة بتتسجل خلال دقايق من تشغيل التطبيق، وبعدين كل <span class="num">{{ interval_min }}</span> دقايق.</p>{% endif %}
+</section>
+<script>setTimeout(function(){ if (!document.hidden) location.reload(); }, 60000);</script>
+{% endblock %}

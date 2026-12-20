@@ -1,0 +1,7 @@
+{# The app's name, color and icons in a page's <head> (quality/brand.py, set in «الإعدادات العامة»). #}
+<meta name="theme-color" content="{{ theme_color|default:'#0d7f63' }}">
+<link rel="manifest" href="{% url 'manifest' %}?v={{ brand_version|default:0 }}">
+<link rel="icon" type="image/png" sizes="32x32" href="{% url 'brand_icon' 'favicon-32' %}?v={{ brand_version|default:0 }}">
+<link rel="apple-touch-icon" href="{% url 'brand_icon' 'apple-touch-icon' %}?v={{ brand_version|default:0 }}">
+<meta name="apple-mobile-web-app-title" content="{{ app_name|default:'إدارة الجودة' }}">
+<meta name="application-name" content="{{ app_name|default:'إدارة الجودة' }}">

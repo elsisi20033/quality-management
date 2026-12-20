@@ -1,0 +1,71 @@
+{% extends "quality/base.html" %}
+{% load quality_tags %}
+{% block title %}الإجراء التصحيحي — {{ e.branch }} {{ e.date|date:"Y-m-d" }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'capa.css' %}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>الإجراء التصحيحي — {{ e.branch }}</h1>
+    <p><span class="num">{{ e.date|date:"l، j F Y" }}</span> · <span class="badge st-{{ e.status }}">{{ e.status_label }}</span>
+      {% if time_left %} · <b>{{ time_left }}</b>{% endif %}</p>
+    {% if writer and closes_at %}<p style="margin:4px 0 0;color:var(--bad-ink)">🔒 لو الإجراء مااتبعتش لحد <b class="num">{{ closes_at|date:"Y-m-d H:i" }}</b> الزيارة هتتقفل بالبنود زي ما هي وتتسجل على مدير الفرع.</p>{% endif %}
+  </div>
+  <a class="btn ghost" href="{% url 'detail' e.pk %}">← الزيارة</a>
+</div>
+
+{% if writer %}
+<details class="capa-help">
+  <summary>إزاي أكتب الإجراء؟</summary>
+  <p>لكل خطأ: السبب، اللي اتعمل دلوقتي، اللي يمنع تكراره، المسؤول، الموعد، وصورة بعد التصحيح.
+  مش مقبول إجراء عام زي «سيتم التنبيه على العاملين». تقدر تحفظ وتكمّل بعدين.</p>
+  {% if disputer %}<p>لو شايف إن البند متقيّمش صح، علّم «أعترض على تقييم البند ده» واكتب السبب. مدير الجودة يا يقبل ويعدّل الدرجة، يا يرفض ويرجعلك تكتب الإجراء. الاعتراض مرة واحدة لكل بند.</p>{% endif %}
+</details>
+{% elif ops %}
+<details class="capa-help" open>
+  <summary>اعتماد التشغيل</summary>
+  <p>راجع الإجراء قبل ما يوصل لـ{{ e.approver_title }}: «اعتماد» بيبعته لـ{{ e.approver_title }}، و«رفض البنود المعلّمة» بيرجّعها لمدير الفرع يعدّلها.{% if open_disputes %} فيه <b class="num">{{ open_disputes }}</b> اعتراض على التقييم، {{ e.approver_title }} هو اللي بيرد عليه{% if counter %}، وتقدر ترفضه لو البند متقيّم صح (بيرجع لمدير الفرع يكتب الإجراء){% endif %}.{% endif %}</p>
+</details>
+{% elif counter %}
+<div class="card capa-disp" style="margin-bottom:12px">⚖ فيه <b class="num">{{ open_disputes }}</b> اعتراض من مدير الفرع على التقييم. لو شايف إن البند متقيّم صح، علّمه واكتب السبب ودوس «رفض الاعتراضات المعلّمة»: البند بيرجع لمدير الفرع يكتب الإجراء التصحيحي. اللي متعلّمش بيفضل لـ{{ e.approver_title }} يرد عليه.</div>
+{% elif reviewer %}
+{% if open_disputes %}<div class="card capa-disp" style="margin-bottom:12px">⚖ فيه <b class="num">{{ open_disputes }}</b> اعتراض على التقييم: رد على كل واحد (قبول بتقييم جديد أو رفض بسبب). الاعتراض المقبول بيغيّر درجة الزيارة، والمرفوض بيرجع لمدير الفرع يكتب إجراء.</div>{% endif %}
+<details class="capa-help">
+  <summary>بتراجع إيه؟</summary>
+  <p>السبب منطقي · الإجراء الوقائي يمنع التكرار مش إصلاح لحظي · مسؤول بالاسم وموعد · صورة بعد التصحيح تثبت إن الخطأ زال · المشكلة المتكررة ليها إجراء مختلف عن المرة اللي فاتت.</p>
+</details>
+{% endif %}
+
+{% if writer and rows %}{% include "quality/capa/_overview.html" %}{% endif %}
+<form method="post" enctype="multipart/form-data" id="capaForm"{% if writer and steps %} data-steps{% endif %}>{% csrf_token %}
+{% for r in rows %}{% include "quality/capa/_item.html" %}{% empty %}
+<div class="card empty"><h3>مفيش أخطاء في الزيارة دي</h3></div>
+{% endfor %}
+
+{% if writer and rows %}
+<div class="capa-bar" data-overview>
+  <button class="btn ghost" name="action" value="save">حفظ</button>
+  <button class="btn" name="action" value="submit">إرسال <small data-left-label{% if not left %} hidden{% endif %}>· فاضل <bdi class="num" data-count="left">{{ left|length }}</bdi></small></button>
+</div>
+{% elif ops and rows %}
+<div class="capa-bar">
+  {% if counter %}<button class="btn ghost danger" name="action" value="counter">⚖ رفض الاعتراضات المعلّمة</button>{% endif %}
+  <button class="btn ghost danger" name="action" value="reject" id="rejectCapa">رفض البنود المعلّمة</button>
+  <button class="btn" name="action" value="accept" id="acceptCapa">✓ اعتماد الإجراء وإرساله لـ{{ e.approver_title }}</button>
+</div>
+{% elif counter and rows %}
+<div class="capa-bar">
+  <button class="btn ghost danger" name="action" value="counter">⚖ رفض الاعتراضات المعلّمة</button>
+</div>
+{% elif reviewer and rows %}
+<div class="capa-bar">
+  <button class="btn ghost danger" name="action" value="reject" id="rejectCapa">رفض البنود المعلّمة</button>
+  <button class="btn" name="action" value="accept" id="acceptCapa">✓ قبول{% if open_disputes %} والرد على الاعتراضات{% else %} الإجراء وقفل الزيارة{% endif %}</button>
+</div>
+{% endif %}
+</form>
+
+<dialog class="lightbox" id="lb"><img alt=""></dialog>
+{% include "quality/capa/_left.html" %}
+<script src="{% asset 'capa.js' %}"></script>
+
+{% endblock %}

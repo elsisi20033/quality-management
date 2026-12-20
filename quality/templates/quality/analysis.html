@@ -1,0 +1,125 @@
+{% extends "quality/base.html" %}
+{% block title %}تحليل البنود — إدارة الجودة{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>🔬 تحليل البنود</h1>
+    <p class="num">{{ report_label }} · من {{ start|date:"j F Y" }} إلى {{ end|date:"j F Y" }} · {{ visits }} تقرير</p></div>
+  <a class="btn ghost" href="{% url 'dashboard' %}{% if report != 'quality' %}?report={{ report }}{% endif %}">← اللوحة</a>
+</div>
+{% include "quality/_report_tabs.html" with base="" %}
+
+<form class="card dash-filters" method="get">
+  {% if report != "quality" %}<input type="hidden" name="report" value="{{ report }}">{% endif %}
+  {% if sel %}<input type="hidden" name="item" value="{{ sel.key }}">{% endif %}
+  <div class="field"><label>الفترة</label>
+    <select class="input" name="p" onchange="this.form.classList.toggle('custom', this.value==='custom'); if(this.value!=='custom') this.form.requestSubmit()">
+      {% for k, label in presets %}<option value="{{ k }}" {% if preset == k %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></div>
+  <div class="field when-custom"><label>من</label><input class="input" type="date" name="from" value="{{ start|date:'Y-m-d' }}"></div>
+  <div class="field when-custom"><label>إلى</label><input class="input" type="date" name="to" value="{{ end|date:'Y-m-d' }}"></div>
+  <div class="field"><label>نوع الفرع</label>
+    <select class="input" name="type" onchange="this.form.requestSubmit()"><option value="">كل الأنواع</option>
+      {% for k, label in types %}<option value="{{ k }}" {% if type == k %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></div>
+  <div class="acts"><button class="btn">عرض</button></div>
+</form>
+<script>document.currentScript.previousElementSibling.classList.toggle('custom', {% if preset == "custom" %}true{% else %}false{% endif %});</script>
+
+{% if not visits %}
+<div class="card empty" style="margin-top:14px"><h3>مفيش تقارير في الفترة دي</h3><p class="muted">جرّب فترة أطول.</p></div>
+{% elif not top %}
+<div class="card empty" style="margin-top:14px"><h3>مفيش ولا بند طلع فيه مشكلة في الفترة دي 👏</h3><p class="muted">{{ items_seen }} بند اتقيّم في {{ visits }} تقرير.</p></div>
+{% else %}
+
+<section class="card dash-row">
+  <div class="card-title">أكتر {{ top|length }} بنود بتتكرر فيها مشاكل <span class="muted" style="font-weight:600">على مستوى السلسلة · {{ problem_items }} بند طلع فيه مشكلة من {{ items_seen }}</span></div>
+  <div class="g-table-wrap"><table class="table an-top">
+    <thead><tr><th>#</th><th>البند</th><th>مرات المشكلة</th><th>نسبة المشكلة</th><th>{% if checklist %}نسبة التنفيذ{% else %}نسبة البند{% endif %}</th><th>فروع فيها المشكلة</th></tr></thead>
+    <tbody>{% for it in top %}<tr class="{% if sel and sel.key == it.key %}on{% endif %}">
+      <td class="num">{{ forloop.counter }}</td>
+      <td><a href="?{% if report != 'quality' %}report={{ report }}&{% endif %}p={{ preset }}{% if preset == 'custom' %}&from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}{% endif %}{% if type %}&type={{ type }}{% endif %}&item={{ it.key|urlencode }}#item"><b title="{{ it.name }}">{{ it.label }}</b></a>
+        <div class="muted" style="font-size:12.5px">{{ it.section }}</div></td>
+      <td class="num">{{ it.all.bad }} من {{ it.all.seen }}</td>
+      <td><span class="bar bad" style="width:80px;display:inline-block;vertical-align:middle"><span style="--w:{{ it.fail_rate }}%"></span></span> <b class="num">{{ it.fail_rate }}%</b></td>
+      <td><span class="badge g-{{ it.grade }} num">{{ it.pct }}%</span></td>
+      <td class="num">{{ it.bad_branches }} من {{ branches|length }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+
+{% if company %}
+<section class="card dash-row">
+  <div class="card-title">🏢 مشاكل على مستوى الشركة <span class="muted" style="font-weight:600">نفس البند فيه مشكلة في فروع كتير، والمقترح: تدريب ولا مراجعة الإجراء</span></div>
+  {% include "quality/_company_problems.html" with rows=company link=True %}
+</section>
+{% endif %}
+
+<section class="card dash-row">
+  <div class="card-title">مقارنة الفروع في نفس البند <span class="muted" style="font-weight:600">{% if checklist %}نسبة التنفيذ{% else %}نسبة البند{% endif %} في كل فرع · الرقم الصغير = مرات المشكلة</span></div>
+  <div class="g-table-wrap"><table class="table an-matrix">
+    <thead><tr><th>البند</th>{% for b in branches %}<th>{{ b.name }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for it in top %}<tr>
+      <th><a href="?{% if report != 'quality' %}report={{ report }}&{% endif %}p={{ preset }}{% if preset == 'custom' %}&from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}{% endif %}{% if type %}&type={{ type }}{% endif %}&item={{ it.key|urlencode }}#item" title="{{ it.name }}">{{ it.label }}</a></th>
+      {% for c in it.cells %}<td class="hm {% if c.grade %}g-{{ c.grade }}{% else %}none{% endif %}" title="{{ c.bad }} مشكلة من {{ c.seen }}">{% if c.pct is not None %}<b class="num">{{ c.pct|floatformat:0 }}%</b>{% if c.bad %}<small class="num">{{ c.bad }}</small>{% endif %}{% else %}—{% endif %}</td>{% endfor %}
+    </tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+
+<section class="card dash-row">
+  <div class="card-title">اتجاه البنود شهر بشهر <span class="muted" style="font-weight:600">{% if checklist %}نسبة التنفيذ{% else %}نسبة البند{% endif %} في كل شهر</span></div>
+  <div class="g-table-wrap"><table class="table an-matrix">
+    <thead><tr><th>البند</th>{% for m in months %}<th>{{ m.label }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for it in top %}<tr>
+      <th title="{{ it.name }}">{{ it.label }}</th>
+      {% for c in it.trend %}<td class="hm {% if c.grade %}g-{{ c.grade }}{% else %}none{% endif %}" title="{{ c.bad }} مشكلة من {{ c.seen }}">{% if c.pct is not None %}<b class="num">{{ c.pct|floatformat:0 }}%</b>{% else %}—{% endif %}</td>{% endfor %}
+    </tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+
+{% if sel %}
+<section class="card dash-row" id="item">
+  <div class="card-title">بند: {{ sel.label }}</div>
+  <form method="get" class="an-pick">
+    {% if report != "quality" %}<input type="hidden" name="report" value="{{ report }}">{% endif %}
+    <input type="hidden" name="p" value="{{ preset }}">{% if preset == "custom" %}<input type="hidden" name="from" value="{{ start|date:'Y-m-d' }}"><input type="hidden" name="to" value="{{ end|date:'Y-m-d' }}">{% endif %}
+    {% if type %}<input type="hidden" name="type" value="{{ type }}">{% endif %}
+    <select class="input" name="item" onchange="this.form.action='#item'; this.form.requestSubmit()" aria-label="اختار بند">
+      {% regroup all_items by section as secs %}{% for s in secs %}<optgroup label="{{ s.grouper }}">{% for it in s.list %}<option value="{{ it.key }}" {% if it.key == sel.key %}selected{% endif %}>{{ it.label }}{% if it.all.bad %} ({{ it.all.bad }}){% endif %}</option>{% endfor %}</optgroup>{% endfor %}
+    </select>
+  </form>
+  <p class="muted" style="margin:6px 0 12px">{{ sel.name }} · {{ sel.section }} · <span class="num">{{ sel.all.bad }} مشكلة من {{ sel.all.seen }}</span> · <span class="badge g-{{ sel.grade }} num">{{ sel.pct }}%</span></p>
+  <div class="grid g2">
+    <div>
+      <b>الفروع</b> <small class="muted">الأضعف أولاً</small>
+      <div class="rank">{% for r in compare %}
+        <div class="rank-row" title="{{ r.bad }} مشكلة من {{ r.seen }}">
+          <span class="nm">{{ r.branch.name }}</span>
+          <span class="bar {{ r.grade }}"><span style="--w:{{ r.pct|stringformat:'s' }}%"></span></span>
+          <span class="v num" dir="ltr">{{ r.pct }}%</span>
+          <span class="muted num">{{ r.bad }}/{{ r.seen }}</span>
+        </div>{% endfor %}</div>
+    </div>
+    <div>
+      <b>شهر بشهر</b>
+      {% with c=chart %}{% if c %}
+      <svg class="trend" viewBox="0 0 {{ c.w }} {{ c.h }}" role="img" aria-label="اتجاه البند">
+        {% for t in c.yticks %}<line class="grid-l" x1="{{ c.left }}" x2="{{ c.right }}" y1="{{ t.y }}" y2="{{ t.y }}"/>
+        <text class="ax" x="{{ c.left|add:'-8' }}" y="{{ t.y }}" text-anchor="end" dominant-baseline="middle">{{ t.v }}</text>{% endfor %}
+        {% for g in c.goals %}<line class="goal" x1="{{ c.left }}" x2="{{ c.right }}" y1="{{ g.y }}" y2="{{ g.y }}"/>{% endfor %}
+        {% for d in c.paths %}<path class="line" d="{{ d }}"/>{% endfor %}
+        {% for p in c.points %}<g class="pt"><circle class="hit" cx="{{ p.x }}" cy="{{ p.y }}" r="14"/><circle class="dot" cx="{{ p.x }}" cy="{{ p.y }}" r="4.5"/>
+          <title>{{ p.b.label }}: {{ p.b.avg }}% ({{ p.b.n }} مرة)</title></g>{% endfor %}
+        <text class="last-v" x="{{ c.last.x }}" y="{{ c.last.y }}" dy="{{ c.last_dy }}" text-anchor="middle">{{ c.last.b.avg }}%</text>
+        {% for l in c.xlabels %}<text class="ax" x="{{ l.x }}" y="{{ c.bottom|add:'20' }}" text-anchor="middle">{{ l.label }}</text>{% endfor %}
+      </svg>
+      <details class="tbl-view"><summary>عرض كجدول</summary>
+        <table class="table"><thead><tr><th>الشهر</th><th>مرات</th><th>النسبة</th></tr></thead><tbody>
+        {% for b in sel.months %}<tr><td>{{ b.label }}</td><td class="num">{{ b.n }}</td><td class="num">{% if b.avg is not None %}{{ b.avg }}%{% else %}—{% endif %}</td></tr>{% endfor %}
+        </tbody></table></details>
+      {% endif %}{% endwith %}
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

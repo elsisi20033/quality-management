@@ -1,0 +1,106 @@
+"""What the users page («المستخدمين») says each person is doing, by the page they have open.
+
+Every page of the app (a named URL in `quality/urls.py`) must be in one of the two lists below:
+
+- `PAGES`: a page someone stays on → the short text shown under their name («متصل دلوقتي — …»).
+- `ACTIONS`: a button or a background call (delete, save, a file the page fetches …) that sends the person
+  straight back to a page. It shows nothing: the page they land on sets the text.
+
+A test (`test_presence_labels.py`) fails when a page is in neither, so a new page can't fall back to the
+generic «بيستخدم البرنامج» unnoticed. A few pages name the branch too (the new report, a report, a complaint):
+that is in `presence.describe`.
+"""
+
+# Text shown when a page is somehow in neither list (it shouldn't happen: the test checks it).
+UNKNOWN = "بيستخدم البرنامج"
+
+PAGES = {
+    # reports (quality, maintenance, visits …)
+    "dashboard": "على اللوحة",
+    "list": "بيتصفح التقييمات",
+    "capa": "في الإجراء التصحيحي",
+    "critical_line": "بيشوف بند حرج",
+    "approvals": "بيتابع الاعتماد",
+    "approval_settings": "في إعدادات الاعتماد",
+    "trash": "في المحذوفات",
+    "report_pdf": "بيطلع تقرير PDF",
+    "report_xlsx": "بيطلع تقرير إكسيل",
+    "exports": "في «تقاريري» (PDF والإكسيل)",
+    "export_file": "بيفتح تقرير جاهز",
+    "plan": "في خطة الزيارات",
+    "analysis": "في تحليل البنود",
+    "builder": "في صانع التقارير",
+    "builder_xlsx": "بيطلع تقرير إكسيل من صانع التقارير",
+    "builder_pdf": "بيطلع تقرير PDF من صانع التقارير",
+    "readings": "بيتابع القراءات",
+    "digests": "في التقرير الأسبوعي",
+    "digest_file": "بيقرا التقرير الأسبوعي",
+    "monthly": "في التقرير الشهري",
+    "monthly_file": "بيقرا التقرير الشهري",
+    # complaints
+    "complaints": "بيتصفح الشكاوى",
+    "complaint_dashboard": "على لوحة الشكاوى",
+    "complaint_new": "بيسجّل شكوى",
+    "complaint_detail": "بيشوف شكوى",
+    "complaint_edit": "بيعدّل شكوى",
+    # suppliers
+    "suppliers": "بيتصفح تقييمات الموردين",
+    "supplier_new": "بيقيّم مورد",
+    "supplier_detail": "بيشوف تقييم مورد",
+    "supplier_edit": "بيعدّل تقييم مورد",
+    # people and the organisation
+    "users": "في صفحة المستخدمين",
+    "user_new": "بيضيف مستخدم",
+    "user_edit": "في صفحة المستخدمين",
+    "user_share": "بيبعت بيانات دخول لمستخدم",
+    "substitutes": "في بديل الإجازات",
+    "org": "في الهيكل التنظيمي",
+    "team": "بيتابع فريقه",
+    "live_map": "بيتابع خريطة الفريق",
+    "job_new": "بيضيف وظيفة",
+    "job_edit": "في الهيكل التنظيمي",
+    "department_new": "بيضيف إدارة",
+    "department_board": "بيتابع لوحة إدارة",
+    "department_edit": "في الهيكل التنظيمي",
+    "invite": "بيفعّل حسابه",
+    "password_change": "بيغيّر كلمة السر",
+    # settings
+    "settings": "في الإعدادات",
+    "setup": "في الفروع والبنود",
+    "general_settings": "في الإعدادات العامة",
+    "alert_settings": "في إعدادات التنبيهات",
+    "complaint_settings": "في إعدادات الشكاوى",
+    "supplier_data": "في إعدادات الموردين",
+    "targets": "في أهداف الفروع والأقسام",
+    "security": "في إعدادات الأمان",
+    "server": "بيتابع السيرفر",
+    "syslog": "في سجل النظام",
+    # the rest
+    "notifications": "بيقرا التنبيهات",
+    "notification_kinds": "بيظبط إشعارات الموبايل",
+    "help": "بيقرا شرح النظام",
+    "privacy": "بيقرا سياسة الخصوصية",
+    "api_docs": "في صفحة الـAPI",
+}
+
+ACTIONS = {
+    "export_start", "export_status",   # asking for a PDF / Excel made in the background, and the page asking if it's ready
+    "home",   # sends the person to their own start page
+    "builder_save", "builder_delete",   # «صانع التقارير»: saving / deleting a saved report
+    # buttons on a report
+    "evaluation_change_date", "evaluation_night", "evaluation_delete", "evaluation_restore", "evaluation_purge",
+    "deleted_restore", "deleted_purge",   # the trash's buttons for everything else deleted
+    "evaluation_decide", "line_photo_delete",
+    # the corrective action page saves one item, one photo or the owner and date of all items as it is written
+    "capa_item_save", "capa_photo_add", "capa_shared",
+    # buttons on a complaint, a supplier report, a person or a job
+    "complaint_delete", "complaint_photo_delete", "complaint_video_delete",
+    "complaint_lookup",   # the complaint form asks it for the customer's earlier complaints
+    "supplier_delete", "user_delete", "user_toggle", "user_invite", "job_delete",
+    "department_delete",
+    "department_boards",   # sends the person to their department's board
+    # notifications and phone alerts
+    "notification_open", "notification_action", "notifications_bulk",
+    "push_key", "push_subscribe", "push_unsubscribe", "push_test",
+    "alert_save",
+}

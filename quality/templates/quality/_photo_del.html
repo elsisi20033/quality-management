@@ -1,0 +1,2 @@
+{# A 🗑 on a photo of a page (report, complaint): deletes it after a confirm. Needs `url`; `what` = «الفيديو» for a video. #}
+<form method="post" action="{{ url }}" class="ph-del" data-confirm="{% if what %}تمسح {{ what }} ده؟ مش هيرجع تاني.{% else %}تمسح الصورة دي؟ مش هترجع تاني.{% endif %}">{% csrf_token %}<button type="submit" title="امسح {{ what|default:'الصورة' }}" aria-label="امسح {{ what|default:'الصورة' }}">🗑</button></form>

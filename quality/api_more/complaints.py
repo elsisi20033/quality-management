@@ -1,0 +1,160 @@
+"""Customer complaints for the API: the list with its counts, one complaint, its photos (and its videos' details)
+and the complaint lists."""
+from django.db.models import Q
+
+from ..api import ApiError, _as_int, _branch, _user
+from .common import _need, _page, _range
+
+# ---------------------------------------------------------------- customer complaints
+
+def _complaints(user):
+    """The complaints `user` may open (their branches, and the ones they recorded); None = all of them."""
+    from ..complaints import scoped
+    from ..models import Complaint
+    if user is None:
+        return Complaint.objects.select_related("branch", "created_by")
+    _need(user, "complaint.view", "complaint.edit", "complaint_safety.edit")
+    return scoped(user)
+
+
+def _who(user):
+    """May `user` see the names of who recorded / edited a complaint? (None = the server itself.)"""
+    from ..permissions import can
+    return user is None or can(user, "complaint_who.view")
+
+
+def _sees_phone(user):
+    """May `user` see the customer's number? Else it is stars (complaints/phone.py)."""
+    from ..complaints.phone import sees_phone
+    return sees_phone(user)
+
+
+def _complaint_json(c, photo_ref=None, who=True, show_phone=True):
+    from ..complaints.phone import shown
+    key, label = c.stage
+    out = {"id": c.pk, "date": c.date, "branch": _branch(c.branch), "customer": c.customer,
+           "phone": shown(c.phone, show_phone),
+           "channel": c.channel, "order_no": c.order_no, "order_time": c.order_time,
+           "complaint_time": c.complaint_time, "type": c.type, "cause": c.cause, "responsible": c.responsible,
+           "department": c.department, "driver": c.driver, "details": c.details, "action": c.action,
+           "customer_reply": c.reply, "compensated": c.compensated, "compensation_type": c.comp_type,
+           "compensation_cost": c.comp_cost, "documented": c.documented, "notes": c.notes,
+           "stage": key, "stage_label": label, "final_status": c.final_status, "ops_rating": c.ops_rating,
+           "review_note": c.review_note, "reviewed_by": _user(c.reviewed_by), "reviewed_at": c.reviewed_at,
+           "feedback": c.feedback, "feedback_note": c.feedback_note, "feedback_at": c.feedback_at, "corrective_action_required": c.capa_required,
+           "branch_cause": c.capa_cause, "branch_action": c.capa_action, "branch_action_by": _user(c.capa_by),
+           "branch_action_at": c.capa_at,
+           "verified": {"yes": True, "no": False}.get(c.verified), "warning": c.warning, "charged_to": c.charge_to,
+           "charged_to_label": c.charge_label, "charged_branch": c.charge_branch,
+           "charge_reason": c.charge_reason, "charge_asked_by": c.charge_asked_by, "food_safety": c.safety,
+           "food_safety_by": _user(c.safety_by), "food_safety_action": c.safety_action,
+           "food_safety_problem_open": c.safety_open, "food_safety_note": c.safety_note,
+           "imported_from_sheet": c.imported, "created_at": c.created_at}
+    if who:   # who recorded it and who did the feedback: «complaint_who.view» (the call centre and delivery)
+        out["created_by"], out["feedback_by"] = _user(c.created_by), _user(c.feedback_by)
+    if photo_ref:
+        out["photos"] = [photo_ref(p) for p in c.photos.all()]
+        # videos are watched in the app (not sent through the API): what kind, how big, when
+        out["videos"] = [{"kind": v.kind, "size_mb": v.size_mb, "uploaded_at": v.created_at} for v in c.videos.all()]
+    return out
+
+
+def data_complaints(bqs, branch=None, date_from=None, date_to=None, type=None, stage=None, department=None,
+                    phone=None, q=None, limit=100, offset=0, user=None):
+    """Customer complaints (newest first) and, for the same filter, how many per stage, branch, problem type,
+    cause and responsible, the compensation paid and the customers who complained more than once."""
+    from django.db.models import Count, Sum
+
+    from ..complaints import STAGES, _stage_q
+    from ..complaints import phone as phones
+    show_phone = _sees_phone(user)
+    qs = _complaints(user).prefetch_related("photos")
+    if (b := _as_int(branch, "branch")) is not None:
+        qs = qs.filter(branch_id=b)
+    d_from, d_to = _range(date_from, date_to, days=None if date_from or date_to else 30)
+    if d_from:
+        qs = qs.filter(date__gte=d_from)
+    if d_to:
+        qs = qs.filter(date__lte=d_to)
+    if type:
+        qs = qs.filter(type=type)
+    if department:
+        qs = qs.filter(department=department)
+    if stage:
+        if stage not in dict(STAGES):
+            raise ApiError(400, "'stage' must be one of: " + ", ".join(dict(STAGES)))
+        qs = qs.filter(_stage_q(stage))
+    if phone:   # part of a number only for whoever sees numbers; the others give the whole number
+        by_phone = phones.search_q(phone, show_phone)
+        qs = qs.filter(by_phone) if by_phone is not None else qs.none()
+    if q:
+        qs = qs.filter(Q(details__icontains=q) | Q(customer__icontains=q) | Q(notes__icontains=q))
+    count = lambda field: [{"name": r[field] or "—", "count": r["n"], "compensation": r["cost"] or 0}
+                           for r in qs.values(field).annotate(n=Count("id"), cost=Sum("comp_cost")).order_by("-n")]
+    limit, offset, page = _page(qs, limit, offset)
+    return {
+        "count": qs.count(), "limit": limit, "offset": offset, "from": d_from, "to": d_to,
+        "compensation_total": qs.aggregate(s=Sum("comp_cost"))["s"] or 0,
+        "by_stage": [{"stage": k, "label": label, "count": qs.filter(_stage_q(k)).count()} for k, label in STAGES],
+        "by_branch": count("branch__name"), "by_type": count("type"), "by_cause": count("cause"),
+        "by_responsible": count("responsible"), "by_department": count("department"),
+        "repeat_customers": [{"phone": r["phone"], "complaints": r["n"], "last_complaint_id": r["ref"]}
+                             for r in phones.repeat_customers(qs, 20, show_phone)],
+        "results": [_complaint_json(c, who=_who(user), show_phone=show_phone) for c in page],
+    }
+
+
+def data_complaint(bqs, pk, photo_ref, user=None):
+    """One complaint in full, with its WhatsApp message, photos and the same customer's earlier complaints."""
+    from ..complaints import whatsapp
+    c = _complaints(user).prefetch_related("photos", "videos").filter(pk=pk).first()
+    if not c:
+        raise ApiError(404, f"complaint {pk} not found")
+    others = _complaints(user).filter(phone=c.phone).exclude(pk=c.pk).order_by("-date", "-id")[:20]
+    show_phone = _sees_phone(user)
+    return {**_complaint_json(c, photo_ref, who=_who(user), show_phone=show_phone),
+            "whatsapp_message": whatsapp(c, show_phone=show_phone),
+            "customer_other_complaints": [{"id": o.pk, "date": o.date, "branch": o.branch.name, "type": o.type,
+                                           "cause": o.cause} for o in others]}
+
+
+def complaint_photo_for(bqs, pk, user=None):
+    from ..models import ComplaintPhoto
+    p = ComplaintPhoto.objects.filter(pk=pk, complaint__in=_complaints(user)).first()
+    if not p or not p.image:
+        raise ApiError(404, f"complaint photo {pk} not found")
+    return p
+
+
+def data_complaint_lists(bqs, user=None):
+    """The lists of the complaint screen, as kept in «إعدادات الشكاوى»: problem types with their causes and allowed
+    responsibles, responsibles with their department, departments with the jobs they notify, and the simple lists
+    (order channels, actions, customer replies, compensation types, final statuses, feedback results)."""
+    from ..complaints import job_choices
+    from ..models import (
+        COMPLAINT_OPTION_FLAGS,
+        COMPLAINT_OPTION_KINDS,
+        ComplaintDepartment,
+        ComplaintOption,
+        ComplaintResponsible,
+        ComplaintType,
+    )
+    _need(user, "complaint_data.view", "complaint.view", "complaint.edit")
+    jobs = dict(job_choices())
+    return {
+        "types": [{"id": t.pk, "name": t.name, "active": t.active, "asks_branch_corrective_action": t.opens_capa,
+                   "causes": [{"id": x.pk, "name": x.name, "active": x.active} for x in t.causes.all()],
+                   "responsibles": [r.name for r in t.responsibles.all()]}
+                  for t in ComplaintType.objects.prefetch_related("causes", "responsibles")],
+        "responsibles": [{"id": r.pk, "name": r.name, "active": r.active, "asks_driver": r.asks_driver,
+                          "department": r.department.name if r.department else None}
+                         for r in ComplaintResponsible.objects.select_related("department")],
+        "departments": [{"id": d.pk, "name": d.name, "active": d.active,
+                         "notified_jobs": [jobs.get(code, code) for code in d.roles or []]}
+                        for d in ComplaintDepartment.objects.all()],
+        "lists": {kind: {"label": label, "flag": COMPLAINT_OPTION_FLAGS.get(kind),
+                         "items": [{"id": o.pk, "name": o.name, "active": o.active,
+                                    **({"flag": o.flag} if kind in COMPLAINT_OPTION_FLAGS else {})}
+                                   for o in ComplaintOption.objects.filter(kind=kind)]}
+                  for kind, label in COMPLAINT_OPTION_KINDS},
+    }

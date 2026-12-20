@@ -1,0 +1,12 @@
+{% extends "quality/base.html" %}
+{% load alert_tags %}
+{% block title %}التنبيهات — الإعدادات{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>🔔 التنبيهات</h1><p>كل تنبيه بيبعته البرنامج: تقدر توقفه، وتغيّر نصه، وتختار مين يوصله لما يكون لمجموعة. نفس التنبيهات دي موجودة كمان جوه إعدادات كل جزء.</p></div>
+  <a class="btn ghost" href="{% url 'settings' %}">← الإعدادات</a>
+</div>
+<nav class="rtabs" aria-label="أجزاء البرنامج">{% for p in parts %}<a class="{% if p.key == current.key %}on{% endif %}" href="?part={{ p.key }}">{{ p.icon }} {{ p.title }}</a>{% endfor %}</nav>
+{% if current.page %}<p class="muted">إعدادات الجزء ده: <a href="{% url current.page %}">{{ current.page_label }}</a></p>{% endif %}
+{% part_alerts current.key %}
+{% endblock %}

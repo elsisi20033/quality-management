@@ -1,0 +1,21 @@
+.venv/
+db.sqlite3
+.admin-password.txt
+__pycache__/
+.secret-key
+media/
+logo-web.png
+.env
+.env.*
+backups/
+staticfiles/
+/geo/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.log
+.DS_Store
+
+# made on your own machine, not shared: the code graph and the QR cards (deploy/make_qr_card.py)
+graphify-out/
+docs/qr/

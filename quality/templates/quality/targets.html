@@ -1,0 +1,24 @@
+{% extends "quality/base.html" %}
+{% block title %}أهداف الفروع والأقسام — إدارة الجودة{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>🎯 أهداف الفروع والأقسام</h1>
+    <p>النسبة المطلوبة في {{ report_label }}، للفرع كله ولكل قسم. بتظهر في اللوحة وفي التقرير الأسبوعي: <span class="badge g-good">✓ حقق</span> <span class="badge g-mid">≈ قريب (ناقص لحد <bdi class="num">{{ near|floatformat:"-1" }}</bdi> نقط)</span> <span class="badge g-bad">✗ بعيد</span></p></div>
+  <a class="btn ghost" href="{% url 'dashboard' %}{% if report != 'quality' %}?report={{ report }}{% endif %}">← اللوحة</a>
+</div>
+{% include "quality/_report_tabs.html" with base="" %}
+<form method="post" class="card">{% csrf_token %}<input type="hidden" name="report" value="{{ report }}">
+  <p class="muted" style="margin:0 0 10px">الخانة الفاضية بتاخد الهدف اللي فوقها (الرقم الباهت جواها): هدف القسم لكل الفروع، وإلا هدف الفرع كله، وإلا الهدف العام. يعني تكتب الهدف العام في أول سطر، وتغيّر بس الفروع أو الأقسام اللي ليها هدف مختلف.</p>
+  <div class="g-table-wrap"><table class="table tg-grid">
+    <thead><tr><th>الفرع</th><th>الإجمالي</th>{% for s in sections %}<th>{{ s }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for r in rows %}<tr class="{% if not r.branch %}def{% endif %}">
+      <td><b>{% if r.branch %}{{ r.branch.name }}{% else %}كل الفروع (الهدف العام){% endif %}</b></td>
+      {% for c in r.cells %}<td><input class="input num" name="{{ c.name }}" inputmode="decimal" dir="ltr" maxlength="5"
+        value="{% if c.value is not None %}{{ c.value|floatformat:'-1' }}{% endif %}"{% if c.inherit is not None %} placeholder="{{ c.inherit|floatformat:'-1' }}"{% endif %}
+        aria-label="{% if r.branch %}{{ r.branch.name }}{% else %}كل الفروع{% endif %} — {% if forloop.first %}الإجمالي{% else %}{{ c.section }}{% endif %}"{% if not editable %} disabled{% endif %}></td>{% endfor %}
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% if not sections %}<p class="muted">البنود بتاعة التقرير ده من غير أقسام، فالهدف للفرع كله بس.</p>{% endif %}
+  {% if editable %}<div class="acts" style="margin-top:12px"><button class="btn">حفظ الأهداف</button></div>{% endif %}
+</form>
+{% endblock %}

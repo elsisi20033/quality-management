@@ -1,0 +1,5 @@
+{% comment %}The owner and the date of one item (capa/_item_form.html).{% endcomment %}
+<div class="field"><label for="owner_{{ a.pk }}">المسؤول عن التنفيذ</label>
+  <input class="input" id="owner_{{ a.pk }}" name="owner_{{ a.pk }}" value="{{ a.owner }}" placeholder="اسم الموظف"></div>
+<div class="field"><label for="due_{{ a.pk }}">موعد التنفيذ</label>
+  <input class="input" type="date" id="due_{{ a.pk }}" name="due_{{ a.pk }}" value="{{ a.due|date:'Y-m-d' }}" min="{{ e.date|date:'Y-m-d' }}"></div>

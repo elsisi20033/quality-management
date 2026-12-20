@@ -1,0 +1,11 @@
+[Unit]
+Description=نسخة احتياطية كل ليلة لإدارة الجودة (%i)
+
+[Timer]
+# every night at 03:30 (machine time); a missed run (machine off) runs at the next boot
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

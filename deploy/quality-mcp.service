@@ -1,0 +1,17 @@
+[Unit]
+Description=إدارة الجودة — remote MCP (Claude connector)
+After=network-online.target quality-app.service
+Wants=network-online.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+WorkingDirectory=%h/quality-app
+EnvironmentFile=%h/quality-app/.env
+ExecStart=%h/quality-app/.venv/bin/uvicorn --app-dir mcp_server remote:app --host 127.0.0.1 --port 8001 --workers 1 --no-server-header --proxy-headers --forwarded-allow-ips 127.0.0.1
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target

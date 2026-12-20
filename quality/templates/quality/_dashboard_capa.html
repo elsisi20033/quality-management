@@ -1,0 +1,37 @@
+{# «متابعة الإجراءات التصحيحية» on the dashboard (capa_follow.py): how people answer the corrective actions of the period's reports, all together, per branch and per branch manager. #}
+{% with t=capa.total %}
+<section class="card dash-row" id="capa-follow">
+  <div class="card-title">🛠 متابعة الإجراءات التصحيحية <span class="muted" style="font-weight:600">للزيارات اللي محتاجة إجراء في الفترة</span></div>
+  {% if capa.empty %}<p class="muted">مفيش زيارات محتاجة إجراء تصحيحي في الفترة دي.</p>{% else %}
+  <div class="grid g4">
+    <div class="stat"><div class="lbl">التفاعل (اتبعت إجراء)</div>
+      <div class="val num">{% if t.answer_pct is not None %}{{ t.answer_pct }}%{% else %}—{% endif %}</div>
+      {% if t.answer_pct is not None %}<div class="bar {{ t.answer_grade }}" style="margin:8px 0 6px"><span style="--w:{{ t.answer_pct }}%"></span></div>{% endif %}
+      <div class="sub"><bdi class="num">{{ t.answered }}</bdi> من <bdi class="num">{{ t.due }}</bdi> زيارة · بنود اتكتبت <bdi class="num">{{ t.written }}</bdi> من <bdi class="num">{{ t.items }}</bdi></div></div>
+    <div class="stat"><div class="lbl">اتعمل في الميعاد</div>
+      <div class="val num">{% if t.on_time_pct is not None %}{{ t.on_time_pct }}%{% else %}—{% endif %}</div>
+      {% if t.on_time_pct is not None %}<div class="bar {{ t.on_time_grade }}" style="margin:8px 0 6px"><span style="--w:{{ t.on_time_pct }}%"></span></div>{% endif %}
+      <div class="sub"><bdi class="num">{{ t.on_time }}</bdi> في الميعاد · <bdi class="num">{{ t.late }}</bdi> اتأخر · المدة <bdi class="num">{{ capa.hours }}</bdi> ساعة</div></div>
+    <div class="stat"><div class="lbl">مفتوح دلوقتي</div>
+      <div class="val num">{{ t.open }}</div>
+      <div class="sub">{% if t.overdue %}<b style="color:var(--bad-ink)"><bdi class="num">{{ t.overdue }}</bdi> متأخر</b>{% else %}مفيش متأخر{% endif %} · <bdi class="num">{{ t.waiting }}</bdi> لسه في الميعاد</div></div>
+    <div class="stat"><div class="lbl">اتقفل من غير رد المدير</div>
+      <div class="val num" {% if t.closed_silent %}style="color:var(--bad-ink)"{% endif %}>{{ t.closed_silent }}</div>
+      <div class="sub"><bdi class="num">{{ t.superseded }}</bdi> بسبب زيارة أحدث · <bdi class="num">{{ t.missed }}</bdi> المدة خلصت{% if t.superseded_silent %} · <bdi class="num">{{ t.superseded_silent }}</bdi> بند{% endif %}</div></div>
+  </div>
+  <p class="muted" style="margin:10px 0 0">النسب من الزيارات اللي ميعاد إجرائها جه. البنود: <bdi class="num">{{ t.accepted }}</bdi> اتقبل · <bdi class="num">{{ t.disputed }}</bdi> عليه اعتراض على التقييم.</p>
+
+  <div class="grid g2" style="margin-top:12px">
+    <div>
+      <div class="card-title">كل فرع <span class="muted" style="font-weight:600">الأضعف الأول</span></div>
+      {% include "quality/_dashboard_capa_rows.html" with rows=capa.branches more=capa.branches_more by_branch=True %}
+    </div>
+    <div>
+      <div class="card-title">كل مدير فرع <span class="muted" style="font-weight:600">الأضعف الأول</span></div>
+      {% if capa.people %}{% include "quality/_dashboard_capa_rows.html" with rows=capa.people more=capa.people_more by_branch=False %}
+      {% else %}<p class="muted">مفيش مديرين فروع مسؤولين عن الفروع دي.</p>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+</section>
+{% endwith %}

@@ -1,0 +1,27 @@
+{% comment %}The complaint's videos on its form: the saved ones (tick to delete) and a box to add more. How many and how big
+   come from «الإعدادات العامة › الصور والفيديو» (max_videos, video_mb); the server checks them again.{% endcomment %}
+<div class="field vid-field" data-max="{{ max_videos }}" data-mb="{{ video_mb }}" data-have="{{ c.videos.all|length|default:0 }}">
+  <label for="f-videos">فيديو (اختياري، لحد <bdi>{{ max_videos }}</bdi>، كل فيديو أقل من <bdi>{{ video_mb }}</bdi> ميجا)</label>
+  {% if c and c.videos.all %}<div class="vid-list">{% for v in c.videos.all %}
+    <label class="vid-row"><video src="{{ v.file.url }}" preload="metadata" muted playsinline></video>
+      <span class="chk-mini"><input type="checkbox" name="remove_video" value="{{ v.pk }}"> امسحه</span></label>
+  {% endfor %}</div>{% endif %}
+  <label class="btn ghost sm vid-add">🎬 صوّر أو اختار فيديو
+    <input type="file" id="f-videos" name="videos" accept="video/*" {% if max_videos > 1 %}multiple{% endif %} hidden></label>
+  <div class="vid-picked muted" aria-live="polite"></div>
+</div>
+<script>
+(function(){
+  /* shows the picked videos (name and size) and refuses too many or too big ones before sending */
+  const box=document.currentScript.previousElementSibling, input=box.querySelector('#f-videos'), out=box.querySelector('.vid-picked');
+  const max=+box.dataset.max, mb=+box.dataset.mb, have=+box.dataset.have;
+  input.addEventListener('change',()=>{
+    const files=[...input.files], big=files.filter(f=>f.size>mb*1024*1024);
+    if(big.length || have+files.length>max){
+      alert(big.length?'الفيديو «'+big[0].name+'» أكبر من '+mb+' ميجا.':'أقصى عدد '+max+' فيديو.');
+      input.value=''; out.textContent=''; return;
+    }
+    out.textContent=files.map(f=>'🎬 '+f.name+' ('+Math.max(f.size/1048576,0.1).toFixed(1)+' ميجا)').join(' · ');
+  });
+})();
+</script>

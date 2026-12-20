@@ -1,0 +1,315 @@
+"""Customer complaints: the lists kept in «إعدادات الشكاوى» (channels, actions, departments, responsibles, problem
+types and their causes), the complaints themselves, their photos and videos."""
+import uuid
+
+from django.conf import settings
+from django.db import models
+from django.db.models.signals import post_delete
+from django.utils import timezone
+
+from .branches import Branch
+from .evaluations import _delete_photo_file
+
+# ── شكاوى العملاء ────────────────────────────────────────────────────────────────────────────────────────────
+# Every list on the complaint screen is kept in «الإعدادات › إعدادات الشكاوى». A complaint keeps the names as they
+# were when it was saved, so renaming or stopping one later doesn't change old complaints; a choice in use is
+# stopped (active=False), not deleted.
+
+COMPLAINT_OPTION_KINDS = [
+    ("channel", "طرق الطلب"), ("action", "الإجراء المتخذ"), ("reply", "رد العميل"), ("comp", "أنواع التعويض"),
+    ("final", "الحالة النهائية"), ("feedback", "نتيجة الفيد باك"), ("safety", "إجراء مشرف الجودة (سلامة غذاء)"),
+]
+# what the yes/no box of each kind means (blank = no box)
+COMPLAINT_OPTION_FLAGS = {"reply": "يلزم تعويض", "comp": "ليه تكلفة", "channel": "الافتراضي"}
+
+
+# who pays a complaint's compensation: the cost centre of the department responsible (the default), a branch (chosen
+# after the complaint was sent), or customer satisfaction (a complaint that couldn't be verified)
+CHARGE_CHOICES = [("dept", "مركز تكلفة الإدارة المسؤولة"), ("branch", "الفرع"), ("care", "إرضاء العملاء")]
+CARE_CENTRE = "إرضاء العملاء"
+VERIFIED_CHOICES = [("yes", "أيوه، اتأكدت"), ("no", "لأ، مش قادرين نتأكد")]
+# the name an unverified complaint is shown with
+UNVERIFIED_LABEL = "ترضية عميل — شكوى غير مؤكدة"
+
+
+class ComplaintOption(models.Model):
+    """One choice of a simple complaint list: an order channel, an action, a customer reply, a compensation type, a
+    final status or a feedback result. `flag`: «يلزم تعويض» on a reply, «ليه تكلفة» on a compensation type."""
+
+    kind = models.CharField("القايمة", max_length=10, choices=COMPLAINT_OPTION_KINDS)
+    name = models.CharField("الاسم", max_length=100)
+    flag = models.BooleanField(default=False)
+    active = models.BooleanField("نشط", default=True)
+    order = models.PositiveIntegerField("الترتيب", default=0)
+
+    class Meta:
+        verbose_name = "اختيار في الشكاوى"
+        verbose_name_plural = "اختيارات الشكاوى"
+        ordering = ["order", "id"]
+        constraints = [models.UniqueConstraint(fields=["kind", "name"], name="one_complaint_option_per_kind")]
+
+    def __str__(self):
+        return self.name
+
+
+class ComplaintDepartment(models.Model):
+    """A department that complaints are sent to (إدارة التشغيل، إدارة التوصيل...). `roles`: the jobs (Role.code) whose
+    people get the complaint's notification and review it (only for the branches they see)."""
+
+    name = models.CharField("الإدارة", max_length=100, unique=True)
+    roles = models.JSONField("الوظائف اللي يوصلها الإشعار", default=list, blank=True)
+    active = models.BooleanField("نشط", default=True)
+    order = models.PositiveIntegerField("الترتيب", default=0)
+
+    class Meta:
+        verbose_name = "إدارة (شكاوى)"
+        verbose_name_plural = "إدارات الشكاوى"
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return self.name
+
+
+class ComplaintResponsible(models.Model):
+    """Who the complaint is on (الفرع - تجهيز، الطيار...), the department it goes to, and whether the driver's name
+    is asked for."""
+
+    name = models.CharField("المسؤول", max_length=100, unique=True)
+    department = models.ForeignKey(ComplaintDepartment, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="responsibles", verbose_name="الإدارة")
+    asks_driver = models.BooleanField("يطلب اسم المندوب", default=False)
+    active = models.BooleanField("نشط", default=True)
+    order = models.PositiveIntegerField("الترتيب", default=0)
+
+    class Meta:
+        verbose_name = "مسؤول (شكاوى)"
+        verbose_name_plural = "المسؤولين (شكاوى)"
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return self.name
+
+
+class ComplaintType(models.Model):
+    """A kind of problem (نقص عدد، جودة...): its causes, the responsibles that may be chosen with it, and whether it
+    asks the branch for a corrective action (سلامة الغذاء)."""
+
+    name = models.CharField("نوع المشكلة", max_length=100, unique=True)
+    opens_capa = models.BooleanField("يطلب إجراء تصحيحي من الفرع", default=False)
+    # سلامة الغذاء: every quality supervisor hears of it; one of them takes it and says whether the problem is still there
+    safety_pool = models.BooleanField("يروح لمشرفين الجودة (سلامة غذاء)", default=False)
+    responsibles = models.ManyToManyField(ComplaintResponsible, blank=True, related_name="types",
+                                          verbose_name="المسؤولين المسموح بيهم")
+    active = models.BooleanField("نشط", default=True)
+    order = models.PositiveIntegerField("الترتيب", default=0)
+
+    class Meta:
+        verbose_name = "نوع مشكلة"
+        verbose_name_plural = "أنواع المشاكل"
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return self.name
+
+
+class ComplaintCause(models.Model):
+    """A cause of a problem type, and who is usually responsible for it (chosen on its own on the form)."""
+
+    type = models.ForeignKey(ComplaintType, on_delete=models.CASCADE, related_name="causes",
+                             verbose_name="نوع المشكلة")
+    name = models.CharField("السبب الأولي", max_length=100)
+    responsible = models.ForeignKey(ComplaintResponsible, null=True, blank=True, on_delete=models.SET_NULL,
+                                    related_name="+", verbose_name="المسؤول الافتراضي")
+    active = models.BooleanField("نشط", default=True)
+    order = models.PositiveIntegerField("الترتيب", default=0)
+
+    class Meta:
+        verbose_name = "سبب أولي"
+        verbose_name_plural = "الأسباب الأولية"
+        ordering = ["order", "id"]
+        constraints = [models.UniqueConstraint(fields=["type", "name"], name="one_cause_name_per_type")]
+
+    def __str__(self):
+        return self.name
+
+
+class Complaint(models.Model):
+    """A customer complaint about a branch, as the call centre takes it; then the customer-care follow-up call (the
+    department's review — final status and operations rating — is kept for older complaints, not asked any more), and, for a type that asks for it, the branch's
+    corrective action."""
+
+    date = models.DateField("التاريخ", db_index=True)
+    branch = models.ForeignKey(Branch, on_delete=models.PROTECT, related_name="complaints", verbose_name="الفرع")
+    phone = models.CharField("رقم العميل", max_length=20, db_index=True)
+    customer = models.CharField("اسم العميل", max_length=120, blank=True)
+    channel = models.CharField("طريقة الطلب", max_length=100)
+    order_no = models.CharField("رقم الأوردر", max_length=50, blank=True)
+    order_time = models.TimeField("وقت تنفيذ الطلب", null=True, blank=True)
+    complaint_time = models.TimeField("وقت تلقي الشكوى", null=True, blank=True)
+    type = models.CharField("نوع المشكلة", max_length=100, db_index=True)
+    cause = models.CharField("السبب الأولي", max_length=100)
+    responsible = models.CharField("المسؤول", max_length=100)
+    department = models.CharField("الإدارة المسؤولة", max_length=100, blank=True)
+    department_ref = models.ForeignKey(ComplaintDepartment, null=True, blank=True, on_delete=models.SET_NULL,
+                                       related_name="complaints")
+    driver = models.CharField("اسم المندوب", max_length=120, blank=True)
+    details = models.TextField("تفاصيل الشكوى")
+    action = models.CharField("الإجراء المتخذ", max_length=100)
+    reply = models.CharField("رد العميل", max_length=100)
+    compensated = models.BooleanField("تم تعويض العميل", default=False)
+    comp_type = models.CharField("نوع التعويض", max_length=100, blank=True)
+    comp_cost = models.DecimalField("تكلفة التعويض", max_digits=10, decimal_places=2, default=0)
+    documented = models.BooleanField("شكوى موثقة", default=False)
+    notes = models.TextField("ملاحظات إضافية", blank=True)
+    # the department's review
+    final_status = models.CharField("الحالة النهائية", max_length=100, blank=True)
+    ops_rating = models.CharField("تقييم التشغيل", max_length=100, blank=True)
+    review_note = models.TextField("ملاحظة المراجعة", blank=True)
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                    related_name="+")
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    # customer care's follow-up call
+    feedback = models.CharField("الفيد باك", max_length=100, blank=True)
+    feedback_note = models.TextField("ملاحظة الفيد باك", blank=True)
+    feedback_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                    related_name="+")
+    feedback_at = models.DateTimeField(null=True, blank=True)
+    # the branch's corrective action (types that ask for one)
+    capa_required = models.BooleanField("مطلوب إجراء تصحيحي", default=False)
+    capa_cause = models.TextField("سبب المشكلة (من الفرع)", blank=True)
+    capa_action = models.TextField("الإجراء التصحيحي", blank=True)
+    capa_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                related_name="+")
+    capa_at = models.DateTimeField(null=True, blank=True)
+    # who pays the compensation (can change after the complaint is sent; «complaint_charge.edit»)
+    warning = models.BooleanField("الشكوى تنبيه", default=False)
+    verified = models.CharField("الشكوى اتأكدت؟", max_length=3, blank=True, choices=VERIFIED_CHOICES)
+    charge_to = models.CharField("التعويض يتحمّل على", max_length=10, default="dept", choices=CHARGE_CHOICES)
+    charge_branch = models.CharField("الفرع اللي اتحمّل التعويض", max_length=120, blank=True)
+    charge_reason = models.CharField("سبب التحميل على الفرع", max_length=200, blank=True)
+    charge_asked_by = models.CharField("مين طلب التحميل على الفرع", max_length=120, blank=True)
+    charge_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                  related_name="+")
+    charge_at = models.DateTimeField(null=True, blank=True)
+    # سلامة الغذاء: the quality supervisor who took it, what they did, and whether the problem is still there
+    safety = models.BooleanField("سلامة غذاء (لمشرفين الجودة)", default=False, db_index=True)
+    safety_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                  related_name="+")
+    safety_taken_at = models.DateTimeField(null=True, blank=True)
+    safety_action = models.CharField("إجراء مشرف الجودة", max_length=100, blank=True)
+    safety_open = models.BooleanField("المشكلة قائمة", null=True, blank=True)
+    safety_note = models.TextField("ملاحظات مشرف الجودة", blank=True)
+    safety_at = models.DateTimeField(null=True, blank=True)
+    client_id = models.CharField(max_length=64, blank=True, default="", db_index=True)   # saved offline: no doubles
+    imported = models.BooleanField("منقولة من الشيت", default=False)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="+")
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "شكوى عميل"
+        verbose_name_plural = "شكاوى العملاء"
+        ordering = ["-date", "-id"]
+
+    def __str__(self):
+        return f"شكوى {self.pk} — {self.branch} — {self.date}"
+
+    @property
+    def stage(self):
+        """Where the complaint stands: (key, label)."""
+        if self.safety and self.safety_open is None:
+            return "safety", "مستنية مشرف الجودة"
+        if self.capa_required and not self.capa_action:
+            return "capa", "مستنية إجراء الفرع"
+        if not self.feedback:
+            return "feedback", "مستنية الفيد باك"
+        return "done", "خلصت"
+
+
+    @property
+    def unverified(self):
+        return self.verified == "no"
+
+    @property
+    def charge_label(self):
+        """Who pays: «مركز تكلفة إدارة التشغيل», «الفرع: …» or «إرضاء العملاء»."""
+        if self.charge_to == "branch":
+            return f"الفرع: {self.charge_branch}" if self.charge_branch else "الفرع"
+        if self.charge_to == "care":
+            return CARE_CENTRE
+        return f"مركز تكلفة {self.department}" if self.department else "مركز تكلفة الإدارة المسؤولة"
+
+    def refresh_documented(self):
+        """«موثقة» = it has a photo or a video. A complaint brought from the sheet keeps what it had."""
+        documented = self.photos.exists() or self.videos.exists() or (self.imported and self.documented)
+        if documented != self.documented:
+            self.documented = documented
+            self.save(update_fields=["documented"])
+
+
+class ComplaintEvent(models.Model):
+    """One line of a complaint's log: who did what after it was sent (charging, verifying, the food-safety follow-up)."""
+
+    complaint = models.ForeignKey(Complaint, on_delete=models.CASCADE, related_name="events")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                             related_name="+")
+    text = models.CharField(max_length=300)
+    at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-at", "-id"]
+
+
+def complaint_photo_path(instance, filename):
+    return f"complaints/{timezone.now():%Y/%m}/{filename}"
+
+
+class ComplaintPhoto(models.Model):
+    complaint = models.ForeignKey(Complaint, on_delete=models.CASCADE, related_name="photos")
+    image = models.ImageField("صورة", upload_to=complaint_photo_path, width_field="width", height_field="height")
+    width = models.PositiveIntegerField(null=True, editable=False)
+    height = models.PositiveIntegerField(null=True, editable=False)
+    size_bytes = models.PositiveIntegerField(default=0)
+    original_bytes = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+
+
+post_delete.connect(_delete_photo_file, sender=ComplaintPhoto)
+
+
+
+def complaint_video_path(instance, filename):
+    # our own name (never the uploaded one) with the extension the check found: see complaints/videos.py
+    return f"complaints/videos/{timezone.now():%Y/%m}/{uuid.uuid4().hex}.{instance.kind}"
+
+
+class ComplaintVideo(models.Model):
+    """A video of a complaint, kept as it was recorded (no shrinking). Allowed kinds, size and count:
+    «الإعدادات العامة › الصور والفيديو»."""
+    complaint = models.ForeignKey(Complaint, on_delete=models.CASCADE, related_name="videos")
+    file = models.FileField("فيديو", upload_to=complaint_video_path)
+    kind = models.CharField(max_length=10)   # mp4 / mov / webm …
+    size_bytes = models.PositiveBigIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    @property
+    def size_mb(self):
+        return round(self.size_bytes / 1024 / 1024, 1)
+
+
+def _delete_video_file(sender, instance, **kwargs):
+    # the file goes when the row goes (also when the whole complaint is deleted)
+    if instance.file:
+        instance.file.delete(save=False)
+
+
+post_delete.connect(_delete_video_file, sender=ComplaintVideo)

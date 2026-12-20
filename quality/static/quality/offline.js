@@ -1,0 +1,231 @@
+/* Offline support, on every page:
+   - drafts: the evaluation being filled in, saved on the phone as you go (entry.js uses QAOffline.*Draft)
+   - outbox: evaluations and customer complaints saved with no connection; uploaded here as soon as the connection
+     is back (each item says where it goes: `url`, the evaluation form by default)
+   - a bar under the header that says what is waiting, and the service worker registration.
+   Everything is kept per logged-in user (another person logging in on the same phone never uploads it). */
+(function () {
+  const DB_NAME = 'quality-offline', DB_VERSION = 1;
+  const body = document.body;
+  const USER = body.dataset.user || '';
+  let dbp = null;
+  let waitingCount = 0;   // kept up to date by render(), read synchronously when logging out
+
+  function db() {
+    if (!('indexedDB' in window)) return Promise.reject(new Error('no indexedDB'));
+    if (!dbp) dbp = new Promise((resolve, reject) => {
+      const r = indexedDB.open(DB_NAME, DB_VERSION);
+      r.onupgradeneeded = () => {
+        const d = r.result;
+        if (!d.objectStoreNames.contains('drafts')) d.createObjectStore('drafts', { keyPath: 'key' });
+        if (!d.objectStoreNames.contains('outbox')) d.createObjectStore('outbox', { keyPath: 'id', autoIncrement: true });
+      };
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+    });
+    return dbp;
+  }
+  function tx(store, mode, fn) {
+    return db().then((d) => new Promise((resolve, reject) => {
+      const t = d.transaction(store, mode);
+      const s = t.objectStore(store);
+      let out;
+      Promise.resolve(fn(s)).then((v) => { out = v; });
+      t.oncomplete = () => resolve(out);
+      t.onerror = () => reject(t.error);
+      t.onabort = () => reject(t.error);
+    }));
+  }
+  const req = (r) => new Promise((resolve, reject) => { r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
+
+  function uid() {   // works on plain http too (crypto.randomUUID needs https)
+    const a = new Uint8Array(16);
+    crypto.getRandomValues(a);
+    return [...a].map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  const userKey = (key) => USER + '|' + key;
+
+  /* ---------- drafts ---------- */
+  function saveDraft(key, draft) {
+    return tx('drafts', 'readwrite', (s) => s.put({ ...draft, key: userKey(key), user: USER, savedAt: Date.now() }));
+  }
+  function getDraft(key) {
+    return tx('drafts', 'readonly', (s) => req(s.get(userKey(key)))).catch(() => null);
+  }
+  function deleteDraft(key) {
+    return tx('drafts', 'readwrite', (s) => s.delete(userKey(key))).catch(() => {});
+  }
+  function allMine(store) {
+    return tx(store, 'readonly', (s) => req(s.getAll()))
+      .then((all) => (all || []).filter((x) => x.user === USER))
+      .catch(() => []);
+  }
+
+  /* ---------- outbox ---------- */
+  function enqueue(item) {
+    return tx('outbox', 'readwrite', (s) => s.add({ ...item, user: USER, status: 'waiting', queuedAt: Date.now() }))
+      .then(() => render());
+  }
+
+  function cookie(name) {
+    const m = document.cookie.match('(?:^|; )' + name + '=([^;]*)');
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+
+  // one upload; returns {ok, data} | {invalid, errors} | {login} | {retry}
+  async function send(entries, { offline, url } = {}) {
+    const fd = new FormData();
+    const token = cookie('csrftoken');
+    entries.forEach(([k, v]) => {
+      if (k === 'csrfmiddlewaretoken') return;
+      if (v instanceof Blob) fd.append(k, v, v.name || 'photo.jpg'); else fd.append(k, v);
+    });
+    fd.append('csrfmiddlewaretoken', token);
+    if (offline) fd.append('offline', '1');
+    let res;
+    try {
+      res = await fetch(url || '/evaluate/', {
+        method: 'POST', body: fd, credentials: 'same-origin',
+        headers: { 'X-Entry-Sync': '1', 'X-CSRFToken': token },
+      });
+    } catch (e) {
+      return { retry: true, network: true };
+    }
+    const path = new URL(res.url, location.origin).pathname;
+    if (res.redirected && (path.startsWith('/login') || path.startsWith('/password'))) return { login: true };
+    if (res.status === 403) return { login: true };   // session or security token expired
+    if (res.status === 422) {
+      const data = await res.json().catch(() => ({}));
+      return { invalid: true, errors: data.errors || [], missing: data.missing || [] };
+    }
+    if (res.ok && (res.headers.get('Content-Type') || '').includes('json')) return { ok: true, data: await res.json() };
+    return { retry: true };
+  }
+
+  let syncing = false;
+  async function sync() {
+    if (syncing || !USER || !navigator.onLine) return render();
+    syncing = true;
+    try {
+      const items = (await allMine('outbox')).sort((a, b) => a.id - b.id);
+      for (const it of items) {
+        const r = await send(it.entries, { offline: true, url: it.url });
+        if (r.ok) {
+          await tx('outbox', 'readwrite', (s) => s.delete(it.id));
+          note(it.kind === 'complaint' ? '✓ اترفعت شكوى «' + (it.branchName || '') + '» رقم ' + r.data.id
+            : '✓ اترفع تقييم «' + (it.branchName || '') + '» يوم ' + it.date, 'success');
+        } else if (r.invalid) {
+          // the server refused it (e.g. a photo it can't read): back to a draft the user can open and fix
+          await saveDraft(it.draftKey, { ...it, errors: r.errors, missing: r.missing });
+          await tx('outbox', 'readwrite', (s) => s.delete(it.id));
+        } else if (r.login) {
+          await tx('outbox', 'readwrite', (s) => s.put({ ...it, status: 'login' }));
+          break;
+        } else {
+          break;   // no connection / server busy: try again later
+        }
+      }
+    } finally {
+      syncing = false;
+    }
+    return render();
+  }
+
+  /* ---------- status bar under the header ---------- */
+  async function render() {
+    const bar = document.getElementById('syncBar');
+    if (!bar || !USER) return;
+    const out = await allMine('outbox');
+    waitingCount = out.length;
+    const review = (await allMine('drafts')).filter((d) => d.errors && d.errors.length);
+    const login = out.filter((x) => x.status === 'login').length;
+    const waiting = out.length - login;
+    let html = '';
+    const what = (list) => {   // «3 تقييم و 1 شكوى»
+      const c = list.filter((x) => x.kind === 'complaint').length, e = list.length - c;
+      return [e ? '<b>' + e + '</b> تقييم' : '', c ? '<b>' + c + '</b> شكوى' : ''].filter(Boolean).join(' و ');
+    };
+    if (login) {
+      html = '<span>🔒 ادخل تاني علشان ' + what(out) + ' محفوظين على الموبايل يترفعوا.</span>'
+        + '<a class="btn sm" href="/login/?next=' + encodeURIComponent(location.pathname) + '">دخول</a>';
+    } else if (waiting) {
+      const she = out.every((x) => x.kind === 'complaint');   // «شكوى محفوظة … هتترفع»
+      html = '<span>📤 ' + what(out) + (she ? ' محفوظة على الموبايل' : ' محفوظ على الموبايل')
+        + (navigator.onLine ? (she ? ' — بتترفع دلوقتي…' : ' — بيترفع دلوقتي…') : (she ? ' — هتترفع لوحدها لما النت يرجع.' : ' — هيترفع لوحده لما النت يرجع.')) + '</span>'
+        + (navigator.onLine ? '' : '<button type="button" class="btn ghost sm" data-sync-now>جرّب دلوقتي</button>');
+    }
+    review.forEach((d) => {
+      if (d.kind === 'complaint') {
+        html += '<span class="sync-review">⚠️ شكوى «' + esc(d.branchName || '') + '» محتاجة مراجعة</span>'
+          + '<a class="btn ghost sm" href="/complaints/new/?draft=' + encodeURIComponent(d.draftKey || '') + '">افتحها</a>';
+        return;
+      }
+      html += '<span class="sync-review">⚠️ تقييم «' + esc(d.branchName || '') + '» يوم ' + esc(d.date || '') + ' محتاج مراجعة</span>'
+        + '<a class="btn ghost sm" href="/evaluate/?' + (d.report && d.report !== 'quality' ? 'report=' + encodeURIComponent(d.report) + '&' : '') + 'branch=' + encodeURIComponent(d.branchId) + '&date=' + encodeURIComponent(d.date) + (d.night ? '&night=1' : '') + '">افتحه</a>';
+    });
+    bar.innerHTML = html;
+    bar.hidden = !html;
+    bar.classList.toggle('warn', !!(login || review.length));
+    const btn = bar.querySelector('[data-sync-now]');
+    if (btn) btn.addEventListener('click', () => { btn.disabled = true; sync(); });
+  }
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function note(text, kind) {
+    let box = document.querySelector('.toasts');
+    if (!box) { box = document.createElement('div'); box.className = 'toasts'; document.body.appendChild(box); }
+    const t = document.createElement('div');
+    t.className = 'toast ' + (kind || 'info');
+    t.textContent = text;
+    box.appendChild(t);
+    setTimeout(() => t.remove(), 5200);
+  }
+
+  /* ---------- service worker (https only: the public link; plain-http LAN still gets drafts + outbox) ---------- */
+  if ('serviceWorker' in navigator && window.isSecureContext && USER) {
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+    keepForms();
+  }
+
+  // empty forms of this person's branches (and the new-complaint form for whoever records complaints), kept on
+  // the phone; refreshed every 6 hours, when the list changes, or when a new app version started with an empty copy
+  async function keepForms() {
+    const ids = (body.dataset.forms || '').split(',').filter(Boolean);
+    const complaints = body.dataset.complaintForm === '1';
+    if ((!ids.length && !complaints) || !navigator.onLine || !('caches' in window)) return;
+    const reg = await navigator.serviceWorker.ready;
+    if (!reg.active) return;
+    const urls = ids.length ? ['/evaluate/?blank=1', ...ids.map((id) => '/evaluate/?branch=' + id + '&blank=1'),
+                               '/evaluate/?report=maintenance&blank=1',
+                               ...ids.map((id) => '/evaluate/?report=maintenance&branch=' + id + '&blank=1')] : [];
+    if (complaints) urls.push('/complaints/new/');
+    const stamp = USER + '|' + ids.join(',') + (complaints ? '|c' : '');
+    let have = 0;
+    const name = (await caches.keys()).find((k) => k.startsWith('qa-forms-'));
+    if (name) have = (await (await caches.open(name)).keys()).length;
+    let last = {};
+    try { last = JSON.parse(localStorage.getItem('qa-forms') || '{}'); } catch (e) { /* ignore */ }
+    const fresh = last.stamp === stamp && Date.now() - (last.at || 0) < 6 * 3600 * 1000 && have >= urls.length;
+    if (fresh) return;
+    reg.active.postMessage({ type: 'cache-forms', urls });
+    try { localStorage.setItem('qa-forms', JSON.stringify({ stamp, at: Date.now() })); } catch (e) { /* ignore */ }
+  }
+
+  // leaving: forget this user's empty forms; warn if something is still waiting to upload
+  document.querySelectorAll('form[action$="/logout/"]').forEach((f) => f.addEventListener('submit', (e) => {
+    if (waitingCount && !confirm('فيه ' + waitingCount + ' تقييم أو شكوى لسه ماترفعوش. لو خرجت مش هيترفعوا غير لما تدخل بنفس الحساب تاني. تخرج؟')) {
+      e.preventDefault();
+      return;
+    }
+    if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ type: 'clear-forms' });
+    try { localStorage.removeItem('qa-forms'); } catch (err) { /* ignore */ }
+  }));
+
+  window.addEventListener('online', () => sync());
+  window.addEventListener('offline', () => render());
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
+  setInterval(() => { if (navigator.onLine) sync(); }, 60000);
+
+  window.QAOffline = { uid, saveDraft, getDraft, deleteDraft, enqueue, send, sync, render, note, user: USER };
+  if (USER) sync();
+})();

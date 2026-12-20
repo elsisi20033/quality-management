@@ -1,0 +1,41 @@
+{% load static %}<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<script>(function(){try{var t=localStorage.getItem('theme');if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();</script>
+
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+{% include "quality/_brand_head.html" %}
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>تسجيل الدخول — إدارة الجودة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'quality/base.css' %}?v=1"><link rel="stylesheet" href="{% static 'quality/pages.css' %}?v=1"><link rel="stylesheet" href="{% static 'quality/features.css' %}?v=1">
+</head>
+<body class="auth">
+<main class="auth-wrap">
+  <div class="auth-brand">
+    {% if brand_logo %}<img src="{{ brand_logo }}" alt="الشعار">{% else %}<i><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M12 3l7 4v5c0 4.5-3 8-7 9-4-1-7-4.5-7-9V7z"/></svg></i>{% endif %}
+    <h1>{{ app_name|default:"إدارة الجودة" }}</h1>
+      </div>
+  <form method="post" class="card auth-card" novalidate>{% csrf_token %}
+    <h2>تسجيل الدخول</h2>
+    {% if form.country_message %}<div class="form-err">🌍 {{ form.country_message }}</div>
+    {% elif form.non_field_errors %}<div class="form-err">اسم الدخول أو كلمة السر غلط، أو الحساب موقوف.</div>{% endif %}
+    {% if next and not form.errors %}<div class="note-box" style="margin:0 0 14px">سجّل دخولك علشان تكمل.</div>{% endif %}
+    <div class="field"><label for="id_username">اسم الدخول</label>
+      <input class="input" type="text" name="username" id="id_username" value="{{ form.username.value|default:'' }}" autocomplete="username" autocapitalize="none" autofocus required dir="ltr"></div>
+    <div class="field" style="margin-top:12px"><label for="id_password">كلمة السر</label>
+      <div class="pw"><input class="input" type="password" name="password" id="id_password" autocomplete="current-password" required dir="ltr">
+        <button type="button" class="pw-eye" aria-label="إظهار كلمة السر" onclick="const i=document.getElementById('id_password');i.type=i.type==='password'?'text':'password'">👁</button></div></div>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn" style="width:100%;margin-top:18px">دخول</button>
+  </form>
+  <p class="muted" style="text-align:center">نسيت كلمة السر؟ كلّم مدير النظام.</p>
+  <p class="muted" style="text-align:center;font-size:.85em"><a href="{% url 'privacy' %}">سياسة الخصوصية / Privacy policy</a></p>
+</main>
+</body>
+</html>

@@ -1,0 +1,64 @@
+"""The company's departments (الإدارات): add one, rename it, switch it off or delete it. A department groups jobs in
+the organisation chart; which jobs are in it is chosen on each job's page. Each department keeps the permissions a
+new job in it starts with. Same permission as the jobs («jobs»)."""
+from django import forms
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied
+from django.shortcuts import get_object_or_404, redirect, render
+
+from ..models import Department
+from ..permissions import FREE_CAPS, all_caps, can, cap_matrix, caps_of, require, role_of
+
+
+class DepartmentForm(forms.ModelForm):
+    class Meta:
+        model = Department
+        fields = ["name", "icon", "help", "active", "order"]
+
+    def clean_name(self):
+        return " ".join(self.cleaned_data["name"].split())
+
+
+@require("jobs.view")
+def department_edit(request, pk=None):
+    """Add a department (no pk) or change one; the page lists the jobs in it."""
+    dept = get_object_or_404(Department, pk=pk) if pk else None
+    if request.method == "POST":
+        if not can(request.user, "jobs.edit"):
+            raise PermissionDenied
+        form = DepartmentForm(request.POST, instance=dept)
+        if form.is_valid():
+            dept = form.save(commit=False)
+            dept.caps = _allowed_caps(request.user, request.POST.getlist("caps"), dept.caps if dept.pk else [])
+            dept.save()
+            messages.success(request, f"تم حفظ إدارة «{dept.name}».")
+            return redirect("org")
+    else:
+        start = {"order": Department.objects.count()} if dept is None else None
+        form = DepartmentForm(instance=dept, initial=start)
+    ticked = set(request.POST.getlist("caps")) if request.method == "POST" else set(dept.caps if dept else [])
+    return render(request, "quality/department_form.html", {
+        "form": form, "obj": dept, "jobs": list(dept.jobs.all()) if dept else [],
+        "can_save": can(request.user, "jobs.edit"), **cap_matrix(ticked, caps_of(request.user)),
+    })
+
+
+def _allowed_caps(actor, posted, current):
+    """The starting permissions to keep: what was ticked, except that someone who isn't a system admin can't add
+    or take away a permission they don't have themselves (the same rule as a job's page)."""
+    caps = set(posted) & set(all_caps())
+    if role_of(actor) != "admin":
+        locked = set(all_caps()) - caps_of(actor) - FREE_CAPS
+        caps = (caps - locked) | (set(current) & locked)
+    return [c for c in all_caps() if c in caps]
+
+
+@require("jobs.delete")
+def department_delete(request, pk):
+    """Delete a department: its jobs stay, with no department (they can be moved to another one)."""
+    dept = get_object_or_404(Department, pk=pk)
+    if request.method == "POST":
+        dept.delete()
+        messages.success(request, f"اتمسحت إدارة «{dept.name}»، ووظايفها بقت من غير إدارة.")
+        return redirect("org")
+    return redirect("department_edit", pk=pk)

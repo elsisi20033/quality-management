@@ -1,0 +1,264 @@
+{% extends "quality/base.html" %}
+{% block title %}{% if c %}تعديل شكوى {{ c.pk }}{% else %}شكوى جديدة{% endif %} — إدارة الجودة{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>💬 {% if c %}تعديل الشكوى رقم {{ c.pk }}{% else %}شكوى جديدة{% endif %}</h1>
+    <p>{% if c %}التاريخ: {{ c.date|date:"d/m/Y" }}{% else %}التاريخ بيتسجل لوحده: <b class="num">{{ today|date:"d/m/Y" }}</b>{% endif %}</p></div>
+  <a class="btn ghost" href="{% if c %}{% url 'complaint_detail' c.pk %}{% else %}{% url 'complaints' %}{% endif %}">← رجوع</a>
+</div>
+{% if not c %}{% include "quality/_report_tabs.html" with base="" %}{% endif %}
+{% if errors %}<div class="card note-box forced" role="alert" style="display:block">{% for e in errors %}<div>⚠️ {{ e }}</div>{% endfor %}</div>{% endif %}
+{% if not types or not branches %}
+<div class="card note-box">لازم يبقى فيه {% if not branches %}فروع بيع نشطة{% endif %}{% if not types and not branches %} و{% endif %}{% if not types %}أنواع مشاكل{% endif %} الأول.
+  {% if perm.complaint_data.view %}<a href="{% url 'complaint_settings' %}">إعدادات الشكاوى</a>.{% endif %}</div>
+{% endif %}
+<form method="post" enctype="multipart/form-data" class="cmp-form" id="cmpForm" novalidate>{% csrf_token %}
+  <div class="card">
+    <div class="card-title"><span class="cmp-n">1</span> العميل</div>
+    <div class="grid g2">
+      <div class="field"><label for="f-phone">رقم العميل *</label>
+        <input class="input num" id="f-phone" name="phone" type="tel" inputmode="numeric" maxlength="14" dir="ltr" placeholder="موبايل أو أرضي بالكود" value="{{ d.phone|default:'' }}" required autocomplete="off"{% if keep_phone %} readonly title="مش من صلاحيتك تشوف أو تغيّر رقم العميل"{% endif %}></div>
+      <div class="field"><label for="f-customer">اسم العميل{% if not c %} *{% endif %}</label>
+        <input class="input" id="f-customer" name="customer" maxlength="120" value="{{ d.customer|default:'' }}" placeholder="بيتملى لوحده لو العميل اشتكى قبل كده" autocomplete="off" {% if not c %}required{% endif %}></div>
+    </div>
+    <div class="note-box forced" id="history" hidden></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="cmp-n">2</span> الطلب</div>
+    <div class="field"><span class="lbl-t">الفرع *</span>
+      <div class="chips cmp-pick">{% for b in branches %}<label class="chip-chk"><input type="radio" name="branch" value="{{ b.pk }}" {% if d.branch == b.pk|stringformat:"s" %}checked{% endif %}> {{ b.name }}</label>{% endfor %}</div></div>
+    <div class="field"><span class="lbl-t">طريقة الطلب *</span>
+      <div class="chips cmp-pick">{% for n in lists.channel %}<label class="chip-chk"><input type="radio" name="channel" value="{{ n }}" {% if d.channel == n %}checked{% endif %}> {{ n }}</label>{% endfor %}</div></div>
+    <div class="grid g3">
+      <div class="field"><label for="f-otime">وقت تنفيذ الطلب</label><input class="input" type="time" id="f-otime" name="order_time" value="{{ d.order_time|default:'' }}"></div>
+      <div class="field"><label for="f-ctime">وقت تلقي الشكوى</label><input class="input" type="time" id="f-ctime" name="complaint_time" value="{{ d.complaint_time|default:'' }}"></div>
+      <div class="field"><label for="f-ono">رقم الأوردر</label><input class="input num" id="f-ono" name="order_no" value="{{ d.order_no|default:'' }}" placeholder="اختياري"></div>
+    </div>
+    {% if c %}<div class="field"><label for="f-date">التاريخ</label><input class="input" type="date" id="f-date" name="date" value="{{ d.date }}" max="{{ today|date:'Y-m-d' }}"></div>{% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="cmp-n">3</span> المشكلة</div>
+    <div class="field"><span class="lbl-t">نوع المشكلة *</span>
+      <div class="chips cmp-pick" id="typeChips">{% for t in types %}<label class="chip-chk"><input type="radio" name="type" value="{{ t.name }}" {% if d.type == t.name %}checked{% endif %}> {{ t.name }}</label>{% endfor %}</div></div>
+    <div class="field"><label for="f-cause">السبب الأولي *</label>
+      <select class="input" id="f-cause" name="cause" data-val="{{ d.cause|default:'' }}"><option value="">اختار نوع المشكلة الأول</option></select></div>
+    <div class="field"><span class="lbl-t">المسؤول *</span>
+      <div class="chips cmp-pick" id="respChips" data-val="{{ d.responsible|default:'' }}"><span class="muted">اختار نوع المشكلة الأول</span></div>
+      <div class="cmp-dept-line" id="deptLine" hidden>الإدارة المسؤولة: <b></b></div></div>
+    <div class="field" id="driverBox" hidden><label for="f-driver">اسم المندوب</label><input class="input" id="f-driver" name="driver" value="{{ d.driver|default:'' }}"></div>
+    <div class="note-box forced" id="capaNote" hidden>⚠️ النوع ده بيطلب إجراء تصحيحي من الفرع: مدير الفرع هيتبلغ.</div>
+    <div class="field"><label for="f-details">تفاصيل الشكوى *</label>
+      <textarea class="input" id="f-details" name="details" rows="4" placeholder="اكتب اللي العميل قاله بالظبط…">{{ d.details|default:'' }}</textarea></div>
+    <div class="field"><label for="f-photos">صور (اختياري، لحد {{ max_photos }})</label>
+      {% if c and c.photos.all %}<div class="thumbs sup-thumbs sup-old">{% for p in c.photos.all %}
+        <label class="sup-ph"><img src="{{ p.image.url }}" alt="صورة" loading="lazy"><span class="chk-mini"><input type="checkbox" name="remove_photo" value="{{ p.pk }}"> امسحها</span></label>
+      {% endfor %}</div>{% endif %}
+      <div class="thumbs">{% include "quality/_photo_picker.html" with name="photos" input_id="f-photos" max=max_photos have=c.photos.all|length %}</div></div>
+    {% if max_videos %}{% include "quality/complaints/_video_field.html" %}{% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="cmp-n">4</span> الحل</div>
+    <div class="grid g2">
+      <div class="field"><label for="f-action">الإجراء المتخذ *</label>
+        <select class="input" id="f-action" name="action"><option value="">اختار الإجراء</option>
+          {% for n in lists.action %}<option value="{{ n }}" {% if d.action == n %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+      <div class="field"><span class="lbl-t">رد العميل *</span>
+        <div class="chips cmp-pick">{% for n in lists.reply %}<label class="chip-chk"><input type="radio" name="reply" value="{{ n }}" {% if d.reply == n %}checked{% endif %}> {{ n }}</label>{% endfor %}</div></div>
+    </div>
+    <div class="field"><span class="lbl-t">تم تعويض العميل؟ *</span>
+      <div class="chips cmp-pick"><label class="chip-chk"><input type="radio" name="compensated" value="1" {% if d.compensated == "1" %}checked{% endif %}> نعم</label>
+        <label class="chip-chk"><input type="radio" name="compensated" value="0" {% if d.compensated == "0" %}checked{% endif %}> لا</label></div></div>
+    <div class="cmp-comp" id="compBox" hidden>
+      <div class="field"><span class="lbl-t">نوع التعويض *</span>
+        <div class="chips cmp-pick">{% for n in lists.comp %}<label class="chip-chk"><input type="radio" name="comp_type" value="{{ n }}" {% if d.comp_type == n %}checked{% endif %}> {{ n }}</label>{% endfor %}</div></div>
+      <div class="field" id="costBox"><label for="f-cost"><span id="costLbl">تكلفة التعويض</span> (جنيه) *</label><input class="input num" id="f-cost" name="comp_cost" inputmode="decimal" value="{{ d.comp_cost|default:'' }}" placeholder="0"></div>
+    </div>
+    <p class="muted" id="noComp" hidden>مفيش تعويض، والتكلفة هتتسجل صفر.</p>
+    <div class="field"><span class="lbl-t">التعويض يتحمّل على{% if may_charge %} *{% endif %}</span>
+      {% if may_charge %}<div class="chips cmp-pick">
+        <label class="chip-chk"><input type="radio" name="charge" value="dept" {% if d.charge != "care" %}checked{% endif %}> تحميل على مركز تكلفة <span id="chargeDept">{{ c.department|default:"الإدارة المسؤولة" }}</span></label>
+        <label class="chip-chk"><input type="radio" name="charge" value="care" {% if d.charge == "care" %}checked{% endif %}> إرضاء العملاء (مش قادرين نتأكد منها)</label>
+      </div>
+      <label class="chip-chk" style="margin-top:8px"><input type="checkbox" name="warning" value="1" {% if d.warning %}checked{% endif %}> الشكوى تنبيه</label>
+      {% else %}<p style="margin:0"><b>{{ c.charge_label }}</b>{% if c.warning %} · الشكوى تنبيه{% endif %} <span class="muted">(بيتغيّر من مدير الكول سنتر أو المشرفين{% if c.charge_to == "branch" %} من صفحة الشكوى{% endif %})</span></p>{% endif %}
+    </div>
+    <p class="muted" style="margin:0 0 12px;font-size:13px">📎 الشكوى بتبقى «موثقة» لوحدها لما يكون فيها صور.</p>
+    <div class="field"><label for="f-notes">ملاحظات إضافية</label><textarea class="input" id="f-notes" name="notes" rows="2">{{ d.notes|default:'' }}</textarea></div>
+  </div>
+  <div class="sup-save"><button class="btn" {% if not types or not branches %}disabled{% endif %}>💾 {% if c %}حفظ التعديل{% else %}حفظ الشكوى{% endif %}</button></div>
+</form>
+{{ types|json_script:"cmpTypes" }}{{ needs_comp|json_script:"cmpNeedsComp" }}{{ has_cost|json_script:"cmpHasCost" }}
+<script>
+(function(){
+  const touched={};   // what the person chose by hand: an earlier complaint doesn't change it
+  const form=document.getElementById('cmpForm'), types=JSON.parse(document.getElementById('cmpTypes').textContent);
+  const needsComp=JSON.parse(document.getElementById('cmpNeedsComp').textContent), hasCost=JSON.parse(document.getElementById('cmpHasCost').textContent);
+  const cause=document.getElementById('f-cause'), respBox=document.getElementById('respChips');
+  const val=n=>{const x=form.querySelector('input[name="'+n+'"]:checked'); return x?x.value:'';};
+  const show=(id,on)=>{document.getElementById(id).hidden=!on;};
+  function curType(){ return types.find(t=>t.name===val('type')); }
+  function fillType(keep){
+    const t=curType();
+    const oldCause=keep?cause.dataset.val:'', oldResp=keep?respBox.dataset.val:val('responsible');
+    cause.replaceChildren(new Option(t?'اختار السبب':'اختار نوع المشكلة الأول',''));
+    respBox.replaceChildren();
+    if(!t){ const s=document.createElement('span'); s.className='muted'; s.textContent='اختار نوع المشكلة الأول'; respBox.append(s); }
+    else{
+      t.causes.forEach(n=>cause.append(new Option(n,n,false,n===oldCause)));
+      t.resps.forEach(r=>{
+        const l=document.createElement('label'); l.className='chip-chk';
+        const i=document.createElement('input'); i.type='radio'; i.name='responsible'; i.value=r.name; i.checked=(r.name===oldResp);
+        l.append(i,' '+r.name); respBox.append(l);
+      });
+    }
+    show('capaNote', !!(t&&t.capa)); fillResp();
+  }
+  function fillResp(){
+    const t=curType(), r=t&&t.resps.find(x=>x.name===val('responsible'));
+    const line=document.getElementById('deptLine');
+    line.hidden=!(r&&r.dept); if(r) line.querySelector('b').textContent=r.dept;
+    const cd=document.getElementById('chargeDept'); if(cd) cd.textContent=(r&&r.dept)||'الإدارة المسؤولة';
+    show('driverBox', !!(r&&r.driver));
+  }
+  function fillComp(){
+    const yes=val('compensated')==='1', no=val('compensated')==='0';
+    show('compBox', yes); show('noComp', no);
+    show('costBox', yes && (!val('comp_type') || hasCost.includes(val('comp_type'))));
+    document.getElementById('costLbl').textContent=val('comp_type').includes('توصيل')?'قيمة التوصيل':'تكلفة التعويض';
+  }
+  form.addEventListener('change',e=>{
+    const n=e.target.name;
+    if(n==='type') fillType(false);
+    if(n==='cause'){   // the usual responsible for this cause is picked on its own (it can still be changed)
+      const t=curType(), r=t&&t.suggest[cause.value];
+      const i=r&&[...respBox.querySelectorAll('input[name=responsible]')].find(x=>x.value===r);
+      if(i){ i.checked=true; fillResp(); }
+    }
+    if(n==='channel'||n==='branch') touched[n]=true;
+    if(n==='responsible') fillResp();
+    if(n==='reply' && needsComp.includes(val('reply'))){ const y=form.querySelector('input[name=compensated][value="1"]'); if(y) y.checked=true; }
+    if(n==='compensated'||n==='comp_type'||n==='reply') fillComp();
+  });
+  fillType(true); fillComp();
+
+  // the customer's earlier complaints
+  const phone=document.getElementById('f-phone'), name=document.getElementById('f-customer'), box=document.getElementById('history');
+  let last='';
+  function digits(v){ return v.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,''); }
+  function look(){
+    const p=digits(phone.value); if(p===last) return; last=p; box.hidden=true;
+    if(!/^(01\d{9}|0[2-9]\d{7,8})$/.test(p)) return;
+    fetch('{% url "complaint_lookup" %}?phone='+p{% if c %}+'&skip={{ c.pk }}'{% endif %},{credentials:'same-origin'}).then(r=>r.json()).then(j=>{
+      if(!j.count || p!==last) return;
+      box.replaceChildren();
+      const b=document.createElement('b'); b.textContent='⚠️ العميل ده اشتكى '+j.count+' مرة قبل كده';
+      const s=document.createElement('div'); s.textContent='آخر شكوى: '+j.last+' · اتعوّض بإجمالي '+j.cost+' جنيه';
+      const w=document.createElement('div'); w.append(b,s); box.append(w); box.hidden=false;
+      if(!name.value && j.name) name.value=j.name;
+      {% if not c %}// start on the branch and the order channel of their last complaint
+      [['branch',j.branch],['channel',j.channel]].forEach(([n,v])=>{
+        const o=v!=null&&!touched[n]&&form.querySelector('input[name="'+n+'"][value="'+CSS.escape(String(v))+'"]');
+        if(o){ o.checked=true; touched[n]=false; }
+      });{% endif %}
+    }).catch(()=>{});
+  }
+  phone.addEventListener('input',look); look();
+  const saveBtn=form.querySelector('.sup-save .btn');
+  // offline.js loads at the end of the page: set up once it's there
+  document.addEventListener('DOMContentLoaded',()=>{
+  const Q=window.QAOffline;
+  {% if c %}const offlineOk=false;{% else %}const offlineOk=!!Q;{% endif %}
+  if(!offlineOk){ form.addEventListener('submit',()=>{ if(saveBtn){ setTimeout(()=>saveBtn.disabled=true,0); } }); return; }
+
+  /* a new complaint works with no connection, like evaluations: what's typed is kept on the phone as a draft,
+     and one saved with no connection waits there and is uploaded on its own (offline.js) */
+  const key=new URLSearchParams(location.search).get('draft')||'complaint';
+  let clientId=Q.uid();
+  const pad=n=>String(n).padStart(2,'0');
+  const today=()=>{ const x=new Date(); return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate()); };
+  const branchName=()=>{ const x=form.querySelector('input[name=branch]:checked'); return x?x.parentNode.textContent.trim():''; };
+  function entries(){
+    const fd=new FormData(form); fd.set('client_id',clientId);
+    return [...fd.entries()].filter(([k,v])=>k!=='csrfmiddlewaretoken' && !(v instanceof File && !v.size));
+  }
+  const anyInput=()=>entries().some(([k,v])=>k!=='client_id' && (v instanceof Blob || String(v).trim()));
+  let timer=null;
+  function saveSoon(){
+    clearTimeout(timer);
+    timer=setTimeout(()=>{
+      if(!anyInput()){ Q.deleteDraft(key).catch(()=>{}); return; }
+      Q.saveDraft(key,{kind:'complaint',draftKey:key,clientId,branchName:branchName(),date:today(),entries:entries()}).catch(()=>{});
+    },500);
+  }
+  form.addEventListener('change',saveSoon); form.addEventListener('input',saveSoon);
+
+  function showErrors(list){
+    let box=document.getElementById('cmpErrors');
+    if(!box){ box=document.createElement('div'); box.id='cmpErrors'; box.className='card note-box forced'; box.setAttribute('role','alert'); box.style.display='block'; form.before(box); }
+    box.replaceChildren(...list.map(x=>{ const d=document.createElement('div'); d.textContent='⚠️ '+x; return d; }));
+    box.scrollIntoView({behavior:'smooth',block:'center'});
+  }
+  async function restore(){
+    const d=await Q.getDraft(key);
+    if(!d || !d.entries) return;
+    clientId=d.clientId||clientId;
+    const files=[], videos=[];
+    d.entries.forEach(([k,v])=>{
+      if(v instanceof Blob){ if(k==='photos') files.push(v instanceof File?v:new File([v],'photo.jpg',{type:v.type||'image/jpeg'}));
+        else if(k==='videos') videos.push(v instanceof File?v:new File([v],v.name||'video.mp4',{type:v.type})); return; }
+      if(k==='cause'){ cause.dataset.val=v; return; }
+      if(k==='responsible'){ respBox.dataset.val=v; return; }
+      if(k==='branch'||k==='channel') touched[k]=true;
+      const el=form.querySelector('[name="'+CSS.escape(k)+'"]');
+      if(!el) return;
+      if(el.type==='radio'||el.type==='checkbox'){ const o=form.querySelector('[name="'+CSS.escape(k)+'"][value="'+CSS.escape(v)+'"]'); if(o) o.checked=true; }
+      else if(el.type!=='file') el.value=v;
+    });
+    if(files.length){ try{ const dt=new DataTransfer(); files.forEach(f=>dt.items.add(f)); const fp=document.getElementById('f-photos'); fp.files=dt.files; fp.dispatchEvent(new Event('change')); }catch(e){ /* old browser: photos again */ } }
+    const fv=document.getElementById('f-videos');
+    if(videos.length && fv){ try{ const dt=new DataTransfer(); videos.forEach(f=>dt.items.add(f)); fv.files=dt.files; fv.dispatchEvent(new Event('change')); }catch(e){ /* old browser: pick the video again */ } }
+    fillType(true); fillComp(); last=''; look();
+    const when=new Date(d.savedAt).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'});
+    const box=document.createElement('div');
+    box.id='cmpDraft'; box.className='card draft-box'+(d.errors&&d.errors.length?' warn':'');
+    const head=document.createElement('div'), b=document.createElement('b'), m=document.createElement('span');
+    b.textContent=d.errors&&d.errors.length?'⚠️ الشكوى دي ماتحفظتش، صلّحها واحفظ تاني':'📝 رجّعنا اللي كنت كاتبه';
+    m.className='muted'; m.textContent=' — محفوظ على الموبايل الساعة '+when;
+    head.append(b,m);
+    if(d.errors&&d.errors.length){ const ul=document.createElement('ul'); d.errors.forEach(x=>{ const li=document.createElement('li'); li.textContent=x; ul.append(li); }); head.append(ul); }
+    const drop=document.createElement('button'); drop.type='button'; drop.className='btn ghost sm'; drop.textContent='تجاهل المسودة';
+    drop.addEventListener('click',async()=>{ if(!confirm('تمسح اللي كنت كاتبه وتبدأ من الأول؟')) return; await Q.deleteDraft(key); await Q.render(); location.href='{% url "complaint_new" %}'; });
+    box.append(head,drop); form.before(box);
+  }
+
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const payload=entries();
+    saveBtn.disabled=true; const label=saveBtn.innerHTML; saveBtn.textContent='بيتحفظ…';
+    try{
+      const r=navigator.onLine?await Q.send(payload,{url:'{% url "complaint_new" %}'}):{retry:true};
+      if(r.ok){ await Q.deleteDraft(key); await Q.render(); location.href=r.data.url; return; }
+      if(r.invalid){ showErrors(r.errors); return; }
+      // no connection (or the session ended): keep it on the phone, it goes up on its own
+      const item={kind:'complaint',url:'{% url "complaint_new" %}',draftKey:'complaint|'+clientId,clientId,
+                  branchName:branchName(),date:today(),entries:[...payload,['date',today()]]};
+      await Q.enqueue(item);
+      await Q.deleteDraft(key);
+      if(r.login) Q.sync();
+      form.replaceChildren();
+      ['cmpDraft','cmpErrors'].forEach(id=>{ const x=document.getElementById(id); if(x) x.remove(); });
+      const card=document.createElement('div'); card.className='card empty queued';
+      card.innerHTML='<div class="ico">📤</div><h3>الشكوى اتحفظت على الموبايل</h3>'
+        +'<p class="muted">مفيش نت دلوقتي. الشكوى هتترفع لوحدها أول ما النت يرجع وتفتح التطبيق، وبعدها إشعارها هيوصل للإدارة. رسالة الواتساب هتلاقيها في صفحة الشكوى بعد ما تترفع.</p>'
+        +'<a class="btn" href="{% url "complaint_new" %}">شكوى تانية</a>';
+      form.append(card); card.scrollIntoView({behavior:'smooth',block:'center'});
+    }finally{ saveBtn.disabled=false; saveBtn.innerHTML=label; }
+  });
+  restore();
+  });
+})();
+</script>
+{% endblock %}

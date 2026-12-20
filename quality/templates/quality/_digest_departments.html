@@ -1,0 +1,19 @@
+{% comment %}The weekly report's «الإدارات»: one block per department (department_board.digest_rows).{% endcomment %}
+<h3 class="sec">الإدارات</h3>
+<table class="grid">
+  <thead><tr><th>الإدارة</th><th>التقرير</th><th class="c">عدد التقارير</th><th>المتوسط</th><th class="c">الهدف</th><th class="c">الشكاوى</th><th class="c">الناس</th></tr></thead>
+  {% for d in departments %}
+  {% for r in d.reports %}<tr>
+    {% if forloop.first %}<td class="item-label" rowspan="{{ d.reports|length }}">{{ d.dept }}</td>{% endif %}
+    <td>{{ r.t.name }}</td>
+    <td class="c num">{{ r.count }}</td>
+    <td>{% if r.avg is not None %}<b class="num {{ r.grade }}">{{ r.avg }}%</b>{% else %}—{% endif %}</td>
+    <td class="c num">{% if r.t_status %}<span class="pill {{ r.t_tone }}">{{ r.t_sign }} {{ r.target|floatformat:"-1" }}%</span>{% elif r.target %}{{ r.target|floatformat:"-1" }}%{% else %}—{% endif %}</td>
+    {% if forloop.first %}<td class="c num" rowspan="{{ d.reports|length }}">{{ d.complaints }}</td><td class="c num" rowspan="{{ d.reports|length }}">{{ d.people }}</td>{% endif %}
+  </tr>{% empty %}<tr>
+    <td class="item-label">{{ d.dept }}</td><td class="muted" colspan="4">مفيش تقارير تبع الإدارة دي</td>
+    <td class="c num">{{ d.complaints }}</td><td class="c num">{{ d.people }}</td>
+  </tr>{% endfor %}
+  {% endfor %}
+</table>
+<p class="legend">التقارير اللي تبع كل إدارة (من إعدادات كل تقرير)، والشكاوى اللي راحت لها في الأسبوع.</p>

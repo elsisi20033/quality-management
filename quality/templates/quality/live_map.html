@@ -1,0 +1,182 @@
+{% extends "quality/base.html" %}
+{% block title %}خريطة الفريق — إدارة الجودة{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>خريطة الفريق</h1><p>مكان كل حد في الشيفت من فريقك، وخط سيره والفروع اللي زارها. الموقع بيتبعت كل ٣ دقايق طول ما البرنامج مفتوح على موبايله، فلو قفله هتلاقي «آخر موقع من…».</p></div>
+  <div class="lm-tools">
+    <input class="input" type="date" id="lmDay" value="{{ today }}" max="{{ today }}" aria-label="اليوم">
+    <span class="chip" id="lmLive" role="status"></span>
+  </div>
+</div>
+<div class="card lm-note" id="lmNote" hidden></div>
+<div class="lm-grid">
+  <div class="card lm-map-card"><div id="lmMap" class="lm-map" role="region" aria-label="الخريطة"></div></div>
+  <div class="lm-side">
+    <div class="lm-sum muted" id="lmSum"></div>
+    <div id="lmList" class="lm-list"></div>
+  </div>
+</div>
+{% endblock %}
+{% block foot %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const STALE = {{ stale_minutes }};
+  const DATA_URL = '{% url "live_data" %}';
+  const SETUP_URL = '{% url "setup" %}#branches';
+  if (!window.L) { $('lmMap').textContent = 'الخريطة مقدرتش تتحمّل. اتأكد من النت وافتح الصفحة تاني.'; return; }
+
+  const map = L.map('lmMap', { zoomControl: true }).setView([30.05, 31.24], 11);
+  // OpenStreetMap refuses tile requests that don't say which site they come from; the site sends no Referer
+  // elsewhere (Referrer-Policy: same-origin), so the tiles alone send the origin (no path)
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap', referrerPolicy: 'strict-origin-when-cross-origin',
+  }).addTo(map);
+  const branchLayer = L.layerGroup().addTo(map), peopleLayer = L.layerGroup().addTo(map), trailLayer = L.layerGroup().addTo(map);
+
+  let selected = null, fitted = false, data = null, timer = null;
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function state(p) {
+    if (!p.on_shift) return { cls: 'off', text: 'خلص الشيفت' };
+    if (!p.last) return { cls: 'stale', text: 'مفيش موقع لسه' };
+    if (p.stale) return { cls: 'stale', text: 'آخر موقع من ' + p.last.ago + ' دقيقة' };
+    if (p.last.inside) return { cls: 'in', text: 'في «' + p.last.branch + '»' };
+    return { cls: 'out', text: p.last.branch ? 'على بعد ' + p.last.dist + ' من «' + p.last.branch + '»' : 'برة الفروع' };
+  }
+  function initial(name) { return (name || '?').trim().charAt(0); }
+
+  function drawBranches() {
+    branchLayer.clearLayers();
+    data.branches.forEach((b) => {
+      L.circle([b.lat, b.lng], { radius: b.r, color: '#d72445', weight: 1.5, fillOpacity: 0.08 }).addTo(branchLayer);
+      L.marker([b.lat, b.lng], { icon: L.divIcon({ className: 'lm-branch', html: '<span>🏬</span>', iconSize: [26, 26] }) })
+        // as text, never HTML: branch names are typed by users
+        .bindTooltip(el('span', null, b.name), { direction: 'top', offset: [0, -10] }).addTo(branchLayer);
+    });
+  }
+
+  function drawPeople() {
+    peopleLayer.clearLayers();
+    data.people.forEach((p) => {
+      if (!p.last) return;
+      const s = state(p);
+      const icon = L.divIcon({ className: 'lm-pin ' + s.cls + (selected === p.id ? ' sel' : ''), iconSize: [34, 34], iconAnchor: [17, 17],
+                               html: '<b></b>' });
+      const m = L.marker([p.last.lat, p.last.lng], { icon, zIndexOffset: selected === p.id ? 1000 : 0 }).addTo(peopleLayer);
+      m.getElement() && (m.getElement().querySelector('b').textContent = initial(p.name));
+      const tip = el('div');
+      tip.appendChild(el('b', null, p.name)); tip.appendChild(document.createElement('br'));
+      tip.appendChild(el('span', null, s.text + ' · ' + p.last.at));
+      m.bindTooltip(tip, { direction: 'top', offset: [0, -16] });
+      m.on('click', () => select(p.id));
+      if (p.last.acc && p.last.acc > 60) L.circle([p.last.lat, p.last.lng], { radius: p.last.acc, color: '#888', weight: 1, fillOpacity: 0.05, interactive: false }).addTo(peopleLayer);
+    });
+  }
+
+  function drawTrail() {
+    trailLayer.clearLayers();
+    const p = data.people.find((x) => x.id === selected);
+    if (!p || !p.trail.length) return;
+    L.polyline(p.trail, { color: '#2563eb', weight: 3, opacity: 0.7 }).addTo(trailLayer);
+    p.trail.forEach((pt) => L.circleMarker(pt, { radius: 2.5, color: '#2563eb', weight: 1, fillOpacity: 0.8, interactive: false }).addTo(trailLayer));
+    p.points.forEach((pt) => {
+      const sym = { start: '▶', end: '⏹', evaluation: '✅' }[pt.kind] || '•';
+      L.marker([pt.lat, pt.lng], { icon: L.divIcon({ className: 'lm-ev', html: '<span></span>', iconSize: [22, 22] }) })
+        .bindTooltip(pt.source + ' · ' + pt.at, { direction: 'top' }).addTo(trailLayer)
+        .getElement().querySelector('span').textContent = sym;
+    });
+  }
+
+  function renderList() {
+    const list = $('lmList');
+    list.textContent = '';
+    const onShift = data.people.filter((p) => p.on_shift).length;
+    $('lmSum').textContent = data.live
+      ? onShift + ' في الشيفت دلوقتي · ' + data.people.length + ' اشتغلوا النهارده · من ' + data.team + ' في فريقك'
+      : data.people.length + ' اشتغلوا اليوم ده · من ' + data.team + ' في فريقك';
+    if (!data.people.length) {
+      list.appendChild(el('div', 'card empty', data.live ? 'محدش من فريقك بدأ شيفت النهارده.' : 'محدش من فريقك اشتغل اليوم ده.'));
+      return;
+    }
+    data.people.forEach((p) => {
+      const s = state(p);
+      const card = el('button', 'card lm-person ' + s.cls + (selected === p.id ? ' sel' : ''));
+      card.type = 'button';
+      const head = el('div', 'lm-p-head');
+      head.appendChild(el('span', 'lm-av', initial(p.name)));
+      const who = el('div', 'lm-p-who');
+      who.appendChild(el('b', null, p.name));
+      who.appendChild(el('small', 'muted', p.role));
+      head.appendChild(who);
+      head.appendChild(el('span', 'badge lm-st ' + s.cls, s.text));
+      card.appendChild(head);
+      const lines = el('div', 'lm-p-body');
+      lines.appendChild(el('div', 'muted', '🕘 ' + p.shifts.map((x) => x.from + ' ← ' + (x.to ? x.to + (x.auto ? ' (اتقفل لوحده)' : '') : 'لسه')).join(' · ')));
+      if (p.last) lines.appendChild(el('div', 'muted', '📍 آخر موقع ' + p.last.at + (p.last.acc ? ' (± ' + Math.round(p.last.acc) + ' متر)' : '')));
+      if (p.activity) lines.appendChild(el('div', null, '📱 ' + p.activity));
+      if (p.visits.length) {
+        const v = el('div', 'lm-visits');
+        p.visits.forEach((x) => v.appendChild(el('span', 'chip', x.branch + ' ' + x.from + (x.to !== x.from ? '–' + x.to : ''))));
+        lines.appendChild(v);
+      } else if (p.trail.length) {
+        lines.appendChild(el('div', 'muted', 'مدخلش أي فرع متسجل له موقع'));
+      }
+      card.appendChild(lines);
+      card.addEventListener('click', () => select(selected === p.id ? null : p.id));
+      list.appendChild(card);
+    });
+  }
+
+  function select(id) {
+    selected = id;
+    drawPeople(); drawTrail(); renderList();
+    const p = data.people.find((x) => x.id === id);
+    if (p && p.trail.length) map.fitBounds(L.latLngBounds(p.trail).pad(0.25), { maxZoom: 17 });
+    else if (p && p.last) map.setView([p.last.lat, p.last.lng], 16);
+    if (p && window.innerWidth < 900) $('lmMap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function fitAll() {
+    const pts = data.branches.map((b) => [b.lat, b.lng]).concat(data.people.filter((p) => p.last).map((p) => [p.last.lat, p.last.lng]));
+    if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.2), { maxZoom: 15 });
+  }
+
+  async function load() {
+    try {
+      const res = await fetch(DATA_URL + '?date=' + encodeURIComponent($('lmDay').value), { credentials: 'same-origin' });
+      if (!res.ok) throw new Error(res.status);
+      data = await res.json();
+    } catch (e) {
+      $('lmLive').textContent = '⚠️ مقدرناش نحدّث';
+      return;
+    }
+    $('lmLive').textContent = data.live ? '🟢 مباشر · آخر تحديث ' + data.now : '📅 يوم سابق';
+    const note = $('lmNote');
+    note.hidden = !data.no_location;
+    if (data.no_location) {
+      note.textContent = '';
+      note.appendChild(document.createTextNode('فيه ' + data.no_location + ' فرع ملوش موقع متسجل، فمش هيظهر على الخريطة ومش هنعرف مين دخله. '));
+      const a = el('a', null, 'حط مواقع الفروع'); a.href = SETUP_URL; note.appendChild(a);
+    }
+    if (selected && !data.people.some((p) => p.id === selected)) selected = null;
+    drawBranches(); drawPeople(); drawTrail(); renderList();
+    if (!fitted) { fitAll(); fitted = true; }
+  }
+
+  $('lmDay').addEventListener('change', () => { selected = null; fitted = false; load(); });
+  load();
+  timer = setInterval(() => { if (data && data.live && document.visibilityState === 'visible' && navigator.onLine) load(); }, 30000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && data && data.live) load(); });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,205 @@
+"""Corrective actions and their photos, the approval settings per report and substitutes."""
+from django.conf import settings
+from django.db import models
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
+
+from .evaluations import Evaluation, EvaluationLine, _delete_photo_file, photo_path
+
+
+class CorrectiveAction(models.Model):
+    """The branch manager's corrective action for one problem (an item rated 0 or 1) of an approved quality visit,
+    and the quality manager's review of it."""
+
+    REVIEWS = [("", "لسه"), ("accepted", "مقبول"), ("rejected", "مرفوض")]
+
+    evaluation = models.ForeignKey(Evaluation, on_delete=models.CASCADE, related_name="actions")
+    line = models.OneToOneField(EvaluationLine, on_delete=models.CASCADE, related_name="action")
+    cause = models.TextField("السبب", blank=True)
+    immediate = models.TextField("الإجراء الفوري", blank=True)
+    preventive = models.TextField("الإجراء الوقائي", blank=True)
+    owner = models.CharField("المسؤول", max_length=150, blank=True)
+    due = models.DateField("موعد التنفيذ", null=True, blank=True)
+    review = models.CharField(max_length=10, choices=REVIEWS, blank=True, default="")
+    review_note = models.TextField("سبب الرفض", blank=True)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="+")
+    updated_at = models.DateTimeField(null=True, blank=True)
+    # «اعتراض على التقييم»: instead of (or before) a corrective action the branch manager may object to the item's
+    # rating; the reviewer (quality manager) accepts it, changing the rating, or rejects it with a reason
+    DISPUTES = [("", "—"), ("open", "اعتراض مستني الرد"), ("accepted", "الاعتراض اتقبل"),
+                ("rejected", "الاعتراض اترفض")]
+    dispute = models.CharField("اعتراض على التقييم", max_length=10, choices=DISPUTES, blank=True, default="")
+    dispute_reason = models.TextField("سبب الاعتراض", blank=True)
+    dispute_rating = models.PositiveSmallIntegerField("التقييم المقترح", null=True, blank=True)
+    dispute_old = models.PositiveSmallIntegerField("التقييم قبل الاعتراض", null=True, blank=True)
+    dispute_reply = models.TextField("رد مدير الجودة", blank=True)
+    dispute_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="+")
+    dispute_at = models.DateTimeField(null=True, blank=True)
+    dispute_decided_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                           on_delete=models.SET_NULL, related_name="+")
+    dispute_decided_at = models.DateTimeField(null=True, blank=True)
+    # «اتقفل بزيارة أحدث»: a newer visit of the same branch rated the item before this action was done, so the
+    # branch isn't asked for it any more: the problem is still there (its action is asked in the newer visit), or
+    # it was fixed by then
+    SUPERSEDED = [("", "—"), ("recurring", "اتكررت في زيارة أحدث"), ("fixed", "اتحلت في زيارة أحدث")]
+    superseded = models.CharField("اتقفل بزيارة أحدث", max_length=10, choices=SUPERSEDED, blank=True, default="")
+    superseded_by = models.ForeignKey(Evaluation, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+                                      verbose_name="الزيارة الأحدث")
+    # «رفض الاعتراض» by operations (the report's «يرفض الاعتراض» box): who said the rating was right
+    countered_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                     related_name="+")
+
+    class Meta:
+        verbose_name = "إجراء تصحيحي"
+        verbose_name_plural = "الإجراءات التصحيحية"
+        ordering = ["line_id"]
+
+    FIELDS = ("cause", "immediate", "preventive", "owner", "due")
+
+    def missing(self, need_photo=False):
+        """Labels of what is still empty (and the after-fix photo, when the settings require it). Nothing while
+        the item's rating is disputed, once a dispute took it out of the problems, or once a newer visit settled it."""
+        if self.superseded or self.dispute == "open" or (self.dispute == "accepted" and not self.line.problem):
+            return []
+        out = [self._meta.get_field(f).verbose_name for f in self.FIELDS if not getattr(self, f)]
+        if need_photo and not self.photos.exists():
+            out.append("صورة بعد التصحيح")
+        return out
+
+    def superseded_text(self):
+        """«المشكلة اتكررت في زيارة يوم …» / «اتحلت في زيارة يوم …» (empty when a newer visit didn't settle it)."""
+        if not self.superseded:
+            return ""
+        day = f"\u2066{self.superseded_by.date:%Y-%m-%d}\u2069" if self.superseded_by else "أحدث"
+        if self.superseded == "recurring":
+            return f"المشكلة اتكررت في زيارة يوم {day} — الإجراء التصحيحي مطلوب في الزيارة الجديدة"
+        return f"المشكلة اتحلت في زيارة يوم {day}"
+
+
+class ActionPhoto(models.Model):
+    """«دليل التنفيذ»: a photo of the place after the fix."""
+
+    action = models.ForeignKey(CorrectiveAction, on_delete=models.CASCADE, related_name="photos")
+    image = models.ImageField("صورة", upload_to=photo_path, width_field="width", height_field="height")
+    width = models.PositiveIntegerField(null=True, editable=False)
+    height = models.PositiveIntegerField(null=True, editable=False)
+    size_bytes = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+
+
+@receiver(post_delete, sender=ActionPhoto)
+def _delete_action_photo_file(sender, instance, **kwargs):
+    _delete_photo_file(sender, instance)
+
+
+class ApprovalPolicy(models.Model):
+    """The approval procedure's settings, one row per report kind, changed from «إعدادات الاعتماد» in the app:
+    whether the report goes through approval, which stages are on, each stage's deadline, automatic approval,
+    who acts, who is told and when to escalate."""
+
+    kind = models.CharField("التقرير", max_length=20, default="quality", unique=True)
+    enabled = models.BooleanField("التقرير ده بيمر على الاعتماد", default=True,
+                                  help_text="لو اتقفل: التقرير بيتحفظ على طول من غير اعتماد ولا إجراء تصحيحي")
+
+    visit_approval = models.BooleanField("اعتماد الزيارة من مدير الجودة", default=True,
+                                         help_text="لو اتقفل: الزيارة بتروح لمدير الفرع على طول بعد الحفظ")
+    capa = models.BooleanField("الإجراء التصحيحي من مدير الفرع", default=True,
+                               help_text="لو اتقفل: الزيارة بتتقفل بعد اعتمادها")
+    capa_review = models.BooleanField("مراجعة الإجراء التصحيحي من مدير الجودة", default=True,
+                                      help_text="لو اتقفل: الزيارة بتتقفل أول ما مدير الفرع يبعت الإجراء")
+    require_photo = models.BooleanField("صورة إجبارية على أي بند 0 أو 1", default=True)
+    capa_photo = models.BooleanField("صورة إجبارية بعد التصحيح في الإجراء التصحيحي", default=False)
+    # how the corrective-action page looks for whoever writes it
+    capa_steps = models.BooleanField(
+        "الإجراء التصحيحي بند بند", default=True,
+        help_text="قائمة بالبنود وحالة كل واحد، وكل بند بيتفتح لوحده ويتحفظ لوحده، والصور بتترفع أول ما تتصور. "
+                  "لو اتقفل: كل البنود في صفحة واحدة وبتتبعت مرة واحدة.")
+    capa_shared = models.BooleanField(
+        "المسؤول والموعد مرة واحدة لكل البنود", default=True,
+        help_text="بيتكتبوا مرة واحدة فوق ويتحطوا في كل البنود، ويتغيّروا لبند لوحده من جوه البند.")
+    approve_hours = models.PositiveSmallIntegerField("مدة اعتماد الزيارة (مدير الجودة)", default=12)
+    auto_approve = models.BooleanField("اعتماد تلقائي لو المدة خلصت", default=True)
+    fix_hours = models.PositiveSmallIntegerField("مدة تعديل الزيارة المرفوضة (المشرف)", default=12)
+    capa_hours = models.PositiveSmallIntegerField("مدة كتابة الإجراء التصحيحي (مدير الفرع)", default=24)
+    review_hours = models.PositiveSmallIntegerField("مدة مراجعة الإجراء (مدير الجودة)", default=12)
+    auto_accept = models.BooleanField("قبول تلقائي للإجراء لو المدة خلصت", default=True)
+    capa_fix_hours = models.PositiveSmallIntegerField("مدة تعديل الإجراء المرفوض (مدير الفرع)", default=24)
+    capa_remind_hours = models.PositiveSmallIntegerField(
+        "تذكير مدير الفرع قبل ما مدة الإجراء تخلص بـ (ساعة)", default=4,
+        help_text="تنبيه على الموبايل مرة واحدة قبل الميعاد. 0 = من غير تذكير.")
+    capa_close_hours = models.PositiveSmallIntegerField(
+        "قفل الزيارة لو مفيش إجراء تصحيحي بعد (ساعة)", default=0,
+        help_text="من اعتماد الزيارة (أو من رفض الإجراء). لو مدير الفرع ولا اللي بينوب عنه بعت الإجراء، الزيارة "
+                  "بتتقفل بالبنود زي ما هي وتتحسب معتمدة، وده بيتسجل على مدير الفرع. 0 = مش بتتقفل.")
+    ops_review = models.BooleanField("اعتماد الإجراء التصحيحي من التشغيل قبل المعتمد", default=False,
+                                     help_text="لو اتشغّل: الإجراء بيروح للتشغيل الأول، ولما يعتمده يروح للمعتمد")
+    ops_hours = models.PositiveSmallIntegerField("مدة اعتماد التشغيل للإجراء", default=24)
+    ops_auto_pass = models.BooleanField("لو مدة التشغيل خلصت الإجراء يعدّي للمعتمد", default=True,
+                                        help_text="لو اتقفل: بيستنى التشغيل، وبيوصلهم تنبيه «المدة خلصت»")
+    ops_reviewers = models.JSONField(default=list, blank=True)   # audience codes; empty = the operations manager
+    step_in = models.BooleanField("المدير اللي فوق يقدر يخلّص خطوة اللي تحته", default=True,
+                                  help_text="مثلاً مدير التشغيل يكتب الإجراء التصحيحي لو مدير الفرع مش موجود")
+    sector_rejects = models.PositiveSmallIntegerField("تصعيد لو الإجراء اترفض", default=2,
+                                                      help_text="عدد مرات الرفض (0 = من غير)")
+    # who approves and who writes the corrective action: the report's «يعتمد» / «إجراء تصحيحي» permissions
+    # who else is told at each step: {event: [audience]} (see workflow.EVENTS / AUDIENCES); missing = the default
+    routes = models.JSONField(default=dict, blank=True)
+    # escalation while the corrective action isn't in: [{"hours": 24, "to": [audience]}], counted from approval
+    escalations = models.JSONField(default=list, blank=True)
+    rejects_to = models.JSONField(default=list, blank=True)   # told after `sector_rejects` rejections
+    working_days = models.BooleanField("الساعات أيام العمل بس (من غير الجمعة والسبت)", default=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="+")
+
+    class Meta:
+        verbose_name = "إعدادات الاعتماد"
+        verbose_name_plural = "إعدادات الاعتماد"
+
+    HOURS = ("approve_hours", "fix_hours", "capa_hours", "review_hours", "capa_fix_hours", "ops_hours")
+
+    DEFAULT_ESCALATIONS = [{"hours": 24, "to": ["branch_managers", "ops"]}, {"hours": 48, "to": ["ops"]},
+                           {"hours": 72, "to": ["sector"]}]
+
+    @classmethod
+    def get(cls, kind="quality"):
+        # quality visits go through approval by default; maintenance reports and branch visits once switched on
+        return cls.objects.filter(kind=kind).first() or cls.objects.create(kind=kind, enabled=kind == "quality")
+
+    def save(self, *args, **kwargs):
+        if self._state.adding and not self.escalations:
+            self.escalations = [dict(s) for s in self.DEFAULT_ESCALATIONS]
+        if self._state.adding and not self.rejects_to:
+            self.rejects_to = ["sector"]
+        super().save(*args, **kwargs)
+
+    def steps(self):
+        return sorted(self.escalations or [], key=lambda s: s["hours"])
+
+
+class Delegation(models.Model):
+    """«البديل»: someone stands in for an absent person in the approval steps between two dates (both included)."""
+
+    absent = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="delegations",
+                               verbose_name="الغايب")
+    substitute = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="acting_for",
+                                   verbose_name="البديل")
+    start = models.DateField("من")
+    end = models.DateField("لحد")
+    note = models.CharField("ملاحظة", max_length=150, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-start"]
+        verbose_name = "بديل"
+        verbose_name_plural = "البدلاء"
+
+    def __str__(self):
+        return f"{self.substitute} بدل {self.absent} ({self.start} → {self.end})"

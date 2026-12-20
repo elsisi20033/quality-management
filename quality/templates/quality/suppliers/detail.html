@@ -1,0 +1,77 @@
+{% extends "quality/base.html" %}
+{% block title %}تقييم مورد — إدارة الجودة<dialog class="lightbox" id="lb"><img alt=""></dialog>
+<script>
+(function(){
+  const lb=document.getElementById('lb'), img=lb.querySelector('img');
+  document.querySelectorAll('[data-lightbox]').forEach(a=>a.addEventListener('click',e=>{
+    if(!lb.showModal) return; e.preventDefault(); img.src=a.href; lb.showModal();
+  }));
+  lb.addEventListener('click',()=>lb.close());
+  document.querySelectorAll('form[data-confirm]').forEach(f=>f.addEventListener('submit',e=>{
+    if(!confirm(f.dataset.confirm)) e.preventDefault();
+  }));
+})();
+</script>
+{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>🚚 {{ r.supplier_name }} · {{ r.product_name }}</h1>
+    <p><span class="num" dir="ltr">{{ r.date|date:"Y-m-d" }}</span>
+      {% if r.created_by %} · <span class="muted">أدخله {{ r.created_by.first_name|default:r.created_by.username }}</span>{% endif %}</p></div>
+  <div class="sup-acts">
+    {% if perm.supplier.edit %}<a class="btn" href="{% url 'supplier_edit' r.pk %}">✏️ تعديل</a>{% endif %}
+    <a class="btn ghost" href="{% url 'suppliers' %}">← كل التقييمات</a>
+    {% if perm.supplier.delete %}<form method="post" action="{% url 'supplier_delete' r.pk %}" data-confirm="تمسح التقييم ده بصوره؟ مش هيرجع تاني.">{% csrf_token %}<button class="btn ghost danger">🗑 مسح</button></form>{% endif %}
+  </div>
+</div>
+
+<div class="grid sup-stats sup-5">
+  <div class="card stat"><div class="lbl">الكمية الإجمالية</div><div class="val num">{{ r.total_qty|floatformat:"-2" }} <small>{{ r.unit }}</small></div></div>
+  <div class="card stat"><div class="lbl">الكمية المرفوضة</div><div class="val num">{{ r.rejected_qty|floatformat:"-2" }} <small>{{ r.unit }}</small></div>
+    <div class="sub">سلامة غذاء <b class="num">{{ r.rejected_safety|floatformat:"-2" }}</b> · جودة <b class="num">{{ r.rejected_quality|floatformat:"-2" }}</b></div></div>
+  <div class="card stat"><div class="lbl">الكمية المقبولة</div><div class="val num">{{ r.accepted_qty|floatformat:"-2" }} <small>{{ r.unit }}</small></div></div>
+  <div class="card stat"><div class="lbl">نسبة رفض سلامة الغذاء</div><div class="val num">{{ r.safety_percent }}%</div></div>
+  <div class="card stat"><div class="lbl">نسبة رفض الجودة</div><div class="val num">{{ r.quality_percent }}%</div></div>
+</div>
+
+<div class="card">
+  <div class="card-title">أسباب الرفض</div>
+  {% if r.rejected_qty %}
+  {% if r.rejected_safety %}<div class="sup-grp-title">سلامة الغذاء · <span class="num">{{ r.rejected_safety|floatformat:"-2" }} {{ r.unit }} ({{ r.safety_percent }}%)</span></div>
+  <div class="chips" style="margin-top:0">{% for n in r.safety_reasons %}<span class="chip g-bad">{{ n }}</span>{% empty %}<span class="muted">—</span>{% endfor %}</div>{% endif %}
+  {% if r.rejected_quality %}<div class="sup-grp-title">الجودة · <span class="num">{{ r.rejected_quality|floatformat:"-2" }} {{ r.unit }} ({{ r.quality_percent }}%)</span></div>
+  <div class="chips" style="margin-top:0">{% for n in r.quality_reasons %}<span class="chip g-mid">{{ n }}</span>{% empty %}<span class="muted">—</span>{% endfor %}</div>{% endif %}
+  {% if r.other_reason %}<div class="note" style="margin-top:10px"><b>أسباب أخرى:</b> {{ r.other_reason|linebreaksbr }}</div>{% endif %}
+  {% else %}<p class="muted" style="margin:0">مفيش رفض: الكمية اتقبلت كلها.</p>{% endif %}
+</div>
+
+<div class="card">
+  <div class="card-title">ملاحظات القبول</div>
+  {% if r.accept_checks %}<div class="chips" style="margin-top:0">{% for n in r.accept_checks %}<span class="chip">⚠️ {{ n }}</span>{% endfor %}</div>{% endif %}
+  {% if r.acceptance_notes %}<div style="margin-top:10px">{{ r.acceptance_notes|linebreaksbr }}</div>{% endif %}
+  {% if not r.accept_checks and not r.acceptance_notes %}<p class="muted" style="margin:0">مفيش.</p>{% endif %}
+</div>
+
+{% if r.photos.all %}
+<div class="card">
+  <div class="card-title">الصور <small class="muted">({{ r.photos.all|length }})</small></div>
+  <div class="thumbs sup-thumbs">{% for p in r.photos.all %}<a href="{{ p.image.url }}" data-lightbox><img src="{{ p.image.url }}" alt="صورة" loading="lazy"></a>{% endfor %}</div>
+</div>
+{% endif %}
+{% if r.updated_by and r.updated_at|date:"YmdHi" != r.created_at|date:"YmdHi" %}
+<p class="muted">آخر تعديل: {{ r.updated_by.first_name|default:r.updated_by.username }} <span class="num" dir="ltr">{{ r.updated_at|date:"Y-m-d H:i" }}</span></p>
+{% endif %}
+<dialog class="lightbox" id="lb"><img alt=""></dialog>
+<script>
+(function(){
+  const lb=document.getElementById('lb'), img=lb.querySelector('img');
+  document.querySelectorAll('[data-lightbox]').forEach(a=>a.addEventListener('click',e=>{
+    if(!lb.showModal) return; e.preventDefault(); img.src=a.href; lb.showModal();
+  }));
+  lb.addEventListener('click',()=>lb.close());
+  document.querySelectorAll('form[data-confirm]').forEach(f=>f.addEventListener('submit',e=>{
+    if(!confirm(f.dataset.confirm)) e.preventDefault();
+  }));
+})();
+</script>
+{% endblock %}

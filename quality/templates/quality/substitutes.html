@@ -1,0 +1,40 @@
+{% extends "quality/base.html" %}
+{% comment %}«بديل الإجازات»: who stands in for whom while they are away (accounts/delegation.py `substitutes`).{% endcomment %}
+{% block title %}بديل الإجازات — إدارة الجودة{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>🔁 بديل الإجازات</h1>
+    <p>في المدة دي البديل بياخد خطوات الاعتماد بتاعة الغايب (يعتمد، يكتب أو يراجع الإجراء التصحيحي) وتنبيهاتها، وبيتسجل إنه عملها نيابة عنه. صلاحيات البديل نفسه مش بتتغيّر.</p></div>
+</div>
+
+<div class="card">
+  <div class="card-title">البدلاء دلوقتي واللي جايين</div>
+  {% for d in rows %}
+  <div class="cmp-row">
+    <span><b>{{ d.absent.first_name|default:d.absent.username }}</b> ← بديله <b>{{ d.substitute.first_name|default:d.substitute.username }}</b>{% if d.note %} <span class="muted">· {{ d.note }}</span>{% endif %}</span>
+    <span class="num muted"><bdi>{{ d.start|date:"Y-m-d" }}</bdi> لحد <bdi>{{ d.end|date:"Y-m-d" }}</bdi>{% if d.start <= today %} <span class="badge g-good">شغال دلوقتي</span>{% endif %}</span>
+    {% if may_edit %}<form method="post">{% csrf_token %}<button class="btn sm ghost danger" name="delete" value="{{ d.pk }}">شيل</button></form>{% else %}<span></span>{% endif %}
+  </div>
+  {% empty %}<p class="muted" style="margin:0">مفيش بديل محدد{% if people %} لحد من فريقك{% endif %}.</p>{% endfor %}
+</div>
+
+{% if may_edit %}
+<div class="card">
+  <div class="card-title">إضافة بديل</div>
+  {% if people %}
+  <form method="post" class="grid g2">{% csrf_token %}
+    <div class="field"><label for="sub_absent">الغايب</label>
+      <select class="input" id="sub_absent" name="absent" required><option value="">— اختار —</option>
+        {% for u in people %}<option value="{{ u.pk }}" {% if who == u.pk|stringformat:"s" %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="sub_who">البديل</label>
+      <select class="input" id="sub_who" name="substitute" required><option value="">— اختار —</option>
+        {% for u in choices %}<option value="{{ u.pk }}">{{ u.first_name|default:u.username }}{% if u == request.user %} (أنا){% endif %}</option>{% endfor %}</select></div>
+    <div class="field"><label for="sub_start">من</label><input class="input" type="date" id="sub_start" name="start" value="{{ today|date:'Y-m-d' }}" required></div>
+    <div class="field"><label for="sub_end">لحد</label><input class="input" type="date" id="sub_end" name="end" required></div>
+    <div class="field"><label for="sub_note">ملاحظة <span class="muted">(اختياري)</span></label><input class="input" id="sub_note" name="note" maxlength="150" placeholder="مثلاً: أجازة سنوية"></div>
+    <div style="align-self:end"><button class="btn">إضافة البديل</button></div>
+  </form>
+  {% else %}<p class="muted" style="margin:0">مفيش حد تحتك في الهيكل التنظيمي تحدد له بديل.</p>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

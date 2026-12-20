@@ -1,0 +1,71 @@
+{% extends "quality/base.html" %}
+{% block title %}الاعتماد — إدارة الجودة{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>الاعتماد</h1>
+    <p>التقرير بيتعمد، وبعدين مدير الفرع يكتب الإجراء التصحيحي، والمعتمد يراجعه ويتقفل. زيارات الجودة{% if active_kinds %} و{{ active_kinds|join:" و" }}{% endif %}.</p></div>
+  {% if can_settings %}<a class="btn ghost" href="{% url 'approval_settings' %}">⚙️ إعدادات الاعتماد</a>{% endif %}
+</div>
+
+<div class="card">
+  <div class="card-title">مطلوب منك <span class="badge num">{{ mine|length }}</span></div>
+  {% for e in mine %}{% include "quality/_approval_row.html" %}{% empty %}<p class="muted">مفيش حاجة مستنياك دلوقتي ✓</p>{% endfor %}
+</div>
+
+{% for code, label, list in groups %}{% if list %}
+<details class="card" style="margin-top:14px"{% if forloop.first %} open{% endif %}>
+  <summary class="card-title"><span class="badge st-{{ code }}">{{ label }}</span> <span class="badge num">{{ list|length }}</span></summary>
+  {% for e in list %}{% include "quality/_approval_row.html" %}{% endfor %}
+</details>
+{% endif %}{% endfor %}
+{% if not open_count %}<div class="card empty" style="margin-top:14px"><h3>مفيش زيارات مفتوحة</h3><p class="muted">كل الزيارات اتقفلت.</p></div>{% endif %}
+
+{% if board %}<div class="card" style="margin-top:14px" id="board">
+  <div class="card-title" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
+    <span>متابعة الإجراء التصحيحي <span class="muted num">{{ board.label }}</span></span>
+    <span class="seg-links">{% for code, label in board.periods %}<a class="btn sm {% if code != board.period %}ghost{% endif %}" href="?period={{ code }}#board">{{ label }}</a>{% endfor %}</span>
+  </div>
+  <p class="muted" style="margin:0 0 8px">«في وقتها» من اللي ميعاده جه. «بسبب وصورة»: من البنود اللي اتبعتت، اللي اتكتب لها سبب واتحطلها صورة بعد التصحيح. الهدف 80%. «اتقفلت من غيره»: المدة النهائية خلصت والزيارة اتقفلت من غير إجراء — بتتحسب مش في وقتها.</p>
+  {% if board.branches %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>الفرع</th><th>مدير الفرع</th><th>محتاجة إجراء</th><th>في وقتها</th><th>اتأخرت</th><th>لسه متأخرة</th><th>اتقفلت من غيره</th><th>ميعادها لسه</th><th>% في وقتها</th><th>% بسبب وصورة</th></tr></thead>
+    <tbody>{% for r in board.branches %}<tr>
+      <td><b>{{ r.branch }}</b></td><td>{{ r.managers }}</td>
+      <td class="num">{{ r.total }}</td><td class="num">{{ r.on_time }}</td><td class="num">{{ r.late }}</td>
+      <td class="num">{% if r.open_late %}<span class="badge g-bad">{{ r.open_late }}</span>{% else %}0{% endif %}</td>
+      <td class="num">{% if r.missed %}<span class="badge g-bad">{{ r.missed }}</span>{% else %}0{% endif %}</td><td class="num">{{ r.waiting }}</td>
+      <td class="num">{% if r.pct is not None %}<span class="badge {% if r.pct >= 80 %}g-good{% elif r.pct >= 50 %}g-mid{% else %}g-bad{% endif %}">{{ r.pct }}%</span>{% else %}—{% endif %}</td>
+      <td class="num">{% if r.complete_pct is not None %}<span class="badge {% if r.complete_pct >= 80 %}g-good{% elif r.complete_pct >= 50 %}g-mid{% else %}g-bad{% endif %}">{{ r.complete_pct }}%</span>{% else %}—{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% if board.managers %}
+  <p class="card-title" style="margin-top:14px">لكل مدير فرع</p>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>المدير</th><th>الفروع</th><th>محتاجة إجراء</th><th>في وقتها</th><th>اتأخرت</th><th>لسه متأخرة</th><th>اتقفلت من غيره</th><th>% في وقتها</th><th>% بسبب وصورة</th></tr></thead>
+    <tbody>{% for m in board.managers %}<tr>
+      <td><b>{{ m.name }}</b></td><td>{{ m.branches|join:"، " }}</td>
+      <td class="num">{{ m.total }}</td><td class="num">{{ m.on_time }}</td><td class="num">{{ m.late }}</td>
+      <td class="num">{% if m.open_late %}<span class="badge g-bad">{{ m.open_late }}</span>{% else %}0{% endif %}</td>
+      <td class="num">{% if m.missed %}<span class="badge g-bad">{{ m.missed }}</span>{% else %}0{% endif %}</td>
+      <td class="num">{% if m.pct is not None %}<span class="badge {% if m.pct >= 80 %}g-good{% elif m.pct >= 50 %}g-mid{% else %}g-bad{% endif %}">{{ m.pct }}%</span>{% else %}—{% endif %}</td>
+      <td class="num">{% if m.complete_pct is not None %}<span class="badge {% if m.complete_pct >= 80 %}g-good{% elif m.complete_pct >= 50 %}g-mid{% else %}g-bad{% endif %}">{{ m.complete_pct }}%</span>{% else %}—{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+  {% else %}<p class="muted">مفيش زيارات محتاجة إجراء تصحيحي في المدة دي.</p>{% endif %}
+</div>{% endif %}
+
+{% if stats %}<div class="card" style="margin-top:14px">
+  <div class="card-title">أرقام الشهر <span class="muted num">{{ stats.label }}</span></div>
+  <div class="grid g4">
+    <div class="stat"><div class="lbl">زيارات</div><div class="val num">{{ stats.visits }}</div><div class="sub">اتقفل منها {{ stats.closed }}</div></div>
+    <div class="stat"><div class="lbl">اتعمدت تلقائياً</div><div class="val num">{{ stats.auto_approved }}</div><div class="sub">من غير مراجعة</div></div>
+    <div class="stat"><div class="lbl">إجراء اتقبل تلقائياً</div><div class="val num">{{ stats.auto_accepted }}</div><div class="sub">من غير مراجعة</div></div>
+    <div class="stat"><div class="lbl">إجراءات في وقتها</div><div class="val num">{% if stats.capa_pct is not None %}{{ stats.capa_pct }}%{% else %}—{% endif %}</div><div class="sub">{{ stats.capa_on_time }} من {{ stats.capa_total }} · اتصعّد {{ stats.escalated }}{% if stats.capa_missed %} · اتقفل من غير إجراء {{ stats.capa_missed }}{% endif %}</div></div>
+  </div>
+  {% if stats.by_supervisor %}
+  <p class="card-title" style="margin-top:14px">الرفض لكل مشرف <span class="muted">(مؤشر على احتياج تدريب)</span></p>
+  {% for s in stats.by_supervisor %}<div class="q-row"><b>{{ s.name }}</b><span class="num">{{ s.returns }} رفض في {{ s.visits }} زيارة</span></div>{% endfor %}
+  {% endif %}
+</div>{% endif %}
+{% endblock %}

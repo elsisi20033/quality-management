@@ -1,0 +1,220 @@
+{% extends "quality/base.html" %}
+{% block title %}API و MCP — إدارة الجودة{% endblock %}
+{% block content %}
+<div class="page-head">
+  {% if mcp_only %}<div><h1>ربط Claude (MCP) والـAPI</h1><p>اربط Claude أو أي برنامج تاني بحسابك عشان يقرا بيانات الجودة اللي مسموح لك تشوفها.</p></div>
+  {% else %}<div><h1>API و MCP</h1><p>ربط النظام ببرامج تانية أو بـClaude. الصفحة دي لمدير النظام بس.</p></div>{% endif %}
+</div>
+
+<nav class="card guide-toc">
+  <a href="#mcp">ربط Claude (MCP)</a><a href="#keys">مفاتيح الـAPI</a><a href="#auth">طريقة الاتصال</a>
+  <a href="#endpoints">الـEndpoints</a><a href="#examples">أمثلة</a><a href="#security">الأمان</a>
+</nav>
+
+<div class="guide">
+
+<section class="card" id="mcp">
+  <h2><span class="g-ico">🤖</span>MCP — ربط Claude بالنظام</h2>
+  <p>Claude يقدر يقرا بيانات الجودة ويحللها ويطلع تقارير بالكلام العادي (مثلاً: «إيه أكتر المشاكل المتكررة في فروع البيع الشهر ده؟»). <b>للقراية بس</b>.</p>
+
+  <h3>الطريقة السهلة: لينك + تسجيل دخول</h3>
+  <div class="mcp-link"><span>لينك الـMCP</span><code dir="ltr" id="mcpUrl">{{ mcp_url }}</code>
+    <button type="button" class="btn ghost" id="copyMcp">نسخ</button></div>
+  <ol>
+    {% if not mcp_only %}<li><b>من مدير النظام:</b> افتح صفحة المستخدم وعلّم <b>«يقدر يربط Claude (MCP)»</b> (مدير النظام مسموح له دايماً).</li>{% endif %}
+    <li><b>{% if mcp_only %}في Claude{% else %}المستخدم في Claude{% endif %}</b> (الموقع أو Claude Desktop): Settings ← <b>Connectors</b> ← <b>Add custom connector</b>، يكتب اسم (مثلاً «إدارة الجودة») ويلزق اللينك ← <b>Add</b> ← <b>Connect</b>.</li>
+    <li>هتفتح صفحة الدخول بتاعة النظام: يدخل باسمه وكلمة السر ويضغط <b>«موافق، اربط»</b>. خلاص، Claude بقى متوصل.</li>
+  </ol>
+  <p>كل واحد بيشوف <b>الفروع المسموحة له بس</b> (مدير الفرع بيشوف فرعه، والإدارة بتشوف الكل). لو اتشالت منه الصلاحية أو الحساب اتوقف، الربط بيقف فوراً.</p>
+  <p><b>Claude Code:</b></p>
+  <pre dir="ltr" class="code">claude mcp add --transport http quality-app {{ mcp_url }}</pre>
+  <p class="muted">وبعدين اكتب <code dir="ltr">/mcp</code> جوه Claude Code واختار quality-app ← Authenticate.</p>
+
+  <h3>{% if mcp_only %}الربط بتاعك{% else %}المتصلين دلوقتي{% endif %}</h3>
+  {% if connections %}
+  <div class="g-table-wrap"><table class="g-table keys">
+    <thead><tr><th>المستخدم</th><th>التطبيق</th><th>اتربط</th><th>آخر استخدام</th><th></th></tr></thead>
+    <tbody>{% for c in connections %}<tr>
+      <th>{{ c.user.first_name|default:c.user.username }}</th><td>{{ c.client.name|default:"—" }}</td>
+      <td class="num" dir="ltr">{{ c.created_at|date:"Y-m-d H:i" }}</td>
+      <td class="num" dir="ltr">{{ c.last_used_at|date:"Y-m-d H:i"|default:"—" }}</td>
+      <td>{% if perm.api.delete or c.user_id == user.pk %}<form method="post" onsubmit="return confirm('فصل ربط Claude ده؟ هيحتاج يربط تاني.')">{% csrf_token %}
+        <input type="hidden" name="action" value="disconnect"><input type="hidden" name="id" value="{{ c.pk }}">
+        <button class="it-btn danger">فصل</button></form>{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="muted">{% if mcp_only %}لسه مربطتش Claude.{% else %}مفيش حد ربط Claude لسه.{% endif %}</p>{% endif %}
+  {% if not mcp_only %}<p class="muted">مسموح لهم يربطوا: {% for u in mcp_users %}{{ u.first_name|default:u.username }}{% if not forloop.last %}، {% endif %}{% endfor %}.</p>{% endif %}
+
+  <h3>الأدوات اللي Claude بيستخدمها</h3>
+  <p class="muted">كل أداة بتحتاج نفس صلاحية صفحتها في البرنامج (مثلاً سجل النظام محتاج «سجل النظام: يشوف»)؛ من غيرها Claude بيتقاله الصلاحية الناقصة. ونفس الكلام لمفاتيح الـAPI: كل مفتاح بيشوف بصلاحيات صاحبه.</p>
+  <table class="g-table" dir="ltr">
+    <tbody>
+      <tr><td><code>list_branches</code></td><td>Branches, type, evaluation count, last visit</td></tr>
+      <tr><td><code>list_items</code></td><td>Checklist items and max score per location type</td></tr>
+      <tr><td><code>list_evaluations</code></td><td>Reports (quality / maintenance / branch visits) by branch / dates, with score, percent and where they were saved</td></tr>
+      <tr><td><code>get_evaluation</code></td><td>One report: every item, rating, note, photos, place, edit history</td></tr>
+      <tr><td><code>visit_report</code></td><td>Period report: summary, recurring / open / improved problems</td></tr>
+      <tr><td><code>list_shifts</code></td><td>Shifts of the team on a day: who is on shift, last location, branches they were in</td></tr>
+      <tr><td><code>get_photo</code></td><td>A photo (Claude can look at it): a problem, after a fix, or a supplier evaluation</td></tr>
+      <tr><td><code>list_corrective_actions</code></td><td>Corrective actions and objections to a rating, with the review (also per item in get_evaluation)</td></tr>
+      <tr><td><code>list_supplier_reports</code> / <code>get_supplier_report</code> / <code>supplier_lists</code></td><td>Supplier (receiving) evaluations, rejection % and reasons; products, suppliers, reasons</td></tr>
+      <tr><td><code>visit_plan</code></td><td>The week's visit plan and what was done</td></tr>
+      <tr><td><code>periodic_reports</code></td><td>Weekly report for management and each branch's monthly report</td></tr>
+      <tr><td><code>list_people</code> / <code>org_chart</code></td><td>Users, their jobs, branches and permissions; delegations; the organisation chart</td></tr>
+      <tr><td><code>approval_settings</code></td><td>Approval steps, hours, who is told, escalation</td></tr>
+      <tr><td><code>deleted_reports</code></td><td>Reports in the trash</td></tr>
+      <tr><td><code>system_log</code> / <code>sign_ins</code></td><td>Who changed what; sign-ins, blocked addresses, protection settings</td></tr>
+      <tr><td><code>server_status</code></td><td>Server resources, services and backups</td></tr>
+    </tbody>
+  </table>
+
+  <details class="adv">
+    <summary>طريقة متقدمة: MCP محلي بمفتاح API (من غير تسجيل دخول)</summary>
+    <p>بتشوف بصلاحيات صاحب المفتاح، بمفتاح من <a href="#keys">المفاتيح</a>. انسخ <code dir="ltr">mcp_server/quality_mcp.py</code> وسطّب <code dir="ltr">pip install "mcp==2.3.0"</code>، وبعدين في Claude Desktop (Settings ← Developer ← Edit Config):</p>
+    <pre dir="ltr" class="code">{
+  "mcpServers": {
+    "quality-app": {
+      "command": "python3",
+      "args": ["/path/to/quality_mcp.py"],
+      "env": {"QUALITY_API_URL": "{{ base }}", "QUALITY_API_KEY": "qa_..."}
+    }
+  }
+}</pre>
+  </details>
+</section>
+
+<section class="card" id="keys">
+  <h2><span class="g-ico">🔑</span>مفاتيح الـAPI</h2>
+  <p>كل برنامج أو جهاز ياخد مفتاح لوحده باسم واضح، علشان لو حاجة اتسربت تقفل مفتاحها بس. المفتاح <b>بيقرا بس</b> (مش بيعدّل ولا بيمسح حاجة).</p>
+  <p>زي ربط Claude بالظبط: <b>كل مفتاح ليه صاحب، وبيشوف اللي صاحبه بيشوفه في البرنامج بس</b> (فروعه وتقاريره والأجزاء اللي صلاحياته بتفتحها). المفتاح بيقف لوحده لو الحساب اتوقف أو اتشالت منه صلاحية «يقدر يربط Claude (MCP)».</p>
+
+  {% if new_key %}
+  <div class="key-new">
+    <b>المفتاح الجديد — انسخه دلوقتي، مش هيظهر تاني:</b>
+    <div class="key-row"><code dir="ltr" id="newKey">{{ new_key.key }}</code>
+      <button type="button" class="btn ghost" id="copyKey">نسخ</button></div>
+  </div>
+  {% endif %}
+
+  {% if can_make %}<form method="post" class="key-form">{% csrf_token %}
+    <input type="hidden" name="action" value="create">
+    <input class="input" name="name" maxlength="80" placeholder="اسم المفتاح، مثلاً: Claude Desktop — لابتوب محمود" required>
+    {% if pick_owner %}<select class="input" name="user" aria-label="بيشوف بصلاحيات مين">
+      {% for u in mcp_users %}<option value="{{ u.pk }}"{% if u.pk == user.pk %} selected{% endif %}>بصلاحيات: {{ u.first_name|default:u.username }}</option>{% endfor %}
+    </select>{% endif %}
+    <button class="btn">+ مفتاح جديد</button>
+  </form>{% endif %}
+
+  {% if tokens %}
+  <div class="g-table-wrap"><table class="g-table keys">
+    <thead><tr><th>الاسم</th>{% if not mcp_only %}<th>بيشوف بصلاحيات</th>{% endif %}<th>بيبدأ بـ</th><th>اتعمل</th><th>آخر استخدام</th><th>عدد الطلبات</th><th>الحالة</th><th></th></tr></thead>
+    <tbody>{% for t in tokens %}
+      <tr{% if not t.active %} class="off"{% endif %}>
+        <th>{{ t.name }}</th>
+        {% if not mcp_only %}<td>{% if t.user %}{{ t.user.first_name|default:t.user.username }}{% else %}<span class="badge g-bad">من غير صاحب: مش شغال</span>{% endif %}</td>{% endif %}
+        <td><code dir="ltr">{{ t.prefix }}…</code></td>
+        <td class="num" dir="ltr">{{ t.created_at|date:"Y-m-d" }}</td>
+        <td class="num" dir="ltr">{{ t.last_used_at|date:"Y-m-d H:i"|default:"—" }}</td>
+        <td class="num">{{ t.uses }}</td>
+        <td>{% if t.active %}<span class="badge g-good">شغال</span>{% else %}<span class="badge g-bad">موقوف</span>{% endif %}</td>
+        <td class="key-acts">
+          {% if perm.api.edit or t.user_id == user.pk %}<form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ t.pk }}"><input type="hidden" name="action" value="toggle">
+            <button class="it-btn">{% if t.active %}إيقاف{% else %}تفعيل{% endif %}</button></form>{% endif %}
+          {% if perm.api.delete or t.user_id == user.pk %}<form method="post" onsubmit="return confirm('مسح المفتاح «{{ t.name|escapejs }}» نهائياً؟ أي برنامج بيستخدمه هيقف.')">{% csrf_token %}
+            <input type="hidden" name="id" value="{{ t.pk }}"><input type="hidden" name="action" value="delete">
+            <button class="it-btn danger">مسح</button></form>{% endif %}
+        </td>
+      </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="muted">مفيش مفاتيح لسه.</p>{% endif %}
+</section>
+
+<section class="card" id="auth">
+  <h2><span class="g-ico">🔌</span>طريقة الاتصال</h2>
+  <ul>
+    <li><b>العنوان الأساسي (من أي مكان عبر الإنترنت):</b> <code dir="ltr">{{ base }}</code></li>
+    <li><b>من الشبكة الداخلية:</b> <code dir="ltr">{{ lan_base }}</code></li>
+    <li>ابعت المفتاح في الـheader: <code dir="ltr">Authorization: Bearer qa_…</code></li>
+    <li>كل الردود <b>JSON</b> بـUTF-8 (العربي بيظهر عادي)، والتواريخ بصيغة <code dir="ltr">YYYY-MM-DD</code>.</li>
+    <li>الـAPI <b>للقراية بس</b>: أي طلب غير <code>GET</code> بيرجع <code>405</code>. مفتاح غلط أو موقوف بيرجع <code>401</code>.</li>
+    <li>وصف كامل بصيغة OpenAPI (ينفع تستورده في Postman أو Power BI): <code dir="ltr">{{ base }}/openapi.json</code></li>
+  </ul>
+</section>
+
+<section class="card" id="endpoints">
+  <h2><span class="g-ico">📚</span>الـEndpoints</h2>
+  {% for path, ops in spec.paths.items %}{% with op=ops.get %}
+  <div class="ep">
+    <div class="ep-head" dir="ltr"><span class="ep-m">GET</span><code>{{ path }}</code></div>
+    <p dir="ltr" class="ep-sum">{{ op.summary }}</p>
+    {% if op.parameters %}<table class="g-table ep-params" dir="ltr">
+      <thead><tr><th>parameter</th><th>in</th><th>type</th><th>notes</th></tr></thead>
+      <tbody>{% for p in op.parameters %}<tr><td><code>{{ p.name }}</code></td><td>{{ p.in }}</td>
+        <td>{{ p.schema.type }}{% if p.schema.format %} ({{ p.schema.format }}){% endif %}</td>
+        <td>{% if p.schema.enum %}{{ p.schema.enum|join:" | " }}{% endif %}{% if p.schema.default is not None %} default {{ p.schema.default }}{% endif %}{% if p.schema.maximum %}, max {{ p.schema.maximum }}{% endif %}{% if p.description %} {{ p.description }}{% endif %}</td></tr>{% endfor %}</tbody>
+    </table>{% endif %}
+  </div>
+  {% endwith %}{% endfor %}
+  <h3>معاني القيم</h3>
+  <ul>
+    <li><code>report</code>: <code>quality</code> تقييم الجودة · <code>maintenance</code> تقرير الصيانة الأسبوعي · <code>visit</code> زيارات مديري الفروع والتشغيل.</li>
+    <li><code>rating</code>: في الجودة والصيانة 2 مطابق (الدرجة كاملة) · 1 جزئي (نص الدرجة) · 0 غير مطابق. في زيارة الفرع (<code>out_of</code> = 3): 3 ممتاز · 2 مقبول · 1 ضعيف. ولو البند ليه طريقة تقييم خاصة: الدرجة = <code>rating</code> ÷ <code>out_of</code>، و<code>rating_label</code> اسم الاختيار، و<code>problem</code> = خطأ.</li>
+    <li><code>place.status</code>: <code>inside</code> اتحفظ في الفرع · <code>outside</code> بعيد عنه (<code>distance_m</code>) · <code>rough</code> الموقع مش دقيق · <code>none</code> من غير موقع · <code>unknown</code> الفرع ملوش موقع.</li>
+    <li><code>grade</code>: <code>good</code> ≥ <bdi>{{ general.grade_good }}%</bdi> · <code>mid</code> ≥ <bdi>{{ general.grade_mid }}%</bdi> · <code>bad</code> أقل من <bdi>{{ general.grade_mid }}%</bdi>.</li>
+    <li><code>status</code> للمشكلة: <code>recurring</code> متكررة · <code>open</code> مفتوحة · <code>improved</code> اتحلّت.</li>
+    <li><code>type</code> للفرع: <code>sales</code> فرع بيع · <code>production</code> إنتاج · <code>warehouse</code> مخزن · <code>bakery</code> فرن.</li>
+  </ul>
+</section>
+
+<section class="card" id="examples">
+  <h2><span class="g-ico">🧪</span>أمثلة</h2>
+  <p>curl:</p>
+  <pre dir="ltr" class="code">KEY=qa_...
+curl -H "Authorization: Bearer $KEY" "{{ base }}/branches"
+curl -H "Authorization: Bearer $KEY" "{{ base }}/evaluations?{% if branch_sample %}branch={{ branch_sample.pk }}&amp;{% endif %}from=2026-11-01&amp;to=2026-11-30"
+curl -H "Authorization: Bearer $KEY" "{{ base }}/evaluations/{{ eval_sample.pk|default:1 }}"
+curl -H "Authorization: Bearer $KEY" "{{ base }}/report?from=2026-11-01&amp;to=2026-11-30"
+curl -H "Authorization: Bearer $KEY" "{{ base }}/evaluations?report=visit"
+curl -H "Authorization: Bearer $KEY" "{{ base }}/shifts?date=2026-12-03"</pre>
+  <p>Python:</p>
+  <pre dir="ltr" class="code">import requests
+api = "{{ base }}"
+h = {"Authorization": "Bearer qa_..."}
+visits = requests.get(f"{api}/evaluations", headers=h, params={"from": "2026-11-01"}).json()
+for v in visits["results"]:
+    print(v["date"], v["branch"]["name"], v["percent"])</pre>
+  <p>شكل رد <code dir="ltr">/evaluations</code> (مختصر):</p>
+  <pre dir="ltr" class="code">{"count": 9, "limit": 100, "offset": 0, "results": [
+  {"id": 12, "date": "2026-11-30", "branch": {"id": 3, "name": "البستان", "type": "sales", ...},
+   "score": 100.5, "max_score": 180.0, "percent": 55.8, "grade": "bad",
+   "counts": {"2": 15, "1": 15, "0": 10}, "problems": 25, "created_by": "...", ...}]}</pre>
+</section>
+
+<section class="card" id="security">
+  <h2><span class="g-ico">🛡️</span>الأمان</h2>
+  <ul>
+    <li>المفتاح زي كلمة السر: متبعتوش في جروب ولا تحطه في ملف بيتشارك. لو اتسرب، <b>أوقفه</b> أو امسحه من فوق وهيقف فوراً.</li>
+    <li>النظام بيحفظ بصمة المفتاح بس (hash) مش المفتاح نفسه، علشان كده بيظهر مرة واحدة.</li>
+    <li>المفتاح بيشوف كل اللي صاحبه بيشوفه (الملاحظات والصور كمان)، فاديه للبرامج اللي محتاجاه بس.</li>
+    <li>«آخر استخدام» و«عدد الطلبات» بيوضحوا لو مفتاح بيتستخدم وهو مش المفروض.</li>
+  </ul>
+</section>
+
+</div>
+<script>
+document.getElementById('copyMcp').addEventListener('click', async e => {
+  try { await navigator.clipboard.writeText(document.getElementById('mcpUrl').textContent); e.target.textContent = 'اتنسخ ✓'; } catch (_) {}
+});
+</script>
+{% if new_key %}
+<script>
+document.getElementById('copyKey').addEventListener('click', async e => {
+  const t = document.getElementById('newKey').textContent;
+  try { await navigator.clipboard.writeText(t); } catch (_) {
+    const r = document.createRange(); r.selectNodeContents(document.getElementById('newKey'));
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand('copy'); }
+  e.target.textContent = 'اتنسخ ✓';
+});
+</script>
+{% endif %}
+{% endblock %}

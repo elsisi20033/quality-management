@@ -1,0 +1,18 @@
+{# filter rows: field, comparison, value. builder.js fills the comparisons and values of the field chosen and adds rows #}
+<section class="card b-step">
+  <div class="card-title">3. الفلاتر <span class="muted" style="font-weight:600">اختياري: مثلاً نوع المشكلة = تأخير، أو النسبة ≤ 75</span></div>
+  {{ field_info|json_script:"bFields" }}
+  <div class="b-filters" id="bFilters">
+    {% for key, op, value in filter_rows %}
+    <div class="b-filter" data-b-filter>
+      <select class="input" name="fk" data-b-fk><option value="">اختار الحقل</option>
+        {% for k, f in fields.items %}{% if f.filterable %}<option value="{{ k }}" {% if k == key %}selected{% endif %}>{{ f.label }}</option>{% endif %}{% endfor %}
+      </select>
+      <select class="input" name="fo" data-b-fo data-value="{{ op }}"></select>
+      <input class="input" name="fv" data-b-fv value="{{ value }}" placeholder="القيمة">
+      <button type="button" class="btn ghost b-x" data-b-remove aria-label="شيل الفلتر">✕</button>
+    </div>
+    {% endfor %}
+  </div>
+  <button type="button" class="btn ghost" data-b-add>+ فلتر</button>
+</section>

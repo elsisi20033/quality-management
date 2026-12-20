@@ -1,0 +1,46 @@
+{% comment %}Top of the corrective action page for whoever writes it: how many items are done, the owner and date
+   of all items (when the settings say so), and on the «بند بند» page the list of items with what each still
+   needs (a tap opens the item: capa.js).{% endcomment %}
+<section class="card capa-progress" data-overview>
+  <div class="capa-progress-top">
+    <b>خلصت <bdi class="num" data-count="done">{{ counts.done }}</bdi> من <bdi class="num">{{ total }}</bdi> بند</b>
+    <span class="muted" data-saved></span>
+  </div>
+  <div class="capa-meter" aria-hidden="true"><span class="done" data-meter="done" style="width:{{ pct_done }}%"></span><span class="part" data-meter="part" style="width:{{ pct_part }}%"></span></div>
+  <div class="capa-legend muted">
+    <span><i class="done"></i> خلص <bdi class="num" data-count="done">{{ counts.done }}</bdi></span>
+    <span><i class="part"></i> ناقصه حاجة <bdi class="num" data-count="part">{{ counts.part }}</bdi></span>
+    <span><i></i> لسه <bdi class="num" data-count="todo">{{ counts.todo }}</bdi></span>
+    <span{% if not counts.disp %} hidden{% endif %}><i class="disp"></i> معترض <bdi class="num" data-count="disp">{{ counts.disp }}</bdi></span>
+  </div>
+</section>
+
+{% if pol.capa_shared %}
+<section class="capa-shared" data-overview data-shared="{% url 'capa_shared' e.pk %}">
+  <div class="capa-shared-text">
+    <b>المسؤول والموعد لكل البنود</b>
+    <span>بيتكتبوا مرة واحدة هنا ويتحطوا في كل البنود، وتقدر تغيّرهم لبند لوحده من جوه البند.</span>
+  </div>
+  <div class="capa-shared-fields">
+    <label class="field"><span>المسؤول</span><input class="input" data-shared-owner value="{{ shared_owner }}" placeholder="اسم الموظف"></label>
+    <label class="field"><span>لحد</span><input class="input" type="date" data-shared-due value="{{ shared_due|date:'Y-m-d' }}" min="{{ e.date|date:'Y-m-d' }}"></label>
+    <button type="button" class="btn ghost" data-shared-save>حطهم في كل البنود</button>
+  </div>
+</section>
+{% endif %}
+
+{% if steps %}
+<nav class="capa-list" data-overview aria-label="بنود الإجراء التصحيحي">
+  {% for r in rows %}
+  <a class="capa-row st-{{ r.state }}" href="#item-{{ r.a.pk }}" data-open="{{ r.a.pk }}" data-n="{{ r.n }}">
+    <span class="capa-ring">{% if r.state == "done" %}✓{% else %}<bdi class="num">{{ r.n }}</bdi>{% endif %}</span>
+    <span class="capa-row-text">
+      <span class="capa-row-name">{{ r.line.item_name }}</span>
+      <span class="capa-pill" data-row-status>{% if r.state == "done" %}تمام{% elif r.state == "closed" %}اتقفل بزيارة أحدث{% elif r.state == "disp" %}معترض · مستني الرد{% elif r.state == "todo" %}لسه{% else %}فاضل: {{ r.missing|join:"، " }}{% endif %}</span>
+      {% if r.recurring %}<span class="capa-pill bad">متكررة</span>{% endif %}
+      {% if r.rejected %}<span class="capa-pill bad">مرفوض</span><span class="capa-row-why">سبب الرفض: {{ r.a.review_note }}</span>{% endif %}
+    </span>
+  </a>
+  {% endfor %}
+</nav>
+{% endif %}

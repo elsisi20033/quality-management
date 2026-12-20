@@ -1,0 +1,66 @@
+{% extends "quality/base.html" %}
+{% load alert_tags %}
+{% block title %}التقرير الشهري للفروع — إدارة الجودة{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>🗓 التقرير الشهري للفروع</h1>
+    <p>PDF لكل فرع لوحده عن كل شهر: درجات التقارير المعتمدة ومقارنتها بالشهر اللي فات، ودرجة كل قسم، والمخالفات المتكررة، والإجراءات التصحيحية اللي لسه مفتوحة.
+    {% if ms.enabled %}بيتعمل لوحده يوم <b class="num">{{ ms.day }}</b> من كل شهر الساعة <b class="num">{{ ms.send_time|time:"H:i" }}</b> عن الشهر اللي خلص، ومدير كل فرع بيوصله تقرير فرعه.{% else %}الإرسال التلقائي مقفول.{% endif %}</p></div>
+</div>
+
+{% if manage %}
+<div class="grid g2">
+<form method="post" class="card">{% csrf_token %}<input type="hidden" name="kind" value="make">
+  <div class="card-title">اعمل تقرير دلوقتي</div>
+  <div class="grid g2">
+    <div class="field"><label>الشهر</label><select class="input" name="month">
+      {% for m, label in months %}<option value="{{ m|date:'Y-m' }}" {% if m == last %}selected{% endif %}>{{ label }}{% if forloop.first %} (لحد دلوقتي){% elif m == last %} (اللي فات){% endif %}</option>{% endfor %}
+    </select></div>
+    <div class="field"><label>الفرع</label><select class="input" name="branch">
+      <option value="">كل الفروع</option>
+      {% for b in branches %}<option value="{{ b.pk }}">{{ b.name }}</option>{% endfor %}
+    </select></div>
+  </div>
+  <p class="muted">بيتبعت تنبيه لمدير الفرع وللإدارة. لو الشهر ده اتعمله تقرير قبل كده، بيتعمل من جديد. كل الفروع ممكن تاخد دقيقة.</p>
+  <div class="acts"><button class="btn">📄 اعمل التقرير</button></div>
+</form>
+
+<form method="post" class="card">{% csrf_token %}<input type="hidden" name="kind" value="settings">
+  <div class="card-title">⚙️ الإعدادات</div>
+  <label class="check"><input type="checkbox" name="enabled" {% if ms.enabled %}checked{% endif %}> يتعمل ويتبعت لوحده كل شهر</label>
+  <div class="grid g2">
+    <div class="field"><label>يوم في الشهر</label><select class="input" name="day">{% for d in days %}<option value="{{ d }}" {% if d == ms.day %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></div>
+    <div class="field"><label>الساعة</label><input class="input" type="time" name="send_time" value="{{ ms.send_time|time:'H:i' }}"></div>
+  </div>
+  <div class="field"><label>كل فرع يوصل تقريره لـ</label><div class="pick">
+    {% for code, name in jobs %}<label><input type="checkbox" name="branch_roles" value="{{ code }}" {% if code in ms.branch_roles %}checked{% endif %}> {{ name }}</label>{% endfor %}
+  </div><small class="muted">كل واحد في الوظايف دي بيستلم تقرير الفروع اللي تبعه بس.</small></div>
+  <div class="field"><label>ويوصل كل الفروع لـ</label><div class="pick">
+    {% for code, name in jobs %}<label><input type="checkbox" name="roles" value="{{ code }}" {% if code in ms.roles %}checked{% endif %}> {{ name }}</label>{% endfor %}
+  </div><small class="muted">بيوصلهم تنبيه واحد فيه لينك الأرشيف، ويقدروا يفتحوا تقرير أي فرع.</small></div>
+  <div class="acts"><button class="btn">حفظ</button></div>
+</form>
+</div>
+{% endif %}
+
+<section class="card dash-row">
+  <div class="card-title">الأرشيف{% if month %} <a class="btn ghost sm" href="{% url 'monthly' %}">كل الشهور</a>{% endif %}</div>
+  {% if archive %}
+  {% for m, label, rs in archive %}
+  <h3 class="muted" style="margin:.6rem 0 .3rem">{{ label }}</h3>
+  <div class="g-table-wrap"><table class="table">
+    <thead><tr><th>الفرع</th><th>التقارير</th><th>متكررة</th><th>إجراءات مفتوحة</th><th>اتعمل</th><th></th></tr></thead>
+    <tbody>{% for d in rs %}<tr>
+      <td><b>{{ d.branch.name }}</b></td>
+      <td class="num">{% for k, s in d.summary.reports.items %}{% if not forloop.first %} · {% endif %}{{ s.icon }} {{ s.n }}{% if s.avg %} ({{ s.avg }}%){% endif %}{% empty %}<span class="muted">—</span>{% endfor %}</td>
+      <td class="num">{{ d.summary.recurring|default:0 }}</td>
+      <td class="num">{{ d.summary.capa|default:0 }}</td>
+      <td class="muted"><span class="num">{{ d.created_at|date:"j/n H:i" }}</span> · {% if d.created_by %}{{ d.created_by.first_name|default:d.created_by.username }}{% else %}تلقائي{% endif %}</td>
+      <td><a class="btn ghost sm" href="{% url 'monthly_file' d.pk %}" target="_blank" rel="noopener">📄 فتح</a></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% endfor %}
+  {% else %}<p class="muted">لسه مفيش تقارير شهرية.</p>{% endif %}
+</section>
+{% part_alerts "monthly" %}
+{% endblock %}

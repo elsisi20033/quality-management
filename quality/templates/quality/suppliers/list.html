@@ -1,0 +1,77 @@
+{% extends "quality/base.html" %}
+{% block title %}تقييم الموردين — إدارة الجودة{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>🚚 تقييم الموردين</h1><p>تقارير الاستلام: الكمية اللي وصلت واللي اترفضت وأسباب الرفض لكل مورد.</p></div>
+  {% if perm.supplier.edit %}<a class="btn" href="{% url 'supplier_new' %}">+ تقييم استلام جديد</a>{% endif %}
+</div>
+
+<form class="card filters sup-filters" method="get">
+  <div class="field"><label>المورد</label>
+    <select class="input" name="supplier"><option value="">كل الموردين</option>
+      {% for s in suppliers %}<option value="{{ s.pk }}" {% if f.supplier == s.pk|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+    </select></div>
+  <div class="field"><label>المنتج</label>
+    <select class="input" name="product"><option value="">كل المنتجات</option>
+      {% for p in products %}<option value="{{ p.pk }}" {% if f.product == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+    </select></div>
+  <div class="field"><label>من</label><input class="input" type="date" name="from" value="{{ start|date:'Y-m-d' }}"></div>
+  <div class="field"><label>إلى</label><input class="input" type="date" name="to" value="{{ end|date:'Y-m-d' }}"></div>
+  <div class="acts"><button class="btn">عرض</button></div>
+</form>
+
+{% if count %}
+<div class="grid sup-stats sup-5">
+  <div class="card stat"><div class="lbl">عدد مرات الاستلام</div><div class="val num">{{ count }}</div></div>
+  <div class="card stat"><div class="lbl">الكمية الإجمالية</div><div class="val num">{{ total|floatformat:"-2" }}</div></div>
+  <div class="card stat"><div class="lbl">الكمية المرفوضة</div><div class="val num">{{ rejected|floatformat:"-2" }}</div>
+    <div class="sub">سلامة غذاء <b class="num">{{ safety|floatformat:"-2" }}</b> · جودة <b class="num">{{ quality|floatformat:"-2" }}</b></div></div>
+  <div class="card stat"><div class="lbl">نسبة رفض سلامة الغذاء</div><div class="val num">{{ safety_pct }}%</div></div>
+  <div class="card stat"><div class="lbl">نسبة رفض الجودة</div><div class="val num">{{ quality_pct }}%</div></div>
+</div>
+
+<div class="grid g2 sup-sum">
+  <div class="card">
+    <div class="card-title">تقييم كل مورد</div>
+    <table class="table sup-sum-tbl">
+      <thead><tr><th>المورد</th><th>مرات الاستلام</th><th>اترفض منها</th><th>رفض سلامة غذاء</th><th>رفض جودة</th></tr></thead>
+      <tbody>{% for s in summary %}
+        <tr{% if s.top %} class="has-top"{% endif %}><td><b>{% if s.supplier_id %}<a href="?supplier={{ s.supplier_id }}&from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}">{{ s.name }}</a>{% else %}{{ s.name }}{% endif %}</b></td>
+          <td class="num">{{ s.count }}</td><td class="num">{{ s.rejected_count }}</td>
+          <td><span class="badge g-{{ s.safety_grade }} num">{{ s.safety_pct }}%</span></td>
+          <td><span class="badge g-{{ s.quality_grade }} num">{{ s.quality_pct }}%</span></td></tr>
+        {% if s.top %}<tr class="sup-top"><td colspan="5"><small class="muted">أكتر الأسباب: {% for n, c in s.top %}{{ n }} ({{ c }}){% if not forloop.last %}، {% endif %}{% endfor %}</small></td></tr>{% endif %}
+      {% endfor %}</tbody>
+    </table>
+  </div>
+  <div class="card">
+    <div class="card-title">أسباب الرفض</div>
+    {% for g in reasons %}
+    {% if g.title %}<div class="sup-grp-title">{{ g.title }}</div>{% endif %}
+    {% for r in g.items %}
+    <div class="sup-reason"><span>{{ r.name }}</span><b class="num">{{ r.count }}</b>
+      <div class="bar {% if g.key == 'safety' %}bad{% else %}mid{% endif %}"><span style="--w:{{ r.width }}%"></span></div></div>
+    {% endfor %}
+    {% empty %}<p class="muted">مفيش رفض في الفترة دي.</p>{% endfor %}
+  </div>
+</div>
+
+<div class="card notif-list sup-rows">
+  {% for r in reports %}
+  <a class="sup-row" href="{% url 'supplier_detail' r.pk %}">
+    <span class="num muted" dir="ltr">{{ r.date|date:"Y-m-d" }}</span>
+    <span><b>{{ r.supplier_name }}</b> · {{ r.product_name }}</span>
+    <span class="num">{{ r.total_qty|floatformat:"-2" }} {{ r.unit }}</span>
+    {% if r.rejected_safety %}<span class="badge g-bad num">سلامة غذاء {{ r.rejected_safety|floatformat:"-2" }} ({{ r.safety_percent }}%)</span>{% endif %}
+    {% if r.rejected_quality %}<span class="badge g-mid num">جودة {{ r.rejected_quality|floatformat:"-2" }} ({{ r.quality_percent }}%)</span>{% endif %}
+    {% if not r.rejected_qty %}<span class="badge g-good">اتقبل كله</span>{% endif %}
+    {% if r.photos.all %}<span class="muted">📷 {{ r.photos.all|length }}</span>{% endif %}
+  </a>
+  {% endfor %}
+</div>
+{% if more %}<p class="muted">فيه {{ more }} تقييم تاني في الفترة دي: ضيّق الفترة أو اختار مورد علشان تشوفهم.</p>{% endif %}
+{% else %}
+<div class="card empty"><div class="ico">🚚</div><h3>مفيش تقييمات في الفترة دي</h3>
+  <p class="muted">{% if perm.supplier.edit %}ابدأ بـ«تقييم استلام جديد».{% endif %}{% if perm.supplier_data.view %} المنتجات والموردين وأسباب الرفض بتتظبط من <a href="{% url 'supplier_data' %}">الإعدادات</a>.{% endif %}</p></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends "quality/base.html" %}
+{% load quality_tags %}
+{% block title %}التقييمات — إدارة الجودة{% endblock %}
+{% block content %}{% export_background as bg %}
+<div class="page-head">
+  <div><h1>التقييمات</h1><p>{% if report == "maintenance" %}تقارير الصيانة الأسبوعية لكل الفروع{% elif report == "visit" %}زيارات مديري الفروع والتشغيل وتقييمهم للفروع (من 3) — مالهاش علاقة بالجودة{% elif report == "quality" %}متابعة نتائج الجودة لكل الفروع{% else %}{{ rt.icon }} {{ rt.name }}{% if rt.checklist %} (تشيك ليست){% endif %}{% endif %}</p></div>
+  {% if can_add %}<a class="btn" href="{% url 'entry' %}{% if report != 'quality' %}?report={{ report }}{% endif %}">+ {% if report == "maintenance" %}تقرير صيانة جديد{% elif report == "visit" %}زيارة جديدة{% elif report == "quality" %}تقييم جديد{% else %}{{ rt.name }}{% endif %}</a>{% endif %}
+</div>
+{% if perm.complaint.view or perm.complaint.edit %}{% url "complaints" as cmp_tab %}{% endif %}{% include "quality/_report_tabs.html" with base="" %}
+
+<div class="grid g4">
+  <div class="card stat"><div class="lbl">{% if report == "maintenance" %}عدد التقارير{% elif report == "visit" %}عدد الزيارات{% elif report == "quality" %}عدد التقييمات{% else %}عدد التقارير{% endif %}</div><div class="val num">{{ rows|length }}</div><div class="sub">في الفترة المختارة</div></div>
+  <div class="card stat"><div class="lbl">متوسط النسبة</div>
+    <div class="val num">{% if avg is not None %}{{ avg }}%{% else %}—{% endif %}</div>
+    {% if avg is not None %}<div class="bar {{ avg|grade }}" style="margin-top:8px"><span style="--w:{{ avg|stringformat:'s' }}%"></span></div>{% endif %}</div>
+  <div class="card stat"><div class="lbl">أعلى فرع</div>
+    {% if best %}<div class="val num" style="color:var(--good-ink)">{{ best.1 }}%</div><div class="sub">{{ best.0 }}</div>{% else %}<div class="val">—</div>{% endif %}</div>
+  <div class="card stat"><div class="lbl">محتاج متابعة</div>
+    {% if worst %}<div class="val num" style="color:var(--bad-ink)">{{ worst.1 }}%</div><div class="sub">{{ worst.0 }}</div>{% else %}<div class="val">—</div>{% endif %}</div>
+</div>
+
+<form class="card filters" method="get" style="margin-top:14px">
+  {% if report != "quality" %}<input type="hidden" name="report" value="{{ report }}">{% endif %}
+  {% if not rt.by_chain %}<p class="muted filters-hint">اختار الفرع والفترة واضغط «تقرير PDF» أو «إكسيل». لو الفترة فاضية، التقرير هيكون من أول الشهر لحد النهارده.</p>{% endif %}
+  <div class="field"><label>الفرع</label>
+    <select class="input" name="branch"><option value="">كل الفروع</option>
+      {% for b in branches %}<option value="{{ b.pk }}" {% if f.branch == b.pk|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+    </select></div>
+  <div class="field"><label>من</label><input class="input" type="date" name="from" value="{{ f.from }}"></div>
+  <div class="field"><label>إلى</label><input class="input" type="date" name="to" value="{{ f.to }}"></div>
+  {% if has_status %}<div class="field"><label>الحالة</label>
+    <select class="input" name="status"><option value="">كل الحالات</option>
+      {% for k, label in statuses %}<option value="{{ k }}" {% if f.status == k %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></div>{% endif %}
+  {% if report == "quality" %}<div class="field"><label>نوع الزيارة</label>
+    <select class="input" name="night"><option value="">كل الزيارات</option>
+      <option value="1" {% if f.night == "1" %}selected{% endif %}>🌙 الليلية بس</option>
+      <option value="0" {% if f.night == "0" %}selected{% endif %}>النهارية بس</option>
+    </select></div>{% endif %}
+  <div class="field sort"><label>الترتيب</label>
+    <select class="input" name="sort" onchange="this.form.requestSubmit()">
+      {% for k, label in sorts %}<option value="{{ k }}" {% if f.sort == k %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></div>
+  <div class="acts"><button class="btn">عرض</button>
+    {% if not rt.by_chain and perm.export.view %}<button class="btn ghost" formaction="{% url 'report_pdf' %}" formtarget="_blank"{% if bg %} data-export="pdf"{% endif %} title="تقرير PDF بالزيارات والمشاكل للفرع والفترة المختارين">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 15h6M9 18h4"/></svg>تقرير PDF</button>
+    <button class="btn ghost" formaction="{% url 'report_xlsx' %}"{% if bg %} data-export="xlsx"{% endif %} title="نفس التقرير كملف إكسيل: ملخص الفروع، الزيارات، المشاكل، وتفاصيل كل البنود">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>إكسيل</button>{% if bg %}<a class="btn ghost" href="{% url 'exports' %}" title="التقارير اللي طلبتها: بتتجهز في الخلفية ويوصلك تنبيه أول ما تجهز">📄 تقاريري</a>{% endif %}{% endif %}{% if f.branch or f.from or f.to or f.status or f.night or f.sort != 'new' %}<a class="btn ghost" href="{% url 'list' %}{% if report != 'quality' %}?report={{ report }}{% endif %}">مسح</a>{% endif %}</div>
+</form>
+
+{% if rows %}
+<div class="grid cards" style="margin-top:14px">
+  {% for e, score, max_total, pct in rows %}{% with g=pct|grade %}
+  <a class="card ev" href="{% url 'detail' e.pk %}">
+    <div class="top">
+      <div class="avatar">{{ e.branch.name|initial }}</div>
+      <div class="who"><b>{{ e.branch }}</b><span class="muted num">{{ e.date|date:"l j F Y" }}{% if e.night %} · 🌙 ليلية{% endif %}</span>{% if e.is_visit or rt.by_chain %}<span class="muted">👤 {{ e.created_by.get_full_name|default:e.created_by.username|default:"—" }}</span>{% endif %}</div>
+    </div>
+    <div class="mid"><div class="big num">{{ pct }}%</div>
+      <span class="badge g-{{ g }}">{% if g == "good" %}ممتاز{% elif g == "mid" %}مقبول{% else %}ضعيف{% endif %}</span></div>
+    <div class="bar {{ g }}" style="margin-top:10px"><span style="--w:{{ pct|stringformat:'s' }}%"></span></div>
+    <div class="foot"><span class="num">{{ score|floatformat:"-2" }} من {{ max_total|floatformat:"-2" }}</span>{% if e.status and e.status != "closed" %}<span class="badge st-{{ e.status }}">{{ e.status_label }}</span>{% else %}<span>تفاصيل ←</span>{% endif %}</div>
+  </a>
+  {% endwith %}{% endfor %}
+</div>
+{% else %}
+<div class="card empty" style="margin-top:14px">
+  <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div>
+  {% if report == "visit" %}<h3>مفيش زيارات لسه</h3><p class="muted">أول ما زيارة تتسجل هتظهر هنا.</p>
+  {% if can_add %}<a class="btn" href="{% url 'entry' %}?report=visit">سجّل أول زيارة</a>{% endif %}
+  {% elif report == "maintenance" %}<h3>مفيش تقارير صيانة لسه</h3><p class="muted">أول ما تحفظ تقرير صيانة هيظهر هنا.</p>
+  {% if perm.report.maintenance.edit %}<a class="btn" href="{% url 'entry' %}?report=maintenance">ابدأ أول تقرير صيانة</a>{% endif %}
+  {% elif report != "quality" %}<h3>مفيش «{{ rt.name }}» لسه</h3><p class="muted">أول ما يتحفظ تقرير هيظهر هنا.</p>
+  {% if can_add %}<a class="btn" href="{% url 'entry' %}?report={{ report }}">ابدأ أول تقرير</a>{% endif %}
+  {% else %}<h3>مفيش تقييمات لسه</h3><p class="muted">أول ما تحفظ تقييم هيظهر هنا.</p>
+  {% if perm.report.quality.edit %}<a class="btn" href="{% url 'entry' %}">ابدأ أول تقييم</a>{% endif %}{% endif %}
+</div>
+{% endif %}
+{% endblock %}

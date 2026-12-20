@@ -1,0 +1,37 @@
+{# saving the report on the page (name, who else sees it), and the saved reports this person may open #}
+{% if src and can_save %}
+<details class="card b-save"{% if current and current.owner_id == user.pk %} open{% endif %}>
+  <summary class="card-title">💾 {% if current and current.owner_id == user.pk %}تعديل «{{ current.name }}»{% else %}احفظ التقرير ده{% endif %}</summary>
+  <form method="post" action="{% url 'builder_save' %}">{% csrf_token %}
+    <input type="hidden" name="query" value="{{ query }}">
+    {% if current and current.owner_id == user.pk %}<input type="hidden" name="id" value="{{ current.pk }}">{% endif %}
+    <div class="field"><label>اسم التقرير</label>
+      <input class="input" name="name" maxlength="120" required value="{% if current and current.owner_id == user.pk %}{{ current.name }}{% endif %}" placeholder="مثلاً: شكاوى التأخير لكل فرع"></div>
+    <div class="field"><label>مين كمان يشوفه</label>
+      <label class="chip-chk"><input type="checkbox" name="everyone" value="1" {% if current.everyone %}checked{% endif %}> كل اللي عندهم صانع التقارير</label>
+      <div class="chips">{% for code, name in roles %}<label class="chip-chk"><input type="checkbox" name="roles" value="{{ code }}" {% if current and code in current.roles %}checked{% endif %}> {{ name }}</label>{% endfor %}</div>
+      <p class="muted">كل واحد بيشوف فيه بس البيانات المسموحله.</p></div>
+    <div class="b-acts"><button class="btn">حفظ</button>
+      {% if current and current.owner_id == user.pk %}<button class="btn ghost" name="id" value="">حفظ كتقرير جديد</button>{% endif %}</div>
+  </form>
+</details>
+{% endif %}
+
+<section class="card b-saved">
+  <div class="card-title">📁 التقارير المحفوظة</div>
+  {% if saved %}
+  <div class="b-saved-list">
+    {% for r in saved %}
+    <div class="b-saved-row{% if current and current.pk == r.pk %} on{% endif %}">
+      <a href="{% url 'builder' %}?{{ r.query }}&saved={{ r.pk }}"><b>{{ r.name }}</b>
+        <span class="muted">{% for s in sources %}{% if s.key == r.source %}{{ s.icon }} {{ s.label }}{% endif %}{% endfor %}{% if r.owner_id != user.pk %} · من {{ r.owner.first_name|default:r.owner.username }}{% endif %}</span></a>
+      {% if r.owner_id == user.pk %}
+      <form method="post" action="{% url 'builder_delete' r.pk %}" onsubmit="return confirm('تمسح التقرير «{{ r.name|escapejs }}»؟ هيروح المحذوفات.')">{% csrf_token %}<button class="btn ghost b-x" aria-label="امسح">🗑</button></form>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">لسه مفيش تقارير محفوظة. اعمل تقرير واضغط «احفظ التقرير ده».</p>
+  {% endif %}
+</section>

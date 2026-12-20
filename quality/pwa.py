@@ -1,0 +1,46 @@
+"""Service worker for the installable app: keeps the app files and an empty evaluation form per branch
+on the phone, so the form opens with no connection. Drafts and the upload queue live in offline.js."""
+import hashlib
+from pathlib import Path
+
+from django.contrib.auth.decorators import login_not_required
+from django.http import HttpResponse
+from django.templatetags.static import static
+from django.views.decorators.http import require_GET
+
+STATIC = Path(__file__).resolve().parent / "static" / "quality"
+# files the form needs, with the same ?v= the pages use (bump both together)
+ASSET_VERSIONS = {"base.css": "4", "pages.css": "6", "features.css": "13", "entry.js": "19", "entry-photos.js": "2", "photo-picker.js": "1",
+                  "entry-save.js": "1", "capa.css": "2", "capa.js": "3", "offline.js": "5", "geo.js": "5", "push.js": "1",
+                  "contact-pick.js": "1", "exports.js": "2", "builder.js": "1"}
+PRECACHE = [
+    *(static(f"quality/{name}") + f"?v={v}" for name, v in ASSET_VERSIONS.items()),
+    # the app's icons and manifest (quality/brand.py) are fetched by the pages themselves, with the logo's version
+]
+
+
+def asset_url(name):
+    return static(f"quality/{name}") + f"?v={ASSET_VERSIONS[name]}"
+
+
+def _version():
+    h = hashlib.sha256()
+    for path in [STATIC / "sw.js", *(STATIC / n for n in ASSET_VERSIONS)]:
+        try:
+            h.update(path.read_bytes())
+        except OSError:
+            pass
+    return h.hexdigest()[:12]
+
+
+@login_not_required
+@require_GET
+def service_worker(request):
+    import json
+
+    body = (STATIC / "sw.js").read_text(encoding="utf-8")
+    body = body.replace("__VERSION__", _version()).replace("__PRECACHE__", json.dumps(PRECACHE))
+    resp = HttpResponse(body, content_type="application/javascript; charset=utf-8")
+    resp["Cache-Control"] = "no-cache"        # the browser checks for a new worker on every visit
+    resp["Service-Worker-Allowed"] = "/"
+    return resp

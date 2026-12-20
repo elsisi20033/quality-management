@@ -1,0 +1,53 @@
+{% comment %}The permission table of a job or user, one table per part of the system (as in «الإعدادات»): `groups` /
+`extras` from permissions.cap_matrix;
+`user_mode` marks locked boxes for the page's script.{% endcomment %}
+{% for g in groups %}
+<section class="cm-sec" id="cm-{{ g.key }}">
+  <h3 class="cm-head"><span aria-hidden="true">{{ g.icon }}</span> {{ g.title }}</h3>
+  <div class="cap-matrix-wrap">
+  <table class="cap-matrix">
+    <thead><tr><th></th>{% for a, label in g.actions %}<th class="c">{{ label }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for r in g.rows %}
+    <tr>
+      <th class="cm-label">{{ r.label }}{% if r.help %}<small>{{ r.help }}</small>{% endif %}</th>
+      {% for c in r.cells %}<td class="c">{% if c %}<input type="checkbox" name="caps" value="{{ c.code }}" aria-label="{{ r.label }}" {% if c.on %}checked{% endif %}{% if c.locked %}{% if user_mode %} data-locked="1"{% endif %} disabled title="مش عندك الصلاحية دي، فمتقدرش تغيّرها"{% endif %}>{% else %}<span class="muted">—</span>{% endif %}</td>{% endfor %}
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endfor %}
+<h3 class="cm-head"><span aria-hidden="true">⚙️</span> عام</h3>
+<div class="branch-checks cap-checks">
+  {% for c in extras %}
+  <label class="bcheck{% if c.locked %} locked{% endif %}"{% if c.locked %} title="مش عندك الصلاحية دي، فمتقدرش تغيّرها"{% endif %}>
+    <input type="checkbox" name="caps" value="{{ c.code }}" {% if c.on %}checked{% endif %}{% if c.locked %}{% if user_mode %} data-locked="1"{% endif %} disabled{% endif %}>
+    <span>{{ c.label }}{% if c.help %}<small>{{ c.help }}</small>{% endif %}</span></label>
+  {% endfor %}
+</div>
+<p class="muted" style="margin:8px 0 0">«يعدّل» و«يمسح» محتاجين «يشوف» معاهم: بيتعلّم لوحده.</p>
+<style>
+.cap-matrix-wrap{overflow-x:auto}
+.cap-matrix{width:100%;border-collapse:collapse;font-size:14px}
+.cap-matrix th,.cap-matrix td{padding:6px 8px;border-bottom:1px solid var(--line,#e5e7eb);text-align:start}
+.cap-matrix .c{text-align:center;width:72px}
+.cap-matrix .cm-label small{display:block;font-weight:400;color:var(--muted)}
+.cm-sec{margin-bottom:14px}
+.cm-head{margin:4px 0 6px;font-size:15px;font-weight:800;background:var(--soft,#f6f7f9);border-radius:10px;padding:6px 10px}
+.cap-matrix input{width:18px;height:18px}
+</style>
+<script>
+(function(){   // ticking «يعدّل» / «يمسح» / «يعتمد» / «إجراء تصحيحي» ticks «يشوف» of the same row; unticking «يشوف» unticks the rest
+  document.querySelectorAll('.cap-matrix tbody tr').forEach(tr=>{
+    const boxes=[...tr.querySelectorAll('input[name=caps]')];
+    const view=boxes.find(b=>b.value.endsWith('.view'));
+    if(!view) return;
+    boxes.forEach(b=>b.addEventListener('change',()=>{
+      if(b===view){ if(!view.checked) boxes.forEach(x=>{ if(!x.disabled) x.checked=false; }); }
+      else if(b.checked && !view.disabled) view.checked=true;
+    }));
+  });
+})();
+</script>

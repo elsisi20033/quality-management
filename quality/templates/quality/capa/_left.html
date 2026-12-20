@@ -1,0 +1,19 @@
+{% comment %}After «إرسال» with items still missing something: one list of what is left in each item, instead of
+   a red message per item. Opens by itself (capa.js); «كمّل» goes to the item.{% endcomment %}
+<dialog class="capa-left" id="capaLeft" aria-labelledby="capaLeftTitle"{% if show_left %} data-show{% endif %}>
+  <h2 id="capaLeftTitle">لسه فاضل <bdi class="num">{{ left|length }}</bdi> بند</h2>
+  <p class="muted">كل اللي كتبته متحفظ. كمّل الناقص وابعت.</p>
+  <div class="capa-left-list">
+    {% for r in left %}
+    <div class="capa-left-row">
+      <span class="capa-row-text">
+        <span class="capa-row-name">{{ r.line.item_name }}</span>
+        <span class="capa-pill">{{ r.missing|join:"، " }}</span>
+      </span>
+      <a class="btn ghost" href="#item-{{ r.a.pk }}" data-open="{{ r.a.pk }}">كمّل</a>
+    </div>
+    {% endfor %}
+  </div>
+  {% with first=left.0 %}{% if first %}<a class="btn" href="#item-{{ first.a.pk }}" data-open="{{ first.a.pk }}">روح لأول بند ناقص</a>{% endif %}{% endwith %}
+  <button type="button" class="btn ghost" data-close>بعدين</button>
+</dialog>

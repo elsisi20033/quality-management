@@ -1,0 +1,48 @@
+{% extends "quality/base.html" %}
+{% block title %}{% if obj %}وظيفة «{{ obj.name }}»{% else %}وظيفة جديدة{% endif %} — إدارة الجودة{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{% if obj %}وظيفة «{{ obj.name }}»{% else %}وظيفة جديدة{% endif %}</h1>
+    <p>الاسم، ومكانها في الهيكل، والصلاحيات اللي بتتعلّم لأي حد ياخدها</p></div>
+  <a class="btn ghost" href="{% url 'org' %}">رجوع</a>
+</div>
+<form method="post" class="grid g2" style="align-items:start" novalidate>{% csrf_token %}
+  <div class="card">
+    <div class="card-title">🏷️ الوظيفة</div>
+    <div class="field" style="margin-bottom:12px"><label for="id_name">اسم الوظيفة</label>
+      <input class="input" id="id_name" name="name" value="{{ form.name.value|default:'' }}" maxlength="80" placeholder="مثلاً: مدير منطقة">
+      {% for e in form.name.errors %}<div class="field-err">{{ e }}</div>{% endfor %}</div>
+    <div class="field" style="margin-bottom:12px"><label for="id_help">وصف قصير</label>
+      <input class="input" id="id_help" name="help" value="{{ form.help.value|default:'' }}" maxlength="200" placeholder="بيعمل إيه في البرنامج"></div>
+    <div class="field"><label for="id_parent">تتبع مين في الهيكل</label>
+      <select class="input" id="id_parent" name="parent">
+        {% for v, label in form.fields.parent.choices %}<option value="{{ v }}" {% if form.parent.value|stringformat:"s" == v %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <div class="muted" style="margin-top:6px">المدير اللي فوقها بيشوف فروع الناس اللي في الوظيفة دي، والتنبيهات بتاعتهم بتوصله.</div></div>
+    <div class="field" style="margin-top:12px"><label for="id_department">الإدارة</label>
+      <select class="input" id="id_department" name="department">
+        {% for v, label in form.fields.department.choices %}<option value="{{ v }}" {% if form.department.value|stringformat:"s" == v %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      {% for e in form.department.errors %}<div class="field-err">{{ e }}</div>{% endfor %}
+      <div class="muted" style="margin-top:6px">الإدارة اللي الوظيفة دي تبعها (الجودة، التشغيل، الدليفري، الكول سنتر...). الإدارات بتتضاف من الهيكل التنظيمي.</div></div>
+    {% if obj %}<div style="margin-top:14px"><div class="card-title" style="font-size:15px">👥 على الوظيفة دي ({{ people|length }})</div>
+      <div class="org-people">{% for p in people %}<a class="person" {% if perm.users.view %}href="{% url 'user_edit' p.user.pk %}"{% endif %}>{{ p.user.first_name|default:p.user.username }}</a>{% empty %}<span class="muted">مفيش حد لسه.</span>{% endfor %}</div></div>{% endif %}
+  </div>
+  <div class="card" style="grid-column:1/-1">
+    <div class="card-title">✅ الصلاحيات</div>
+    <p class="muted" style="margin:0 0 10px">دي الصلاحيات الافتراضية للوظيفة. أي حد ياخدها بيتعلّمله دول، وتقدر تعدّل لأي مستخدم لوحده من صفحته.{% if obj %} تغييرها هنا بيطبق على كل اللي على الوظيفة دي (إلا اللي ليه صلاحيات مخصصة).{% endif %}</p>
+    {% include "quality/_cap_matrix.html" %}
+      <div class="field" style="margin-top:14px"><label for="id_home">🏠 الصفحة الأساسية (اللي بيفتح عليها بعد الدخول)</label>{{ form.home }}</div>
+  </div>
+  <div class="form-actions">{% if can_save %}<button class="btn">حفظ</button>{% endif %} <a class="btn ghost" href="{% url 'org' %}">إلغاء</a></div>
+</form>
+{% if obj and not obj.builtin and perm.jobs.delete %}
+<div class="card danger-zone">
+  <div class="card-title">🗑 مسح الوظيفة</div>
+  {% if people %}<p class="muted" style="margin:0">فيه {{ people|length }} مستخدم على الوظيفة دي، انقلهم لوظيفة تانية الأول.</p>
+  {% else %}<p class="muted" style="margin:0 0 12px">الوظايف اللي تحتها هتطلع مكانها.</p>
+  <form method="post" action="{% url 'job_delete' obj.pk %}" onsubmit="return confirm('مسح وظيفة «{{ obj.name|escapejs }}»؟')">{% csrf_token %}
+    <button class="btn danger-solid">مسح الوظيفة</button></form>{% endif %}
+</div>
+{% elif obj and obj.builtin %}<p class="muted" style="margin-top:12px">دي وظيفة أساسية في البرنامج: تقدر تغيّر اسمها وصلاحياتها ومكانها، بس مينفعش تتمسح.</p>{% endif %}
+{% endblock %}

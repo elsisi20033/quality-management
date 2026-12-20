@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests (${{ matrix.db }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        db: [postgresql, sqlite]
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: quality
+          POSTGRES_USER: quality
+          POSTGRES_PASSWORD: quality
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U quality" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DJANGO_DB_ENGINE: ${{ matrix.db }}
+      POSTGRES_HOST: localhost
+      POSTGRES_DB: quality
+      POSTGRES_USER: quality
+      POSTGRES_PASSWORD: quality
+      DJANGO_SECRET_KEY: ci-only-not-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            mcp_server/requirements.txt
+      - name: System libraries for PDF reports
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 fonts-noto-core
+      - run: pip install -r requirements.txt -r mcp_server/requirements.txt
+      - name: Phone-size browser for the mobile layout test (test_mobile_layout)
+        if: matrix.db == 'sqlite'
+        run: pip install playwright && python -m playwright install --with-deps chromium
+      - run: python manage.py check
+      - name: No missing migrations
+        run: python manage.py makemigrations --check --dry-run
+      - run: python manage.py test quality
+
+  docker:
+    name: Docker image builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t quality-app:ci .
+      - name: Image starts and imports Django
+        run: docker run --rm -e DJANGO_DB_ENGINE=sqlite -e DJANGO_DB_PATH=/tmp/ci.sqlite3 quality-app:ci python manage.py check
+      - name: nginx config is valid
+        run: |
+          docker run --rm --add-host web:127.0.0.1 --add-host mcp:127.0.0.1 \
+            -v "$PWD/deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro" nginx:1.27-alpine nginx -t

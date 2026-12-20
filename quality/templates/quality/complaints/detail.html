@@ -1,0 +1,89 @@
+{% extends "quality/base.html" %}
+{% load quality_tags %}
+{% block title %}شكوى {{ c.pk }} — إدارة الجودة{% endblock %}
+{% block content %}
+{% with st=c.stage %}
+<div class="page-head">
+  <div><h1>💬 شكوى رقم <span class="num">{{ c.pk }}</span></h1>
+    <p>{{ c.branch }} · <span class="num">{{ c.date|date:"d/m/Y" }}</span> · <span class="badge {% if st.0 == 'done' %}g-good{% elif st.0 == 'capa' or st.0 == 'safety' %}g-bad{% else %}g-mid{% endif %}">{{ st.1 }}</span>{% if c.unverified %} · <span class="badge g-mid">{{ unverified_label }}</span>{% endif %}{% if c.imported %} · <span class="muted">منقولة من الشيت</span>{% endif %}</p></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    {% if may.edit %}<a class="btn ghost" href="{% url 'complaint_edit' c.pk %}">✏️ تعديل</a>{% endif %}
+    <a class="btn ghost" href="{% url 'complaints' %}">← الشكاوى</a>
+  </div>
+</div>
+
+<div class="grid g2 cmp-grid">
+  <div class="card">
+    <div class="card-title">📲 رسالة الواتساب</div>
+    {% include "quality/complaints/_wa_msg.html" %}
+  </div>
+
+  <div class="card">
+    <div class="card-title">التفاصيل</div>
+    <dl class="cmp-kv">
+      <dt>العميل</dt><dd>{{ c.customer|default:"—" }} · <span class="num" dir="ltr">{{ c.phone|phone_for:show_phone }}</span></dd>
+      <dt>طريقة الطلب</dt><dd>{{ c.channel }}{% if c.order_no %} · أوردر <span class="num">{{ c.order_no }}</span>{% endif %}</dd>
+      <dt>الوقت</dt><dd class="num">تنفيذ {{ c.order_time|time:"h:i A"|default:"—" }} · الشكوى {{ c.complaint_time|time:"h:i A"|default:"—" }}</dd>
+      <dt>المشكلة</dt><dd><b>{{ c.type }}</b> — {{ c.cause }}</dd>
+      <dt>المسؤول</dt><dd>{{ c.responsible }}{% if c.driver %} ({{ c.driver }}){% endif %}{% if c.department %} · {{ c.department }}{% endif %}</dd>
+      <dt>التفاصيل</dt><dd style="white-space:pre-line">{{ c.details }}</dd>
+      <dt>الإجراء</dt><dd>{{ c.action }} · رد العميل: {{ c.reply }}</dd>
+      <dt>التعويض</dt><dd>{% if c.compensated %}{{ c.comp_type }}{% if c.comp_cost %} · <b class="num">{{ c.comp_cost|floatformat:"-2" }}</b> جنيه{% endif %}{% else %}لا يوجد{% endif %}</dd>
+      <dt>موثقة</dt><dd>{% if c.documented %}نعم{% else %}لا{% endif %}</dd>
+      <dt>يتحمّل على</dt><dd><b>{{ c.charge_label }}</b>{% if c.unverified %} <span class="badge g-mid">{{ unverified_label }}</span>{% endif %}{% if c.warning %} · <span class="badge g-bad">تنبيه</span>{% endif %}</dd>
+      {% if c.final_status %}<dt>المراجعة</dt><dd>{{ c.final_status }}{% if c.ops_rating %} · تقييم التشغيل: {{ c.ops_rating }}{% endif %}{% if c.review_note %}<br><span class="muted">{{ c.review_note }}</span>{% endif %}</dd>{% endif %}
+      {% if c.notes %}<dt>ملاحظات</dt><dd style="white-space:pre-line">{{ c.notes }}</dd>{% endif %}
+      <dt>اتسجلت</dt><dd><span class="num">{{ c.created_at|date:"d/m H:i" }}</span></dd>
+    </dl>
+    {% if c.photos.all %}<div class="thumbs sup-thumbs" style="margin-top:12px">{% for p in c.photos.all %}<span class="ph-wrap"><a href="{{ p.image.url }}" target="_blank" rel="noopener"><img src="{{ p.image.url }}" alt="صورة الشكوى" loading="lazy"></a>{% if may.edit %}{% url 'complaint_photo_delete' p.pk as del_url %}{% include "quality/_photo_del.html" with url=del_url %}{% endif %}</span>{% endfor %}</div>{% endif %}
+    {% if c.videos.all %}<div class="vid-list" style="margin-top:12px">{% for v in c.videos.all %}<span class="ph-wrap vid-wrap"><video src="{{ v.file.url }}" controls preload="metadata" playsinline></video>{% if may.edit %}{% url 'complaint_video_delete' v.pk as del_url %}{% include "quality/_photo_del.html" with url=del_url what="الفيديو" %}{% endif %}</span>{% endfor %}</div>{% endif %}
+  </div>
+</div>
+
+{% include "quality/complaints/_followup.html" %}
+
+{% if c.capa_required %}
+<div class="card" id="capa">
+  <div class="card-title">🛠 إجراء الفرع التصحيحي</div>
+  {% if c.capa_action %}
+  <dl class="cmp-kv"><dt>السبب</dt><dd style="white-space:pre-line">{{ c.capa_cause }}</dd><dt>الإجراء</dt><dd style="white-space:pre-line">{{ c.capa_action }}</dd>
+    <dt>كتبه</dt><dd>{% firstof c.capa_by.get_full_name c.capa_by.username "—" %} <span class="muted num">{{ c.capa_at|date:"d/m H:i" }}</span></dd></dl>
+  {% elif not may.capa %}<p class="muted">مستني مدير الفرع يكتب السبب والإجراء التصحيحي.</p>{% endif %}
+  {% if may.capa %}<form method="post" style="margin-top:10px">{% csrf_token %}<input type="hidden" name="step" value="capa">
+    <div class="field"><label for="cc">سبب المشكلة</label><textarea class="input" id="cc" name="capa_cause" rows="2" required>{{ c.capa_cause }}</textarea></div>
+    <div class="field"><label for="ca">الإجراء التصحيحي</label><textarea class="input" id="ca" name="capa_action" rows="2" required>{{ c.capa_action }}</textarea></div>
+    <button class="btn">💾 حفظ الإجراء</button></form>{% endif %}
+</div>
+{% endif %}
+
+<div>
+  <div class="card" id="feedback">
+    <div class="card-title">📞 الفيد باك والمتابعة</div>
+    {% if c.feedback %}<dl class="cmp-kv"><dt>النتيجة</dt><dd><b>{{ c.feedback }}</b></dd>{% if c.feedback_note %}<dt>ملاحظة</dt><dd style="white-space:pre-line">{{ c.feedback_note }}</dd>{% endif %}
+      <dt>اتسجل</dt><dd><span class="num">{{ c.feedback_at|date:"d/m H:i" }}</span></dd></dl>
+    {% elif not may.feedback %}<p class="muted">لسه محدش كلّم العميل.</p>{% endif %}
+    {% if may.feedback %}<form method="post" style="margin-top:10px">{% csrf_token %}<input type="hidden" name="step" value="feedback">
+      <div class="field"><label for="fb">نتيجة المكالمة</label><select class="input" id="fb" name="feedback" required><option value="">اختار</option>{% for n in feedbacks %}<option {% if c.feedback == n %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="fn">ملاحظة</label><textarea class="input" id="fn" name="feedback_note" rows="2">{{ c.feedback_note }}</textarea></div>
+      <button class="btn">💾 حفظ الفيد باك</button></form>{% endif %}
+  </div>
+</div>
+
+{% if history %}
+<div class="card">
+  <div class="card-title">شكاوى تانية لنفس العميل</div>
+  {% for h in history %}<a class="cmp-row" href="{% url 'complaint_detail' h.pk %}"><span class="num muted">{{ h.date|date:"d/m/Y" }}</span><span><b>{{ h.type }}</b> — {{ h.cause }}</span><span>{{ h.branch }}</span></a>{% endfor %}
+</div>
+{% endif %}
+
+{% if may.delete %}
+<form method="post" action="{% url 'complaint_delete' c.pk %}" style="margin-top:14px">{% csrf_token %}
+  <button class="btn ghost danger" data-del>🗑 مسح الشكوى</button></form>
+{% endif %}
+{% endwith %}
+<script>
+(function(){
+  document.querySelectorAll('[data-del]').forEach(x=>x.addEventListener('click',e=>{ if(!confirm('تمسح الشكوى دي نهائي؟')) e.preventDefault(); }));
+})();
+</script>
+{% endblock %}

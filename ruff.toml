@@ -1,0 +1,3 @@
+# a package's __init__.py imports the names of its files so the rest of the app can import them from the package
+[lint.per-file-ignores]
+"__init__.py" = ["F401"]

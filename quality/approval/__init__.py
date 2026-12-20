@@ -1,0 +1,22 @@
+"""The approval pages: approving a report, writing and reviewing the corrective action, the «الاعتماد» page with
+its follow-up board, and «إعدادات الاعتماد». The steps themselves are in workflow/. One file per part:
+
+- decide.py: approving / rejecting a report
+- capa_page.py: the corrective action page: writing it, objecting to a rating (and rejecting the objection),
+  reviewing it
+- capa_item.py: one item of it: what it still needs, and the small saves of the «بند بند» page (one item, one
+  photo, the owner and date of all items)
+- approvals_page.py: the «الاعتماد» page, the follow-up board per branch / manager and the month's numbers
+- settings_page.py: «إعدادات الاعتماد»
+
+Everything is imported here, so urls.py keeps writing `approval.decide`."""
+from .decide import approval_context, _visit, decide
+from .capa_page import capa, _save_actions, _review, _ops_review, _counter
+from .capa_item import (
+    _norm, save_dispute, apply_fields, add_photos, touch, missing_of, state_of, shared_values, rejected_unchanged,
+    capa_item_save, capa_photo_add, capa_shared,
+)
+from .approvals_page import _approves, approvals, BOARD_PERIODS, _sees_board, _capa_board, _month_stats
+from .settings_page import (
+    ROUTING_FIELDS, MAX_STEPS, PolicyForm, _jobs, _audiences, _routing, approval_settings, _who,
+)

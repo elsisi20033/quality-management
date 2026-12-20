@@ -1,0 +1,9 @@
+{% comment %}tabs between the reports; `base` = the page's own query (without report), `report` = the current one,
+   `tab_types` = the report types this page shows to this person (ReportType), `add_tab` = a «new report type» tab,
+   `cmp_tab` = the address of the «💬 الشكاوى» tab (complaints/tabs.py; empty = no such tab), `tabs_url` = the page
+   the report tabs open (empty = this page){% endcomment %}
+{% if tab_types|length > 1 or add_tab or cmp_tab and tab_types %}<nav class="rtabs" aria-label="نوع التقرير">
+  {% for t in tab_types %}<a class="{% if report == t.key and not adding %}on{% endif %}{% if not t.active %} off{% endif %}" href="{{ tabs_url }}?{% if t.key != 'quality' %}report={{ t.key }}{% if base %}&{% endif %}{% endif %}{{ base }}">{{ t.icon }} {{ t.tab_name }}{% if t.weekly %} <small>أسبوعي</small>{% endif %}{% if t.checklist %} <small>تشيك ليست</small>{% endif %}{% if not t.active %} <small>موقوف</small>{% endif %}</a>{% endfor %}
+  {% if cmp_tab %}<a class="{% if report == 'complaints' %}on{% endif %}" href="{{ cmp_tab }}">💬 الشكاوى</a>{% endif %}
+  {% if add_tab %}<a class="add{% if adding %} on{% endif %}" href="?new=1">＋ تقرير جديد</a>{% endif %}
+</nav>{% endif %}

@@ -1,0 +1,36 @@
+{% extends "quality/base.html" %}
+{% block title %}فريقي — إدارة الجودة{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>فريقي</h1><p>كل اللي تحتك في الهيكل التنظيمي: مين متصل دلوقتي وبيعمل إيه. الصفحة بتتحدث لوحدها كل دقيقة.<br>تحت كل مشرف جودة عدد التقييمات وتقارير الصيانة اللي عملها لكل فرع الأسبوع ده (من <span class="num">{{ week_from|date:"d/m" }}</span> لـ <span class="num">{{ week_to|date:"d/m" }}</span>).</p></div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">{% if team_map %}<a class="btn ghost" href="{% url 'live_map' %}">🗺 خريطة الفريق</a>{% endif %}{% if perm.substitutes.view %}<a class="btn ghost" href="{% url 'substitutes' %}">🔁 بديل الإجازات</a>{% endif %}
+  <div class="card team-sum"><span class="dot-on"></span> <b class="num">{{ online }}</b> متصل من <b class="num">{{ total }}</b></div></div>
+</div>
+{% for n in tree %}
+<div class="card team-job" style="--d:{{ n.depth }}">
+  <div class="card-title">{{ n.role.name }} <span class="chip num">{{ n.people|length }}</span>{% if n.role.department %} <span class="chip">{{ n.role.department }}</span>{% endif %}</div>
+  {% for m in n.people %}
+  <div class="team-row{% if m.online %} on{% endif %}">
+    <span class="{% if m.online %}dot-on{% else %}dot-off{% endif %}"></span>
+    <div class="tm-who"><b>{{ m.u.first_name|default:m.u.username }}</b>
+      <small class="muted">{% if m.all %}كل الفروع{% else %}{{ m.branches|join:"، "|default:"من غير فروع" }}{% endif %}</small></div>
+    <div class="tm-what">{% if m.online %}<b>{{ m.activity|default:"متصل" }}</b>
+      {% elif m.p.last_seen %}<span class="muted">آخر ظهور من {{ m.p.last_seen|timesince }}{% if m.activity %} — {{ m.activity }}{% endif %}</span>
+      {% else %}<span class="muted">مش متصل</span>{% endif %}</div>
+    {% if m.evaluates or m.week %}
+    <div class="tm-week">
+      {% if m.week %}
+      <small class="muted">الأسبوع ده: {% for name, n in m.week_all %}{% if not forloop.first %} · {% endif %}<b class="num">{{ n }}</b> {{ name }}{% endfor %}</small>
+      <div class="tm-branches">{% for r in m.week %}<span class="chip">{{ r.branch }}{% for icon, n in r.counts %} · {{ icon }} <b class="num">{{ n }}</b>{% endfor %}</span>{% endfor %}</div>
+      {% else %}<small class="muted">معملش تقييمات ولا تقارير الأسبوع ده</small>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+  {% empty %}<p class="muted" style="margin:0">مفيش حد على الوظيفة دي.</p>
+  {% endfor %}
+</div>
+{% endfor %}
+<script>
+setInterval(()=>{ if(document.visibilityState==='visible' && navigator.onLine) location.reload(); }, 60000);
+</script>
+{% endblock %}

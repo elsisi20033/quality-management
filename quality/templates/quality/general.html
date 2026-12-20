@@ -1,0 +1,21 @@
+{% extends "quality/base.html" %}
+{% load alert_tags %}
+{% block title %}الإعدادات العامة — الإعدادات{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>⚙ الإعدادات العامة</h1><p>الأرقام اللي البرنامج كله شغال بيها. أي تغيير بيشتغل على طول، وبيتسجل في «سجل النظام».</p></div>
+  <a class="btn ghost" href="{% url 'settings' %}">← الإعدادات</a>
+</div>
+<nav class="rtabs" aria-label="أقسام الإعدادات العامة">{% for key, icon, title, fields in form.sections %}<a href="#gen-{{ key }}">{{ icon }} {{ title }}</a>{% endfor %}</nav>
+{% if form.errors %}<div class="note-box forced">⚠️ فيه حاجات محتاجة تتصلّح تحت.</div>{% endif %}
+<form method="post" enctype="multipart/form-data">{% csrf_token %}
+  {% for key, icon, title, fields in form.sections %}
+  <fieldset class="card" id="gen-{{ key }}" {% if not can_edit %}disabled{% endif %}>
+    <div class="card-title">{{ icon }} {{ title }}</div>
+    <div class="grid g2">{% for f in fields %}{% include "quality/_setting_field.html" %}{% endfor %}</div>
+  </fieldset>
+  {% endfor %}
+  {% if can_edit %}<div class="capa-bar"><button class="btn">💾 حفظ الإعدادات</button></div>{% endif %}
+</form>
+{% part_alerts "exports" %}
+{% endblock %}

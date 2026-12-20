@@ -1,0 +1,124 @@
+"""Cleaning what was typed (phone, money, dates and times), which complaints a person may see, and the lists of the
+complaint screen."""
+import datetime
+import re
+from decimal import Decimal, InvalidOperation
+
+from django.db.models import Q
+
+from ..models import (
+    Branch,
+    Complaint,
+    ComplaintOption,
+    ComplaintResponsible,
+    ComplaintType,
+)
+from ..permissions import allowed_branches, can
+
+
+
+_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹٫,", "01234567890123456789..")
+
+
+# a mobile (01xxxxxxxxx) or a landline with its area code (050xxxxxxx, 02xxxxxxxx...)
+PHONE_RE = re.compile(r"^(01\d{9}|0[2-9]\d{7,8})$")
+
+
+def clean_phone(value):
+    """Digits only (Arabic digits too), +20 / 0020 dropped: «+20 100 000 0055» -> «01000000055»."""
+    d = re.sub(r"\D", "", (value or "").translate(_DIGITS))
+    for prefix in ("0020", "20"):
+        if d.startswith(prefix) and len(d) in (len(prefix) + 9, len(prefix) + 10):
+            d = "0" + d[len(prefix):]
+            break
+    if len(d) in (9, 10) and d[0] != "0":   # the leading 0 lost (a number column in a sheet)
+        d = "0" + d
+    return d
+
+
+def _money(value):
+    try:
+        q = Decimal((value or "").strip().translate(_DIGITS) or "0")
+    except InvalidOperation:
+        return None
+    return q if q.is_finite() and q >= 0 else None
+
+
+def _date(value):
+    try:
+        return datetime.date.fromisoformat(value or "")
+    except ValueError:
+        return None
+
+
+def _time(value):
+    try:
+        return datetime.time.fromisoformat(value) if value else None
+    except ValueError:
+        return False
+
+
+def scoped(user):
+    """Complaints this user may open: their branches (plus the ones they recorded themselves, and the food-safety
+    ones for the quality supervisors of the pool)."""
+    if not user.is_authenticated:
+        return Complaint.objects.none()
+    q = Q(created_by=user)
+    if can(user, "complaint.view"):
+        q |= Q(branch__in=allowed_branches(user))
+    if can(user, "complaint_safety.edit"):   # the food-safety pool: every branch
+        q |= Q(safety=True)
+    return Complaint.objects.filter(q).select_related("branch", "created_by")
+
+
+def form_branches(user):
+    return allowed_branches(user, Branch.objects.filter(active=True, type="sales"))
+
+
+# ── the lists, as the complaint screen uses them ───────────────────────────────────────────────────────────────
+
+def options(kind, keep=""):
+    """Active choices of a simple list (names), plus `keep` (the value a complaint already has) if it was stopped."""
+    names = list(ComplaintOption.objects.filter(kind=kind, active=True).values_list("name", flat=True))
+    if keep and keep not in names:
+        names.append(keep)
+    return names
+
+
+def flagged(kind):
+    return set(ComplaintOption.objects.filter(kind=kind, flag=True).values_list("name", flat=True))
+
+
+def tree(c=None):
+    """The problem types for the form: [{name, capa, safety, causes, suggest: {cause: responsible}: [..], resps: [{name, dept, driver}]}], active only, plus
+    what complaint `c` already has."""
+    resps = {r.pk: r for r in ComplaintResponsible.objects.select_related("department")}
+    usual = _usual_responsibles()
+    out = []
+    for t in ComplaintType.objects.prefetch_related("causes", "responsibles"):
+        if not t.active and not (c and c.type == t.name):
+            continue
+        causes = [x.name for x in t.causes.all() if x.active or (c and c.type == t.name and c.cause == x.name)]
+        rs = [resps[r.pk] for r in t.responsibles.all()
+              if r.active or (c and c.type == t.name and c.responsible == r.name)]
+        allowed = {r.name for r in rs}
+        # the responsible the form picks on its own for each cause: the cause's own, else the usual one
+        suggest = {}
+        for x in t.causes.all():
+            name = resps[x.responsible_id].name if x.responsible_id in resps else usual.get((t.name, x.name), "")
+            if name in allowed:
+                suggest[x.name] = name
+        out.append({"name": t.name, "capa": t.opens_capa, "safety": t.safety_pool, "causes": causes,
+                    "suggest": suggest,
+                    "resps": [{"name": r.name, "dept": r.department.name if r.department else "",
+                               "driver": r.asks_driver} for r in rs]})
+    return out
+
+
+def _usual_responsibles():
+    """{(type, cause): the responsible chosen most often with them} from the complaints already saved."""
+    from django.db.models import Count
+    best = {}
+    for r in (Complaint.objects.values("type", "cause", "responsible").annotate(n=Count("id")).order_by("-n")):
+        best.setdefault((r["type"], r["cause"]), r["responsible"])
+    return best

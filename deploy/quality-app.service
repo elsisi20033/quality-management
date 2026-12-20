@@ -1,0 +1,19 @@
+[Unit]
+Description=إدارة الجودة (Django + gunicorn)
+After=network-online.target
+Wants=network-online.target
+# keep a crash loop from hammering the machine
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+WorkingDirectory=%h/quality-app
+EnvironmentFile=%h/quality-app/.env
+ExecStartPre=%h/quality-app/.venv/bin/python manage.py migrate --noinput
+ExecStart=%h/quality-app/.venv/bin/gunicorn config.wsgi:application --config deploy/gunicorn.conf.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target

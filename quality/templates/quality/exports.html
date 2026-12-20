@@ -1,0 +1,23 @@
+{% extends "quality/base.html" %}
+{% block title %}تقاريري — إدارة الجودة{% endblock %}
+{% block content %}
+<div class="page-head" id="exportsPage"{% if busy %} data-busy="1"{% endif %}>
+  <div><h1>📄 تقاريري</h1><p>تقارير الـPDF والإكسيل اللي طلبتها. بتتجهز في الخلفية، وأول ما التقرير يجهز يوصلك تنبيه.<br>
+    <span class="muted">التقرير الجاهز بيفضل هنا <bdi>{{ keep_days }}</bdi> يوم وبعدها بيتمسح.</span></p></div>
+  <a class="btn ghost" href="{% url 'list' %}">← التقييمات</a>
+</div>
+{% if jobs %}
+<section class="card exp-list">
+  {% for j in jobs %}
+  <div class="exp-row">
+    <span class="exp-name"><b>{{ j.title|default:"تقرير" }}</b>
+      <small class="muted"><bdi>{{ j.get_fmt_display }}</bdi> · <bdi class="num">{{ j.created_at|date:"Y-m-d H:i" }}</bdi>{% if j.error %} · {{ j.error }}{% endif %}</small></span>
+    {% if j.status == "done" %}<span class="badge g-good">✅ {{ j.get_status_display }}</span>
+      <a class="btn sm" href="{% url 'export_file' j.pk %}"{% if j.fmt == "pdf" %} target="_blank"{% endif %}>افتحه</a>
+    {% elif j.status == "failed" %}<span class="badge g-bad">⚠️ {{ j.get_status_display }}</span>
+    {% else %}<span class="badge g-mid">⏳ {{ j.get_status_display }}</span>{% endif %}
+  </div>
+  {% endfor %}
+</section>
+{% else %}<p class="muted">لسه مطلبتش تقارير. من صفحة «التقييمات» اختار الفرع والفترة واضغط «تقرير PDF» أو «إكسيل».</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,27 @@
+{% load static %}<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<script>(function(){try{var t=localStorage.getItem('theme');if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();</script>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{% include "quality/_brand_head.html" %}
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>الدخول مقفول مؤقتاً — إدارة الجودة</title>
+<link rel="stylesheet" href="{% static 'quality/base.css' %}?v=1"><link rel="stylesheet" href="{% static 'quality/pages.css' %}?v=1"><link rel="stylesheet" href="{% static 'quality/features.css' %}?v=1">
+</head>
+<body class="auth">
+<main class="auth-wrap">
+  <div class="card auth-card" style="text-align:center">
+    <div class="empty" style="padding:10px 0 0">
+      <div class="ico" style="background:var(--bad-soft);color:var(--bad)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+      <h3>الدخول مقفول مؤقتاً</h3>
+      <p class="muted">اتكتبت كلمة سر غلط كذا مرة. استنى 15 دقيقة وجرّب تاني، أو كلّم مدير النظام.</p>
+      <a class="btn" href="{% url 'login' %}">رجوع لتسجيل الدخول</a>
+    </div>
+  </div>
+</main>
+</body>
+</html>

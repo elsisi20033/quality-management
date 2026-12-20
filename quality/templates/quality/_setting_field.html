@@ -1,0 +1,11 @@
+{# One field of a settings form (security.html, general.html): its label, the input, its help and errors. #}
+<div class="field" style="margin-bottom:12px">
+  {% if f.field.widget.allow_multiple_selected %}
+    <label><b>{{ f.label }}</b></label>
+    <div class="chips" style="margin-top:0">{% for o in f %}<label class="chip-chk">{{ o.tag }} {{ o.choice_label }}</label>{% endfor %}</div>
+  {% elif f.field.widget.input_type == "checkbox" %}
+    <label style="display:flex;gap:8px;align-items:center">{{ f }} <b>{{ f.label }}</b></label>
+  {% else %}<label for="{{ f.id_for_label }}"><b>{{ f.label }}</b></label>{{ f }}{% endif %}
+  {% if f.help_text %}<div class="muted" style="font-size:.9em">{{ f.help_text }}</div>{% endif %}
+  {% for e in f.errors %}<div class="err" style="color:#c0392b">{{ e }}</div>{% endfor %}
+</div>
