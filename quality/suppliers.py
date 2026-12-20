@@ -344,6 +344,8 @@ def settings_hub(request):
              reverse("setup") + "#rtype", p["rtypes"]["view"]),
             ("إعدادات الاعتماد", "✅", "المدد ومسار الطلب والتنبيهات والتصعيد", reverse("approval_settings"),
              p["approval_settings"]["view"]),
+            ("أنواع الأسباب", "🧭", "أنواع أسباب المشاكل في الإجراء التصحيحي، والإدارة اللي يتبعتلها كل نوع",
+             reverse("cause_types"), p["approval_settings"]["view"]),
             ("أهداف الفروع والأقسام", "🎯", "النسبة المطلوبة لكل فرع ولكل قسم", reverse("targets"),
              p["targets"]["view"]),
             ("التقرير الأسبوعي", "📊", "مين يوصله وإمتى، وعمله يدوي", reverse("digests"), p["digest"]["edit"]),

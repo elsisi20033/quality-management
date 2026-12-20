@@ -19,6 +19,10 @@
       <div class="val num" {% if t.closed_silent %}style="color:var(--bad-ink)"{% endif %}>{{ t.closed_silent }}</div>
       <div class="sub"><bdi class="num">{{ t.superseded }}</bdi> بسبب زيارة أحدث · <bdi class="num">{{ t.missed }}</bdi> المدة خلصت{% if t.superseded_silent %} · <bdi class="num">{{ t.superseded_silent }}</bdi> بند{% endif %}</div></div>
   </div>
+  <div class="stat" style="margin-top:12px"><div class="lbl">فعالية الإجراء <span class="muted">(المشكلة مارجعتش خلال <bdi class="num">{{ capa.effect_days }}</bdi> يوم)</span></div>
+    <div class="val num">{% if t.effect_pct is not None %}{{ t.effect_pct }}%{% else %}—{% endif %}</div>
+    {% if t.effect_pct is not None %}<div class="bar {{ t.effect_grade }}" style="margin:8px 0 6px"><span style="--w:{{ t.effect_pct }}%"></span></div>{% endif %}
+    <div class="sub">{% if t.effect_checked %}<bdi class="num">{{ t.effect_back }}</bdi> إجراء من <bdi class="num">{{ t.effect_checked }}</bdi> المشكلة رجعت بعده أو متنفذش{% else %}لسه مفيش زيارات بعد الإجراءات تبيّن{% endif %}</div></div>
   <p class="muted" style="margin:10px 0 0">النسب من الزيارات اللي ميعاد إجرائها جه. البنود: <bdi class="num">{{ t.accepted }}</bdi> اتقبل · <bdi class="num">{{ t.disputed }}</bdi> عليه اعتراض على التقييم.</p>
 
   <div class="grid g2" style="margin-top:12px">

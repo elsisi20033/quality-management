@@ -37,6 +37,11 @@ class PolicyForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["capa_remind_hours"].required = False   # empty = no reminder
         self.fields["capa_close_hours"].required = False    # empty = never closes by itself
+        # numbers added later: a form sent without them (an older page) keeps the saved value
+        for f in self.KEEP_IF_EMPTY:
+            self.fields[f].required = False
+
+    KEEP_IF_EMPTY = ("dept_hours", "effect_days", "habit_count", "habit_days")
 
     def clean_capa_remind_hours(self):
         return self.cleaned_data.get("capa_remind_hours") or 0
@@ -46,11 +51,17 @@ class PolicyForm(forms.ModelForm):
 
     def clean(self):
         data = super().clean()
+        for f in self.KEEP_IF_EMPTY:
+            if data.get(f) is None:
+                data[f] = getattr(self.instance, f)
         for f in ApprovalPolicy.HOURS:
             if data.get(f) is not None and not 1 <= data[f] <= 720:
                 self.add_error(f, "من 1 لـ 720 ساعة.")
         if data.get("capa_remind_hours") is not None and data["capa_remind_hours"] > 72:
             self.add_error("capa_remind_hours", "من 0 لـ 72 ساعة.")
+        for f, low, high in (("effect_days", 1, 365), ("habit_days", 1, 365), ("habit_count", 0, 50)):
+            if data.get(f) is not None and not low <= data[f] <= high:
+                self.add_error(f, f"من {low} لـ {high}.")
         close, capa = data.get("capa_close_hours"), data.get("capa_hours")
         if close and capa is not None and close <= capa:
             self.add_error("capa_close_hours", f"لازم تكون أكتر من مدة كتابة الإجراء ({capa} ساعة) — أو 0.")
@@ -137,6 +148,12 @@ def approval_settings(request):
         ("الغياب", "البديل بيتحدد من صفحة المستخدم الغايب («البديل وقت الغياب»): بياخد خطواته وتنبيهاته في المدة دي.",
          [f["step_in"]]),
         ("صفحة الإجراء التصحيحي", "شكل الصفحة لمدير الفرع وهو بيكتب الإجراء.", [f["capa_steps"], f["capa_shared"]]),
+        ("نوع السبب والإدارة المسؤولة", "القائمة وإدارة كل نوع بتتظبط من «الإعدادات › أنواع الأسباب». البنود اللي "
+                                        "بتتبعت للإدارات بتظهر في «بنود الإدارات».",
+         [f["cause_types"], f["dept_routing"], f["dept_hours"]]),
+        ("بعد الإجراء التصحيحي", "التأكد من التنفيذ بيظهر في صفحة الزيارة الجديدة للي عملها. «فعالية الإجراء» بتظهر "
+                                 "في اللوحة والتقرير الأسبوعي.",
+         [f["verify"], f["effect_days"], f["habit_count"], f["habit_days"]]),
         ("حساب الساعات", "", [f["working_days"]]),
     ]
     audiences = _audiences()

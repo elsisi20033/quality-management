@@ -46,6 +46,15 @@
     <div class="chips" style="margin-top:0">
       {% for r in responsibles %}<label class="chip-chk"><input type="checkbox" name="resp" value="{{ r.pk }}" {% if r.pk in cur.resp_ids %}checked{% endif %} {% if not ed %}disabled{% endif %}> {{ r.name }}{% if not r.active %} (متوقف){% endif %}</label>{% endfor %}
     </div>
+    <details class="cmp-items" style="margin-top:16px"{% if cur.item_ids %} open{% endif %}>
+      <summary class="card-title">بنود الجودة المرتبطة <span class="muted" style="font-weight:600">(<bdi class="num">{{ cur.item_ids|length }}</bdi>)</span></summary>
+      <p class="muted" style="margin:0 0 8px">لما تيجي شكوى «{{ cur.name }}» على فرع، البنود دي بتتعلّم «💬 فيه شكوى» في الزيارة الجاية للفرع.</p>
+      <input type="hidden" name="items_set" value="1">
+      {% regroup quality_items by section as item_groups %}
+      {% for g in item_groups %}<div class="muted" style="margin-top:8px;font-weight:700">{{ g.grouper|default:"من غير قسم" }}</div>
+      <div class="chips" style="margin-top:4px">{% for it in g.list %}<label class="chip-chk"><input type="checkbox" name="item" value="{{ it.pk }}" {% if it.pk in cur.item_ids %}checked{% endif %} {% if not ed %}disabled{% endif %}> {{ it.label }}</label>{% endfor %}</div>
+      {% endfor %}
+    </details>
     {% if ed or dl %}<div class="sup-save" style="gap:8px;display:flex">
       {% if ed %}<button class="btn" name="action" value="save">💾 حفظ النوع</button>{% endif %}
       {% if dl %}<button class="btn ghost danger" name="action" value="delete" formnovalidate data-del="نوع «{{ cur.name }}»{% if cur.used %} (موجود في {{ cur.used }} شكوى، فهيتوقف بس){% endif %}">مسح</button>{% endif %}

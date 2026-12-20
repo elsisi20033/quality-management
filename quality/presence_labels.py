@@ -22,6 +22,8 @@ PAGES = {
     "critical_line": "بيشوف بند حرج",
     "approvals": "بيتابع الاعتماد",
     "approval_settings": "في إعدادات الاعتماد",
+    "cause_types": "بيظبط أنواع الأسباب",
+    "dept_items": "بيرد على بنود الإدارة",
     "trash": "في المحذوفات",
     "report_pdf": "بيطلع تقرير PDF",
     "report_xlsx": "بيطلع تقرير إكسيل",
@@ -92,7 +94,7 @@ ACTIONS = {
     "deleted_restore", "deleted_purge",   # the trash's buttons for everything else deleted
     "evaluation_decide", "line_photo_delete",
     # the corrective action page saves one item, one photo or the owner and date of all items as it is written
-    "capa_item_save", "capa_photo_add", "capa_shared",
+    "capa_item_save", "capa_photo_add", "capa_shared", "dept_item_answer", "capa_verify",
     # buttons on a complaint, a supplier report, a person or a job
     "complaint_delete", "complaint_photo_delete", "complaint_video_delete",
     "complaint_lookup",   # the complaint form asks it for the customer's earlier complaints

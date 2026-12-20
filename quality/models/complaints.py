@@ -103,6 +103,9 @@ class ComplaintType(models.Model):
     # how many causes / responsibles one complaint of this type may have (1 = only the main one)
     max_causes = models.PositiveSmallIntegerField("أقصى عدد أسباب في الشكوى", default=3)
     max_responsibles = models.PositiveSmallIntegerField("أقصى عدد متسببين في الشكوى", default=3)
+    # the quality items a complaint of this type is about: the branch's next visit marks them (complaints/visits.py)
+    items = models.ManyToManyField("quality.Item", blank=True, related_name="complaint_types",
+                                   verbose_name="بنود الجودة المرتبطة")
     active = models.BooleanField("نشط", default=True)
     order = models.PositiveIntegerField("الترتيب", default=0)
 

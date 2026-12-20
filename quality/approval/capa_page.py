@@ -7,7 +7,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
-from .. import workflow
+from .. import causes, workflow
 from ..general import current as general
 from ..models import Evaluation
 from .capa_item import add_photos, apply_fields, missing_of, shared_values, state_of, touch
@@ -26,7 +26,8 @@ def capa(request, pk):
     disputer = writer and workflow.may_dispute(request.user, e)
     # «يرفض الاعتراض» (e.g. the operations manager); the reviewer already answers each objection
     counter = not reviewer and workflow.may_counter(request.user, e)
-    actions = list(e.actions.select_related("line", "line__item", "line__evaluation")
+    actions = list(e.actions.select_related("line", "line__item", "line__evaluation", "cause_type__department",
+                                            "dept", "dept_by")
                    .prefetch_related("photos", "line__photos"))
     if request.method == "POST":
         what = request.POST.get("action")
@@ -62,7 +63,8 @@ def capa(request, pk):
             tips = {**tips, "preventive": [t for t in tips["preventive"] if t.casefold() != last]}
         rows.append({"a": a, "line": a.line, "prev": prev, "recurring": recurring,
                      "tips": {f: tips.get(f, []) for f in workflow.SUGGEST_FIELDS},
-                     "missing": missing_of(e, a, pol.capa_photo),
+                     "missing": missing_of(e, a, pol.capa_photo, pol),
+                     "to_dept": causes.goes_to(a, pol) if writer else a.dept,
                      # a dispute can be filed once per item; the reviewer picks the new rating from all options
                      "can_dispute": disputer and a.dispute in ("", "open"),
                      "choices": workflow.dispute_choices(a.line) if (disputer or reviewer) else [],
@@ -81,6 +83,7 @@ def capa(request, pk):
         "time_left": workflow.time_left_label(e.deadline) if e.deadline else "",
         "closes_at": workflow.close_due(e, pol) if e.status in ("capa", "capa_returned") else None,
         "pol": pol, "today": timezone.localdate(),
+        "cause_types": causes.active_types() if writer and causes.types_on(pol) else [],
         **_writer_extras(request, rows, actions, pol, writer),
     })
 
@@ -118,7 +121,7 @@ def _save_actions(request, e, actions, submit, disputer=False):
         return redirect("capa", pk=e.pk)
     need_photo = workflow.policy(e.kind).capa_photo
     # fresh: the photos (and disputes) just saved count
-    left = [a for a in e.actions.select_related("line") if missing_of(e, a, need_photo)]
+    left = [a for a in e.actions.select_related("line", "cause_type__department") if missing_of(e, a, need_photo)]
     if left:
         # one message, and the page lists what is left in each item (not a red box per item)
         messages.error(request, f"لسه فاضل {len(left)} بند. اللي كتبته اتحفظ، كمّل الناقص وابعت.")

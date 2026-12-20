@@ -9,8 +9,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
-from .. import workflow
+from .. import causes, workflow
 from ..approval import approval_context
+from ..complaints.visits import visit_complaints
 from ..models import (
     OPEN_STATUSES,
     VISIT_STATUSES,
@@ -151,6 +152,9 @@ def evaluation_detail(request, pk):
         **approval_context(request.user, evaluation),
         "history": list(evaluation.changes.all()) if can(request.user, "audit.view") else None,
         "place": evaluation_place(evaluation) if can(request.user, "geo.view") else None,
+        # «اتنفذ فعلاً؟» for the branch's earlier actions, and the branch's recent complaints
+        **causes.verify_context(request.user, evaluation),
+        **(visit_complaints(request.user, evaluation.branch, evaluation.date) if evaluation.kind == "quality" else {}),
     })
 
 

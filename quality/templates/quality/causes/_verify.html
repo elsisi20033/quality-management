@@ -1,0 +1,23 @@
+{% comment %}«اتنفذ فعلاً؟»: the branch's earlier corrective actions, checked in this visit (causes/verify.py).{% endcomment %}
+<form method="post" action="{% url 'capa_verify' e.pk %}" class="card verify-card" style="margin-top:14px">{% csrf_token %}
+  <div class="card-title">🔎 اتنفذ فعلاً؟ <span class="muted" style="font-weight:600">الإجراءات التصحيحية من الزيارات اللي فاتت{% if verify_left %} — لسه <bdi class="num">{{ verify_left }}</bdi>{% endif %}</span></div>
+  <p class="muted" style="margin:0 0 6px">علّم على كل إجراء حسب اللي شفته في الفرع. «متنفذش» بيبلّغ مدير الفرع.</p>
+  {% for a in verify_rows %}
+  <div class="verify-row">
+    <div>
+      <b>{{ a.line.item_name }}</b> <span class="muted">· زيارة <bdi class="num">{{ a.evaluation.date|date:"Y-m-d" }}</bdi></span>
+      {% if a.preventive %}<div><span class="muted">الإجراء:</span> {{ a.preventive }}</div>{% endif %}
+      {% if a.dept_reply %}<div><span class="muted">رد {{ a.dept.name|default:"الإدارة" }}:</span> {{ a.dept_reply }}</div>{% endif %}
+    </div>
+    <div>
+      <div class="verify-pick chips">
+        <label class="chip-chk"><input type="radio" name="verify_{{ a.pk }}" value="done" {% if a.verify == "done" %}checked{% endif %}> ✅ اتنفذ</label>
+        <label class="chip-chk"><input type="radio" name="verify_{{ a.pk }}" value="not_done" {% if a.verify == "not_done" %}checked{% endif %}> ❌ متنفذش</label>
+        <label class="chip-chk"><input type="radio" name="verify_{{ a.pk }}" value="" {% if not a.verify %}checked{% endif %}> لسه</label>
+      </div>
+      <input class="input" name="verify_note_{{ a.pk }}" value="{{ a.verify_note }}" maxlength="300" placeholder="ملاحظة (اختياري)" aria-label="ملاحظة على {{ a.line.item_name }}" style="margin-top:6px">
+    </div>
+  </div>
+  {% endfor %}
+  <div class="acts" style="margin-top:10px"><button class="btn">حفظ</button></div>
+</form>
