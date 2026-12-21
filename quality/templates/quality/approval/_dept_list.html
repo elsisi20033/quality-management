@@ -1,0 +1,20 @@
+{% comment %}«الاعتماد › بنود الإدارات»: every item sent to a department that this person may see, with the filters (it used to be the page «بنود الإدارات»; its old links come here). Data: approval/dept_part.every_item.{% endcomment %}
+{% with l=dept.list %}
+<section class="card" id="dept" style="margin-top:14px">
+  <div class="card-title">📥 بنود {% if dept.dept and not l.every %}{{ dept.dept.name }}{% else %}الإدارات{% endif %}</div>
+  <p class="muted" style="margin:0 0 8px">البنود اللي مسؤوليتها على إدارة في التقارير (زي التوصيل والتغليف للدليفري)، والبنود اللي سببها تبع إدارة في الإجراء التصحيحي.</p>
+  <form method="get" action="#dept" class="dept-filters">
+    {% if l.every %}<div class="field"><label for="di_dept">الإدارة</label>
+      <select class="input" id="di_dept" name="dept" onchange="this.form.submit()">
+        <option value="">كل الإدارات</option>
+        {% for d in l.choices %}<option value="{{ d.pk }}" {% if l.dept_id == d.pk %}selected{% endif %}>{{ d }}</option>{% endfor %}
+      </select></div>{% endif %}
+    <input type="hidden" name="dstate" value="{{ l.state }}">
+    <div class="chips">{% for code, label in l.states %}
+      <a class="chip{% if l.state == code %} on{% endif %}" href="?dstate={{ code }}{% if l.every and l.dept_id %}&dept={{ l.dept_id }}{% endif %}#dept">{{ label }}</a>{% endfor %}</div>
+  </form>
+  {% for r in l.rows %}{% include "quality/approval/_dept_item.html" with open=False %}
+  {% empty %}<p class="muted" style="margin:0">{% if l.state == "open" %}مفيش بنود مستنية الإدارة. 👌{% elif l.state == "sent" %}مفيش إجراءات مستنية مراجعة.{% else %}مفيش بنود اتقفلت لسه.{% endif %}</p>{% endfor %}
+  {% if l.rows|length >= l.most %}<p class="muted">بيظهر أحدث <bdi class="num">{{ l.most }}</bdi> بند بس.</p>{% endif %}
+</section>
+{% endwith %}

@@ -30,7 +30,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>اللوحة</a>
 {% if perm.reports %}    <a href="{% url 'list' %}" class="{% if u == 'list' or u == 'detail' or u == 'complaints' or u == 'complaint_detail' or u == 'complaint_edit' %}on{% endif %}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>التقييمات</a>{% endif %}
-    {% if perm.approvals.view %}<a href="{% url 'approvals' %}" class="{% if u == 'approvals' or u == 'capa' or u == 'approval_settings' %}on{% endif %}">
+    {% if perm.approvals.view or perm.dept_items.view %}<a href="{% url 'approvals' %}" class="{% if u == 'approvals' or u == 'capa' or u == 'approval_settings' %}on{% endif %}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/></svg>الاعتماد</a>{% endif %}
     {% if perm.supplier.view %}<a href="{% url 'suppliers' %}" class="{% if u == 'suppliers' or u == 'supplier_new' or u == 'supplier_detail' or u == 'supplier_edit' %}on{% endif %}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 5h14v11H1zM15 9h4l4 4v3h-8z"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="18.5" cy="18.5" r="2"/></svg>الموردين</a>{% endif %}
@@ -47,7 +47,6 @@
     <div class="me-menu">{# users, jobs, trash, API and the weekly report's settings are in «الإعدادات» #}
       {% if has_team %}<a href="{% url 'team' %}">🟢 فريقي</a>{% if team_map %}<a href="{% url 'live_map' %}">🗺 خريطة الفريق</a>{% endif %}{% endif %}
       {% if perm.departments.view %}<a href="{% url 'department_boards' %}">🏢 لوحات الإدارات</a>{% endif %}
-      {% if perm.dept_items.view %}<a href="{% url 'dept_items' %}">📥 بنود الإدارات</a>{% endif %}
       {% if sees_plan %}<a href="{% url 'plan' %}">📅 خطة الزيارات</a>{% endif %}
       {% if perm.analysis.view %}<a href="{% url 'analysis' %}">🔬 تحليل البنود</a><a href="{% url 'readings' %}">🌡 القراءات</a>{% endif %}
       {% if perm.builder.view %}<a href="{% url 'builder' %}">📐 صانع التقارير</a>{% endif %}

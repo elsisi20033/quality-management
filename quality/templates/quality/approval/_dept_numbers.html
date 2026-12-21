@@ -1,0 +1,19 @@
+{% comment %}«الاعتماد»: the numbers at the top. The quality manager: what waits on them, on the departments, sent back, and the departments in time this month. A department's people: their own department's (approval/dept_part.py).{% endcomment %}
+{% with n=dept.numbers %}
+<div class="grid g4 appr-nums">
+  {% if dept.only_dept %}
+  <div class="card stat"><div class="lbl">مستنية إجراء منك</div><div class="val num">{{ n.waiting }}</div>
+    <div class="sub">{% if n.late %}<b style="color:var(--bad-ink)"><bdi class="num">{{ n.late }}</bdi> عدّوا الميعاد</b>{% else %}مفيش حاجة متأخرة{% endif %}</div></div>
+  <div class="card stat"><div class="lbl">اترفضت ورجعتلك</div><div class="val num">{{ n.returned }}</div><div class="sub">عدّل وابعت تاني</div></div>
+  <div class="card stat"><div class="lbl">مستنية مدير الجودة</div><div class="val num">{{ n.sent }}</div><div class="sub">اتبعتت ولسه ماتراجعتش</div></div>
+  {% else %}
+  <div class="card stat"><div class="lbl">مطلوب منك</div><div class="val num">{{ counts.all }}</div>
+    <div class="sub"><bdi class="num">{{ counts.visits }}</bdi> زيارات · <bdi class="num">{{ counts.dept }}</bdi> بنود إدارات</div></div>
+  <div class="card stat"><div class="lbl">بنود مستنية الإدارات</div><div class="val num">{{ n.waiting }}</div>
+    <div class="sub">{% if n.late %}<b style="color:var(--bad-ink)"><bdi class="num">{{ n.late }}</bdi> منهم عدّوا الميعاد</b>{% else %}مفيش حاجة متأخرة{% endif %}</div></div>
+  <div class="card stat"><div class="lbl">بنود اترفضت ورجعت</div><div class="val num">{{ n.returned }}</div><div class="sub">مستنية تعديل الإدارة</div></div>
+  {% endif %}
+  <div class="card stat"><div class="lbl">بنود الإدارات في وقتها</div><div class="val num">{% if n.pct is not None %}{{ n.pct }}%{% else %}—{% endif %}</div>
+    <div class="sub">الشهر ده · الهدف <bdi class="num">{{ n.goal }}%</bdi></div></div>
+</div>
+{% endwith %}
