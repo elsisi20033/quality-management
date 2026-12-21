@@ -26,7 +26,7 @@ from ..permissions import (
 )
 from .delegation import _delegation_context
 from .rules import _guard_admin, _outranks
-from .user_form import UserForm, _initial
+from .user_form import UserForm, _initial, tidy_code
 
 
 @require("users.view")
@@ -36,7 +36,8 @@ def user_list(request):
     f = {k: g.get(k, "").strip() for k in ("q", "dept", "role", "branch", "status", "online")}
     users = User.objects.select_related("profile").prefetch_related("profile__branches").order_by("-is_active", "first_name")
     if f["q"]:
-        users = users.filter(Q(username__icontains=f["q"]) | Q(first_name__icontains=f["q"]))
+        users = users.filter(Q(username__icontains=f["q"]) | Q(first_name__icontains=f["q"])
+                             | Q(profile__employee_code__icontains=tidy_code(f["q"])))
     if f["role"]:
         users = users.filter(profile__role=f["role"])
     if f["dept"].isdigit():   # the people of every job in that department
@@ -103,7 +104,7 @@ def user_edit(request, pk=None):
     mine = caps_of(request.user)
     return render(request, "quality/user_form.html", {
         "form": form, "obj": user, "role_help": {c: r.help for c, r in roles().items()}, "selected_branches": selected,
-        "account_fields": [form[n] for n in ("full_name", "username", "phone", "password")],
+        "account_fields": [form[n] for n in ("full_name", "username", "employee_code", "phone", "password")],
         "awaiting_signup": bool(user and getattr(getattr(user, "profile", None), "awaiting_signup", False)),
         "delete_blockers": _delete_blockers(user, request.user) if user else [],
         "role_caps_json": json.dumps({r: [c for c in all_caps() if c in role_caps(r)] for r in roles()}),
