@@ -48,10 +48,12 @@ class VerifyOfflineTests(StaticLiveServerTestCase):
     def test_saved_with_no_connection_and_uploaded_when_it_is_back(self):
         with sync_playwright() as pw:
             browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
-            context = browser.new_context(viewport={"width": 320, "height": 640})
+            # No service worker: it fetches the empty forms in the background, and the test server answers them all
+            # over one SQLite connection, where requests at the same moment can break each other's sign-in.
+            context = browser.new_context(viewport={"width": 320, "height": 640}, service_workers="block")
             context.add_cookies([{"name": "sessionid", "value": self.session, "url": self.live_server_url}])
             page = context.new_page()
-            page.goto(self.live_server_url + reverse("detail", args=[self.visit.pk]))
+            page.goto(self.live_server_url + reverse("detail", args=[self.visit.pk]), wait_until="networkidle")
             bar, save = page.locator("#syncBar"), page.locator("#verifyForm .acts .btn")
 
             context.set_offline(True)
@@ -72,10 +74,11 @@ class VerifyOfflineTests(StaticLiveServerTestCase):
             self.assertEqual(self.second.verify, "done")
 
             # with a connection it saves at once and the page opens again with the answer
-            page.reload()
+            page.reload(wait_until="networkidle")
             self.pick(page, self.first, "done")
             save.click()
             expect(page.locator(".toast.success")).to_contain_text("اتحفظ التأكد")
+            page.wait_for_load_state("networkidle")
             self.first.refresh_from_db()
             self.assertEqual(self.first.verify, "done")
 
