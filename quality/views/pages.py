@@ -28,7 +28,7 @@ def home(request):
 
 
 def dashboard_view(request):
-    from .. import dashboard, dashboard_layout
+    from .. import dashboard, dashboard_layout, owned
     from ..complaints import complaints_instead
     if go := complaints_instead(request, "dashboard"):   # the «💬 الشكاوى» tab
         return go
@@ -40,6 +40,7 @@ def dashboard_view(request):
     data = dashboard.build(branches, request.GET, timezone.localdate(), hide=not sees_unapproved(request.user),
                            kinds=kinds)
     data["capa"] = _capa_follow(request.user, data)
+    data["owned"] = owned.dashboard_parts(data, hide=not sees_unapproved(request.user))   # e.g. delivery items
     data["blocks"] = dashboard_layout.blocks(data)   # the parts of the page, in the order of the settings
     data["due"] = due_today(request.user, branches.filter(active=True)) if can(request.user, "due_watch.view") else []
     if can(request.user, "server.view"):

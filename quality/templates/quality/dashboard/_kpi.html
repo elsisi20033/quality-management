@@ -1,11 +1,17 @@
 {# «لوحة المتابعة»: the numbers at the top: average, visits, branches under target, recurring problems. Its place on the page is a setting (dashboard_layout.py). #}
 {% load quality_tags %}
-<div class="grid g4">
+<div class="grid g4{% if owned %} kpi-owned{% endif %}">
   <div class="card stat"><div class="lbl">متوسط النسبة</div>
     <div class="val num">{{ kpi.avg }}%</div>
     <div class="bar {{ kpi.grade }}" style="margin:8px 0 6px"><span style="--w:{{ kpi.avg|stringformat:'s' }}%"></span></div>
     {% if kpi.target is not None %}<div class="sub t-line">🎯 الهدف <bdi dir="ltr" class="num">{{ kpi.target|floatformat:"-1" }}%</bdi> <span class="badge g-{{ kpi.t_tone }}">{{ kpi.t_sign }} {{ kpi.t_label }}</span></div>{% endif %}
+    {% if owned %}<div class="sub">من غير بنود {% for o in owned %}{{ o.dept.name }}{% if not forloop.last %} و{% endif %}{% endfor %}</div>{% endif %}
     <div class="sub">{% if kpi.delta is not None %}<span dir="ltr" class="delta {% if kpi.delta > 0 %}up{% elif kpi.delta < 0 %}down{% endif %} num">{{ kpi.delta|signed }}</span> عن الفترة اللي قبلها (<bdi dir="ltr">{{ kpi.prev_avg }}%</bdi>){% else %}مفيش زيارات في الفترة اللي قبلها للمقارنة{% endif %}</div></div>
+  {% for o in owned %}<div class="card stat owned-kpi" data-owned-kpi="{{ o.dept.pk }}"><div class="lbl">{{ o.dept.icon|default:"📥" }} مستوى {{ o.dept.name }}</div>
+    <div class="val num">{{ o.avg }}%</div>
+    <div class="bar {{ o.grade }}" style="margin:8px 0 6px"><span style="--w:{{ o.avg|stringformat:'s' }}%"></span></div>
+    <div class="sub">{% if o.open %}<bdi class="num">{{ o.open }}</bdi> بنود مستنية {{ o.dept.name }}{% if o.late %} · <b style="color:var(--bad-ink)"><bdi class="num">{{ o.late }}</bdi> متأخر</b>{% endif %}{% else %}مفيش بنود مستنية {{ o.dept.name }}{% endif %}</div>
+    <div class="sub">{% if o.delta is not None %}<span dir="ltr" class="delta {% if o.delta > 0 %}up{% elif o.delta < 0 %}down{% endif %} num">{{ o.delta|signed }}</span> عن الفترة اللي قبلها{% else %}مش داخلة في نسبة الفرع{% endif %}</div></div>{% endfor %}
   <div class="card stat"><div class="lbl">الزيارات</div>
     <div class="val num">{{ kpi.visits }}</div>
     <div class="sub num">{{ kpi.visited }} من {{ kpi.branches }} فرع اتزاروا{% if kpi.prev_visits %} · {{ kpi.prev_visits }} في الفترة اللي قبلها{% endif %}</div></div>

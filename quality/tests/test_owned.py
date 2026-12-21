@@ -182,3 +182,58 @@ class SettingsTests(_Owned):
         page = self.client.get(reverse("setup")).content.decode()
         self.assertIn("مسؤولية الدليفري", page)
         self.assertIn("مسؤولية القسم كله", page)   # one choice for every item of a section
+
+
+class DashboardTests(_Owned):
+    """«لوحة المتابعة»: the department's level, its branches and its weakest items, outside the branch numbers."""
+
+    def dashboard(self):
+        day = self.date.isoformat()
+        self.client.force_login(self.qm)
+        return self.client.get(reverse("dashboard") + f"?p=custom&from={day}&to={day}").content.decode()
+
+    def test_the_dashboard_shows_the_departments_level_outside_the_branch_average(self):
+        self.give_delivery()
+        self.approved(ra=1, rb=2)              # a (delivery) = half, b = full
+        page = self.dashboard()
+        self.assertIn("مستوى الدليفري", page)
+        self.assertIn('data-block="owned"', page)
+        self.assertIn("الدليفري في الفروع", page)
+        self.assertIn("أكتر بنود الدليفري اللي بتضيّع درجات", page)
+        self.assertIn("من غير بنود الدليفري", page)
+        self.assertIn("owned-chip", page)      # the mark next to the branch in «ترتيب الفروع»
+
+    def test_the_parts_numbers(self):
+        self.give_delivery()
+        self.approved(ra=0, rb=2)
+        from ..dashboard import build
+        from ..models import Branch
+        data = build(Branch.objects.filter(pk=self.branch.pk), {"p": "custom", "from": self.date.isoformat(),
+                                                               "to": self.date.isoformat()}, self.date)
+        self.assertEqual(data["kpi"]["avg"], 100)   # the branch: b only
+        parts = owned.dashboard_parts(data)
+        self.assertEqual(len(parts), 1)
+        part = parts[0]
+        self.assertEqual((part["dept"], part["avg"], part["open"]), (self.delivery, 0, 1))
+        self.assertEqual(part["rows"][0]["branch"], self.branch.name)
+        self.assertEqual(len(part["weak"]), 1)
+        self.assertEqual(data["rows"][0]["owned"][0]["avg"], 0)
+
+    def test_nothing_shows_without_department_items(self):
+        self.approved(ra=1, rb=2)
+        page = self.dashboard()
+        self.assertNotIn('data-block="owned"', page)
+        self.assertNotIn("owned-kpi", page)
+
+    def test_the_part_follows_the_dashboard_order_setting(self):
+        from .. import general
+        from ..models import GeneralSettings
+        self.addCleanup(general.forget)
+        self.give_delivery()
+        self.approved(ra=1, rb=2)
+        s = GeneralSettings.get()
+        s.dash_order = ["owned", "kpi"]
+        s.save()
+        general.forget()
+        page = self.dashboard()
+        self.assertLess(page.index('data-block="owned"'), page.index('data-block="kpi"'))
