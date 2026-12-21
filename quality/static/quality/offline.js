@@ -1,6 +1,6 @@
 /* Offline support, on every page:
    - drafts: the evaluation being filled in, saved on the phone as you go (entry.js uses QAOffline.*Draft)
-   - outbox: evaluations and customer complaints saved with no connection; uploaded here as soon as the connection
+   - outbox: evaluations, customer complaints and «اتنفذ فعلاً؟» answers saved with no connection; uploaded here as soon as the connection
      is back (each item says where it goes: `url`, the evaluation form by default)
    - a bar under the header that says what is waiting, and the service worker registration.
    Everything is kept per logged-in user (another person logging in on the same phone never uploads it). */
@@ -112,7 +112,8 @@
         const r = await send(it.entries, { offline: true, url: it.url });
         if (r.ok) {
           await tx('outbox', 'readwrite', (s) => s.delete(it.id));
-          note(it.kind === 'complaint' ? '✓ اترفعت شكوى «' + (it.branchName || '') + '» رقم ' + r.data.id
+          note(it.kind === 'verify' ? '✓ اترفع تأكيد إجراءات «' + (it.branchName || '') + '» زيارة ' + it.date
+            : it.kind === 'complaint' ? '✓ اترفعت شكوى «' + (it.branchName || '') + '» رقم ' + r.data.id
             : '✓ اترفع تقييم «' + (it.branchName || '') + '» يوم ' + it.date, 'success');
         } else if (r.invalid) {
           // the server refused it (e.g. a photo it can't read): back to a draft the user can open and fix
@@ -142,8 +143,10 @@
     const waiting = out.length - login;
     let html = '';
     const what = (list) => {   // «3 تقييم و 1 شكوى»
-      const c = list.filter((x) => x.kind === 'complaint').length, e = list.length - c;
-      return [e ? '<b>' + e + '</b> تقييم' : '', c ? '<b>' + c + '</b> شكوى' : ''].filter(Boolean).join(' و ');
+      const c = list.filter((x) => x.kind === 'complaint').length;
+      const v = list.filter((x) => x.kind === 'verify').length, e = list.length - c - v;
+      return [e ? '<b>' + e + '</b> تقييم' : '', c ? '<b>' + c + '</b> شكوى' : '',
+        v ? '<b>' + v + '</b> تأكيد إجراءات' : ''].filter(Boolean).join(' و ');
     };
     if (login) {
       html = '<span>🔒 ادخل تاني علشان ' + what(out) + ' محفوظين على الموبايل يترفعوا.</span>'
@@ -155,6 +158,11 @@
         + (navigator.onLine ? '' : '<button type="button" class="btn ghost sm" data-sync-now>جرّب دلوقتي</button>');
     }
     review.forEach((d) => {
+      if (d.kind === 'verify') {   // nothing to fix and resend: say what wasn't saved, until it's hidden
+        html += '<span class="sync-review">⚠️ تأكيد إجراءات «' + esc(d.branchName || '') + '» زيارة ' + esc(d.date || '') + ': ' + esc(d.errors.join(' ')) + '</span>'
+          + '<button type="button" class="btn ghost sm" data-drop-draft="' + esc(d.draftKey) + '">تمام</button>';
+        return;
+      }
       if (d.kind === 'complaint') {
         html += '<span class="sync-review">⚠️ شكوى «' + esc(d.branchName || '') + '» محتاجة مراجعة</span>'
           + '<a class="btn ghost sm" href="/complaints/new/?draft=' + encodeURIComponent(d.draftKey || '') + '">افتحها</a>';
@@ -168,6 +176,9 @@
     bar.classList.toggle('warn', !!(login || review.length));
     const btn = bar.querySelector('[data-sync-now]');
     if (btn) btn.addEventListener('click', () => { btn.disabled = true; sync(); });
+    bar.querySelectorAll('[data-drop-draft]').forEach((b) => b.addEventListener('click', () => {
+      deleteDraft(b.dataset.dropDraft).then(render);
+    }));
   }
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -213,7 +224,7 @@
 
   // leaving: forget this user's empty forms; warn if something is still waiting to upload
   document.querySelectorAll('form[action$="/logout/"]').forEach((f) => f.addEventListener('submit', (e) => {
-    if (waitingCount && !confirm('فيه ' + waitingCount + ' تقييم أو شكوى لسه ماترفعوش. لو خرجت مش هيترفعوا غير لما تدخل بنفس الحساب تاني. تخرج؟')) {
+    if (waitingCount && !confirm('فيه ' + waitingCount + ' تقييم أو شكوى أو تأكيد إجراءات لسه ماترفعوش. لو خرجت مش هيترفعوا غير لما تدخل بنفس الحساب تاني. تخرج؟')) {
       e.preventDefault();
       return;
     }

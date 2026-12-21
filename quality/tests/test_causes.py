@@ -165,6 +165,37 @@ class VerifyTests(_Causes):
         self.assertEqual((a.verify, a.verify_in), ("not_done", new))
         self.assertTrue(any("متنفذش" in n and "الجدول مش متعلق" in n for n in self.notes(self.bm)))
 
+    def sync(self, visit, data):
+        """The answers as verify.js / offline.js send them."""
+        return self.client.post(reverse("capa_verify", args=[visit.pk]), data, HTTP_X_ENTRY_SYNC="1")
+
+    def test_uploaded_from_the_phone_saves_once_and_leaves_alone_what_wasnt_sent(self):
+        a = self.closed_visit().actions.get()
+        self.save_visit(ra=2, rb=2)
+        new = Evaluation.objects.get(date=self.date)
+        self.client.force_login(self.insp)
+        told = len(self.notes(self.bm))
+        for _ in range(2):                             # the answer got lost, so the phone sent it again
+            r = self.sync(new, {f"verify_{a.pk}": "not_done", f"verify_note_{a.pk}": "مش متعلق", "offline": "1"})
+            self.assertEqual(r.json()["url"], reverse("detail", args=[new.pk]))
+        self.assertEqual(len(self.notes(self.bm)), told + 1)
+        self.sync(new, {"offline": "1"})               # an action that wasn't sent keeps its answer
+        a.refresh_from_db()
+        self.assertEqual((a.verify, a.verify_note), ("not_done", "مش متعلق"))
+
+    def test_an_upload_that_cant_be_saved_is_refused_so_it_doesnt_wait_forever(self):
+        a = self.closed_visit().actions.get()
+        self.save_visit(ra=2, rb=2)
+        new = Evaluation.objects.get(date=self.date)
+        self.client.force_login(self.insp)
+        r = self.sync(new, {f"verify_{a.pk}": "done", "verify_999999": "done"})
+        self.assertEqual(r.status_code, 422)           # one isn't on the list …
+        a.refresh_from_db()
+        self.assertEqual(a.verify, "done")             # … the other is saved
+        self.set_policy(verify=False)
+        self.assertEqual(self.sync(new, {f"verify_{a.pk}": "not_done"}).status_code, 422)
+        self.assertEqual(self.sync(Evaluation(pk=999999), {}).status_code, 422)   # a visit that is gone
+
     def test_switched_off_nothing_is_asked(self):
         self.closed_visit()
         self.set_policy(verify=False)

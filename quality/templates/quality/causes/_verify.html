@@ -1,9 +1,11 @@
-{% comment %}«اتنفذ فعلاً؟»: the branch's earlier corrective actions, checked in this visit (causes/verify.py).{% endcomment %}
-<form method="post" action="{% url 'capa_verify' e.pk %}" class="card verify-card" style="margin-top:14px">{% csrf_token %}
+{% comment %}«اتنفذ فعلاً؟»: the branch's earlier corrective actions, checked in this visit (causes/verify.py).
+Saved by verify.js, which keeps it on the phone when there is no connection.{% endcomment %}
+{% load quality_tags %}
+<form method="post" action="{% url 'capa_verify' e.pk %}" class="card verify-card" id="verifyForm" data-visit="{{ e.pk }}" data-branch="{{ e.branch }}" data-date="{{ e.date|date:'Y-m-d' }}" style="margin-top:14px">{% csrf_token %}
   <div class="card-title">🔎 اتنفذ فعلاً؟ <span class="muted" style="font-weight:600">الإجراءات التصحيحية من الزيارات اللي فاتت{% if verify_left %} — لسه <bdi class="num">{{ verify_left }}</bdi>{% endif %}</span></div>
   <p class="muted" style="margin:0 0 6px">علّم على كل إجراء حسب اللي شفته في الفرع. «متنفذش» بيبلّغ مدير الفرع.</p>
   {% for a in verify_rows %}
-  <div class="verify-row">
+  <div class="verify-row" data-action="{{ a.pk }}">
     <div>
       <b>{{ a.line.item_name }}</b> <span class="muted">· زيارة <bdi class="num">{{ a.evaluation.date|date:"Y-m-d" }}</bdi></span>
       {% if a.preventive %}<div><span class="muted">الإجراء:</span> {{ a.preventive }}</div>{% endif %}
@@ -21,3 +23,4 @@
   {% endfor %}
   <div class="acts" style="margin-top:10px"><button class="btn">حفظ</button></div>
 </form>
+<script src="{% asset 'verify.js' %}" defer></script>
