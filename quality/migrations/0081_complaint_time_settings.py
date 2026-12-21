@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("quality", "0079_monthly_summary"),
+        ("quality", "0080_employee_code"),
     ]
 
     operations = [
