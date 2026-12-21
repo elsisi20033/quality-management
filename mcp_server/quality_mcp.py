@@ -40,7 +40,9 @@ server = MCPServer(
         "recurring (2+ visits and still there), open (first time), improved (no longer a problem in the latest visit). "
         "Each report says where the phone was when it was saved (place). Also: corrective actions and objections, "
         "supplier / receiving evaluations, customer complaints, the visit plan, weekly and monthly reports, people and jobs, approval "
-        "settings, deleted reports, the system log, sign-ins and the server. Dates are YYYY-MM-DD. Names and notes "
+        "settings, deleted reports, the system log, sign-ins and the server; departments and their items, what waits "
+        "for approval, following up the corrective actions and the visit plan, item analysis, readings, targets, "
+        "saved reports and the app's settings. Dates are YYYY-MM-DD. Names and notes "
         "are in Arabic; answer in the user's language."
     ),
 )
@@ -234,6 +236,98 @@ def sign_ins(kind: str | None = None, username: str | None = None, limit: int = 
 def server_status(hours: int = 24) -> dict:
     """Server resources now and over the last 6 / 24 / 72 hours."""
     return _get("server", {"hours": hours})
+
+
+@server.tool(annotations=READ_ONLY)
+def list_departments(date_from: str | None = None, date_to: str | None = None) -> dict:
+    """Each department (quality, operations, delivery, call centre ...) between two dates (default: this month so far):
+    its reports against their targets, the items it answers for in the branches' reports and each branch's level in
+    them, its complaints with their compensation, and how many people it has."""
+    return _get("departments", {"from": date_from, "to": date_to})
+
+
+@server.tool(annotations=READ_ONLY)
+def department_items(state: str = "open", department_id: int | None = None, limit: int = 50,
+                     offset: int = 0) -> dict:
+    """Problem items sent to a department to answer, newest first, with the deadline and the answer. sent_for: 'cause'
+    (the branch manager's cause type sent it, e.g. maintenance) or 'owned' (the department answers for the item, e.g.
+    delivery). state: 'open', 'sent' (waiting for the quality manager's review) or 'done'. You see your own
+    department's items; the quality manager sees every department's (filter with department_id)."""
+    return _get("department-items", {"state": state, "department": department_id, "limit": limit, "offset": offset})
+
+
+@server.tool(annotations=READ_ONLY)
+def pending_approvals() -> dict:
+    """Reports still open in the approval, soonest deadline first: the step each one waits at, whether it's late and
+    whether the next step is yours (waiting_on_you); this month's approval numbers; and due_today: the branches whose
+    report due today isn't in yet."""
+    return _get("approvals")
+
+
+@server.tool(annotations=READ_ONLY)
+def corrective_action_followup(date_from: str | None = None, date_to: str | None = None,
+                               report: str = "quality") -> dict:
+    """How the corrective actions of the reports between two dates (default: this month so far) were answered: on time,
+    late, missed, overdue or waiting, and effect_pct (how many held in the next visits): in total, per branch and per
+    branch manager, weakest first."""
+    return _get("actions/followup", {"from": date_from, "to": date_to, "report": report})
+
+
+@server.tool(annotations=READ_ONLY)
+def item_analysis(date_from: str | None = None, date_to: str | None = None, report: str = "quality",
+                  location_type: str | None = None) -> dict:
+    """The checklist items that fail most between two dates (default: the analysis page's period), each per branch and
+    per month, and the problems found across many branches with the advice (training, or review the procedure).
+    location_type: sales, production, warehouse or bakery."""
+    return _get("analysis", {"from": date_from, "to": date_to, "report": report, "type": location_type})
+
+
+@server.tool(annotations=READ_ONLY)
+def item_readings(item_id: int | None = None, date_from: str | None = None, date_to: str | None = None) -> dict:
+    """Readings typed in the reports (e.g. a fridge's temperature) against the allowed range, newest first (default:
+    the last 30 days of the first reading item; `items` lists them all with their ids)."""
+    return _get("readings", {"item": item_id, "from": date_from, "to": date_to})
+
+
+@server.tool(annotations=READ_ONLY)
+def list_targets(report: str = "quality") -> dict:
+    """The target percentages set for a report: branch null = every branch, section null = the report's total; the most
+    specific one counts."""
+    return _get("targets", {"report": report})
+
+
+@server.tool(annotations=READ_ONLY)
+def plan_followup() -> dict:
+    """How well each person kept to the visit plan lately (planned, done, on the day, missed), and, if you plan visits,
+    the branches that need a visit most and why."""
+    return _get("plan/followup")
+
+
+@server.tool(annotations=READ_ONLY)
+def app_settings() -> dict:
+    """The app's settings as they are now, only the parts you may open: general settings, report types and when they are
+    due, cause types and their department, and the alerts (on or off, who gets each one and its text)."""
+    return _get("settings")
+
+
+@server.tool(annotations=READ_ONLY)
+def list_saved_reports() -> dict:
+    """The reports saved in the report builder («صانع التقارير»): yours and those shared with you."""
+    return _get("saved-reports")
+
+
+@server.tool(annotations=READ_ONLY)
+def run_saved_report(report_id: int, date_from: str | None = None, date_to: str | None = None,
+                     limit: int = 100, offset: int = 0) -> dict:
+    """Work out one saved report now (its own period unless dates are given): its columns, rows and totals."""
+    return _get(f"saved-reports/{int(report_id)}", {"from": date_from, "to": date_to, "limit": limit, "offset": offset})
+
+
+@server.tool(annotations=READ_ONLY)
+def deleted_items(limit: int = 50, offset: int = 0) -> dict:
+    """Everything deleted other than reports (complaints, users, branches, suppliers, photos ...): what, who deleted
+    it and when, and what went with it."""
+    return _get("deleted-items", {"limit": limit, "offset": offset})
 
 
 @server.tool(annotations=READ_ONLY)

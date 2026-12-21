@@ -50,7 +50,8 @@ def _eval_summary(e, user=None):
         "out_of": max((l.out_of for l in lines), default=default_scale(e.kind).top), "branch": _branch(e.branch),
         "score": score, "max_score": max_total, "percent": pct, "grade": _grade(pct),
         "counts": _counts(lines, e.kind),
-        "problems": sum(1 for l in lines if l.problem),
+        "problems": sum(1 for l in lines if l.problem),   # with the departments' items, as in the reports list
+        "department_levels": _department_levels(lines),
         "place": _place(e, user),
         "night": e.night,   # a night visit (quality visits: 8 PM to 3 AM, or marked by hand)
         # approval of quality visits: "" for other reports and visits saved before the procedure started
@@ -59,6 +60,14 @@ def _eval_summary(e, user=None):
         "created_by": _user(e.created_by), "updated_by": _user(e.updated_by),
         "created_at": e.created_at, "updated_at": e.updated_at,
     }
+
+
+def _department_levels(lines):
+    """The percentage of each department that answers for items in the report (e.g. delivery): these items aren't
+    in the branch's own score."""
+    from ..owned import levels
+    return [{"department": r["dept"].name, "score": r["score"], "max_score": r["max"], "percent": r["pct"],
+             "problems": r["problems"]} for r in levels(lines)]
 
 
 def _photo_url(request, photo):

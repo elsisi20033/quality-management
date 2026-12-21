@@ -79,22 +79,26 @@ def waiting_on(user):
     return rows
 
 
+def items_in(user, state, dept_id=None):
+    """The items this person may see in one state of LIST_STATES: (the ones a department answers for, the ones sent
+    by their cause type). `dept_id`: one department only."""
+    owned, causes = _owned(user), _causes(user)
+    if dept_id:
+        owned, causes = owned.filter(dept_id=dept_id), causes.filter(dept_id=dept_id)
+    if state == "open":
+        return owned.filter(state__in=("open", "returned")), causes.filter(dept_done_at__isnull=True)
+    if state == "sent":
+        return owned.filter(state="sent"), causes.none()   # an answered cause item has no review
+    return owned.filter(state="accepted"), causes.filter(dept_done_at__isnull=False)
+
+
 def every_item(user, params):
     """The list of every item this person may see, with the filters of the page («بنود الإدارات»)."""
     mine, every = who(user)
     state = params.get("dstate") if params.get("dstate") in dict(LIST_STATES) else "open"
     picked = params.get("dept", "")
     dept_id = int(picked) if every and picked.isdigit() else (None if every else mine)
-    owned, causes = _owned(user), _causes(user)
-    if dept_id:
-        owned, causes = owned.filter(dept_id=dept_id), causes.filter(dept_id=dept_id)
-    if state == "open":
-        owned = owned.filter(state__in=("open", "returned"))
-        causes = causes.filter(dept_done_at__isnull=True)
-    elif state == "sent":
-        owned, causes = owned.filter(state="sent"), causes.none()   # an answered cause item has no review
-    else:
-        owned, causes = owned.filter(state="accepted"), causes.filter(dept_done_at__isnull=False)
+    owned, causes = items_in(user, state, dept_id)
     now = timezone.now()
     rows = ([_row("owned", a, now, user, mine) for a in owned.order_by("-asked_at")[:MOST_ROWS]]
             + [_row("cause", a, now, user, mine) for a in causes.order_by("-dept_at")[:MOST_ROWS]])

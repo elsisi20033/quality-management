@@ -75,7 +75,11 @@ server = MCPServer(
         "in get_evaluation), supplier / receiving evaluations (list_supplier_reports), customer complaints from the branches "
         "(list_complaints, get_complaint, complaint_lists), the visit plan (visit_plan), "
         "the weekly and monthly reports (periodic_reports), people and jobs (list_people, org_chart), the approval "
-        "settings, deleted reports, the system log and sign-ins, and the server's resources. "
+        "settings, deleted reports and other deleted things, the system log and sign-ins, and the server's resources. "
+        "Following up: pending_approvals, corrective_action_followup, plan_followup, item_analysis, item_readings "
+        "and list_targets; departments: list_departments and department_items (an item with a `department` is that "
+        "department's, not in the branch's percentage: see department_levels); the report builder's saved reports "
+        "(list_saved_reports, run_saved_report); and app_settings. "
         "One tool writes: save_monthly_summary keeps the paragraph written for a branch's monthly report "
         "(see monthly_summary_task for what to write). Each needs the same "
         "permission as its page in the app; without it the tool says which permission is missing. Dates are "
@@ -123,7 +127,7 @@ async def list_items(location_type: str | None = None, report: str = "quality") 
     Pass location_type (sales, production, warehouse, bakery) to get only that type's items.
     report: 'quality' (the quality evaluation, default), 'maintenance' (the weekly maintenance report) or 'visit'
     (branch visits by branch / operations managers, rated 1-3)."""
-    return await _run(lambda _branches, t, r, user=None: api.data_items(t, r), location_type, report)
+    return await _run(lambda _branches, t, r, user: api.data_items(t, r, user=user), location_type, report)
 
 
 @server.tool(annotations=READ_ONLY)
@@ -142,7 +146,7 @@ async def list_evaluations(branch_id: int | None = None, date_from: str | None =
 async def get_evaluation(evaluation_id: int) -> dict:
     """Full detail of one report: every section and item with its rating (0/1/2, or 1/2/3 on a branch visit: see
     out_of), score and note, photo ids (view them with get_photo), general notes, where it was saved (place), the
-    edit history (who changed what), the approval (approval_detail: who approved, rejections, deadlines) and, on a
+    edit history (who changed what; null without that permission), the approval (approval_detail: who approved, rejections, deadlines) and, on a
     problem item, its corrective_action (cause, immediate and preventive action, owner, due date, the review and
     any objection to the rating; its photos_after_fix ids open with get_photo(kind='action'))."""
     return await _run(api.data_evaluation, int(evaluation_id), lambda ph: ph.pk)
@@ -315,6 +319,98 @@ async def server_status(hours: int = 24) -> dict:
     """The server: CPU, memory, disks, temperature, services and backups now, and the average / peak of each over
     the last `hours` (6, 24 or 72)."""
     return await _run(api_more.data_server, hours)
+
+
+@server.tool(annotations=READ_ONLY)
+async def list_departments(date_from: str | None = None, date_to: str | None = None) -> dict:
+    """Each department (quality, operations, delivery, call centre ...) between two dates (default: this month so far):
+    its reports against their targets, the items it answers for in the branches' reports and each branch's level in
+    them, its complaints with their compensation, and how many people it has."""
+    return await _run(api_more.data_departments, date_from, date_to)
+
+
+@server.tool(annotations=READ_ONLY)
+async def department_items(state: str = "open", department_id: int | None = None, limit: int = 50,
+                           offset: int = 0) -> dict:
+    """Problem items sent to a department to answer, newest first, with the deadline and the answer. sent_for: 'cause'
+    (the branch manager's cause type sent it, e.g. maintenance) or 'owned' (the department answers for the item, e.g.
+    delivery). state: 'open', 'sent' (waiting for the quality manager's review) or 'done'. You see your own
+    department's items; the quality manager sees every department's (filter with department_id)."""
+    return await _run(api_more.data_department_items, state, department_id, limit, offset)
+
+
+@server.tool(annotations=READ_ONLY)
+async def pending_approvals() -> dict:
+    """Reports still open in the approval, soonest deadline first: the step each one waits at, whether it's late and
+    whether the next step is yours (waiting_on_you); this month's approval numbers; and due_today: the branches whose
+    report due today isn't in yet."""
+    return await _run(api_more.data_approvals)
+
+
+@server.tool(annotations=READ_ONLY)
+async def corrective_action_followup(date_from: str | None = None, date_to: str | None = None,
+                                     report: str = "quality") -> dict:
+    """How the corrective actions of the reports between two dates (default: this month so far) were answered: on time,
+    late, missed, overdue or waiting, and effect_pct (how many held in the next visits): in total, per branch and per
+    branch manager, weakest first."""
+    return await _run(api_more.data_action_followup, date_from, date_to, report)
+
+
+@server.tool(annotations=READ_ONLY)
+async def item_analysis(date_from: str | None = None, date_to: str | None = None, report: str = "quality",
+                        location_type: str | None = None) -> dict:
+    """The checklist items that fail most between two dates (default: the analysis page's period), each per branch and
+    per month, and the problems found across many branches with the advice (training, or review the procedure).
+    location_type: sales, production, warehouse or bakery."""
+    return await _run(api_more.data_item_analysis, date_from, date_to, report, location_type)
+
+
+@server.tool(annotations=READ_ONLY)
+async def item_readings(item_id: int | None = None, date_from: str | None = None, date_to: str | None = None) -> dict:
+    """Readings typed in the reports (e.g. a fridge's temperature) against the allowed range, newest first (default:
+    the last 30 days of the first reading item; `items` lists them all with their ids)."""
+    return await _run(api_more.data_readings, item_id, date_from, date_to)
+
+
+@server.tool(annotations=READ_ONLY)
+async def list_targets(report: str = "quality") -> dict:
+    """The target percentages set for a report: branch null = every branch, section null = the report's total; the most
+    specific one counts."""
+    return await _run(api_more.data_targets, report)
+
+
+@server.tool(annotations=READ_ONLY)
+async def plan_followup() -> dict:
+    """How well each person kept to the visit plan lately (planned, done, on the day, missed), and, if you plan visits,
+    the branches that need a visit most and why."""
+    return await _run(api_more.data_plan_followup)
+
+
+@server.tool(annotations=READ_ONLY)
+async def app_settings() -> dict:
+    """The app's settings as they are now, only the parts you may open: general settings, report types and when they are
+    due, cause types and their department, and the alerts (on or off, who gets each one and its text)."""
+    return await _run(api_more.data_settings)
+
+
+@server.tool(annotations=READ_ONLY)
+async def list_saved_reports() -> dict:
+    """The reports saved in the report builder («صانع التقارير»): yours and those shared with you."""
+    return await _run(api_more.data_saved_reports)
+
+
+@server.tool(annotations=READ_ONLY)
+async def run_saved_report(report_id: int, date_from: str | None = None, date_to: str | None = None,
+                           limit: int = 100, offset: int = 0) -> dict:
+    """Work out one saved report now (its own period unless dates are given): its columns, rows and totals."""
+    return await _run(api_more.data_saved_report, int(report_id), date_from, date_to, limit, offset)
+
+
+@server.tool(annotations=READ_ONLY)
+async def deleted_items(limit: int = 50, offset: int = 0) -> dict:
+    """Everything deleted other than reports (complaints, users, branches, suppliers, photos ...): what, who deleted
+    it and when, and what went with it."""
+    return await _run(api_more.data_deleted_items, limit, offset)
 
 
 @server.tool(annotations=READ_ONLY)

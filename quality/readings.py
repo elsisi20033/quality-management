@@ -24,9 +24,18 @@ def measured_items(user):
                 .filter(Q(min_value__isnull=False) | Q(max_value__isnull=False)).order_by("kind", "order", "id"))
 
 
-def _ok(line):
+def in_range(line):
+    """The reading is inside the range that was allowed when it was typed."""
     v = line.value
     return (line.min_value is None or v >= line.min_value) and (line.max_value is None or v <= line.max_value)
+
+
+def reading_lines(user, item, start, end):
+    """The readings of `item` between two dates, in the reports this person may see, oldest first."""
+    visible = scope_for(user, Evaluation.objects.filter(date__gte=start, date__lte=end))
+    return list(EvaluationLine.objects.filter(item=item, value__isnull=False, evaluation__in=visible.values("pk"))
+                .select_related("evaluation__branch", "evaluation__created_by")
+                .order_by("evaluation__date", "evaluation__night", "evaluation_id"))
 
 
 def _ticks(lo, hi, n=4):
@@ -63,7 +72,7 @@ def panel(branch, lines, item, start, end):
     for l in lines:
         e = l.evaluation
         who = e.created_by.first_name or e.created_by.username if e.created_by else ""
-        ok = _ok(l)
+        ok = in_range(l)
         points.append({"x": x(e.date, e.night), "y": y(float(l.value)), "ok": ok, "label": f"{l.value.normalize():f}",
                        "tip": f"{e.date:%Y-%m-%d}{' (ليلية)' if e.night else ''} · {l.value_label}"
                               f"{'' if ok else ' — برّه المسموح'}{' · ' + who if who else ''}",
@@ -81,7 +90,7 @@ def panel(branch, lines, item, start, end):
         "xlabels": [{"x": x(d), "label": f"{d.day}/{d.month}"}
                     for d in (start, start + datetime.timedelta(days=days // 2), end)],
         "count": len(points), "out": len(out), "last": last,
-        "last_ok": _ok(last) if last else None,
+        "last_ok": in_range(last) if last else None,
         # only the last reading and the out-of-range ones get their value written (never every point)
         "labelled": out + ([points[-1]] if points and points[-1]["ok"] else []),
     }
@@ -97,16 +106,13 @@ def readings(request):
     start = end - datetime.timedelta(days=int(period) - 1)
     panels, rows = [], []
     if item:
-        visible = scope_for(request.user, Evaluation.objects.filter(date__gte=start, date__lte=end))
-        lines = list(EvaluationLine.objects.filter(item=item, value__isnull=False, evaluation__in=visible.values("pk"))
-                     .select_related("evaluation__branch", "evaluation__created_by")
-                     .order_by("evaluation__date", "evaluation__night", "evaluation_id"))
+        lines = reading_lines(request.user, item, start, end)
         by_branch = {}
         for l in lines:
             by_branch.setdefault(l.evaluation.branch, []).append(l)
         panels = [panel(b, ls, item, start, end) for b, ls in by_branch.items()]
         panels.sort(key=lambda p: (-p["out"], p["branch"].name))   # most out of range first
-        rows = [{"line": l, "ok": _ok(l)} for l in reversed(lines)]
+        rows = [{"line": l, "ok": in_range(l)} for l in reversed(lines)]
     total = sum(p["count"] for p in panels)
     out = sum(p["out"] for p in panels)
     return render(request, "quality/readings.html", {

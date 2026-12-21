@@ -12,6 +12,13 @@ def action_json(a, photo_ref):
         "review_note": a.review_note, "updated_by": _user(a.updated_by), "updated_at": a.updated_at,
         "photos_after_fix": [photo_ref(p) for p in a.photos.all()],
     }
+    out["cause_type"] = a.cause_type.name if a.cause_type else None
+    if a.dept:   # its cause type sent it to a department
+        out["department"] = {"name": a.dept.name, "sent_at": a.dept_at, "reply": a.dept_reply,
+                             "answered_by": _user(a.dept_by), "answered_at": a.dept_done_at}
+    if a.verify:   # «اتنفذ فعلاً؟», checked in a later visit
+        out["done_check"] = {"result": a.verify, "label": a.get_verify_display(), "note": a.verify_note,
+                             "by": _user(a.verify_by), "at": a.verify_at, "visit": a.verify_in_id}
     if a.dispute:
         out["dispute"] = {"status": a.dispute, "label": a.get_dispute_display(), "reason": a.dispute_reason,
                           "proposed_rating": a.dispute_rating, "rating_before": a.dispute_old,
@@ -56,7 +63,8 @@ def data_actions(bqs, branch=None, date_from=None, date_to=None, state=None, lim
     if d_to:
         evs = evs.filter(date__lte=d_to)
     qs = (CorrectiveAction.objects.filter(evaluation__in=evs)
-          .select_related("evaluation__branch", "line", "updated_by", "dispute_by", "dispute_decided_by")
+          .select_related("evaluation__branch", "line", "updated_by", "dispute_by", "dispute_decided_by",
+                          "cause_type", "dept", "dept_by", "verify_by")
           .prefetch_related("photos").order_by("-evaluation__date", "evaluation_id", "line_id"))
     if state:
         if state not in ACTION_STATES:

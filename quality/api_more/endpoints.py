@@ -6,13 +6,19 @@ from ..api import ApiError, _json, _scope, endpoint  # noqa: E402
 from .actions import action_photo_for, data_actions
 from .admin_data import (
     data_approval_settings,
+    data_deleted_items,
     data_logins,
     data_server,
     data_syslog,
     data_trash,
 )
+from .analysis_data import data_item_analysis, data_plan_followup, data_readings, data_targets
 from .complaints import complaint_photo_for, data_complaint, data_complaint_lists, data_complaints
+from .departments import data_department_items, data_departments
+from .followup import data_action_followup, data_approvals
 from .org_data import data_jobs, data_people, data_periodic, data_plan
+from .saved import data_saved_report, data_saved_reports
+from .settings_data import data_settings
 from .suppliers import (
     data_supplier_lists,
     data_supplier_report,
@@ -152,6 +158,76 @@ def server(request):
     return _json(data_server(_b(request), request.GET.get("hours", 24), user=_u(request)))
 
 
+@endpoint
+def departments(request):
+    g = request.GET
+    return _json(data_departments(_b(request), g.get("from"), g.get("to"), user=_u(request)))
+
+
+@endpoint
+def department_items(request):
+    g = request.GET
+    return _json(data_department_items(_b(request), g.get("state"), g.get("department"), g.get("limit", 100),
+                                       g.get("offset", 0), user=_u(request)))
+
+
+@endpoint
+def approvals(request):
+    return _json(data_approvals(_b(request), user=_u(request)))
+
+
+@endpoint
+def action_followup(request):
+    g = request.GET
+    return _json(data_action_followup(_b(request), g.get("from"), g.get("to"), g.get("report"), user=_u(request)))
+
+
+@endpoint
+def item_analysis(request):
+    g = request.GET
+    return _json(data_item_analysis(_b(request), g.get("from"), g.get("to"), g.get("report"), g.get("type"),
+                                    user=_u(request)))
+
+
+@endpoint
+def readings(request):
+    g = request.GET
+    return _json(data_readings(_b(request), g.get("item"), g.get("from"), g.get("to"), user=_u(request)))
+
+
+@endpoint
+def targets(request):
+    return _json(data_targets(_b(request), request.GET.get("report"), user=_u(request)))
+
+
+@endpoint
+def plan_followup(request):
+    return _json(data_plan_followup(_b(request), user=_u(request)))
+
+
+@endpoint
+def settings(request):
+    return _json(data_settings(_b(request), user=_u(request)))
+
+
+@endpoint
+def saved_reports(request):
+    return _json(data_saved_reports(_b(request), user=_u(request)))
+
+
+@endpoint
+def saved_report(request, pk):
+    g = request.GET
+    return _json(data_saved_report(_b(request), pk, g.get("from"), g.get("to"), g.get("limit", 100),
+                                   g.get("offset", 0), user=_u(request)))
+
+
+@endpoint
+def deleted_items(request):
+    g = request.GET
+    return _json(data_deleted_items(_b(request), g.get("limit", 100), g.get("offset", 0), user=_u(request)))
+
+
 # path, url name, view, summary, query parameters [(name, type, description)]
 ROUTES = [
     ("actions", "api_actions", actions, "Corrective actions (and objections to a rating) of the reports, newest "
@@ -174,7 +250,7 @@ ROUTES = [
      "with their review, feedback and the branch's corrective action, plus counts per stage, branch, type, cause, "
      "responsible and department, compensation paid and repeat customers",
      [("branch", "integer", "branch id"), ("from", "date", ""), ("to", "date", ""), ("type", "string", "problem type"),
-      ("stage", "string", "review | capa | feedback | done"), ("department", "string", "department name"),
+      ("stage", "string", "safety | capa | feedback | done"), ("department", "string", "department name"),
       ("phone", "string", "customer phone (or part of it)"), ("q", "string", "search the details / name / notes"),
       ("limit", "integer", "max 500"), ("offset", "integer", "")]),
     ("complaints/<int:pk>", "api_complaint", complaint, "One complaint in full, with its WhatsApp message, photo "
@@ -201,6 +277,36 @@ ROUTES = [
                                  ("limit", "integer", "max 500")]),
     ("server", "api_server", server, "Server resources now and over the last hours; services and backups",
      [("hours", "integer", "6 | 24 | 72")]),
+    ("departments", "api_departments", departments, "Each department between two dates (default: this month): its "
+     "reports against their targets, the items it answers for in the branches' reports, complaints and people",
+     [("from", "date", ""), ("to", "date", "")]),
+    ("department-items", "api_department_items", department_items, "Problem items sent to a department to answer, "
+     "newest first", [("state", "string", "open | sent (waiting for the review) | done; default open"),
+                      ("department", "integer", "department id (for who sees every department)"),
+                      ("limit", "integer", "max 500"), ("offset", "integer", "")]),
+    ("approvals", "api_approvals", approvals, "Reports still open in the approval and whose turn it is, this month's "
+     "numbers, and the branches whose report due today isn't in yet", []),
+    ("actions/followup", "api_action_followup", action_followup, "How the corrective actions were answered (on time, "
+     "late, missed, waiting) and how many held: total, per branch and per branch manager",
+     [("report", "string", "report key"), ("from", "date", "default: 1st of this month"), ("to", "date", "")]),
+    ("analysis", "api_item_analysis", item_analysis, "The items that fail most, per branch and per month, and the "
+     "problems found across many branches",
+     [("report", "string", "report key"), ("from", "date", ""), ("to", "date", ""),
+      ("type", "string", "sales | production | warehouse | bakery")]),
+    ("readings", "api_readings", readings, "Readings (e.g. a fridge's temperature) against the allowed range",
+     [("item", "integer", "reading item id; default the first"), ("from", "date", "default: 30 days"),
+      ("to", "date", "")]),
+    ("targets", "api_targets", targets, "Targets per branch and section", [("report", "string", "report key")]),
+    ("plan/followup", "api_plan_followup", plan_followup, "How well each person kept to the visit plan, and the "
+     "branches that need a visit most", []),
+    ("settings", "api_settings", settings, "The settings as they are now: general, report types, cause types and "
+     "alerts (the parts the user may open)", []),
+    ("saved-reports", "api_saved_reports", saved_reports, "Saved reports of the report builder", []),
+    ("saved-reports/<int:pk>", "api_saved_report", saved_report, "One saved report, worked out now",
+     [("from", "date", "default: the report's own period"), ("to", "date", ""), ("limit", "integer", "max 500"),
+      ("offset", "integer", "")]),
+    ("deleted-items", "api_deleted_items", deleted_items, "Everything deleted except reports",
+     [("limit", "integer", "max 500"), ("offset", "integer", "")]),
 ]
 
 

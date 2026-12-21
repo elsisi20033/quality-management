@@ -116,7 +116,11 @@ def data_complaint(bqs, pk, photo_ref, user=None):
         raise ApiError(404, f"complaint {pk} not found")
     others = _complaints(user).filter(phone=c.phone).exclude(pk=c.pk).order_by("-date", "-id")[:20]
     show_phone = _sees_phone(user)
-    return {**_complaint_json(c, photo_ref, who=_who(user), show_phone=show_phone),
+    who = _who(user)
+    return {**_complaint_json(c, photo_ref, who=who, show_phone=show_phone),
+            # the complaint's log, with the names only for «complaint_who.view», as on its page
+            "log": [{"at": v.at, "text": v.text, **({"by": _user(v.user)} if who else {})}
+                    for v in c.events.select_related("user")[:50]],
             "whatsapp_message": whatsapp(c, show_phone=show_phone),
             "customer_other_complaints": [{"id": o.pk, "date": o.date, "branch": o.branch.name, "type": o.type,
                                            "cause": o.cause} for o in others]}
@@ -147,9 +151,11 @@ def data_complaint_lists(bqs, user=None):
     jobs = dict(job_choices())
     return {
         "types": [{"id": t.pk, "name": t.name, "active": t.active, "asks_branch_corrective_action": t.opens_capa,
+                   "goes_to_quality_supervisors": t.safety_pool, "max_causes": t.max_causes,
+                   "max_responsibles": t.max_responsibles, "linked_items": [i.label for i in t.items.all()],
                    "causes": [{"id": x.pk, "name": x.name, "active": x.active} for x in t.causes.all()],
                    "responsibles": [r.name for r in t.responsibles.all()]}
-                  for t in ComplaintType.objects.prefetch_related("causes", "responsibles")],
+                  for t in ComplaintType.objects.prefetch_related("causes", "responsibles", "items")],
         "responsibles": [{"id": r.pk, "name": r.name, "active": r.active, "asks_driver": r.asks_driver,
                           "department": r.department.name if r.department else None}
                          for r in ComplaintResponsible.objects.select_related("department")],

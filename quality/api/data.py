@@ -28,10 +28,13 @@ def data_items(location_type=None, report="quality", user=None):
     report = _report(report)
     if t and t not in TYPE_LABELS:
         raise ApiError(400, f"'type' must be one of: {', '.join(TYPE_LABELS)}")
-    from ..models import Scales
+    from ..models import Scales, report_types
+    from ..permissions import can, sees_report
+    if user is not None and not (can(user, "items.view") or sees_report(user, report_types()[report])):
+        raise ApiError(403, "not allowed: this report isn't shown to you")
     scales = Scales()
     out = []
-    for it in Item.objects.filter(active=True, kind=report).prefetch_related("scopes").order_by("order", "id"):
+    for it in Item.objects.filter(active=True, kind=report).select_related("department").prefetch_related("scopes").order_by("order", "id"):
         scores = {sc.location_type: sc.max_score for sc in it.scopes.all()}
         if t and t not in scores:
             continue
@@ -39,6 +42,8 @@ def data_items(location_type=None, report="quality", user=None):
         out.append({"id": it.pk, "section": it.section, "name": it.name, "short_name": it.label,
                     "scores": scores, **({"max_score": scores[t]} if t else {}),
                     "rating": {"scale": sc.name, "out_of": sc.top, "options": sc.opts}, "critical": it.critical,
+                    # who answers for it when it isn't the branch (then it isn't in the branch's percentage)
+                    "department": it.department.name if it.department else None,
                     **({"reading": {"min": it.min_value, "max": it.max_value, "unit": it.unit}} if it.measured else {})})
     return {"type": t, "report": report, "count": len(out), "results": out}
 
@@ -46,7 +51,7 @@ def data_items(location_type=None, report="quality", user=None):
 def data_evaluations(bqs, branch=None, date_from=None, date_to=None, order="new", limit=100, offset=0,
                      report="quality", user=None):
     qs = (_reports(bqs, user).filter(kind=_report(report))
-          .select_related("branch", "created_by", "updated_by").prefetch_related("lines"))
+          .select_related("branch", "created_by", "updated_by").prefetch_related("lines__department"))
     if (b := _as_int(branch, "branch")) is not None:
         qs = qs.filter(branch_id=b)
     if d := _as_date(date_from, "from"):
@@ -69,9 +74,10 @@ def data_evaluation(bqs, pk, photo_ref, user=None, action_photo_ref=None):
     """photo_ref(photo) -> how a photo is referenced (URL for the key API, id for MCP); action_photo_ref the same
     for the photos after a fix in the corrective actions (default: photo_ref)."""
     from ..api_more import action_json, approval_json
+    from ..permissions import can
     e = (_reports(bqs, user).select_related("branch", "created_by", "updated_by", "approved_by")
-         .prefetch_related("lines__photos", "changes__user", "actions__photos", "actions__updated_by",
-                           "actions__dispute_by", "actions__dispute_decided_by").filter(pk=pk).first())
+         .prefetch_related("lines__photos", "lines__department", "changes__user", "actions__photos",
+                           "actions__updated_by", "actions__cause_type", "actions__dept", "actions__dispute_by", "actions__dispute_decided_by").filter(pk=pk).first())
     if not e:
         raise ApiError(404, f"evaluation {pk} not found")
     # corrective actions, as on the report's page: once the report is past «waiting for approval»
@@ -85,6 +91,7 @@ def data_evaluation(bqs, pk, photo_ref, user=None, action_photo_ref=None):
         sec["lines"].append({"item_id": l.item_id, "item": l.item_name, "rating": l.rating, "out_of": l.out_of,
                              "rating_label": l.label, "problem": l.problem, "score": l.score,
                              "max_score": l.max_score, "note": l.note, "critical": l.critical,
+                             "department": l.department.name if l.department else None,
                              **({"reading": {"value": l.value, "min": l.min_value, "max": l.max_value,
                                              "unit": l.unit}} if l.value is not None else {}),
                              "photos": [photo_ref(ph) for ph in l.photos.all()],
@@ -95,7 +102,8 @@ def data_evaluation(bqs, pk, photo_ref, user=None, action_photo_ref=None):
     return {
         **_eval_summary(e, user), "notes": e.notes, "sections": list(sections.values()),
         "approval_detail": approval_json(e),
-        "history": [{"at": c.at, "by": _user(c.user) or c.user_label, "created": c.created,
+        # who changed what: «سجل التعديلات», as on the report's page (None = not shown to this user)
+        "history": None if user is not None and not can(user, "audit.view") else [{"at": c.at, "by": _user(c.user) or c.user_label, "created": c.created,
                      "old_percent": c.old_percent, "new_percent": c.new_percent, "changes": c.details}
                     for c in e.changes.all()],
     }

@@ -29,6 +29,11 @@ def data_approval_settings(bqs, user=None):
             "hours": {f: getattr(pol, f) for f in ApprovalPolicy.HOURS}, "working_days_only": pol.working_days,
             "automatic": {"approve": pol.auto_approve, "accept_action": pol.auto_accept,
                           "ops_passes_on": pol.ops_auto_pass},
+            "reminders": {"remind_before_hours": pol.capa_remind_hours, "close_after_hours": pol.capa_close_hours},
+            "cause_types": pol.cause_types, "send_to_department": pol.dept_routing,
+            "department_items": {"sent_to_department": pol.owned_route, "answer_reviewed": pol.owned_review},
+            "check_done_next_visit": pol.verify, "effect_days": pol.effect_days,
+            "repeat_silence": {"visits": pol.habit_count, "in_days": pol.habit_days},
             "ops_reviewers": names(pol.ops_reviewers),
             "told": {ev.get(e, e): names(v) for e, v in (pol.routes or {}).items()},
             "escalations": [{"after_hours": s["hours"], "to": names(s.get("to"))} for s in pol.steps()],
@@ -52,6 +57,18 @@ def data_trash(bqs, limit=100, offset=0, user=None):
     return {"count": qs.count(), "limit": limit, "offset": offset, "results": [{
         "id": e.pk, "date": e.date, "report": e.kind, "branch": _branch(e.branch), "created_by": _user(e.created_by),
         "deleted_at": e.deleted_at, "deleted_by": _user(e.deleted_by) or e.deleted_by_label} for e in rows]}
+
+
+def data_deleted_items(bqs, limit=100, offset=0, user=None):
+    """Everything else that was deleted (complaints, users, branches, suppliers, photos …), newest first. Needs
+    «المحذوفات: يشوف»."""
+    from .. import deleted
+    _need(user, "trash.view")
+    qs = deleted.visible(user).select_related("user").defer("objects_data", "relinks")
+    limit, offset, rows = _page(qs, limit, offset)
+    return {"count": qs.count(), "limit": limit, "offset": offset, "results": [{
+        "id": r.pk, "what": r.model, "name": r.object_label, "deleted_at": r.at,
+        "deleted_by": _user(r.user) or r.user_label or "the server", "with_it": r.parts} for r in rows]}
 
 
 # ---------------------------------------------------------------- system log, sign-ins, server
