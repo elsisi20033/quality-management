@@ -1,16 +1,31 @@
 {% extends "quality/base.html" %}
 {% block title %}الاعتماد — إدارة الجودة{% endblock %}
 {% block content %}
+{# «الاعتماد» (approval/approvals_page.py): the visits and the departments' items (approval/dept_part.py, templates approval/_dept_*.html). #}
 <div class="page-head">
   <div><h1>الاعتماد</h1>
-    <p>التقرير بيتعمد، وبعدين مدير الفرع يكتب الإجراء التصحيحي، والمعتمد يراجعه ويتقفل. زيارات الجودة{% if active_kinds %} و{{ active_kinds|join:" و" }}{% endif %}.</p></div>
+    {% if dept.only_dept %}<p>انت شايف هنا بنود {% if dept.dept %}{{ dept.dept.name }}{% else %}إدارتك{% endif %} بس: البنود اللي مسؤوليتها عليكم في تقارير الفروع، والبنود اللي سببها تبعكم. اكتب السبب والإجراء وابعته لمدير الجودة يراجعه.</p>
+    {% else %}<p>زيارات الفروع وبنود الإدارات في مكان واحد: التقرير بيتعمد، مدير الفرع أو الإدارة المسؤولة يكتب الإجراء التصحيحي، والمعتمد يراجعه ويتقفل. زيارات الجودة{% if active_kinds %} و{{ active_kinds|join:" و" }}{% endif %}.</p>{% endif %}</div>
   {% if can_settings %}<a class="btn ghost" href="{% url 'approval_settings' %}">⚙️ إعدادات الاعتماد</a>{% endif %}
 </div>
 
-<div class="card">
-  <div class="card-title">مطلوب منك <span class="badge num">{{ mine|length }}</span></div>
-  {% for e in mine %}{% include "quality/_approval_row.html" %}{% empty %}<p class="muted">مفيش حاجة مستنياك دلوقتي ✓</p>{% endfor %}
+{% if dept %}{% include "quality/approval/_dept_numbers.html" %}{% endif %}
+
+<div class="card" style="margin-top:14px">
+  <div class="card-title appr-mine-head">
+    <span>مطلوب منك <span class="badge num">{% if show == "visits" %}{{ counts.visits }}{% elif show == "dept" %}{{ counts.dept }}{% else %}{{ counts.all }}{% endif %}</span></span>
+    {% if dept and not dept.only_dept %}<span class="chips" role="tablist" aria-label="نوع البند">
+      <a class="chip{% if show == 'all' %} on{% endif %}" href="?show=all">الكل · <bdi class="num">{{ counts.all }}</bdi></a>
+      <a class="chip{% if show == 'visits' %} on{% endif %}" href="?show=visits">زيارات الفروع · <bdi class="num">{{ counts.visits }}</bdi></a>
+      <a class="chip{% if show == 'dept' %} on{% endif %}" href="?show=dept">بنود الإدارات · <bdi class="num">{{ counts.dept }}</bdi></a>
+    </span>{% endif %}
+  </div>
+  {% if show != "dept" %}{% for e in mine %}{% include "quality/_approval_row.html" %}{% endfor %}{% endif %}
+  {% if show != "visits" %}{% for r in dept.mine %}{% include "quality/approval/_dept_item.html" with open=forloop.first %}{% endfor %}{% endif %}
+  {% if show == "visits" and not mine or show == "dept" and not dept.mine or show == "all" and not mine and not dept.mine %}<p class="muted">مفيش حاجة مستنياك دلوقتي ✓</p>{% endif %}
 </div>
+
+{% if dept.only_dept %}{% include "quality/approval/_dept_own.html" %}{% endif %}
 
 {% for code, label, list in groups %}{% if list %}
 <details class="card" style="margin-top:14px"{% if forloop.first %} open{% endif %}>
@@ -18,7 +33,9 @@
   {% for e in list %}{% include "quality/_approval_row.html" %}{% endfor %}
 </details>
 {% endif %}{% endfor %}
-{% if not open_count %}<div class="card empty" style="margin-top:14px"><h3>مفيش زيارات مفتوحة</h3><p class="muted">كل الزيارات اتقفلت.</p></div>{% endif %}
+{% if not open_count and not dept.only_dept %}<div class="card empty" style="margin-top:14px"><h3>مفيش زيارات مفتوحة</h3><p class="muted">كل الزيارات اتقفلت.</p></div>{% endif %}
+
+{% if dept %}{% include "quality/approval/_dept_list.html" %}{% endif %}
 
 {% if board %}<div class="card" style="margin-top:14px" id="board">
   <div class="card-title" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
@@ -53,6 +70,7 @@
   </table></div>
   {% endif %}
   {% else %}<p class="muted">مفيش زيارات محتاجة إجراء تصحيحي في المدة دي.</p>{% endif %}
+  {% if board.depts %}{% include "quality/approval/_dept_board.html" %}{% endif %}
 </div>{% endif %}
 
 {% if stats %}<div class="card" style="margin-top:14px">
