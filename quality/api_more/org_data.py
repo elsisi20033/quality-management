@@ -114,6 +114,7 @@ def data_people(bqs, include_inactive=False, user=None):
         people.append({
             "id": u.pk, "username": u.username, "name": _user(u), "active": u.is_active, "job": role,
             "job_label": role_name(role) if role else "", "phone": p.phone if p else "",
+            "employee_code": p.employee_code if p else "",
             "branches": "all" if all_b else [b.name for b in p.branches.all()] if p else [],
             "own_permissions": bool(p and p.caps is not None), "claude_mcp": can_mcp(u),
             "permissions": caps_summary(caps_of(u)), "last_seen": p.last_seen if p else None,

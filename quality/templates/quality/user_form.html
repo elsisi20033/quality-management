@@ -20,8 +20,9 @@
       <input class="input" id="{{ f.id_for_label }}" name="{{ f.html_name }}"{% if name == 'phone' %} inputmode="tel" placeholder="01xxxxxxxxx (للواتساب)" data-contact-pick{% endif %}
         type="{% if name == 'password' %}password{% else %}text{% endif %}"
         value="{% if name != 'password' %}{{ f.value|default:'' }}{% endif %}"
-        {% if name == 'username' or name == 'password' or name == 'phone' %}dir="ltr"{% endif %}
+        {% if name == 'username' or name == 'password' or name == 'phone' or name == 'employee_code' %}dir="ltr"{% endif %}
         {% if name == 'password' %}autocomplete="new-password"{% endif %}>
+      {% if name == "employee_code" %}<div class="muted">سيبه فاضي لو مالوش كود.</div>{% endif %}
       {% if name == "password" %}
       <div class="pw-tools"><button type="button" class="btn ghost sm" id="genPw">🎲 اعمل كلمة سر مؤقتة</button>
         <button type="button" class="btn ghost sm" id="showPw">إظهار</button></div>

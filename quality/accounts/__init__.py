@@ -13,7 +13,7 @@
 Everything is imported here, so urls.py keeps writing `accounts.user_list`."""
 from .rules import _guard_admin, _sees_all, _outranks
 from .delegation import _delegation_context, substitutes, end_delegated_access
-from .user_form import UserForm, _initial
+from .user_form import UserForm, _initial, tidy_code
 from .users import user_list, user_edit, _delete_blockers, user_delete, user_toggle
 from .org import _job_tree, team, org_chart, JobForm, job_edit, job_delete
 from .departments import DepartmentForm, department_edit, department_delete
