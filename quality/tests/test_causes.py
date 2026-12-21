@@ -101,7 +101,7 @@ class DepartmentRoutingTests(_Causes):
         self.write(e, self.repair, preventive="")
         a = e.actions.get()
         self.client.force_login(self.tech)
-        page = self.client.get(reverse("dept_items")).content.decode()
+        page = self.client.get(reverse("dept_items"), follow=True).content.decode()
         self.assertIn("نظافة الثلاجة", page)
         self.client.post(reverse("dept_item_answer", args=[a.pk]), {"reply": "اتغير الكمبروسر"})
         a.refresh_from_db()
@@ -116,7 +116,7 @@ class DepartmentRoutingTests(_Causes):
         self.client.force_login(self.bm)
         self.assertEqual(self.client.post(reverse("dept_item_answer", args=[a.pk]), {"reply": "x"}).status_code, 403)
         # their own department (operations) has nothing: the maintenance item isn't on their page
-        self.assertNotIn("نظافة الثلاجة", self.client.get(reverse("dept_items")).content.decode())
+        self.assertNotIn("نظافة الثلاجة", self.client.get(reverse("dept_items"), follow=True).content.decode())
 
     def test_switched_off_nothing_is_sent_and_the_preventive_action_is_asked_for(self):
         self.set_policy(dept_routing=False)

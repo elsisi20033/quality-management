@@ -2,6 +2,7 @@
 month's numbers."""
 import datetime
 
+from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Sum
 from django.shortcuts import render
 from django.utils import timezone
@@ -13,6 +14,7 @@ from ..models import (
     report_types,
 )
 from ..permissions import can, report_cap, require, role_of
+from . import dept_part
 
 # ---------- follow-up page ----------
 
@@ -21,10 +23,23 @@ def _approves(user):
     return any(can(user, report_cap(k, "approve")) for k, t in report_types().items() if not t.by_chain)
 
 
-@require("approvals.view")
+SHOW = ("all", "visits", "dept")   # the filter of «مطلوب منك»
+
+
+@require("approvals.view", "dept_items.view")
 def approvals(request):
-    """«الاعتماد»: what waits on this user, everything still open in their branches, and this month's numbers."""
+    """«الاعتماد»: what waits on this user (visits and the departments' items), everything still open in their
+    branches, the departments' items, the follow-up board and this month's numbers. A department's people (with
+    «بنود الإدارات» but not «صفحة الاعتماد») see only their department's part."""
     user = request.user
+    sees_visits = can(user, "approvals.view")
+    dept = dept_part.part(user, request.GET, sees_visits)
+    if not sees_visits and dept is None:
+        raise PermissionDenied
+    show = request.GET.get("show") if request.GET.get("show") in SHOW else "all"
+    if not sees_visits:
+        return render(request, "quality/approvals.html", {"dept": dept, "show": "dept", "mine": [], "groups": [],
+                                                          "counts": _counts([], dept)})
     visits = (workflow.scope_for(user, Evaluation.objects.exclude(status=""))
               .select_related("branch", "created_by").order_by("deadline", "-date"))
     open_ = list(visits.filter(status__in=OPEN_STATUSES))
@@ -44,14 +59,24 @@ def approvals(request):
     period = period if period in dict(BOARD_PERIODS) else "month"
     groups = [(code, label, [e for e in open_ if e.status == code])
               for code, label in Evaluation._meta.get_field("status").choices if code in OPEN_STATUSES]
+    board = _capa_board(visits, period) if _sees_board(user) else None
+    if board and dept:
+        board["depts"] = dept_part.board(user, board["since"])["rows"]
     return render(request, "quality/approvals.html", {
-        "mine": mine, "groups": groups, "open_count": len(open_),
+        "mine": mine, "groups": groups, "open_count": len(open_), "dept": dept, "show": show,
+        "counts": _counts(mine, dept),
         "active_kinds": [t.name for k, t in report_types().items() if k != "quality" and workflow.active(k)],
         # the month's numbers (auto approvals, on-time actions, rejections per supervisor) are the quality manager's
         "stats": _month_stats(visits) if _approves(user) else None,
-        "board": _capa_board(visits, period) if _sees_board(user) else None,
+        "board": board,
         "can_settings": can(user, "approval_settings.view"),
     })
+
+
+def _counts(mine, dept):
+    """How many wait on this person: visits, departments' items and both (for «مطلوب منك» and its filter)."""
+    items = len(dept["mine"]) if dept else 0
+    return {"visits": len(mine), "dept": items, "all": len(mine) + items}
 
 
 BOARD_PERIODS = [("month", "الشهر ده"), ("30", "آخر 30 يوم"), ("90", "آخر 90 يوم")]
@@ -114,7 +139,7 @@ def _capa_board(visits, period):
         m["pct"] = round(m["on_time"] * 100 / due) if due else None
         m["complete_pct"] = round(m["complete"] * 100 / m["items"]) if m["items"] else None
     order = lambda r: (r["pct"] is None, r["pct"] if r["pct"] is not None else 0)  # noqa: E731  worst first
-    return {"period": period, "periods": BOARD_PERIODS, "label": f"من {start:%Y-%m-%d}",
+    return {"period": period, "periods": BOARD_PERIODS, "label": f"من {start:%Y-%m-%d}", "since": since,
             "branches": sorted(rows.values(), key=order), "managers": sorted(managers.values(), key=order)}
 
 

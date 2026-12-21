@@ -1,32 +1,19 @@
-"""The department's page of the items it answers for («بنود الإدارات › بنود مسؤوليتها»): the people of the department
-write and send the corrective action; the quality manager accepts or rejects it. Whoever may open «إعدادات الاعتماد»
-sees every department's items, the others their own department's (in the branches they see)."""
+"""Sending and reviewing the corrective action of an item a department answers for: the people of the department
+write and send it; the quality manager accepts or rejects it. The items are listed on «الاعتماد»
+(approval/dept_part.py); the old page «بنود الإدارات» sends there."""
 import datetime
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
-from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .. import workflow
 from ..causes.inbox_page import own_department, sees_all
-from ..models import Department, DeptAction
+from ..models import DeptAction
 from ..permissions import allowed_branches, can, require
-from .actions import accept, deadline, reject, send
-
-MOST_ROWS = 300   # the page lists at most this many items (the newest first)
-STATES = {"open": ("open", "returned"), "sent": ("sent",), "done": ("accepted",)}
-
-
-def _rows(user, dept_id, state):
-    qs = (DeptAction.objects.filter(evaluation__deleted_at__isnull=True, state__in=STATES[state],
-                                    evaluation__branch__in=allowed_branches(user))
-          .select_related("dept", "line", "evaluation__branch", "sent_by", "reviewed_by"))
-    if dept_id:
-        qs = qs.filter(dept_id=dept_id)
-    return list(qs.order_by("-asked_at")[:MOST_ROWS])
+from .actions import accept, reject, send
 
 
 def _may_write(user, a, mine, every):
@@ -35,23 +22,17 @@ def _may_write(user, a, mine, every):
 
 @require("dept_items.view")
 def owned_items(request):
-    mine, every = own_department(request.user), sees_all(request.user)
-    if not mine and not every:
-        raise PermissionDenied
-    picked = request.GET.get("dept", "")
-    dept_id = int(picked) if every and picked.isdigit() else (None if every else mine)
-    state = request.GET.get("state") if request.GET.get("state") in STATES else "open"
-    rows = []
-    for a in _rows(request.user, dept_id, state):
-        pol = workflow.policy(a.evaluation.kind)
-        rows.append({"a": a, "due": deadline(a, pol) if a.waiting_dept else None,
-                     "can_write": _may_write(request.user, a, mine, every),
-                     "can_review": a.state == "sent" and workflow.may_approve(request.user, a.evaluation)})
-    return render(request, "quality/owned/items.html", {
-        "rows": rows, "state": state, "every": every, "dept_id": dept_id, "most": MOST_ROWS, "now": timezone.now(),
-        "choices": list(Department.objects.filter(active=True)) if every else [],
-        "mine": Department.objects.filter(pk=mine).first() if mine else None,
-    })
+    """The old page of these items: they are on «الاعتماد» now (approval/dept_part.py). Old links and alerts land
+    on its list, with the same filter."""
+    return redirect(approvals_link(request.GET.get("state"), request.GET.get("dept")))
+
+
+def approvals_link(state=None, dept=None):
+    """«الاعتماد», at its list of the departments' items, filtered by state («open», «sent», «done») and department."""
+    query = f"?dstate={state}" if state in ("open", "sent", "done") else "?dstate=open"
+    if dept and str(dept).isdigit():
+        query += f"&dept={dept}"
+    return reverse("approvals") + query + "#dept"
 
 
 def _get(request, pk):
@@ -64,7 +45,7 @@ def _get(request, pk):
 
 def _back(request):
     back = request.POST.get("next") or ""
-    return back if back.startswith("/") and not back.startswith("//") else reverse("owned_items")
+    return back if back.startswith("/") and not back.startswith("//") else approvals_link()
 
 
 def _date(text):

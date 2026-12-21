@@ -14,7 +14,7 @@ Each part can be switched off and its hours changed from «إعدادات الا
 
 - common.py: which lines are the branch's, each department's percentage, giving an item its department
 - actions.py: sending the problems to their department, its action, the review and the late alert
-- page.py: the department's page of these items (write and send the action, accept or reject it)
+- page.py: writing and sending the action, accepting or rejecting it (the list is on «الاعتماد»)
 - board.py: each branch's level for a department, for its board and the weekly report
 - dashboard.py: the department's parts on «لوحة المتابعة» (its level, its branches, its weakest items)
 
