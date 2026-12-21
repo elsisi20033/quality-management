@@ -66,6 +66,7 @@ NOT_KEPT = {
     "quality.DigestSettings": "إعدادات (صف واحد)، مبتتمسحش",
     "quality.MonthlySettings": "إعدادات (صف واحد)، مبتتمسحش",
     "quality.GeneralSettings": "إعدادات (صف واحد)، مبتتمسحش",
+    "quality.ComplaintTimeSettings": "إعدادات (صف واحد)، مبتتمسحش",
     "quality.SecuritySettings": "إعدادات (صف واحد)، مبتتمسحش",
     "quality.ReportExport": "ملف تقرير PDF / إكسيل البرنامج جهّزه لحد طلبه، بيتمسح لوحده بعد أيام ويتطلب تاني",
     "quality.WeeklyDigest": "ملف التقرير الأسبوعي، بيتعمل من جديد",

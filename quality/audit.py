@@ -96,6 +96,7 @@ def _models():
         m.ComplaintCause: ("complaint_data", "سبب أولي (شكاوى)", {}),
         m.ComplaintResponsible: ("complaint_data", "مسؤول (شكاوى)", {}),
         m.ComplaintDepartment: ("complaint_data", "إدارة (شكاوى)", {}),
+        m.ComplaintTimeSettings: ("complaint_data", "إعدادات تحليل وقت الشكاوى", {"no_add": True}),
         m.Complaint: ("complaint", "شكوى عميل", {"deletes_only": True}),
         m.ApiToken: ("api", "مفتاح API", {"fields": ("name", "user", "active")}),
         m.SecuritySettings: ("syslog", "إعدادات الحماية", {"no_add": True}),

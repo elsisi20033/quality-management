@@ -8,24 +8,29 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
 from ..models import (
+    COMPLAINT_BAND_CHOICES,
     COMPLAINT_OPTION_FLAGS,
     COMPLAINT_OPTION_KINDS,
+    COMPLAINT_TIME_CHOICES,
     Complaint,
     ComplaintCause,
     ComplaintDepartment,
     ComplaintOption,
     ComplaintResponsible,
+    ComplaintTimeSettings,
     ComplaintType,
     Item,
 )
 from ..permissions import can, department_choices, expand_jobs, require, roles
+from . import time_setup
+from .hours import DAY, hour_name
 from .telling import BRANCH, OPS, _ops_people, branch_people, job_choices
 
 # ── settings ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 TABS = [("types", "🧩", "المشاكل والأسباب"), ("resp", "🏢", "المسؤولين والإدارات"), ("channels", "📞", "طرق الطلب"),
         ("actions", "🤝", "الإجراءات وردود العميل"), ("comp", "🎁", "التعويض"), ("follow", "📋", "المتابعة"),
-        ("alerts", "🔔", "التنبيهات")]
+        ("time", "🕒", "تحليل الوقت"), ("alerts", "🔔", "التنبيهات")]
 
 
 # simple lists shown on each tab: (kind, title, help)
@@ -112,6 +117,9 @@ def settings_page(request):
             dpt.role_names = [names[code] for code in dpt.roles or [] if code in names]
             dpt.reaches = _reach_count(dpt.roles)
         ctx.update(resps=resps, depts=depts, jobs=job_choices())
+    elif tab == "time":
+        ctx.update(time=ComplaintTimeSettings.get(), bases=COMPLAINT_TIME_CHOICES, band_choices=COMPLAINT_BAND_CHOICES,
+                   hours=[(h, hour_name(h)) for h in range(DAY)])
     elif tab == "alerts":
         pass   # the template shows {% part_alerts "complaints" %}
     else:
@@ -174,6 +182,9 @@ def _order(request, obj):
 
 def _settings_post(request, what, action):
     P = request.POST
+    if what == "time":
+        time_setup.save(request)
+        return ""
     if what == "option":
         kind = P.get("kind", "")
         if kind not in KIND_LABELS:

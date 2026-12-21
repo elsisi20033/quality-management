@@ -373,6 +373,8 @@ def settings_hub(request):
              p["complaint_data"]["view"]),
             ("أنواع التعويض", "🎁", "منتج بديل، رصيد محفظة، استرجاع نقدي…", complaints + "?tab=comp",
              p["complaint_data"]["view"]),
+            ("تحليل الوقت", "🕒", "تقسيم اليوم والتاريخ في لوحة الشكاوى", complaints + "?tab=time",
+             p["complaint_data"]["view"]),
             ("تنبيهات الشكاوى", "🔔", "كل تنبيه: شغال ولا لأ، مين يوصله ونصه", complaints + "?tab=alerts",
              p["complaint_data"]["view"]),
         ]),

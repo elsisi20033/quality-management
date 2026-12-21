@@ -149,6 +149,9 @@
   </form>{% endif %}
 </div>
 
+{% elif tab == "time" %}
+{% include "quality/complaints/_time_settings.html" %}
+
 {% elif tab == "alerts" %}
 {% part_alerts "complaints" %}
 
