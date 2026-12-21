@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from .branches import Branch
 from .evaluations import _delete_photo_file
+from .general import _num
 
 # ── شكاوى العملاء ────────────────────────────────────────────────────────────────────────────────────────────
 # Every list on the complaint screen is kept in «الإعدادات › إعدادات الشكاوى». A complaint keeps the names as they
@@ -276,6 +277,33 @@ class Complaint(models.Model):
         if documented != self.documented:
             self.documented = documented
             self.save(update_fields=["documented"])
+
+
+# «تحليل الوقت والتاريخ» on the complaints dashboard counts by one of these two times
+COMPLAINT_TIME_CHOICES = [("order", "وقت تنفيذ الطلب"), ("complaint", "وقت تلقي الشكوى")]
+# the day must divide evenly into the parts
+COMPLAINT_BAND_CHOICES = [(1, "ساعة"), (2, "ساعتين"), (3, "3 ساعات"), (4, "4 ساعات"), (6, "6 ساعات"), (12, "12 ساعة")]
+
+
+class ComplaintTimeSettings(models.Model):
+    """«إعدادات الشكاوى › تحليل الوقت» (one row): how the complaints dashboard cuts the day and the period
+    (complaints/by_time.py)."""
+
+    basis = models.CharField("التحليل يبدأ بـ", max_length=10, default="order", choices=COMPLAINT_TIME_CHOICES)
+    day_start = _num("اليوم بيبدأ من الساعة", 6, 0, 23)
+    band_hours = models.PositiveIntegerField("طول كل فترة في اليوم", default=3, choices=COMPLAINT_BAND_CHOICES)
+    daily_up_to = _num("التاريخ يوم بيوم لحد (يوم)", 31, 1, 100)
+
+    class Meta:
+        verbose_name = "إعدادات تحليل وقت الشكاوى"
+        verbose_name_plural = "إعدادات تحليل وقت الشكاوى"
+
+    def __str__(self):
+        return "تحليل وقت الشكاوى"
+
+    @classmethod
+    def get(cls):
+        return cls.objects.order_by("pk").first() or cls.objects.create()
 
 
 class ComplaintEvent(models.Model):

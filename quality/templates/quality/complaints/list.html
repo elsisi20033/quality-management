@@ -25,8 +25,10 @@
   <div class="field"><label>من</label><input class="input" type="date" name="from" value="{{ start|date:'Y-m-d' }}"></div>
   <div class="field"><label>إلى</label><input class="input" type="date" name="to" value="{{ end|date:'Y-m-d' }}"></div>
   <div class="field"><label>بحث</label><input class="input" name="q" value="{{ f.q }}" placeholder="رقم موبايل، اسم، رقم شكوى"></div>
+  {% for k, v in f.time_keep.items %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
   <div class="acts"><button class="btn">عرض</button></div>
 </form>
+{% if f.time_words %}<div class="chips" style="margin-bottom:12px">{% for w in f.time_words %}<span class="chip">{{ w }}</span>{% endfor %}<a class="chip" href="?from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}{% if f.branch %}&branch={{ f.branch|urlencode }}{% endif %}">✕ شيل الفلتر ده</a></div>{% endif %}
 
 {% if total %}
 <div class="grid g4">

@@ -1,6 +1,7 @@
 {% extends "quality/base.html" %}
 {% load quality_tags %}
 {% block title %}لوحة الشكاوى — إدارة الجودة{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'by-time.css' %}">{% endblock %}
 {% block content %}
 <div class="page-head">
   <div><h1>لوحة المتابعة</h1>
@@ -21,6 +22,7 @@
     <select class="input" id="d-b" name="branch" onchange="this.form.requestSubmit()"><option value="">كل الفروع</option>
       {% for b in branch_choices %}<option value="{{ b.pk }}" {% if branch == b.pk|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
     </select></div>
+  {% if by_time %}<input type="hidden" name="by" value="{{ by_time.by }}">{% endif %}
   <div class="acts"><button class="btn">عرض</button>{% if preset != default_preset or branch %}<a class="btn ghost" href="{% url 'complaint_dashboard' %}">مسح</a>{% endif %}</div>
 </form>
 <script>document.currentScript.previousElementSibling.classList.toggle('custom', {% if preset == "custom" %}true{% else %}false{% endif %});</script>
@@ -77,6 +79,8 @@
     {% for r in by_channel %}<div class="sup-reason"><span>{{ r.name }}</span><b class="num">{{ r.n }}</b><div class="bar"><span style="--w:{{ r.width }}%"></span></div></div>{% endfor %}
   </section>
 </div>
+
+{% if by_time %}{% include "quality/complaints/_by_time.html" with t=by_time %}{% endif %}
 
 <div class="grid g2">
   {% url 'complaints' as list_url %}{% include "quality/complaints/_dept_cost.html" with link=list_url|add:"?"|add:query %}

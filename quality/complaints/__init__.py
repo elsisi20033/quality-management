@@ -19,6 +19,9 @@ Permissions: «complaint.view / edit / delete / approve (told of the branch's co
 - tabs.py: the «💬 الشكاوى» tab beside the report tabs (dashboard, reports list, new report)
 - list_page.py: the complaints list, its filters and the Excel export (the tab of «التقييمات والتقارير»)
 - dashboard_page.py: the complaints dashboard (the tab of «اللوحة»)
+- by_time.py: «تحليل الوقت والتاريخ» on the dashboard: each branch by part of the day, weekday and date
+- hours.py: the hours' names, the parts of the day, and the list's filters by hour and weekday
+- time_setup.py: saving «إعدادات الشكاوى › تحليل الوقت»
 - form_page.py: recording (the tab of «تقييم جديد») and editing a complaint, and looking up a customer by phone
 - followup.py: after sending: verified or not, who pays the compensation, the food-safety pool, the complaint's log
 - detail_page.py: one complaint: feedback, corrective action, delete (no review step for now)
@@ -46,6 +49,8 @@ from .alerts import (
 from .followup import log, save_charge, may_safety, take_safety, save_safety
 from .tabs import PAGES, PAGE_CAPS, report_tabs, tabs_context, complaints_instead
 from .list_page import STAGES, _stage_q, _filtered, _count_rows, _count_names, complaint_list, _export
+from .hours import hour_name, bands, band_index, list_filter
+from .by_time import analysis as time_analysis
 from .dashboard_page import complaint_dashboard
 from .form_page import FIELDS, _initial, complaint_form, lookup
 from .detail_page import complaint_detail, complaint_delete

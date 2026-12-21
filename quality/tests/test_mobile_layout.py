@@ -28,7 +28,8 @@ NOT_SCREENS = {"login", "report_pdf", "report_xlsx", "builder_pdf", "builder_xls
 
 # Screens that show more with choices in the address: «صانع التقارير» with a report listed, then grouped
 WITH_QUERY = [("builder", "?data=complaints&run=1&c=date&c=branch&c=type&c=details&fk=type&fo=eq&fv=x"),
-              ("builder", "?data=evaluations&run=1&g1=branch&g2=date&p2=week&m=avg:pct&m=min:pct")]
+              ("builder", "?data=evaluations&run=1&g1=branch&g2=date&p2=week&m=avg:pct&m=min:pct"),
+              ("complaint_settings", "?tab=time")]
 
 # The narrowest phones in use are 320 px wide (iPhone SE); 393 px is a common Android phone.
 PHONES = [{"width": 320, "height": 640}, {"width": 393, "height": 851}]
@@ -78,6 +79,12 @@ class MobileLayoutTests(StaticLiveServerTestCase):
                 evaluation=e, line=line, cause="الكمبروسر بيفصل", immediate="اتنقلت المنتجات",
                 preventive="جدول صيانة شهري موقّع من الفني والمدير", cause_type=kind, dept=dept,
                 dept_at=timezone.now(), updated_at=timezone.now(), review="accepted")
+        # complaints at several hours: the tables of the complaints dashboard (complaints/by_time.py)
+        from ..models import Complaint
+        for hour in (1, 9, 14, 22):
+            Complaint.objects.create(branch=branch, date=datetime.date.today(), order_time=datetime.time(hour),
+                                     phone="01000000055", channel="Hotline", type="نقص عدد", cause="خطأ موظف فرع",
+                                     responsible="الفرع", details=name, action="اعتذار", reply="تقبل")
         # a long paragraph on «ملخص الشهر» (of the month that ended: the page opens on it)
         from .. import monthly_summary
         from ..models import MonthlySummary

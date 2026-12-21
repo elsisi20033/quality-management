@@ -8,6 +8,7 @@ from ..models import Branch, ComplaintDepartment, ComplaintType
 from ..permissions import allowed_branches, can, require
 from .common import _date, scoped
 from . import phone as phones
+from .hours import list_filter
 from .tabs import tabs_context
 
 # ── list ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -59,7 +60,9 @@ def _filtered(request):
         if f["q"].isdigit():
             q |= Q(pk=int(f["q"]))
         qs = qs.filter(q)
-    return qs, start, end, f
+    # from the dashboard's «تحليل الوقت والتاريخ»: hours, a day of the week
+    q, f["time_words"], f["time_keep"] = list_filter(request.GET)
+    return qs.filter(q), start, end, f
 
 
 def _count_rows(qs, field):

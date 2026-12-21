@@ -1,0 +1,11 @@
+{# A table whose cells get darker with the number. rows: [{name, sub, total, url, cells: [{n, label, shade, peak, url}]}], columns: [{label, sub}], first: the title of the names' column #}
+<div class="bt-scroll" tabindex="0" role="region" aria-label="{{ first }}">
+<table class="bt-heat">
+  <thead><tr><th scope="col">{{ first }}</th><th scope="col">الكل</th>{% for c in columns %}<th scope="col">{{ c.label }}{% if c.sub %}<small>{{ c.sub }}</small>{% endif %}</th>{% endfor %}</tr></thead>
+  <tbody>{% for r in rows %}<tr>
+    <th scope="row">{{ r.name }}{% if r.sub %}<small>{{ r.sub }}</small>{% endif %}</th>
+    <td class="num">{% if r.total %}<a class="all" href="{% url 'complaints' %}?{{ r.url }}">{{ r.total }}</a>{% else %}<span class="none">0</span>{% endif %}</td>
+    {% for c in r.cells %}<td class="num">{% if c.n %}<a class="cell{% if c.peak %} peak{% endif %}" style="--s:{{ c.shade }}" href="{% url 'complaints' %}?{{ c.url }}" title="{{ r.name }} · {{ c.label }}: {{ c.n }} شكوى">{{ c.n }}</a>{% else %}<span class="none">·</span>{% endif %}</td>{% endfor %}
+  </tr>{% endfor %}</tbody>
+</table>
+</div>

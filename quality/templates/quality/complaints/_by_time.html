@@ -1,0 +1,25 @@
+{# «تحليل الوقت والتاريخ» of the complaints dashboard. t: what complaints/by_time.py worked out #}
+<section class="card" id="by-time">
+  <div class="card-title">🕒 تحليل الوقت والتاريخ</div>
+  <nav class="chips" aria-label="التحليل بأنهي وقت" style="margin-top:0">
+    {% for k, label in t.choices %}<a class="chip{% if k == t.by %} cmp-on{% endif %}" {% if k == t.by %}aria-current="true"{% endif %} href="?p={{ preset }}&from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}{% if branch %}&branch={{ branch }}{% endif %}&by={{ k }}#by-time">حسب {{ label }}</a>{% endfor %}
+  </nav>
+  {% if t.peak_part or t.peak_day %}<p class="bt-peak">{% if t.peak_part %}أكتر وقت فيه شكاوى: <b>{{ t.peak_part }}</b>{% endif %}{% if t.peak_part and t.peak_day %} · {% endif %}{% if t.peak_day %}أكتر يوم: <b>{{ t.peak_day }}</b>{% endif %}</p>{% endif %}
+  <p class="muted" style="margin:6px 0 0">اضغط على أي رقم يفتحلك شكاواه. كل ما اللون يغمق يبقى الشكاوى أكتر، والمربع المتحدد هو أعلى رقم في الصف.{% if t.no_time %} فيه <bdi class="num">{{ t.no_time }}</bdi> شكوى من غير وقت متسجل، فمش محسوبة في الساعات.{% endif %}{% if kpi.unverified %} الشكاوى غير المؤكدة مش محسوبة هنا.{% endif %}</p>
+
+  {% if t.hours %}
+  <h3 class="bt-head">الشكاوى كل ساعة</h3>
+  <div class="bt-scroll"><div class="bt-hours">
+    {% for h in t.hours %}<a href="{% url 'complaints' %}?{{ h.url }}" title="{{ h.label }}: {{ h.n }} شكوى" aria-label="{{ h.label }}: {{ h.n }} شكوى"><b class="num">{{ h.n|default:"" }}</b><span style="--h:{{ h.h }}%"></span><small>{{ h.label }}</small></a>{% endfor %}
+  </div></div>
+
+  <h3 class="bt-head">كل فرع في فترات اليوم</h3>
+  {% include "quality/complaints/_heat.html" with rows=t.by_part columns=t.parts first="الفرع" %}
+
+  <h3 class="bt-head">أيام الأسبوع في فترات اليوم <small class="muted">المتوسط = عدد الشكاوى في اليوم الواحد</small></h3>
+  {% include "quality/complaints/_heat.html" with rows=t.by_weekday columns=t.parts first="اليوم" %}
+  {% endif %}
+
+  <h3 class="bt-head">كل فرع بالتاريخ {% if t.unit == "day" %}(يوم بيوم){% elif t.unit == "week" %}(كل أسبوع، من السبت){% else %}(كل شهر){% endif %}</h3>
+  {% include "quality/complaints/_heat.html" with rows=t.by_date columns=t.columns first="الفرع" %}
+</section>
