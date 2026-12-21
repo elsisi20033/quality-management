@@ -1,6 +1,7 @@
 """Jobs (roles), people's profiles, API keys and the Claude (OAuth) connection."""
 from django.conf import settings
 from django.db import models
+from django.db.models.functions import Lower
 from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 
@@ -86,6 +87,8 @@ class Profile(models.Model):
     all_branches = models.BooleanField("كل الفروع", default=False)
     branches = models.ManyToManyField(Branch, blank=True, verbose_name="الفروع", related_name="profiles")
     phone = models.CharField("الموبايل", max_length=30, blank=True)
+    # the person's number at the company; blank = has none. No two people share one (see Meta)
+    employee_code = models.CharField("كود الموظف", max_length=30, blank=True)
     must_change_password = models.BooleanField("لازم يغيّر كلمة السر", default=False)
     # made without a password: waits for the person to open the invite link and pick one (accounts/invite.py)
     awaiting_signup = models.BooleanField("مستني يسجّل من لينك الدعوة", default=False)
@@ -111,6 +114,11 @@ class Profile(models.Model):
     class Meta:
         verbose_name = "صلاحية مستخدم"
         verbose_name_plural = "صلاحيات المستخدمين"
+        constraints = [
+            # «a12» and «A12» are the same code; any number of people may have no code
+            models.UniqueConstraint(Lower("employee_code"), condition=~models.Q(employee_code=""),
+                                    name="employee_code_once"),
+        ]
 
     def __str__(self):
         from ..permissions import role_name

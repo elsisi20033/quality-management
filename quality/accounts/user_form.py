@@ -22,6 +22,14 @@ from ..permissions import (
 from .delegation import end_delegated_access
 from .rules import _outranks, _sees_all
 
+# a code typed on an Arabic keyboard («٤٥») is saved as «45», so searching finds it either way
+_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+
+
+def tidy_code(typed):
+    """An employee code as it is saved: no spaces at the ends, and Arabic digits as ordinary ones."""
+    return (typed or "").strip().translate(_DIGITS)
+
 
 class UserForm(forms.Form):
     full_name = forms.CharField(label="الاسم", max_length=150)
@@ -29,6 +37,7 @@ class UserForm(forms.Form):
         label="اسم الدخول", max_length=150, regex=r"^[\w.@+-]+$",
         error_messages={"invalid": "حروف إنجليزي وأرقام و . _ - بس، من غير مسافات."},
     )
+    employee_code = forms.CharField(label="كود الموظف (اختياري)", max_length=30, required=False)
     phone = forms.CharField(label="الموبايل", max_length=30, required=False)
     role = forms.ChoiceField(label="الوظيفة", choices=[])
     all_branches = forms.BooleanField(label="كل الفروع", required=False)
@@ -63,6 +72,19 @@ class UserForm(forms.Form):
         if qs.exists():
             raise forms.ValidationError("اسم الدخول ده مستخدم قبل كده.")
         return username
+
+    def clean_employee_code(self):
+        """Not everyone has a code, but no two people may have the same one."""
+        code = tidy_code(self.cleaned_data["employee_code"])
+        if not code:
+            return ""
+        same = Profile.objects.filter(employee_code__iexact=code).select_related("user")
+        if self.instance:
+            same = same.exclude(user=self.instance)
+        other = same.first()
+        if other:
+            raise forms.ValidationError(f"الكود ده متسجل لـ«{other.user.first_name or other.user.username}».")
+        return code
 
     def clean(self):
         data = super().clean()
@@ -155,6 +177,7 @@ class UserForm(forms.Form):
             profile, _ = Profile.objects.get_or_create(user=user)
             profile.role = d["role"]
             profile.phone = d["phone"]
+            profile.employee_code = d["employee_code"]
             profile.all_branches = d["all_branches"]
             profile.mcp_access = d["mcp_access"]
             if "country_rule" in d:
@@ -179,6 +202,7 @@ def _initial(user):
     p = getattr(user, "profile", None)
     return {
         "full_name": user.first_name or user.username, "username": user.username,
+        "employee_code": p.employee_code if p else "",
         "phone": p.phone if p else "", "role": role_of(user) or "inspector",
         "all_branches": p.all_branches if p else False,
         "branches": list(p.branches.all()) if p else [], "is_active": user.is_active,
