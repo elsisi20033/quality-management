@@ -1,0 +1,68 @@
+{% comment %}One item waiting on a department, on «الاعتماد» (approval/dept_part.py): «بند مسؤولية الإدارة» (owned/, the department writes the corrective action and the quality manager reviews it) or «بند سببه تبع الإدارة» (causes/, the department answers and it closes). `r`: the row; `open`: shown unfolded.{% endcomment %}
+{% with a=r.a %}
+<details class="dept-row{% if r.late %} late{% endif %}"{% if open %} open{% endif %}>
+  <summary>
+    <span class="dept-row-main">
+      <span class="dept-row-top"><span class="badge {% if r.kind == 'owned' %}g-mid{% else %}dept-kind-cause{% endif %}">{% if r.kind == "owned" %}بند إدارة{% else %}سببه تبع الإدارة{% endif %} · {{ a.dept.name }}</span>
+        <b>{{ a.line.item_name }}</b></span>
+      <span class="muted">{{ a.evaluation.branch.name }} · <bdi class="num">{{ a.evaluation.date|date:"Y-m-d" }}</bdi> ·
+        {% if r.kind == "owned" %}{% if a.state == "sent" %}الإدارة بعتت الإجراء · مستني مراجعة مدير الجودة{% elif a.state == "returned" %}اترفض ورجع للإدارة{% elif a.state == "accepted" %}اتقبل{% else %}مستني إجراء الإدارة{% endif %}
+        {% else %}{% if a.dept_done_at %}الإدارة ردّت وقفلته{% else %}مستني رد الإدارة{% endif %}{% endif %}</span>
+    </span>
+    {% if r.due %}<span class="badge {% if r.late %}g-bad{% else %}g-mid{% endif %}">{% if r.late %}المدة خلصت{% else %}الرد قبل <bdi class="num">{{ r.due|date:"j/n H:i" }}</bdi>{% endif %}</span>{% endif %}
+  </summary>
+  <div class="dept-row-body">
+    <dl class="capa-read">
+      {% if a.line.note %}<dt>ملاحظة المراقب</dt><dd>{{ a.line.note|linebreaksbr }}</dd>{% endif %}
+      {% if r.kind == "owned" %}
+        {% if a.state == "returned" %}<dt>سبب الرفض</dt><dd>{{ a.review_note|linebreaksbr }}</dd>{% endif %}
+        {% if not r.can_write and a.sent_at %}
+        <dt>السبب</dt><dd>{{ a.cause|linebreaksbr }}</dd>
+        <dt>الإجراء الفوري</dt><dd>{{ a.immediate|linebreaksbr }}</dd>
+        <dt>الإجراء الوقائي</dt><dd>{{ a.preventive|linebreaksbr }}</dd>
+        {% if a.owner %}<dt>المسؤول والميعاد</dt><dd>{{ a.owner }}{% if a.due %} · <bdi class="num">{{ a.due|date:"Y-m-d" }}</bdi>{% endif %}</dd>{% endif %}
+        <dt>بعته</dt><dd>{{ a.sent_by.get_full_name|default:a.sent_by.username|default:"—" }} <bdi class="num">{{ a.sent_at|date:"Y-m-d H:i" }}</bdi></dd>
+        {% endif %}
+      {% else %}
+        {% if a.cause_type %}<dt>نوع السبب</dt><dd>{{ a.cause_type.name }}</dd>{% endif %}
+        <dt>السبب زي ما كتبه الفرع</dt><dd>{{ a.cause|default:"—"|linebreaksbr }}</dd>
+        <dt>الفرع عمل إيه</dt><dd>{{ a.immediate|default:"—"|linebreaksbr }}</dd>
+        {% if a.dept_done_at %}<dt>رد الإدارة</dt><dd>{{ a.dept_reply|linebreaksbr }} <span class="muted">— {{ a.dept_by.get_full_name|default:a.dept_by.username|default:"" }} <bdi class="num">{{ a.dept_done_at|date:"Y-m-d" }}</bdi></span></dd>{% endif %}
+      {% endif %}
+    </dl>
+    <a class="btn sm ghost" href="{% url 'detail' a.evaluation_id %}">فتح التقرير</a>
+    {% if r.can_write %}
+    <form method="post" action="{% url 'owned_item_send' a.pk %}" class="owned-form">{% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <div class="field"><label for="cause_{{ a.pk }}">السبب</label>
+        <textarea class="input" id="cause_{{ a.pk }}" name="cause" rows="2" required>{{ a.cause }}</textarea></div>
+      <div class="field"><label for="imm_{{ a.pk }}">الإجراء الفوري</label>
+        <textarea class="input" id="imm_{{ a.pk }}" name="immediate" rows="2" required>{{ a.immediate }}</textarea></div>
+      <div class="field"><label for="prev_{{ a.pk }}">الإجراء الوقائي</label>
+        <textarea class="input" id="prev_{{ a.pk }}" name="preventive" rows="2" required placeholder="علشان المشكلة متتكررش">{{ a.preventive }}</textarea></div>
+      <div class="two">
+        <div class="field"><label for="own_{{ a.pk }}">المسؤول</label><input class="input" id="own_{{ a.pk }}" name="owner" maxlength="150" value="{{ a.owner }}"></div>
+        <div class="field"><label for="due_{{ a.pk }}">موعد التنفيذ</label><input class="input" type="date" id="due_{{ a.pk }}" name="due" value="{{ a.due|date:'Y-m-d' }}"></div>
+      </div>
+      <button class="btn">ابعت لمدير الجودة</button>
+    </form>
+    {% endif %}
+    {% if r.can_review %}
+    <form method="post" action="{% url 'owned_item_review' a.pk %}" class="owned-review">{% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button class="btn" name="action" value="accept">قبول وقفل البند</button>
+      <div class="field"><label for="why_{{ a.pk }}">سبب الرفض</label><input class="input" id="why_{{ a.pk }}" name="reason" maxlength="500"></div>
+      <button class="btn ghost" name="action" value="reject">رفض ورجّعه للإدارة</button>
+    </form>
+    {% endif %}
+    {% if r.can_answer %}
+    <form method="post" action="{% url 'dept_item_answer' a.pk %}" class="dept-answer">{% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <div class="field"><label for="reply_{{ a.pk }}">رد الإدارة</label>
+        <textarea class="input" id="reply_{{ a.pk }}" name="reply" rows="2" required placeholder="مثلاً: اتغيّر الكمبروسر واتعمل جدول صيانة شهري"></textarea></div>
+      <button class="btn">رد واقفل البند</button>
+    </form>
+    {% endif %}
+  </div>
+</details>
+{% endwith %}

@@ -8,7 +8,7 @@ IN_API = {
     # reports
     "dashboard": "api_report", "list": "api_evaluations", "capa": "api_actions", "critical_line": "api_evaluation",
     "approvals": "api_approvals", "approval_settings": "api_approval_settings", "cause_types": "api_settings",
-    "dept_items": "api_department_items", "owned_items": "api_department_items", "trash": "api_deleted_items",
+    "trash": "api_deleted_items",
     "report_pdf": "api_report", "report_xlsx": "api_report", "plan": "api_plan", "analysis": "api_item_analysis",
     "builder": "api_saved_reports", "builder_xlsx": "api_saved_report", "builder_pdf": "api_saved_report",
     "readings": "api_readings", "digests": "api_periodic", "digest_file": "api_periodic", "monthly": "api_periodic",

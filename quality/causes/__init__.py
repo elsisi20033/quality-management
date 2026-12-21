@@ -12,7 +12,7 @@ Each part can be switched off and its numbers changed from «إعدادات ال
 - common.py: whether the cause type list is in use, and the department an item goes to
 - types_page.py: «أنواع الأسباب»: adding, renaming, ordering, switching off and deleting cause types
 - routing.py: sending items to their department, its answer, and the alert when it's late
-- inbox_page.py: «بنود الإدارات»: the items sent to a department, to answer and close
+- inbox_page.py: the department's answer to an item (the list is on «الاعتماد»)
 - verify.py: «اتنفذ فعلاً؟» on the page of the branch's next visit
 - habit.py: escalating a branch that keeps closing visits without a corrective action
 

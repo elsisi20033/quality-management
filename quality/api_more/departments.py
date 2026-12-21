@@ -1,4 +1,5 @@
-"""The departments for the API: each one's numbers («لوحة الإدارة») and the items sent to it («بنود الإدارات»)."""
+"""The departments for the API: each one's numbers («لوحة الإدارة») and the items sent to it (their list
+on «الاعتماد»)."""
 from django.utils import timezone
 
 from ..api import ApiError, _as_int, _branch, _user
@@ -76,19 +77,17 @@ def data_department_items(bqs, state="open", department=None, limit=100, offset=
     """The problem items sent to a department, newest first: because of their cause type, or because the department
     answers for them. As on the page: a department's people see their own; whoever may open «إعدادات الاعتماد» sees
     every department's. Needs «بنود الإدارات: يشوف»."""
-    from ..causes import inbox_page
-    from ..owned import page as owned_page
+    from ..approval import dept_part
     _need(user, "dept_items.view")
-    mine, every = inbox_page.own_department(user), inbox_page.sees_all(user)
+    mine, every = dept_part.who(user)
     if not mine and not every:
         raise ApiError(403, "not allowed: your job is in no department")
     state = state or "open"
     if state not in ITEM_STATES:
         raise ApiError(400, "'state' must be one of: " + ", ".join(ITEM_STATES))
     dept_id = _as_int(department, "department") if every else mine
-    rows = [_owned_item(a) for a in owned_page._rows(user, dept_id, state)]
-    if state != "sent":   # a cause item has no review of its own: open, then done
-        rows += [_cause_item(a) for a in inbox_page._items(user, dept_id, state)]
+    owned, causes = dept_part.items_in(user, state, dept_id)
+    rows = [_owned_item(a) for a in owned] + [_cause_item(a) for a in causes]
     rows.sort(key=lambda r: r["asked_at"] or timezone.now(), reverse=True)
     limit, offset, page = _page(rows, limit, offset)
     return {"count": len(rows), "limit": limit, "offset": offset, "state": state, "results": page,

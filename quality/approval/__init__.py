@@ -7,6 +7,7 @@ its follow-up board, and «إعدادات الاعتماد». The steps themselv
 - capa_item.py: one item of it: what it still needs, and the small saves of the «بند بند» page (one item, one
   photo, the owner and date of all items)
 - approvals_page.py: the «الاعتماد» page, the follow-up board per branch / manager and the month's numbers
+- dept_part.py: the departments' items on the «الاعتماد» page (what waits, the list, the numbers, «لكل إدارة»)
 - settings_page.py: «إعدادات الاعتماد»
 
 Everything is imported here, so urls.py keeps writing `approval.decide`."""
@@ -17,6 +18,7 @@ from .capa_item import (
     capa_item_save, capa_photo_add, capa_shared,
 )
 from .approvals_page import _approves, approvals, BOARD_PERIODS, _sees_board, _capa_board, _month_stats
+from . import dept_part
 from .settings_page import (
     ROUTING_FIELDS, MAX_STEPS, PolicyForm, _jobs, _audiences, _routing, approval_settings, _who,
 )
