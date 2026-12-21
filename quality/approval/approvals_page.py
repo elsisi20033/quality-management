@@ -21,13 +21,15 @@ def _approves(user):
     return any(can(user, report_cap(k, "approve")) for k, t in report_types().items() if not t.by_chain)
 
 
-@require("approvals.view")
-def approvals(request):
-    """«الاعتماد»: what waits on this user, everything still open in their branches, and this month's numbers."""
-    user = request.user
+def open_reports(user):
+    """(every report of the approval this person may see, the ones still open)."""
     visits = (workflow.scope_for(user, Evaluation.objects.exclude(status=""))
               .select_related("branch", "created_by").order_by("deadline", "-date"))
-    open_ = list(visits.filter(status__in=OPEN_STATUSES))
+    return visits, list(visits.filter(status__in=OPEN_STATUSES))
+
+
+def waiting_on(user, open_):
+    """The reports among `open_` whose next step is this person's."""
     mine = []
     for e in open_:
         if e.status in ("pending", "capa_review") and workflow.may_approve(user, e):
@@ -38,6 +40,15 @@ def approvals(request):
             mine.append(e)
         elif e.status == "returned" and e.created_by_id in {p.pk for p in workflow.principals(user)}:
             mine.append(e)
+    return mine
+
+
+@require("approvals.view")
+def approvals(request):
+    """«الاعتماد»: what waits on this user, everything still open in their branches, and this month's numbers."""
+    user = request.user
+    visits, open_ = open_reports(user)
+    mine = waiting_on(user, open_)
     for e in open_:
         e.left = workflow.time_left_label(e.deadline) if e.deadline else ""
     period = request.GET.get("period", "month")
