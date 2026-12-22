@@ -24,6 +24,7 @@ def _groups(ctx):
             _page("map", "خريطة الفريق", "live_map", ctx["has_team"] and ctx["team_map"]),
             _page("departments", "لوحات الإدارات", "department_boards", perm["departments"]["view"]),
             _page("plan", "خطة الزيارات", "plan", ctx["sees_plan"]),
+            _page("claims", "البلاغات", "claims", perm["claim"]["view"]),
             _page("early", "الإنذار المبكر", "early_warnings", perm["early"]["view"]),
         ]),
         ("التحليل والتقارير", [

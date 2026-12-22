@@ -14,7 +14,7 @@ from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import Client
 from django.urls import NoReverseMatch, reverse
 
-from ..models import Branch, Evaluation
+from ..models import Branch, Evaluation, Item, ItemScope
 from ..presence_labels import PAGES
 from .helpers import setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
 
@@ -98,6 +98,19 @@ class MobileLayoutTests(StaticLiveServerTestCase):
         EarlyWarning.objects.create(branch=branch, kind="complaints", before=1.5, now=12, span=7)
         EarlyWarning.objects.create(branch=branch, kind="score", report="maintenance", before=90, now=75, span=2,
                                     ended_at=timezone.now())
+        # claims (quality/claims/): waiting on maintenance and late, and waiting for the branch; one in the report
+        from ..models import Claim, ClaimSettings
+        ClaimSettings.objects.update_or_create(pk=ClaimSettings.get().pk, defaults={"department": dept})
+        opened = timezone.now() - datetime.timedelta(days=4)
+        claim = Claim.objects.create(pk=self.evaluation.pk, branch=branch, equipment=name, problem=name * 3, interim=name,
+                                     urgency_name="عاجل", opened_by=user, opened_at=opened, deadline=opened)
+        claim.events.create(user=user, text=name * 2)
+        Claim.objects.create(branch=branch, equipment="فرن", problem=name, opened_by=user, state="fixed")
+        EvaluationLine.objects.create(evaluation=self.evaluation, item_name=name, max_score=3, rating=0, problem=True,
+                                      department=dept, claim=claim, claimed_at=opened)
+        self.claim_item = Item.objects.create(name=name, section="الصيانة", order=1)
+        ItemScope.objects.create(item=self.claim_item, location_type=branch.type, max_score=3)
+        self.branch = branch
         # a long paragraph on «ملخص الشهر» (of the month that ended: the page opens on it)
         from .. import monthly_summary
         from ..models import MonthlySummary
@@ -121,7 +134,10 @@ class MobileLayoutTests(StaticLiveServerTestCase):
                     break
                 except NoReverseMatch:
                     continue
-        return urls + [reverse(name) + query for name, query in WITH_QUERY]
+        tomorrow = datetime.date.today() + datetime.timedelta(days=1)   # a new visit: nothing saved on it yet
+        return (urls + [reverse(name) + query for name, query in WITH_QUERY]
+                + [reverse("entry") + f"?branch={self.branch.pk}&date={tomorrow}",   # with the claims of the branch
+                   reverse("claim_new") + f"?branch={self.branch.pk}"])
 
     def test_no_page_is_wider_than_a_phone(self):
         wide = []

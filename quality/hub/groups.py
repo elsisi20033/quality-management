@@ -36,6 +36,8 @@ def _all_groups(p, sees_alerts):
             _page("خطوات الاعتماد", _approval_state() if approval else "", "approval_settings", approval,
                   words="إعدادات الاعتماد مدة مراحل"),
             _page("أنواع الأسباب", "أسباب المشاكل، والإدارة اللي يتبعتلها كل سبب", "cause_types", approval),
+            _page("بلاغات الصيانة", "الفرع يبلّغ عن العطل قبل الزيارة: الاستعجال، ونقل الدرجة للصيانة",
+                  "claim_settings", p["claim_settings"]["edit"], words="بلاغ صيانة عطل استعجال"),
             _page("بديل الإجازات", "مين ياخد خطوات مين وقت الغياب", "substitutes", p["substitutes"]["view"],
                   words="غياب أجازة نيابة"),
         ]),

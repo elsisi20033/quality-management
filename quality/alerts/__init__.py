@@ -15,7 +15,7 @@ The files:
 - page.py: the settings: the cards shown inside each part's page, the page with all of them, saving
 - reports_list.py, plan_list.py, periodic_list.py, security_list.py, exports_list.py: the alerts of the parts that aren't packages
   (reports, the visit plan, the weekly and monthly reports, security, the background PDF / Excel); the approval cycle's are in
-  workflow/alert_list.py, the complaints' in complaints/alerts.py and the early warnings' in early/alert_list.py
+  workflow/alert_list.py, the complaints' in complaints/alerts.py and the early warnings' in early/alert_list.py, the claims' in claims/alert_list.py
 
 Everything is imported here, so the rest of the app writes `from . import alerts` and `alerts.text(...)`."""
 from .registry import PART_MODULES, Alert, parts, part, alert, may

@@ -1,0 +1,7 @@
+{# The other open items that wait on maintenance (`others`: claims/others.py). #}
+<details class="card clm-others"{% if open %} open{% endif %}>
+  <summary class="card-title">بنود تانية مفتوحة على الصيانة من التقارير <span class="badge num">{{ others|length }}</span></summary>
+  {% for o in others %}<a class="q-row" href="{{ o.url }}">
+    <span class="q-main"><b>{{ o.what }}</b>{% if o.note %}<span class="muted">{{ o.note|truncatechars:120 }}</span>{% endif %}</span>
+    <span class="muted">{{ o.branch.name }} · {{ o.report }} · <bdi class="num">{{ o.date|date:"Y-m-d" }}</bdi></span></a>{% endfor %}
+</details>

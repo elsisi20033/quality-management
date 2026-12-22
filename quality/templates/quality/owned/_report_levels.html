@@ -9,6 +9,7 @@
         <span class="muted">بنود مسؤولية {{ o.dept.name }}: مابتدخلش في نسبة الفرع، والإجراء التصحيحي عليها على الإدارة.</span>
         <div class="chips">
           <span class="chip num">الدرجة {{ o.score|floatformat:"-2" }} من {{ o.max|floatformat:"-2" }}</span>
+          {% if o.claimed %}<span class="chip">مبلّغ عنه قبل الزيارة <bdi class="num">{{ o.claimed }}</bdi></span>{% endif %}
           {% if o.waiting %}<span class="badge g-mid">مستني الإدارة <bdi class="num">{{ o.waiting }}</bdi></span>{% endif %}
           {% if o.sent %}<span class="badge">مستني مدير الجودة <bdi class="num">{{ o.sent }}</bdi></span>{% endif %}
           {% if o.done %}<span class="badge g-good">اتقبل <bdi class="num">{{ o.done }}</bdi></span>{% endif %}

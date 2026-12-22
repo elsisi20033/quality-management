@@ -12,6 +12,7 @@ IN_API = {
     "report_pdf": "api_report", "report_xlsx": "api_report", "plan": "api_plan", "analysis": "api_item_analysis",
     "builder": "api_saved_reports", "builder_xlsx": "api_saved_report", "builder_pdf": "api_saved_report",
     "readings": "api_readings", "early_warnings": "api_early_warnings",
+    "claims": "api_claims", "claim_detail": "api_claims",
     "digests": "api_periodic", "digest_file": "api_periodic", "monthly": "api_periodic",
     "monthly_file": "api_periodic",
     # complaints and suppliers
@@ -24,13 +25,14 @@ IN_API = {
     # settings
     "setup": "api_items", "general_settings": "api_settings", "alert_settings": "api_settings",
     "early_settings": "api_early_warnings",   # with the warnings, for who may change them
+    "claim_settings": "api_claims",
     "targets": "api_targets", "security": "api_logins", "server": "api_server", "syslog": "api_syslog",
 }
 
 FORM = "a form for adding or changing: the API only reads"
 OWN = "the person's own page, nothing about the work in it"
 NOT_IN_API = {
-    "complaint_new": FORM, "complaint_edit": FORM, "supplier_new": FORM, "supplier_edit": FORM, "user_new": FORM,
+    "claim_new": FORM, "complaint_new": FORM, "complaint_edit": FORM, "supplier_new": FORM, "supplier_edit": FORM, "user_new": FORM,
     "user_edit": FORM, "job_new": FORM, "job_edit": FORM, "department_new": FORM, "department_edit": FORM,
     "user_share": "sends someone their sign-in details", "invite": OWN, "password_change": OWN,
     "monthly_summaries": "Claude's own tools for it: monthly_summary_task and save_monthly_summary",
