@@ -16,6 +16,7 @@
 - system.py: the server, the system log and protection against attacks
 - exports.py: the PDF and Excel reports people asked for, made in the background
 - general.py: «الإعدادات العامة»: grades, weekend, night visits, photos, location, plan, server limits
+- early.py: the early warnings (a branch's rating dropped, its complaints rose) and their settings
 - builder.py: reports people build themselves in «صانع التقارير», saved and shared
 - deleted.py: what was deleted (other than reports), kept so it can be restored from «المحذوفات»
 
@@ -44,6 +45,7 @@ from .approval import (
 )
 from .owned import DeptAction
 from .planning import PlannedVisit, Target
+from .early import EarlySettings, EarlyWarning
 from .periodic import (
     DigestSettings, digest_path, WeeklyDigest, _delete_digest_file, _monthly_roles, _monthly_branch_roles,
     MonthlySettings, monthly_path, MonthlyReport, _delete_monthly_file, MonthlySummary,

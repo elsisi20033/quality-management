@@ -19,6 +19,7 @@
   {% for a in drive_alerts %}<span class="badge g-{{ a.level }}">{{ a.text }}{% if a.expires %} (<bdi>{{ a.expires|timeuntil }}</bdi>){% endif %}</span>{% endfor %}
   <span class="muted" style="margin-inline-start:auto">التفاصيل ←</span>
 </a>{% endif %}
+{% if early %}{% include "quality/early/_card.html" %}{% endif %}
 {% if due %}<section class="card due-card">
   <div class="card-title">⏰ الفروع اللي لسه معملتش</div>
   {% for d in due %}<div class="due-row">

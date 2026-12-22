@@ -209,7 +209,7 @@ _last = {"at": 0.0}
 
 
 def run_soon():
-    """Every round above, plus the weekly and monthly reports, at most once a minute per process (from the presence middleware).
+    """Every round above, plus the weekly and monthly reports and the early warnings, at most once a minute per process (from the presence middleware).
     Never breaks a page: a failure is logged and the next minute tries again."""
     if time.monotonic() - _last["at"] < 60:
         return
@@ -230,6 +230,11 @@ def run_soon():
         monthly_soon()
     except Exception:
         logging.getLogger(__name__).exception("monthly reports failed")
+    try:
+        from .early import check_soon
+        check_soon()
+    except Exception:
+        logging.getLogger(__name__).exception("early warnings failed")
     try:
         from .exports import tidy
         tidy()

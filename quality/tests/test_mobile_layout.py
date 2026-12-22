@@ -92,6 +92,12 @@ class MobileLayoutTests(StaticLiveServerTestCase):
             Complaint.objects.create(branch=branch, date=datetime.date.today(), order_time=datetime.time(hour),
                                      phone="01000000055", channel="Hotline", type="نقص عدد", cause="خطأ موظف فرع",
                                      responsible="الفرع", details=name, action="اعتذار", reply="تقبل")
+        # early warnings: the card on the dashboard and their page (quality/early/)
+        from ..models import EarlyWarning
+        EarlyWarning.objects.create(branch=branch, kind="score", report="quality", before=95.5, now=70.5, span=2)
+        EarlyWarning.objects.create(branch=branch, kind="complaints", before=1.5, now=12, span=7)
+        EarlyWarning.objects.create(branch=branch, kind="score", report="maintenance", before=90, now=75, span=2,
+                                    ended_at=timezone.now())
         # a long paragraph on «ملخص الشهر» (of the month that ended: the page opens on it)
         from .. import monthly_summary
         from ..models import MonthlySummary

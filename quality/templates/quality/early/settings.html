@@ -1,0 +1,25 @@
+{% extends "quality/base.html" %}
+{% load alert_tags quality_tags %}
+{% comment %}«الإعدادات › الإنذار المبكر» (early/setup_page.py).{% endcomment %}
+{% block title %}الإنذار المبكر — الإعدادات{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'settings.css' %}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>📉 الإنذار المبكر</h1>
+    <p>إمتى الفرع يتعمله إنذار، ومين يوصله.</p></div>
+  {% if perm.early.view %}<div class="head-acts"><a class="btn ghost" href="{% url 'early_warnings' %}">الإنذارات دلوقتي</a></div>{% endif %}
+</div>
+{% if form.errors %}<div class="note-box forced">⚠️ فيه حاجات محتاجة تتصلّح تحت.</div>{% endif %}
+<form method="post" novalidate>{% csrf_token %}
+  {% for s in sections %}
+  <section class="card set-sec">
+    <div class="card-title">{{ s.icon }} {{ s.title }}</div>
+    <div class="grid g2">{% for f in s.basic %}{% include "quality/_setting_field.html" %}{% endfor %}</div>
+    <details class="set-more"{% if s.more_wrong %} open{% endif %}><summary><span>اختيارات أكتر (<bdi class="num">{{ s.more|length }}</bdi>)</span></summary>
+      <div class="grid g2">{% for f in s.more %}{% include "quality/_setting_field.html" %}{% endfor %}</div></details>
+  </section>
+  {% endfor %}
+  <div class="capa-bar"><button class="btn">💾 حفظ الإعدادات</button></div>
+</form>
+{% part_alerts "early" %}
+{% endblock %}

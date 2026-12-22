@@ -28,7 +28,7 @@ def perm_map(user):
     # connecting Claude (MCP) is a tick on the user's page, not a matrix box; its page is in «الإعدادات» too
     out["mcp"] = bool(user.is_authenticated and can_mcp(user))
     out["settings"] = (out["setup"] or any(out[a]["view"] for a in SETTINGS_AREAS) or out["digest"]["edit"]
-                       or out["mcp"])
+                       or out["early"]["edit"]                       or out["mcp"])
     out["people"] = out["users"]["view"] or out["jobs"]["view"]
     out["fills"] = bool(user.is_authenticated and report_choices(user))
     out["approve"] = any(v["approve"] for v in out["report"].values())

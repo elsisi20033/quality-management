@@ -64,6 +64,8 @@ NOT_KEPT = {
     "quality.OAuthToken": "ربط Claude: مفتاح مؤقت",
     "quality.DigestSettings": "إعدادات (صف واحد)، مبتتمسحش",
     "quality.MonthlySettings": "إعدادات (صف واحد)، مبتتمسحش",
+    "quality.EarlySettings": "إعدادات (صف واحد)، مبتتمسحش",
+    "quality.EarlyWarning": "إنذار البرنامج بيعمله ويقفله لوحده، ومحدش بيمسحه (بيرجع مع الفرع)",
     "quality.GeneralSettings": "إعدادات (صف واحد)، مبتتمسحش",
     "quality.ComplaintTimeSettings": "إعدادات (صف واحد)، مبتتمسحش",
     "quality.SecuritySettings": "إعدادات (صف واحد)، مبتتمسحش",

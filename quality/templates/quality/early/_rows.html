@@ -1,0 +1,12 @@
+{# Early warnings as rows (`rows`: early/page.py), each one opening the numbers behind it. #}
+{% for w in rows %}<div class="due-row" id="w{{ w.pk }}">
+  <div class="due-what"><b>{{ w.branch.name }}</b>
+    <small class="muted">{% if w.ended_at %}من <bdi class="num">{{ w.started_at|date:"j/n" }}</bdi> لحد <bdi class="num">{{ w.ended_at|date:"j/n" }}</bdi>{% else %}من يوم <bdi class="num">{{ w.started_at|date:"j/n" }}</bdi>{% endif %}</small></div>
+  <div class="due-list">
+    {% if w.kind == "score" %}<span class="badge {% if w.ended_at %}g-good{% else %}g-bad{% endif %}">📉 {{ w.report_name }}: من <bdi class="num">{{ w.before|floatformat }}%</bdi> لـ <bdi class="num">{{ w.now|floatformat }}%</bdi></span>
+      <small class="muted">متوسط آخر زيارات (<bdi class="num">{{ w.span }}</bdi>)</small>
+    {% else %}<span class="badge {% if w.ended_at %}g-good{% else %}g-bad{% endif %}">📈 الشكاوى: <bdi class="num">{{ w.now|floatformat }}</bdi> والمعتاد <bdi class="num">{{ w.before|floatformat }}</bdi></span>
+      <small class="muted">في <bdi class="num">{{ w.span }}</bdi> يوم</small>{% endif %}
+    {% if not w.ended_at %}<a class="btn ghost sm" href="{{ w.url }}">شوف التفاصيل</a>{% endif %}
+  </div>
+</div>{% endfor %}

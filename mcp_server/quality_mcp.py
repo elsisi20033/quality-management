@@ -304,6 +304,14 @@ def plan_followup() -> dict:
 
 
 @server.tool(annotations=READ_ONLY)
+def early_warnings() -> dict:
+    """Early warnings: branches whose rating dropped (kind 'score': `before` and `now` are average percentages, `span` the
+    number of latest visits) or whose complaints rose (kind 'complaints': `before` is the usual number, `now` the number
+    in the last `span` days). `open` = still there, `ended` = got better lately."""
+    return _get("early-warnings")
+
+
+@server.tool(annotations=READ_ONLY)
 def app_settings() -> dict:
     """The app's settings as they are now, only the parts you may open: general settings, report types and when they are
     due, cause types and their department, and the alerts (on or off, who gets each one and its text)."""
