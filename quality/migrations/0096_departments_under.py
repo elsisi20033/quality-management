@@ -18,7 +18,7 @@ def mark_cost_lines(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("quality", "0094_capa_three_answers"),
+        ("quality", "0095_capa_three_answers"),
     ]
 
     operations = [

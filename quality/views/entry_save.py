@@ -6,8 +6,9 @@ from django.db.models import Count
 from django.http import JsonResponse
 from django.shortcuts import redirect
 from django.urls import reverse
+from django.utils import timezone
 
-from .. import workflow
+from .. import claims, workflow
 from ..models import (
     Evaluation,
     EvaluationChange,
@@ -27,8 +28,8 @@ class _LockedMeanwhile(Exception):
 
 
 def _save_entry(request, branch, date, items, ratings, item_notes, new_photos, delete_ids, client_id, offline,
-                report="quality", edit_reason="", existing=None, night=None, readings=None):
-    readings = readings or {}
+                report="quality", edit_reason="", existing=None, night=None, readings=None, claimed=None):
+    readings, claimed = readings or {}, claimed or {}   # claimed: {item id: the claim it is the same problem as}
     with transaction.atomic():
         # a maintenance report saved again in the same week updates that week's report (its date stays)
         evaluation = existing
@@ -65,7 +66,8 @@ def _save_entry(request, branch, date, items, ratings, item_notes, new_photos, d
             line.min_value, line.max_value = (item.min_value, item.max_value) if item.measured else (None, None)
             line.unit = item.unit if item.measured else ""
             line.critical = item.critical
-            line.department_id = item.department_id   # an item another department answers for (quality/owned/)
+            # who it counts on: the branch, the item's department, or maintenance for a fault reported before
+            claims.mark_line(line, item, claimed.get(item.pk))
             # a critical item at 0: told once (again if it was fixed and fell back to 0)
             if not (item.critical and r == 0):
                 line.critical_sent = False
@@ -151,7 +153,8 @@ def _snapshot(evaluation):
     lines = {}
     for l in evaluation.lines.annotate(n_photos=Count("photos")):
         lines[l.item_id or f"x{l.pk}"] = {"section": l.section, "item": l.item_name, "rating": l.rating,
-                                          "note": l.note, "photos": l.n_photos}
+                                          "note": l.note, "photos": l.n_photos,
+                                          "claim": l.claimed_at and f"{timezone.localtime(l.claimed_at):%Y-%m-%d}"}
     return {"notes": evaluation.notes, "night": evaluation.night, "lines": lines, "percent": evaluation.totals()[2]}
 
 
@@ -173,6 +176,8 @@ def _diff(before, after):
             out.append({**base, "kind": "rating", "old": o["rating"], "new": n["rating"]})
         if o["note"] != n["note"]:
             out.append({**base, "kind": "note", "old": o["note"], "new": n["note"]})
+        if n["claim"] != o["claim"]:   # moved to maintenance («البلاغات»), or back to the branch
+            out.append({**base, "kind": "claim", "old": o["claim"], "new": n["claim"]})
         if n["photos"] > o["photos"]:
             out.append({**base, "kind": "photos_added", "old": o["photos"], "new": n["photos"]})
         elif n["photos"] < o["photos"]:

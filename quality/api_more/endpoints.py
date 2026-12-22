@@ -15,6 +15,7 @@ from .admin_data import (
 from .analysis_data import data_item_analysis, data_plan_followup, data_readings, data_targets
 from .complaints import complaint_photo_for, data_complaint, data_complaint_lists, data_complaints
 from .departments import data_department_items, data_departments
+from .claims import data_claims
 from .early import data_early_warnings
 from .followup import data_action_followup, data_approvals
 from .org_data import data_jobs, data_people, data_periodic, data_plan
@@ -212,6 +213,13 @@ def early_warnings(request):
 
 
 @endpoint
+def claims(request):
+    g = request.GET
+    return _json(data_claims(_b(request), g.get("branch"), g.get("state"), g.get("limit", 100), g.get("offset", 0),
+                             user=_u(request)))
+
+
+@endpoint
 def settings(request):
     return _json(data_settings(_b(request), user=_u(request)))
 
@@ -308,6 +316,10 @@ ROUTES = [
     ("early-warnings", "api_early_warnings", early_warnings, "Branches whose rating dropped (kind score: before / now "
      "in %, span = visits) or whose complaints rose (kind complaints: usual / now, span = days), open and ended lately",
      []),
+    ("claims", "api_claims", claims, "Faults the branches reported to maintenance («البلاغات»), newest first: state, "
+     "urgency, dates, whether it is late, its log and the reports whose score moved to maintenance because of it",
+     [("branch", "integer", "branch id"), ("state", "string", "new | working | parts | fixed | closed"),
+      ("limit", "integer", "max 500"), ("offset", "integer", "")]),
     ("settings", "api_settings", settings, "The settings as they are now: general, report types, cause types and "
      "alerts (the parts the user may open)", []),
     ("saved-reports", "api_saved_reports", saved_reports, "Saved reports of the report builder", []),

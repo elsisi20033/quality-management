@@ -1,0 +1,45 @@
+/* «البلاغات» (quality/claims/): its pages, the card on the dashboard, and the claims in a report. */
+.clm-card{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:14px;color:inherit;text-decoration:none}
+.clm-more{margin-inline-start:auto}
+.clm-badges{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.clm-text{overflow-wrap:anywhere}
+.clm-tabs{margin:0 0 12px}
+.clm-tabs .chip,.clm-branches .chip{text-decoration:none;color:inherit;min-height:40px;display:inline-flex;align-items:center;gap:5px}
+.clm-tabs .chip.on,.clm-branches .chip.on{background:var(--brand-soft);color:var(--brand);font-weight:700}
+.clm-filter{max-width:320px;margin-bottom:12px}
+.clm-filter .input{min-width:0;width:100%}
+.q-row .q-main{min-width:0;flex:1 1 220px}
+.clm-branches{margin-bottom:14px}
+#claimForm .field,.clm-do .field{margin-bottom:14px}
+.clm-same{flex-direction:column;align-items:flex-start;margin:0 0 14px}
+.clm-send{width:100%}
+main > .card + .card{margin-top:14px}
+.clm-others{margin-top:14px}
+.clm-others summary{cursor:pointer}
+.clm-do{border:2px solid var(--accent)}
+.clm-do details{margin-top:10px}
+.clm-do details > summary{display:inline-flex;list-style:none;cursor:pointer}
+.clm-do details > form{margin-top:12px}
+.clm-do form:has(input[value=fixed]:checked) .clm-due{display:none}
+.clm-log{margin:0;padding-inline-start:18px;display:grid;gap:10px}
+.clm-log li > span{display:block}
+.clm-del{margin-top:14px}
+/* the settings: one urgency per row */
+.clm-urg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;align-items:end;padding:12px 0;border-top:1px solid var(--line)}
+.clm-urg .wide,.clm-urg .field-err{grid-column:1/-1}
+.clm-urg label > span{display:block;font-size:13px;color:var(--ink-2);margin-bottom:4px}
+.clm-urg .chip-chk{justify-self:start;min-height:40px}
+@media(min-width:760px){.clm-urg{grid-template-columns:2fr 1fr 1fr auto auto}.clm-urg .wide{grid-column:auto}}
+/* in a report */
+.clm-visit{margin-top:14px;border:2px solid var(--accent)}
+.clm-visit > p{margin:0 0 6px}
+.clm-one{padding:8px 0;border-top:1px solid var(--line)}
+.clm-one > summary{cursor:pointer;min-height:32px;overflow-wrap:anywhere}
+.clm-one > *:not(summary){margin-top:6px}
+.clm-ask{display:grid;gap:8px;margin:10px 0 0;padding:10px 12px;border:1px solid var(--accent);border-radius:12px;min-width:0}
+.clm-ask[hidden]{display:none}
+.clm-ask legend{font-weight:700;font-size:14px;padding:0 6px}
+.clm-ask .chip-chk{min-height:40px;border-radius:12px;justify-self:start;overflow-wrap:anywhere;min-width:0;max-width:100%}
+.clm-ask .chip-chk span{min-width:0}
+.item.need-claim .clm-ask{border:2px solid var(--bad)}
+.clm-mark{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--accent-soft);color:var(--mid-ink);text-decoration:none}

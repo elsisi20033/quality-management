@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("quality", "0093_delivery_replies"),
+        ("quality", "0094_maintenance_claims"),
     ]
 
     operations = [

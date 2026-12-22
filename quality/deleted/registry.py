@@ -43,6 +43,9 @@ KEPT = {
     "quality.ComplaintResponsible": "مسؤول (شكاوى)",
     "quality.ComplaintType": "نوع مشكلة (شكاوى)",
     "quality.ComplaintCause": "سبب أولي (شكاوى)",
+    "quality.Claim": "بلاغ صيانة",
+    "quality.ClaimPhoto": "صورة بلاغ",
+    "quality.ClaimUrgency": "درجة استعجال (البلاغات)",
     "quality.SavedReport": "تقرير محفوظ (صانع التقارير)",
 }
 
@@ -68,6 +71,8 @@ NOT_KEPT = {
     "quality.MonthlySettings": "إعدادات (صف واحد)، مبتتمسحش",
     "quality.EarlySettings": "إعدادات (صف واحد)، مبتتمسحش",
     "quality.EarlyWarning": "إنذار البرنامج بيعمله ويقفله لوحده، ومحدش بيمسحه (بيرجع مع الفرع)",
+    "quality.ClaimSettings": "إعدادات (صف واحد)، مبتتمسحش",
+    "quality.ClaimEvent": "سجل البلاغ، بيتمسح معاه بس (وبيرجع معاه)",
     "quality.GeneralSettings": "إعدادات (صف واحد)، مبتتمسحش",
     "quality.ComplaintTimeSettings": "إعدادات (صف واحد)، مبتتمسحش",
     "quality.SecuritySettings": "إعدادات (صف واحد)، مبتتمسحش",

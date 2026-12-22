@@ -25,6 +25,8 @@ def photo_file(request, path):
         return _complaint_video(request, path)
     if path.startswith("complaints/"):   # a customer complaint's photo
         return _complaint_photo(request, path)
+    if path.startswith("claims/"):   # a fault reported to maintenance
+        return _claim_photo(request, path)
     photo = LinePhoto.objects.filter(image=path).select_related("line__evaluation").first()
     evaluation = photo.line.evaluation if photo else None
     if photo is None:   # a corrective action's after-fix photo
@@ -55,6 +57,15 @@ def _complaint_photo(request, path):
     from .models import ComplaintPhoto
     photo = ComplaintPhoto.objects.filter(image=path).first()
     if photo is None or not scoped(request.user).filter(pk=photo.complaint_id).exists():
+        raise Http404
+    return _send(photo)
+
+
+def _claim_photo(request, path):
+    from .claims import visible
+    from .models import ClaimPhoto
+    photo = ClaimPhoto.objects.filter(image=path).first()
+    if photo is None or not visible(request.user).filter(pk=photo.claim_id).exists():
         raise Http404
     return _send(photo)
 
