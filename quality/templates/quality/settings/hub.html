@@ -1,0 +1,34 @@
+{% extends "quality/base.html" %}
+{% load quality_tags %}
+{% block title %}الإعدادات — إدارة الجودة{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'settings.css' %}">{% endblock %}
+{% block content %}
+{% if group and not only %}<a class="set-back" href="{% url 'settings' %}">→ الإعدادات</a>{% endif %}
+<div class="page-head"><div><h1>{% if group and not only %}{{ group.icon }} {{ group.title }}{% else %}الإعدادات{% endif %}</h1></div></div>
+
+{% if not group or only %}
+<input class="input set-search" type="search" id="setSearch" placeholder="ابحث عن أي إعداد: صورة، تصعيد، تعويض…" aria-label="ابحث عن أي إعداد" autocomplete="off">
+<div class="set-list" id="setFound" hidden>
+  {% for e in entries %}<a class="set-line" href="{{ e.url }}" data-words="{{ e.title }} {{ e.where }} {{ e.words }}" hidden><span class="set-txt"><b>{{ e.title }}</b><small>{{ e.where }}</small></span></a>{% endfor %}
+</div>
+<p class="muted" id="setNone" hidden>مفيش إعداد بالاسم ده. جرّب كلمة تانية.</p>
+{% endif %}
+
+<div id="setAll">
+  {% if not group or only %}{% for w in warnings %}
+  <a class="set-warn" href="{{ w.url }}"><span class="set-txt"><b>{{ w.title }}</b><small>{{ w.help }}</small></span><b>كمّلها</b></a>
+  {% endfor %}{% endif %}
+  {% if group %}
+  <div class="set-list">{% for page in group.pages %}{% include "quality/settings/_line.html" with title=page.title help=page.help url=page.url icon="" %}{% endfor %}</div>
+  {% else %}
+  <div class="set-list">{% for g in groups %}{% url 'settings' as hub_url %}{% with key=g.key %}{% include "quality/settings/_line.html" with title=g.title help=g.help icon=g.icon url=hub_url|add:"?g="|add:key %}{% endwith %}{% endfor %}</div>
+  {% endif %}
+  {% if tools and not group or tools and only %}
+  <details class="set-list set-tools"{% if not groups %} open{% endif %}>
+    <summary class="set-line"><span class="set-txt"><b>السجلات والمتابعة</b></span></summary>
+    {% for page in tools %}{% include "quality/settings/_line.html" with title=page.title help=page.help url=page.url icon="" %}{% endfor %}
+  </details>
+  {% endif %}
+</div>
+<script src="{% asset 'settings.js' %}"></script>
+{% endblock %}

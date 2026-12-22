@@ -13,26 +13,27 @@ from .models.general import _server_limits
 from .order_list import OrderListField
 from .permissions import can, require
 
-# (key, icon, title, the fields in it); the key is the section's anchor on the page (#gen-<key>)
+# (key, icon, title, the fields people change, the ones under «اختيارات أكتر»). The key is the section's anchor on the
+# page (#gen-<key>), and ?s=<key>,<key> opens the page with these sections only (the cards of «الإعدادات», hub/)
 SECTIONS = [
-    ("brand", "🏷", "اسم البرنامج واللوجو", ["app_name", "theme_color", "logo"]),
-    ("grades", "🎯", "الدرجات والأهداف", ["grade_good", "grade_mid", "target_near"]),
-    ("week", "📅", "أيام الإجازة والزيارة الليلية", ["weekend", "night_from", "night_to"]),
-    ("photos", "📷", "الصور والفيديو", ["photos_item", "photos_action", "photos_complaint", "photos_supplier",
-                                       "photos_report", "image_side", "image_quality", "upload_mb",
-                                       "videos_complaint", "video_mb", "video_kinds"]),
-    ("geo", "📍", "مكان الموبايل والاتصال", ["geo_accuracy_m", "geo_stale_min", "geo_same_place_m", "online_minutes"]),
-    ("analysis", "📊", "الخطة واللوحة والتحليل", ["plan_days", "dashboard_period", "analysis_period", "analysis_top",
-                                                  "problem_branches", "procedure_rate", "capa_suggestions",
-                                                  "dash_capa", "dash_capa_rows"]),
-    ("dashboard", "🧩", "ترتيب لوحة المتابعة", ["dash_order"]),
-    ("followup", "🧭", "الشكاوى في الزيارات واقتراحات الخطة", ["complaint_days", "plan_suggest", "plan_w_recurring",
-                                                              "plan_w_complaint", "plan_w_grade", "plan_w_days"]),
-    ("builder", "📐", "صانع التقارير", ["builder_sources", "builder_days", "builder_rows", "builder_screen",
-                                       "builder_chart"]),
-    ("exports", "📄", "تقارير PDF والإكسيل", ["export_background", "export_parallel", "export_keep_days",
-                                             "export_stuck_min"]),
+    ("brand", "🏷", "اسم البرنامج واللوجو", ["app_name", "logo"], ["theme_color"]),
+    ("grades", "🎯", "الدرجات والأهداف", ["grade_good", "grade_mid"], ["target_near"]),
+    ("week", "📅", "أيام الإجازة والزيارة الليلية", ["weekend", "night_from", "night_to"], []),
+    ("photos", "📷", "الصور والفيديو", ["photos_item", "photos_action", "photos_complaint", "videos_complaint"],
+     ["photos_supplier", "photos_report", "image_side", "image_quality", "upload_mb", "video_mb", "video_kinds"]),
+    ("geo", "📍", "مكان الموبايل والاتصال", ["geo_accuracy_m"],
+     ["geo_stale_min", "geo_same_place_m", "online_minutes"]),
+    ("analysis", "📊", "الخطة واللوحة والتحليل", ["dashboard_period", "analysis_period", "plan_days"],
+     ["analysis_top", "problem_branches", "procedure_rate", "capa_suggestions", "dash_capa", "dash_capa_rows"]),
+    ("dashboard", "🧩", "ترتيب لوحة المتابعة", ["dash_order"], []),
+    ("followup", "🧭", "الشكاوى في الزيارات واقتراحات الخطة", ["complaint_days", "plan_suggest"],
+     ["plan_w_recurring", "plan_w_complaint", "plan_w_grade", "plan_w_days"]),
+    ("builder", "📐", "صانع التقارير", ["builder_sources"],
+     ["builder_days", "builder_rows", "builder_screen", "builder_chart"]),
+    ("exports", "📄", "تقارير PDF والإكسيل", ["export_background", "export_keep_days"],
+     ["export_parallel", "export_stuck_min"]),
 ]
+SERVER = ("server", "🖥", "حدود موارد الجهاز")
 
 # the most one request may carry (deploy/nginx.conf: client_max_body_size 300m), with room for the rest of the form
 UPLOAD_LIMIT_MB = 290
@@ -59,7 +60,9 @@ class GeneralForm(forms.ModelForm):
         model = GeneralSettings
         exclude = ["server_limits", "updated_at"]
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, only=None, **kwargs):
+        """`only`: the keys of the sections on the page (None = all). The other fields are left out of the form, so
+        saving keeps them as they are."""
         from .analysis import PRESETS as ANALYSIS
         from .builder import SOURCES
         from .dashboard_layout import BLOCKS
@@ -92,12 +95,24 @@ class GeneralForm(forms.ModelForm):
                 self.fields[f"lim_{key}_{part}"] = forms.DecimalField(
                     label=f"{label}: {word}", initial=value, min_value=0, max_digits=8, decimal_places=2,
                     widget=forms.NumberInput(attrs={"class": "input num", "step": "any"}))
+        self.only = only
+        shown = {name for _, _, _, basic, more in self._sections() for name in (*basic, *more)}
+        for name in [n for n in self.fields if n not in shown]:
+            del self.fields[name]
+
+    def _sections(self):
+        """The sections of SECTIONS on this page, the server's limits last (names, not fields)."""
+        limits = [f"lim_{key}_{part}" for key, _ in SERVER_READINGS for part in ("warn", "crit")]
+        return [s for s in [*SECTIONS, (*SERVER, [], limits)] if self.only is None or s[0] in self.only]
 
     def sections(self):
-        """[(key, icon, title, [bound fields])] for the page, the server's limits last."""
-        out = [(key, icon, title, [self[n] for n in names]) for key, icon, title, names in SECTIONS]
-        limits = [self[f"lim_{key}_{part}"] for key, _ in SERVER_READINGS for part in ("warn", "crit")]
-        return out + [("server", "🖥", "حدود موارد الجهاز", limits)]
+        """The sections for the page: {"key", "icon", "title", "basic", "more", "wrong"}, with the bound fields."""
+        out = []
+        for key, icon, title, basic, more in self._sections():
+            basic, more = [self[n] for n in basic], [self[n] for n in more]
+            out.append({"key": key, "icon": icon, "title": title, "basic": basic, "more": more,
+                        "wrong": any(f.errors for f in basic + more), "more_wrong": any(f.errors for f in more)})
+        return out
 
     def clean(self):
         data = super().clean()
@@ -121,8 +136,9 @@ class GeneralForm(forms.ModelForm):
 
     def save(self, commit=True):
         obj = super().save(commit=False)
-        obj.server_limits = {key: [_plain(self.cleaned_data[f"lim_{key}_warn"]),
-                                   _plain(self.cleaned_data[f"lim_{key}_crit"])] for key, _ in SERVER_READINGS}
+        if "lim_cpu_warn" in self.fields:
+            obj.server_limits = {key: [_plain(self.cleaned_data[f"lim_{key}_warn"]),
+                                       _plain(self.cleaned_data[f"lim_{key}_crit"])] for key, _ in SERVER_READINGS}
         if commit:
             obj.save()
         return obj
@@ -134,14 +150,22 @@ def _plain(value):
     return int(value) if value == value.to_integral_value() else float(value)
 
 
+def _chosen_sections(request):
+    """The sections asked for with ?s=grades,week (None = every section)."""
+    keys = {s[0] for s in SECTIONS} | {SERVER[0]}
+    return [k for k in request.GET.get("s", "").split(",") if k in keys] or None
+
+
 @require("general.view")
 def general_settings(request):
     s = GeneralSettings.get()
     if request.method == "POST" and not can(request.user, "general.edit"):
         raise PermissionDenied
-    form = GeneralForm(request.POST or None, request.FILES or None, instance=s)
+    only = _chosen_sections(request)
+    form = GeneralForm(request.POST or None, request.FILES or None, instance=s, only=only)
     if request.method == "POST" and form.is_valid():
         form.save()
-        messages.success(request, "اتحفظت الإعدادات العامة.")
-        return redirect("general_settings")
-    return render(request, "quality/general.html", {"form": form, "can_edit": can(request.user, "general.edit")})
+        messages.success(request, "اتحفظت الإعدادات.")
+        return redirect(request.get_full_path())
+    return render(request, "quality/general.html", {"form": form, "only": only, "sections": form.sections(),
+                                                    "can_edit": can(request.user, "general.edit")})

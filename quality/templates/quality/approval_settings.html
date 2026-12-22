@@ -1,86 +1,64 @@
 {% extends "quality/base.html" %}
-{% load alert_tags %}
+{% load alert_tags quality_tags %}
 {% block title %}إعدادات الاعتماد — إدارة الجودة{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'settings.css' %}">{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>إعدادات الاعتماد</h1>
-    <p>لكل تقرير إعداداته. مسار طلب الاعتماد: مين يعتمد، المدد، الطلب بيروح لمين وبينتهي إمتى، والتنبيهات والتصعيد. الساعات {% if pol.working_days %}أيام عمل (من غير الجمعة والسبت){% else %}ساعات عادية{% endif %}.
-      {% if pol.updated_by %}<span class="muted">آخر تعديل: {{ pol.updated_by.first_name|default:pol.updated_by.username }} <span class="num" dir="ltr">{{ pol.updated_at|date:"Y-m-d H:i" }}</span></span>{% endif %}</p></div>
-  <a class="btn ghost" href="{% url 'approvals' %}">← الاعتماد</a>
+  <div><h1>خطوات الاعتماد</h1>
+    {% if pol.updated_by %}<p class="muted">آخر تعديل: {{ pol.updated_by.first_name|default:pol.updated_by.username }} <bdi class="num">{{ pol.updated_at|date:"Y-m-d H:i" }}</bdi></p>{% endif %}</div>
 </div>
 <nav class="rtabs" aria-label="نوع التقرير">{% for k, label, on in kinds %}<a class="{% if k == kind %}on{% endif %}" href="?report={{ k }}">{{ label }} <small>{% if on %}شغال{% else %}مقفول{% endif %}</small></a>{% endfor %}</nav>
-<form method="post">{% csrf_token %}<input type="hidden" name="routing" value="1"><input type="hidden" name="report" value="{{ kind }}">
-  {% if form.non_field_errors or errors %}<div class="card note-box forced">{{ form.non_field_errors|join:" " }} {{ errors|join:" · " }}</div>{% endif %}
+{% if form.errors or errors %}<div class="note-box forced">⚠️ متحفظش: {% if errors %}{{ errors|join:" · " }}{% else %}فيه حاجات محتاجة تتصلّح تحت.{% endif %}</div>{% endif %}
 
-  <div class="card pol-sec">
-    <div class="card-title">مسار الطلب دلوقتي — {{ kind_label }}{% if not pol.enabled %} <span class="badge g-bad">الاعتماد مقفول للتقرير ده</span>{% endif %}</div>
-    <div class="flow-line">{% for label, on, who in flow %}<span class="st{% if not on %} off{% endif %}"><b>{{ label }}</b>{% if who and on %} <span class="muted">· {{ who }}</span>{% endif %}</span>{% if not forloop.last %}<span class="ar">←</span>{% endif %}{% endfor %}</div>
-    <p class="muted" style="margin:8px 0 0">المسار بيتغيّر من «مراحل الإجراء» و«مين بيعمل إيه» تحت. الزيارة اللي مفيهاش أخطاء بتتقفل أول ما تتعمد.</p>
+<form method="post" class="pol-form" novalidate>{% csrf_token %}<input type="hidden" name="routing" value="1"><input type="hidden" name="report" value="{{ kind }}">
+<fieldset class="plain" {% if not can_edit %}disabled{% endif %}>
+  <div class="set-list">
+    <div class="set-row"><label for="id_enabled"><b>الاعتماد لـ{{ kind_label }}</b><small>{{ form.enabled.help_text }}</small></label>{{ form.enabled }}</div>
   </div>
 
-  <div class="card pol-sec">
-    <div class="card-title">مين بيعمل إيه</div>
-    <p class="muted" style="margin:0 0 8px">مين يعتمد ومين يكتب الإجراء التصحيحي بيتحدد من صلاحيات الوظايف (سطر «{{ kind_label }}»: «يعتمد» و«إجراء تصحيحي»){% if perm.jobs.view %}، من <a href="{% url 'org' %}">الوظائف والهيكل</a>{% endif %}.</p>
-    <div class="field"><label>بيعتمد ويراجع الإجراء التصحيحي</label><div>{{ approvers_label }}</div>
-      {% if chain %}<small class="muted">مديرين صاحب {% if kind == "visit" %}الزيارة{% else %}التقرير{% endif %} في الهيكل (أول وظيفة فوقه فيها حد) لو معاهم الصلاحية.</small>{% endif %}</div>
-    <div class="field"><label>بيكتب الإجراء التصحيحي (لفروعه)</label><div>{{ capa_label }}</div>
-      <small class="muted">ولو الفرع ملوش حد، المعتمد هو اللي بيكتبه.</small></div>
-  </div>
-
-  {% for title, help, fields in sections %}
-  <div class="card pol-sec">
-    <div class="card-title">{{ title }}</div>
-    {% if help %}<p class="muted" style="margin:0">{{ help }}</p>{% endif %}
-    {% for f in fields %}
-    {% if f.field.widget.input_type == "checkbox" %}
-    <label class="chk">{{ f }}<span><b>{{ f.label }}</b>{% if f.help_text %}<br><small class="muted">{{ f.help_text }}</small>{% endif %}</span></label>
-    {% else %}
-    <div class="field"><label for="{{ f.id_for_label }}">{{ f.label }}</label>
-      <div class="hrs">{{ f }}<span class="muted">ساعة</span></div>
-      {% if f.help_text %}<small class="muted">{{ f.help_text }}</small>{% endif %}
-      {% for err in f.errors %}<small style="color:var(--bad-ink)">{{ err }}</small>{% endfor %}</div>
-    {% endif %}
+  <div class="pol-rest">
+  <h2 class="set-title">الخطوات بالترتيب</h2>
+  <div class="set-list">
+    {% for s in steps %}
+    <details class="set-step{% if s.after_capa %} after-capa{% endif %}" name="step" id="step-{{ s.key }}"{% if s.wrong %} open{% endif %}>
+      <summary class="set-line"><span class="set-emoji num" aria-hidden="true">{{ s.n }}</span>
+        <span class="set-txt"><b>{{ s.title }}</b><small class="when-on">{{ s.who }} · {{ s.summary }}</small><small class="when-off">متوقفة</small></span></summary>
+      <div class="set-body">
+        <div class="set-row"><label for="{{ s.switch.id_for_label }}"><b>الخطوة شغالة</b>{% if s.switch.help_text %}<small>{{ s.switch.help_text }}</small>{% endif %}</label><span class="step-sw">{{ s.switch }}</span></div>
+        <div class="step-opts">
+          {% for r in s.basic %}{% include "quality/settings/_row.html" %}{% endfor %}
+          {% if s.more_count %}
+          <details class="set-more"{% if s.more_wrong %} open{% endif %}><summary><span>اختيارات أكتر (<bdi class="num">{{ s.more_count }}</bdi>)</span></summary>
+            {% for r in s.more %}{% include "quality/settings/_row.html" %}{% endfor %}
+            {% if s.key == "ops_review" %}{% include "quality/approval/_ops_people.html" %}{% endif %}
+          </details>{% endif %}
+        </div>
+      </div>
+    </details>
     {% endfor %}
   </div>
-  {% endfor %}
+  {% include "quality/approval/_who_does_what.html" %}
 
-  <div class="card pol-sec">
-    <div class="card-title">مين بيعتمد الإجراء التصحيحي من التشغيل</div>
-    <p class="muted" style="margin:0">لما «اعتماد الإجراء التصحيحي من التشغيل» يكون شغال. أي حد من اللي متعلّمين (ومعاه الفرع) يقدر يعتمد، والمدير اللي فوقهم كمان لو «المدير اللي فوق يقدر يخلّص خطوة اللي تحته» متعلّم.</p>
-    <div class="chips">{% for code, name in audiences %}{% if code != "author" and code != "approvers" %}<label class="chip-chk"><input type="checkbox" name="ops_reviewers" value="{{ code }}" {% if code in ops_chosen %}checked{% endif %}> {{ name }}</label>{% endif %}{% endfor %}</div>
-  </div>
-
-  <div class="card pol-sec">
-    <div class="card-title">التنبيهات: مين يوصله إيه</div>
-    <p class="muted" style="margin:0">اللي عليه الدور بيوصله التنبيه دايماً. علّم مين كمان ياخد نسخة في كل خطوة (أي وظيفة في الهيكل بتوصل للي معاه الفرع بس).</p>
-    {% for r in routes %}
-    <div class="route-row">
-      <div class="ev"><b>{{ r.label }}</b>{% if r.always %}<small>{{ r.always }}</small>{% endif %}</div>
-      <div class="chips">{% for code, name in audiences %}<label class="chip-chk"><input type="checkbox" name="route_{{ r.code }}" value="{{ code }}" {% if code in r.chosen %}checked{% endif %}> {{ name }}</label>{% endfor %}</div>
-    </div>
+  <h2 class="set-title">حاجات بتتغيّر قليل</h2>
+  <div class="set-list">
+    {% include "quality/approval/_escalations.html" %}
+    <details class="set-step" id="copies">
+      <summary class="set-line"><span class="set-txt"><b>مين يوصله إيه</b><small>نسخة من تنبيه كل خطوة، زيادة على اللي عليه الدور</small></span></summary>
+      <div class="set-body">{% for r in routes %}{% with field="route_"|add:r.code %}{% include "quality/settings/_people.html" with label=r.label note=r.always names=r.names chosen=r.chosen %}{% endwith %}{% endfor %}</div>
+    </details>
+    {% for x in extras %}
+    <details class="set-step" id="part-{{ x.key }}"{% if x.wrong %} open{% endif %}>
+      <summary class="set-line"><span class="set-txt"><b>{{ x.title }}</b>{% if x.key == "hours" %}<small>{% if not pol.working_days %}الساعات بتتحسب كل الأيام{% elif days_off %}الساعات أيام عمل، من غير {{ days_off }}{% else %}مفيش أيام إجازة متحددة{% endif %}</small>{% elif x.help %}<small>{{ x.help }}</small>{% endif %}</span></summary>
+      <div class="set-body">{% for r in x.fields %}{% include "quality/settings/_row.html" %}{% endfor %}</div>
+    </details>
     {% endfor %}
   </div>
-
-  <div class="card pol-sec">
-    <div class="card-title">التصعيد (من وقت اعتماد الزيارة لحد ما الإجراء التصحيحي يتبعت)</div>
-    <p class="muted" style="margin:0">كل خطوة بتتبعت مرة واحدة. مدير الفرع بيوصله «تذكير»، والباقي «تصعيد». سيب الساعات فاضية علشان تشيل الخطوة.</p>
-    {% for st in steps %}
-    <div class="esc-row">
-      <div class="hrs"><span class="muted">بعد</span><input class="input num" name="esc_hours_{{ forloop.counter0 }}" value="{{ st.hours|default_if_none:'' }}" inputmode="numeric" aria-label="بعد كام ساعة"><span class="muted">ساعة</span></div>
-      <div class="chips">{% for code, name in audiences %}<label class="chip-chk"><input type="checkbox" name="esc_to_{{ forloop.parentloop.counter0 }}" value="{{ code }}" {% if code in st.to %}checked{% endif %}> {{ name }}</label>{% endfor %}</div>
-    </div>
-    {% endfor %}
-    <div class="esc-row">
-      <div class="hrs"><span class="muted">لو اترفض</span>{{ form.sector_rejects }}<span class="muted">مرة</span></div>
-      <div class="chips">{% for code, name in audiences %}<label class="chip-chk"><input type="checkbox" name="rejects_to" value="{{ code }}" {% if code in pol.rejects_to %}checked{% endif %}> {{ name }}</label>{% endfor %}</div>
-    </div>
-    <small class="muted">«لو اترفض»: لما الإجراء التصحيحي يترفض العدد ده من المرات بيتبعت تصعيد للي متعلّمين (0 = من غير).</small>
   </div>
-
-  {% if perm.approval_settings.edit %}<div class="capa-bar"><button class="btn">حفظ الإعدادات</button></div>{% endif %}
+</fieldset>
+{% if can_edit %}<div class="capa-bar"><button class="btn">حفظ الإعدادات</button></div>{% endif %}
 </form>
-<script>
-document.querySelectorAll('.pol-sec input[type=number]').forEach(i=>i.classList.add('input'));
-</script>
-{% part_alerts "workflow" %}
+
+<details class="set-list set-tools" id="texts"><summary class="set-line"><span class="set-txt"><b>تشغيل التنبيهات ونصوصها</b><small>توقف تنبيه أو تغيّر كلامه</small></span></summary>
+  <div class="set-body">{% part_alerts "workflow" False %}</div></details>
+<script src="{% asset 'settings.js' %}"></script>
 {% endblock %}

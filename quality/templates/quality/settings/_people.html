@@ -1,0 +1,5 @@
+{# Choosing who: a closed line with the chosen names, that opens to the boxes. `label`, `note`, `names`, `field` (the boxes' name), `chosen`, `audiences`. #}
+<details class="set-who">
+  <summary><span class="set-txt"><b>{{ label }}</b><small>{% if note %}{{ note }}{% if names %} · {% endif %}{% endif %}{{ names }}{% if not note and not names %}محدش{% endif %}</small></span></summary>
+  <div class="chips">{% for code, name in audiences %}<label class="chip-chk"><input type="checkbox" name="{{ field }}" value="{{ code }}" {% if code in chosen %}checked{% endif %}> {{ name }}</label>{% endfor %}</div>
+</details>

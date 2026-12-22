@@ -1,0 +1,115 @@
+"""The groups of «الإعدادات» and the pages in each one. A page shows only to people with its permission, and a group
+with no page for them is left out."""
+from django.urls import reverse
+
+
+def _page(title, help_text, name, on, query="", words=""):
+    """One settings page. `name`: its URL's name; `query`: what follows the address («?tab=…» or «#…»); `on`: whether
+    this person may open it; `words`: other words people may search for."""
+    return {"title": title, "help": help_text, "name": name, "url": reverse(name) + query, "on": bool(on),
+            "words": words}
+
+
+def _approval_state():
+    """«شغال في 2 من 9 تقارير»: how many report types go through approval."""
+    from ..models import ApprovalPolicy, report_types
+    kinds = list(report_types())
+    on = ApprovalPolicy.objects.filter(kind__in=kinds, enabled=True).count()
+    return f"شغال في \u2068{on}\u2069 من \u2068{len(kinds)}\u2069 تقارير"
+
+
+def _all_groups(p, sees_alerts):
+    """Every group: (key, icon, title, help, pages). `p`: the person's permissions (perm_map)."""
+    complaint, supplier = p["complaint_data"]["view"], p["supplier_data"]["view"]
+    approval, general, digest = p["approval_settings"]["view"], p["general"]["view"], p["digest"]["edit"]
+    return [
+        ("reports", "🏬", "الفروع والتقارير", "الفروع، البنود، أنواع التقارير، الأهداف", [
+            _page("الفروع والبنود", "الفروع ومكانها، والبنود ودرجاتها وطرق التقييم", "setup", p["setup"],
+                  words="فرع بند قسم درجة طريقة تقييم لصق إكسيل"),
+            _page("أنواع التقارير ومواعيدها", "التقارير اللي بتتعمل، وآخر معاد لكل تقرير", "setup",
+                  p["rtypes"]["view"], "#rtype", "تقرير جديد تشيك ليست معاد"),
+            _page("أهداف الفروع والأقسام", "النسبة المطلوبة لكل فرع ولكل قسم", "targets", p["targets"]["view"]),
+            _page("ممتاز ومقبول من كام", "حدود الدرجات وألوانها في كل البرنامج", "general_settings", general,
+                  "?s=grades", "نسبة لون أخضر أصفر أحمر"),
+        ]),
+        ("approval", "✅", "الاعتماد والإجراء التصحيحي", "الخطوات، المدد، التصعيد، البديل", [
+            _page("خطوات الاعتماد", _approval_state() if approval else "", "approval_settings", approval,
+                  words="إعدادات الاعتماد مدة مراحل"),
+            _page("أنواع الأسباب", "أسباب المشاكل، والإدارة اللي يتبعتلها كل سبب", "cause_types", approval),
+            _page("بديل الإجازات", "مين ياخد خطوات مين وقت الغياب", "substitutes", p["substitutes"]["view"],
+                  words="غياب أجازة نيابة"),
+        ]),
+        ("complaints", "💬", "الشكاوى", "المشاكل والأسباب، وقوايم شاشة الشكوى", [
+            _page("المشاكل والأسباب", "نوع المشكلة وأسبابها والمسؤولين عنها", "complaint_settings", complaint,
+                  "?tab=types"),
+            _page("المسؤولين والإدارات", "كل مسؤول تبع أنهي إدارة، ومين يوصله إشعار الشكوى", "complaint_settings",
+                  complaint, "?tab=resp"),
+            _page("قوايم شاشة الشكوى", "طرق الطلب، الإجراءات، ردود العميل، التعويض، المتابعة", "complaint_settings",
+                  complaint, "?tab=channels", "Hotline طلبات واتساب رصيد محفظة استرجاع نقدي منتج بديل"),
+            _page("تحليل الوقت", "تقسيم اليوم في لوحة الشكاوى", "complaint_settings", complaint, "?tab=time"),
+            _page("الشكاوى في الزيارات", "الشكاوى اللي بتظهر للمشرف، واقتراحات الخطة", "general_settings", general,
+                  "?s=followup"),
+        ]),
+        ("suppliers", "🚚", "الموردين والاستلام", "المنتجات، الموردين، أسباب الرفض", [
+            _page("المنتجات والموردين", "القايمتين اللي بيتختار منهم وقت الاستلام", "supplier_data", supplier,
+                  "?tab=products"),
+            _page("أسباب الرفض وملاحظات القبول", "اللي بيتعلّم عليه وقت الاستلام", "supplier_data", supplier,
+                  "?tab=reasons", "سلامة الغذاء"),
+        ]),
+        ("people", "👥", "الناس والصلاحيات", "المستخدمين، الوظايف، الإدارات", [
+            _page("المستخدمين", "الحسابات وفروع كل واحد وصلاحياته", "users", p["users"]["view"],
+                  words="حساب كلمة سر كود الموظف"),
+            _page("الوظايف والإدارات", "الهيكل، وصلاحيات كل وظيفة، والإدارات", "org", p["jobs"]["view"],
+                  words="صلاحيات وظيفة إدارة"),
+        ]),
+        ("alerts", "🔔", "التنبيهات والتقارير الدورية", "مين يوصله إيه وإمتى", [
+            _page("التنبيهات", "كل تنبيه: شغال ولا لأ، مين يوصله ونصه", "alert_settings", sees_alerts,
+                  words="إشعار رسالة"),
+            _page("التقرير الأسبوعي", "مين يوصله وإمتى", "digests", digest),
+            _page("التقرير الشهري للفروع", "PDF لكل فرع كل شهر: مين يوصله وإمتى", "monthly", digest,
+                  words="ملخص كلود"),
+        ]),
+        ("system", "⚙️", "شكل البرنامج والنظام", "الاسم، أيام الإجازة، اللوحة، الحماية", [
+            _page("اسم البرنامج واللوجو", "الاسم واللون واللوجو", "general_settings", general, "?s=brand"),
+            _page("أيام الإجازة والزيارة الليلية", "الأيام اللي مش بتتحسب في المدد، وساعات الليل",
+                  "general_settings", general, "?s=week"),
+            _page("لوحة المتابعة والتحليل", "الفترة وترتيب الأجزاء وأيام الخطة", "general_settings", general,
+                  "?s=analysis,dashboard"),
+            _page("الصور والفيديو", "العدد والحجم في التقارير والشكاوى", "general_settings", general, "?s=photos"),
+            _page("اختيارات فنية", "مكان الموبايل، ملفات PDF والإكسيل، صانع التقارير، حدود الجهاز",
+                  "general_settings", general, "?s=geo,exports,builder,server"),
+            _page("الحماية", "الأجهزة والشبكات والدول المسموح الدخول منها", "security", p["syslog"]["view"],
+                  words="دولة شبكة حظر"),
+            _page("مفاتيح الـAPI و MCP", "الربط مع برامج تانية ومع كلود", "api_docs", p["api"]["view"]),
+            # allowed to connect Claude but not to see the API keys: the same page, MCP part only
+            _page("ربط Claude (MCP) والـAPI", "لينك الـMCP ومفاتيح API بصلاحياتك", "api_docs",
+                  p["mcp"] and not p["api"]["view"], "#mcp"),
+        ]),
+    ]
+
+
+def visible_groups(user):
+    """The groups this person sees, each with only the pages they may open."""
+    from .. import alerts
+    from ..permissions import perm_map
+    sees_alerts = any(alerts.may(user, part["view"]) for part in alerts.parts())
+    out = []
+    for key, icon, title, help_text, pages in _all_groups(perm_map(user), sees_alerts):
+        pages = [page for page in pages if page["on"]]
+        if pages:
+            out.append({"key": key, "icon": icon, "title": title, "help": help_text, "pages": pages})
+    return out
+
+
+def visible_tools(user):
+    """«السجلات والمتابعة»: pages to look things up in, not settings. Kept apart so they don't crowd the groups."""
+    from ..permissions import perm_map
+    p = perm_map(user)
+    pages = [
+        _page("المحذوفات", "كل حاجة اتمسحت: ترجّعها أو تمسحها نهائي", "trash", p["trash"]["view"]),
+        _page("سجل النظام", "مين غيّر إيه وإمتى", "syslog", p["syslog"]["view"]),
+        _page("سجل الدخول", "مين دخل ومن فين", "security", p["syslog"]["view"], "#log"),
+        _page("موارد الجهاز", "المعالج والذاكرة والمساحة وحالة الخدمات", "server", p["server"]["view"],
+              words="سيرفر نسخة احتياطية"),
+    ]
+    return [page for page in pages if page["on"]]

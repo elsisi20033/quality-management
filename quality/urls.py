@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from . import alerts, audit, brand, builder, causes, exports, complaints, general_page, insights, monitor, monthly, monthly_summary, owned, push, pwa, suppliers, accounts, analysis, api, api_more, approval, department_board, digest, readings, oauth, plans, presence, security, tracking, views
+from . import alerts, audit, brand, builder, causes, exports, complaints, general_page, hub, insights, monitor, monthly, monthly_summary, owned, push, pwa, suppliers, accounts, analysis, api, api_more, approval, department_board, digest, readings, oauth, plans, presence, security, tracking, views
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -100,7 +100,7 @@ urlpatterns = [
     *[path("api/v1/" + p, view, name=name) for p, name, view, _, _ in api_more.ROUTES],
     path("help/", views.help_page, name="help"),
     path("setup/", views.setup, name="setup"),
-    path("settings/", suppliers.settings_hub, name="settings"),
+    path("settings/", hub.settings_hub, name="settings"),
     path("settings/suppliers/", suppliers.data_settings, name="supplier_data"),
     path("settings/targets/", insights.targets_page, name="targets"),
     path("settings/server/", monitor.server, name="server"),

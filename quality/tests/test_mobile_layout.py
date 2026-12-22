@@ -29,7 +29,8 @@ NOT_SCREENS = {"login", "report_pdf", "report_xlsx", "builder_pdf", "builder_xls
 # Screens that show more with choices in the address: «صانع التقارير» with a report listed, then grouped
 WITH_QUERY = [("builder", "?data=complaints&run=1&c=date&c=branch&c=type&c=details&fk=type&fo=eq&fv=x"),
               ("builder", "?data=evaluations&run=1&g1=branch&g2=date&p2=week&m=avg:pct&m=min:pct"),
-              ("complaint_settings", "?tab=time")]
+              ("complaint_settings", "?tab=time"), ("settings", "?g=system"),
+              ("general_settings", "?s=analysis,dashboard"), ("approval_settings", "?report=maintenance")]
 
 # The narrowest phones in use are 320 px wide (iPhone SE); 393 px is a common Android phone.
 PHONES = [{"width": 320, "height": 640}, {"width": 393, "height": 851}]

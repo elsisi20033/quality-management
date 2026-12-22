@@ -1,6 +1,5 @@
 """Supplier / receiving evaluation (تقييم الموردين): a report per delivery, its list with a summary per supplier, and
-the settings it uses (products, suppliers, rejection reasons). Also the «الإعدادات» page that gathers every settings
-page of the system.
+the settings it uses (products, suppliers, rejection reasons).
 
 Each report: product, supplier, total quantity, the quantity rejected for food safety and for quality with the reasons
 of each group ticked (plus other reasons written by hand), acceptance notes ticked (plus free text) and photos.
@@ -323,86 +322,3 @@ def data_settings(request):
         "tabs": [(k, v["icon"], v["title"]) for k, v in LISTS.items()],
         "rows": [(r, [(k, label, getattr(r, k)) for k, label in spec["fields"]]) for r in rows],
     })
-
-
-# ── «الإعدادات»: every settings page in one place ──────────────────────────────────────────────────────────────
-
-def settings_hub(request):
-    """«الإعدادات»: the settings pages in groups (quality, suppliers, complaints, users, security and system); a card
-    shows only to people with its permission, and a group with no card for them is left out."""
-    from . import alerts
-    from .permissions import perm_map
-    p = perm_map(request.user)
-    if not p["settings"]:
-        raise PermissionDenied
-    complaints = reverse("complaint_settings")
-    groups = [
-        ("quality", "إعدادات الجودة", "🛡", "التقييمات والاعتماد والتقارير", [
-            ("الفروع والبنود", "🏬", "الفروع وأنواعها ومكانها، والبنود ودرجاتها وطرق التقييم", reverse("setup"),
-             p["setup"]),
-            ("أنواع التقارير ومواعيدها", "🗂", "التقارير اللي بتتعمل، وآخر معاد لكل تقرير",
-             reverse("setup") + "#rtype", p["rtypes"]["view"]),
-            ("إعدادات الاعتماد", "✅", "المدد ومسار الطلب والتنبيهات والتصعيد", reverse("approval_settings"),
-             p["approval_settings"]["view"]),
-            ("أنواع الأسباب", "🧭", "أنواع أسباب المشاكل في الإجراء التصحيحي، والإدارة اللي يتبعتلها كل نوع",
-             reverse("cause_types"), p["approval_settings"]["view"]),
-            ("أهداف الفروع والأقسام", "🎯", "النسبة المطلوبة لكل فرع ولكل قسم", reverse("targets"),
-             p["targets"]["view"]),
-            ("التقرير الأسبوعي", "📊", "مين يوصله وإمتى، وعمله يدوي", reverse("digests"), p["digest"]["edit"]),
-            ("التقرير الشهري للفروع", "🗓", "PDF لكل فرع كل شهر: مين يوصله وإمتى، وعمله يدوي", reverse("monthly"),
-             p["digest"]["edit"]),
-        ]),
-        ("suppliers", "الموردين والاستلام", "🚚", "بيانات فحص الاستلام", [
-            ("المنتجات", "📦", "المنتجات اللي بتتستلم ووحدتها", reverse("supplier_data") + "?tab=products",
-             p["supplier_data"]["view"]),
-            ("الموردين", "🚚", "الموردين وبيانات التواصل", reverse("supplier_data") + "?tab=suppliers",
-             p["supplier_data"]["view"]),
-            ("أسباب الرفض", "⛔", "أسباب سلامة الغذاء وأسباب الجودة", reverse("supplier_data") + "?tab=reasons",
-             p["supplier_data"]["view"]),
-            ("ملاحظات القبول", "📝", "الاختيارات اللي بتتعلّم مع القبول", reverse("supplier_data") + "?tab=accept",
-             p["supplier_data"]["view"]),
-        ]),
-        ("complaints", "إعدادات الشكاوى", "💬", "كل القوائم اللي في شاشة الشكوى", [
-            ("المشاكل والأسباب", "🧩", "نوع المشكلة وأسبابها والمسؤولين عنها", complaints + "?tab=types",
-             p["complaint_data"]["view"]),
-            ("المسؤولين والإدارات", "🏢", "كل مسؤول تبع أنهي إدارة، ومين يوصله إشعار الشكوى",
-             complaints + "?tab=resp", p["complaint_data"]["view"]),
-            ("طرق الطلب", "📞", "Hotline وطلبات وواتساب…", complaints + "?tab=channels",
-             p["complaint_data"]["view"]),
-            ("الإجراءات وردود العميل", "🤝", "الإجراء المتخذ، ورد العميل", complaints + "?tab=actions",
-             p["complaint_data"]["view"]),
-            ("أنواع التعويض", "🎁", "منتج بديل، رصيد محفظة، استرجاع نقدي…", complaints + "?tab=comp",
-             p["complaint_data"]["view"]),
-            ("تحليل الوقت", "🕒", "تقسيم اليوم والتاريخ في لوحة الشكاوى", complaints + "?tab=time",
-             p["complaint_data"]["view"]),
-            ("تنبيهات الشكاوى", "🔔", "كل تنبيه: شغال ولا لأ، مين يوصله ونصه", complaints + "?tab=alerts",
-             p["complaint_data"]["view"]),
-        ]),
-        ("people", "إعدادات المستخدمين", "👥", "الحسابات والوظائف والصلاحيات", [
-            ("المستخدمين", "👥", "الحسابات وفروع كل واحد وصلاحياته", reverse("users"), p["users"]["view"]),
-            ("الوظائف والهيكل والصلاحيات", "🏢", "الوظائف وصلاحيات كل وظيفة والهيكل التنظيمي", reverse("org"),
-             p["jobs"]["view"]),
-            ("بديل الإجازات", "🔁", "مين بياخد خطوات الاعتماد بتاعة مين وقت الغياب", reverse("substitutes"),
-             p["substitutes"]["view"]),
-        ]),
-        ("system", "الحماية والنظام", "🔒", "الدخول والسجلات والربط والجهاز", [
-            ("الإعدادات العامة", "⚙", "الدرجات، أيام الإجازة، الزيارة الليلية، الصور، الموقع، الخطة وحدود الجهاز",
-             reverse("general_settings"), p["general"]["view"]),
-            ("التنبيهات", "🔔", "كل تنبيه في البرنامج: شغال ولا لأ، مين يوصله ونصه", reverse("alert_settings"),
-             any(alerts.may(request.user, part["view"]) for part in alerts.parts())),
-            ("الحماية وسجل الدخول", "🛡", "منع البرامج الآلية والشبكات الغريبة، ومين دخل من فين",
-             reverse("security"), p["syslog"]["view"]),
-            ("سجل النظام", "📜", "مين غيّر إيه في المستخدمين والصلاحيات والبنود والإعدادات، وإمتى", reverse("syslog"),
-             p["syslog"]["view"]),
-            ("مفاتيح الـAPI و MCP", "🔌", "الربط مع برامج تانية", reverse("api_docs"), p["api"]["view"]),
-            # allowed to connect Claude but not to see the API keys: the same page, MCP part only
-            ("ربط Claude (MCP) والـAPI", "🤖", "لينك الـMCP ومفاتيح API بصلاحياتك", reverse("api_docs") + "#mcp",
-             p["mcp"] and not p["api"]["view"]),
-            ("المحذوفات", "🗑", "التقارير اللي اتمسحت", reverse("trash"), p["trash"]["view"]),
-            ("موارد الجهاز", "🖥", "المعالج والذاكرة والمساحة وحالة الخدمات", reverse("server"),
-             p["server"]["view"]),
-        ]),
-    ]
-    shown = [{"key": key, "title": title, "icon": icon, "help": help_, "cards": [c for c in cards if c[4]]}
-             for key, title, icon, help_, cards in groups]
-    return render(request, "quality/settings.html", {"groups": [g for g in shown if g["cards"]]})

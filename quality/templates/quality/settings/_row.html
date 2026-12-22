@@ -1,0 +1,8 @@
+{# One setting on a line: its name, then its switch or its box. `r`: {"f": the bound field, "unit": the word after a number}. #}
+{% with f=r.f %}
+<div class="set-row">
+  <label for="{{ f.id_for_label }}"><b>{{ f.label }}</b>{% if f.help_text %}<small>{{ f.help_text }}</small>{% endif %}
+    {% for e in f.errors %}<small class="set-err">{{ e }}</small>{% endfor %}</label>
+  {% if f.field.widget.input_type == "checkbox" %}{{ f }}{% else %}<span class="set-num">{{ f }}<small>{{ r.unit }}</small></span>{% endif %}
+</div>
+{% endwith %}

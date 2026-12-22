@@ -29,7 +29,7 @@ Rules for working on this app («إدارة الجودة», Django). Follow them
 - Big parts of the app are packages (folders) with one file per job and an `__init__.py` that imports their names,
   so the rest of the app imports from the package (`from .models import Branch`, `from . import workflow`):
   `models/`, `views/`, `permissions/`, `accounts/`, `workflow/`, `approval/`, `api/`, `api_more/`, `monitor/`,
-  `complaints/`, `alerts/`, `deleted/`, `exports/`, `causes/` and `owned/`.
+  `complaints/`, `alerts/`, `deleted/`, `exports/`, `causes/`, `owned/` and `hub/`.
   The `__init__.py` of each lists its files and what each one does: read it first.
   A new file in a package: add its names to the package's `__init__.py`.
 - Tests are in `quality/tests/`, one `test_<part>.py` per part of the app (that `__init__.py` imports nothing).
@@ -58,12 +58,14 @@ Rules for working on this app («إدارة الجودة», Django). Follow them
   Each such value lives in the database and can be edited and changed from a settings page in the app.
 - Keep a value's default in code only as the starting value of its settings field, never as the value used.
 - Reuse what exists: a one-row settings model (as `DigestSettings`, `MonthlySettings`, `SecuritySettings`),
-  its settings page, and a card on «الإعدادات» (`settings_hub` in `quality/suppliers.py`) shown only to people
+  its settings page, and a card on «الإعدادات» (a line in `quality/hub/groups.py`) shown only to people
   with its permission (`quality/permissions/`). A new setting goes in the existing settings of its part first;
   make a new settings model / page only when none fits.
 - Every alert (notification) is listed in its part's alert list and sent with `alerts.text("part.code", …)`
   (`quality/alerts/`): it can then be switched off, its text changed and, when it goes to a group, its people
   changed, from its part's settings page (`{% part_alerts "part" %}`) and «الإعدادات › التنبيهات».
+- A settings page shows the few settings people change often; the rest go under «اختيارات أكتر», and what a stopped
+  switch doesn't need is hidden (`settings.css`: `set-row`, `set-more`, `set-step`; `SECTIONS` in `general_page.py`).
 - A change in settings takes effect without a code change or a restart. Add a test that changing the setting
   changes the behaviour.
 

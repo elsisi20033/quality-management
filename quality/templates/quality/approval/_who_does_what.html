@@ -1,0 +1,6 @@
+{# Who approves and who writes the corrective action: shown here, set from the jobs' permissions. #}
+<details class="set-more" id="who"><summary>مين بيعتمد ومين بيكتب الإجراء؟</summary>
+  <p><b>بيعتمد ويراجع الإجراء التصحيحي:</b> {{ approvers_label }}{% if chain %}<br><small class="muted">مديرين صاحب {% if kind == "visit" %}الزيارة{% else %}التقرير{% endif %} في الهيكل (أول وظيفة فوقه فيها حد) لو معاهم الصلاحية.</small>{% endif %}</p>
+  <p><b>بيكتب الإجراء التصحيحي لفروعه:</b> {{ capa_label }}<br><small class="muted">ولو الفرع ملوش حد، المعتمد هو اللي بيكتبه.</small></p>
+  <p class="muted">بيتحددوا من صلاحيات الوظايف، سطر «{{ kind_label }}»: «يعتمد» و«إجراء تصحيحي»{% if perm.jobs.view %}، من <a href="{% url 'org' %}">الوظايف والإدارات</a>{% endif %}.</p>
+</details>

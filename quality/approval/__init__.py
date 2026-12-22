@@ -8,7 +8,8 @@ its follow-up board, and «إعدادات الاعتماد». The steps themselv
   photo, the owner and date of all items)
 - approvals_page.py: the «الاعتماد» page, the follow-up board per branch / manager and the month's numbers
 - dept_part.py: the departments' items on the «الاعتماد» page (what waits, the list, the numbers, «لكل إدارة»)
-- settings_page.py: «إعدادات الاعتماد»
+- settings_page.py: «إعدادات الاعتماد»: the form, reading it and saving it
+- settings_steps.py: how that page is laid out: the steps, their one-line summaries and «اختيارات أكتر»
 
 Everything is imported here, so urls.py keeps writing `approval.decide`."""
 from .decide import approval_context, _visit, decide
@@ -20,5 +21,5 @@ from .capa_item import (
 from .approvals_page import _approves, approvals, BOARD_PERIODS, _sees_board, _capa_board, _month_stats
 from . import dept_part
 from .settings_page import (
-    ROUTING_FIELDS, MAX_STEPS, PolicyForm, _jobs, _audiences, _routing, approval_settings, _who,
+    ROUTING_FIELDS, MAX_STEPS, PolicyForm, _jobs, _audiences, _routing, approval_settings,
 )

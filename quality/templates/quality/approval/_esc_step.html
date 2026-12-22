@@ -1,0 +1,4 @@
+{# One escalation step: after how many hours, and who is told. `st`: {"n", "hours", "to", "names"}. #}
+<div class="set-row"><label for="esc{{ st.n }}"><b>{% if st.hours %}تصعيد بعد{% else %}خطوة جديدة بعد{% endif %}</b></label>
+  <span class="set-num"><input class="input num" type="number" id="esc{{ st.n }}" name="esc_hours_{{ st.n }}" value="{{ st.hours }}" min="1" max="720" inputmode="numeric"><small>ساعة</small></span></div>
+{% with n=st.n|stringformat:"d" %}{% with field="esc_to_"|add:n %}{% include "quality/settings/_people.html" with label="يروح لمين" note="" names=st.names chosen=st.to %}{% endwith %}{% endwith %}

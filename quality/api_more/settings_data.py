@@ -12,7 +12,7 @@ def _general():
     field = lambda name: s._meta.get_field(name).verbose_name
     value = lambda name: bool(s.logo) if name == "logo" else getattr(s, name)   # the logo: is there one?
     return [{"section": key, "title": title, "settings": [{"key": f, "name": field(f), "value": value(f)}
-                                                          for f in fields]} for key, _, title, fields in SECTIONS]
+                                                          for f in (*basic, *more)]} for key, _, title, basic, more in SECTIONS]
 
 
 def _alerts(user):

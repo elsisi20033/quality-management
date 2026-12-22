@@ -1,22 +1,29 @@
 {% extends "quality/base.html" %}
 {% load alert_tags quality_tags %}
 {% block title %}الإعدادات العامة — الإعدادات{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'settings.css' %}">{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>⚙ الإعدادات العامة</h1><p>الأرقام اللي البرنامج كله شغال بيها. أي تغيير بيشتغل على طول، وبيتسجل في «سجل النظام».</p></div>
-  <a class="btn ghost" href="{% url 'settings' %}">← الإعدادات</a>
+  <div><h1>{% if only and back.page %}{{ back.page }}{% else %}الإعدادات العامة{% endif %}</h1>
+    <p>أي تغيير بيشتغل على طول، وبيتسجل في «سجل النظام».</p></div>
 </div>
-<nav class="rtabs" aria-label="أقسام الإعدادات العامة">{% for key, icon, title, fields in form.sections %}<a href="#gen-{{ key }}">{{ icon }} {{ title }}</a>{% endfor %}</nav>
 {% if form.errors %}<div class="note-box forced">⚠️ فيه حاجات محتاجة تتصلّح تحت.</div>{% endif %}
-<form method="post" enctype="multipart/form-data">{% csrf_token %}
-  {% for key, icon, title, fields in form.sections %}
-  <fieldset class="card" id="gen-{{ key }}" {% if not can_edit %}disabled{% endif %}>
-    <div class="card-title">{{ icon }} {{ title }}</div>
-    <div class="grid g2">{% for f in fields %}{% include "quality/_setting_field.html" %}{% endfor %}</div>
-  </fieldset>
+{# with no sections chosen the whole page would be very long: each section is closed until it's needed #}
+<form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}
+  {% for s in sections %}
+  <details class="card fold set-sec" id="gen-{{ s.key }}"{% if s.wrong or only and sections|length < 3 %} open{% endif %}>
+    <summary class="fold-head"><span class="card-title">{{ s.icon }} {{ s.title }}</span>{% include "quality/settings/_chev.html" %}</summary>
+    <fieldset class="fold-body plain" {% if not can_edit %}disabled{% endif %}>
+      {% if s.basic %}<div class="grid g2">{% for f in s.basic %}{% include "quality/_setting_field.html" %}{% endfor %}</div>{% endif %}
+      {% if s.more and s.basic %}
+      <details class="set-more"{% if s.more_wrong %} open{% endif %}><summary><span>اختيارات أكتر (<bdi class="num">{{ s.more|length }}</bdi>)</span></summary>
+        <div class="grid g2">{% for f in s.more %}{% include "quality/_setting_field.html" %}{% endfor %}</div></details>
+      {% elif s.more %}<div class="grid g2">{% for f in s.more %}{% include "quality/_setting_field.html" %}{% endfor %}</div>{% endif %}
+    </fieldset>
+  </details>
   {% endfor %}
   {% if can_edit %}<div class="capa-bar"><button class="btn">💾 حفظ الإعدادات</button></div>{% endif %}
 </form>
-<script src="{% asset 'order-list.js' %}"></script>
-{% part_alerts "exports" %}
+<script src="{% asset 'order-list.js' %}"></script><script src="{% asset 'settings.js' %}"></script>
+{% if not only or "exports" in only %}{% part_alerts "exports" %}{% endif %}
 {% endblock %}

@@ -49,7 +49,8 @@ class ComplaintTests(LoggedIn):
 
     def test_settings_hub_groups(self):
         html = self.client.get(reverse("settings")).content.decode()
-        for title in ("إعدادات الجودة", "الموردين والاستلام", "إعدادات الشكاوى", "إعدادات المستخدمين", "الحماية والنظام"):
+        for title in ("الفروع والتقارير", "الاعتماد والإجراء التصحيحي", "الشكاوى", "الموردين والاستلام",
+                      "الناس والصلاحيات", "التنبيهات والتقارير الدورية", "شكل البرنامج والنظام"):
             self.assertIn(title, html)
         self.assertIn(reverse("complaint_settings"), html)
         bm = self.user("bm", "branch_manager", [self.bahr])
