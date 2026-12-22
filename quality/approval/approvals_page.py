@@ -123,10 +123,11 @@ def _capa_board(visits, period):
         elif e.capa_submitted_at:
             r["on_time" if e.capa_submitted_at <= due else "late"] += 1
             for a in e.actions.all():
-                if a.dispute == "open" or (a.dispute == "accepted" and not a.line.problem):
+                if a.dispute == "open" or (a.dispute == "accepted" and not a.line.problem) \
+                        or a.mode == "dept":   # put on another department: no cause or photo asked of the branch
                     continue
                 r["items"] += 1
-                r["complete"] += bool(a.cause.strip() and a.photos.all())
+                r["complete"] += bool(a.cause.strip() and a.fix_photos)
         elif now > due:
             r["open_late"] += 1
         else:

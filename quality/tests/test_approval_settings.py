@@ -440,7 +440,7 @@ class OpsApprovalAndSubstituteTests(TestCase):
         from ..models import ApprovalPolicy
         e = self.in_capa()
         self.client.force_login(self.ops)
-        self.assertNotContains(self.client.get(reverse("capa", args=[e.pk])), "dispute_set_")   # can't object
+        self.assertNotContains(self.client.get(reverse("capa", args=[e.pk])), 'value="dispute"')   # can't object
         a = e.actions.get()
         self.client.post(reverse("capa", args=[e.pk]), {
             "action": "submit", f"cause_{a.pk}": "س", f"immediate_{a.pk}": "ف", f"preventive_{a.pk}": "و",

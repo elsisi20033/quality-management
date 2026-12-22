@@ -7,13 +7,16 @@ from .common import _page, _range
 def action_json(a, photo_ref):
     """One corrective action (and the objection to the item's rating, if any)."""
     out = {
+        "answer": a.mode or a.answer or "waiting",   # action | dept (put on another department) | dispute
         "cause": a.cause, "immediate": a.immediate, "preventive": a.preventive, "owner": a.owner, "due": a.due,
         "review": a.review or "waiting", "review_label": a.get_review_display() if a.review else "لسه",
         "review_note": a.review_note, "updated_by": _user(a.updated_by), "updated_at": a.updated_at,
-        "photos_after_fix": [photo_ref(p) for p in a.photos.all()],
+        "photos_after_fix": [photo_ref(p) for p in a.fix_photos],
     }
     out["cause_type"] = a.cause_type.name if a.cause_type else None
-    if a.dept:   # its cause type sent it to a department
+    if a.mode == "dept":   # «المشكلة تبع إدارة تانية»
+        out["put_on_department"] = {"name": a.picked_dept.name if a.picked_dept else None, "reason": a.dept_reason}
+    if a.dept:   # sent to a department: by its cause type, or by the branch's choice
         out["department"] = {"name": a.dept.name, "sent_at": a.dept_at, "reply": a.dept_reply,
                              "answered_by": _user(a.dept_by), "answered_at": a.dept_done_at}
     if a.verify:   # «اتنفذ فعلاً؟», checked in a later visit
@@ -21,6 +24,7 @@ def action_json(a, photo_ref):
                              "by": _user(a.verify_by), "at": a.verify_at, "visit": a.verify_in_id}
     if a.dispute:
         out["dispute"] = {"status": a.dispute, "label": a.get_dispute_display(), "reason": a.dispute_reason,
+                          "photos": [photo_ref(p) for p in a.dispute_photos],
                           "proposed_rating": a.dispute_rating, "rating_before": a.dispute_old,
                           "reply": a.dispute_reply, "by": _user(a.dispute_by), "at": a.dispute_at,
                           "decided_by": _user(a.dispute_decided_by), "decided_at": a.dispute_decided_at,
@@ -64,7 +68,7 @@ def data_actions(bqs, branch=None, date_from=None, date_to=None, state=None, lim
         evs = evs.filter(date__lte=d_to)
     qs = (CorrectiveAction.objects.filter(evaluation__in=evs)
           .select_related("evaluation__branch", "line", "updated_by", "dispute_by", "dispute_decided_by",
-                          "cause_type", "dept", "dept_by", "verify_by")
+                          "cause_type", "picked_dept", "dept", "dept_by", "verify_by")
           .prefetch_related("photos").order_by("-evaluation__date", "evaluation_id", "line_id"))
     if state:
         if state not in ACTION_STATES:

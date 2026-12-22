@@ -25,8 +25,9 @@
         {% endif %}
       {% else %}
         {% if a.cause_type %}<dt>نوع السبب</dt><dd>{{ a.cause_type.name }}</dd>{% endif %}
-        <dt>السبب زي ما كتبه الفرع</dt><dd>{{ a.cause|default:"—"|linebreaksbr }}</dd>
-        <dt>الفرع عمل إيه</dt><dd>{{ a.immediate|default:"—"|linebreaksbr }}</dd>
+        {% if a.mode == "dept" %}<dt>ليه المشكلة تبعكم (من الفرع)</dt><dd>{{ a.dept_reason|default:"—"|linebreaksbr }}</dd>
+        {% else %}<dt>السبب زي ما كتبه الفرع</dt><dd>{{ a.cause|default:"—"|linebreaksbr }}</dd>
+        <dt>الفرع عمل إيه</dt><dd>{{ a.immediate|default:"—"|linebreaksbr }}</dd>{% endif %}
         {% if a.dept_done_at %}<dt>رد الإدارة</dt><dd>{{ a.dept_reply|linebreaksbr }} <span class="muted">— {{ a.dept_by.get_full_name|default:a.dept_by.username|default:"" }} <bdi class="num">{{ a.dept_done_at|date:"Y-m-d" }}</bdi></span></dd>{% endif %}
       {% endif %}
     </dl>

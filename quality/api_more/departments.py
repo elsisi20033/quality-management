@@ -58,7 +58,8 @@ def _cause_item(a):
     from ..causes.routing import deadline
     return {**_base(a, "cause"), "state": "done" if a.dept_done_at else "open", "asked_at": a.dept_at,
             "deadline": deadline(a, workflow.policy(a.evaluation.kind)) if a.dept_at else None,
-            "cause_type": a.cause_type.name if a.cause_type else None, "cause": a.cause,
+            "cause_type": a.cause_type.name if a.cause_type else None,
+            "cause": a.dept_reason if a.mode == "dept" else a.cause, "put_by_branch": a.mode == "dept",
             "reply": a.dept_reply, "answered_by": _user(a.dept_by), "answered_at": a.dept_done_at}
 
 
@@ -74,7 +75,8 @@ def _owned_item(a):
 
 
 def data_department_items(bqs, state="open", department=None, limit=100, offset=0, user=None):
-    """The problem items sent to a department, newest first: because of their cause type, or because the department
+    """The problem items sent to a department, newest first: because of their cause type or the
+    branch's choice («المشكلة تبع إدارة تانية»), or because the department
     answers for them. As on the page: a department's people see their own; whoever may open «إعدادات الاعتماد» sees
     every department's. Needs «بنود الإدارات: يشوف»."""
     from ..approval import dept_part
@@ -91,4 +93,4 @@ def data_department_items(bqs, state="open", department=None, limit=100, offset=
     rows.sort(key=lambda r: r["asked_at"] or timezone.now(), reverse=True)
     limit, offset, page = _page(rows, limit, offset)
     return {"count": len(rows), "limit": limit, "offset": offset, "state": state, "results": page,
-            "sent_for": {"cause": "the branch manager's cause type sent it", "owned": "the department answers for it"}}
+            "sent_for": {"cause": "the branch manager's cause type or choice sent it", "owned": "the department answers for it"}}

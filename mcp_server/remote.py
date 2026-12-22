@@ -177,7 +177,8 @@ async def list_corrective_actions(branch_id: int | None = None, date_from: str |
                                   limit: int = 50, offset: int = 0) -> dict:
     """Corrective actions written by branch managers for problem items (newest report first): the item, its rating
     and note, cause, immediate and preventive action, owner, due date, the reviewer's decision, photo ids after the
-    fix (get_photo kind='action') and any objection to the item's rating with its outcome.
+    fix (get_photo kind='action') and any objection to the item's rating with its photos and outcome. `answer` says how
+    the branch answered: 'action', 'dept' (put on another department, with the reasons: put_on_department) or 'dispute'.
     state: 'open' (not reviewed yet), 'accepted', 'rejected' or 'disputed'. Filter by branch, report date and report."""
     return await _run(api_more.data_actions, branch_id, date_from, date_to, state, limit, offset, report)
 
@@ -333,7 +334,7 @@ async def list_departments(date_from: str | None = None, date_to: str | None = N
 async def department_items(state: str = "open", department_id: int | None = None, limit: int = 50,
                            offset: int = 0) -> dict:
     """Problem items sent to a department to answer, newest first, with the deadline and the answer. sent_for: 'cause'
-    (the branch manager's cause type sent it, e.g. maintenance) or 'owned' (the department answers for the item, e.g.
+    (the branch manager's cause type or choice sent it, e.g. maintenance) or 'owned' (the department answers for the item, e.g.
     delivery). state: 'open', 'sent' (waiting for the quality manager's review) or 'done'. You see your own
     department's items; the quality manager sees every department's (filter with department_id)."""
     return await _run(api_more.data_department_items, state, department_id, limit, offset)

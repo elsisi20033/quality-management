@@ -50,7 +50,7 @@ class CapaDisputeTests(TestCase):
         e = self.approved()
         self.client.force_login(self.bm)
         r = self.client.get(reverse("capa", args=[e.pk]))
-        self.assertContains(r, "dispute_set_")
+        self.assertContains(r, 'value="dispute"')
 
     def test_dispute_needs_reason(self):
         e = self.approved()
@@ -105,7 +105,7 @@ class CapaDisputeTests(TestCase):
         self.assertEqual(e.lines.get(item=self.a).rating, 1)
         # no second dispute; the action is now required
         self.client.force_login(self.bm)
-        self.assertNotContains(self.client.get(reverse("capa", args=[e.pk])), "dispute_set_")
+        self.assertNotContains(self.client.get(reverse("capa", args=[e.pk])), 'value="dispute"')
         self.write_capa(e)
         e.refresh_from_db()
         self.assertEqual(e.status, "capa_review")
@@ -165,7 +165,7 @@ class CapaDisputeTests(TestCase):
             caps=sorted(role_caps("branch_manager") - {"report.quality.dispute"}))
         e = self.approved()
         self.client.force_login(self.bm)
-        self.assertNotContains(self.client.get(reverse("capa", args=[e.pk])), "dispute_set_")
+        self.assertNotContains(self.client.get(reverse("capa", args=[e.pk])), 'value="dispute"')
         self.dispute(e)
         e.refresh_from_db()
         self.assertEqual(e.actions.get().dispute, "")

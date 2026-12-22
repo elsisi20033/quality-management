@@ -107,15 +107,23 @@ def reject_visit(e, user, reason, pol=None):
     # approved, and then they hear about it as usual
 
 
+def _in_short(a):
+    """What the branch answered for one item, in a few words, for the alert."""
+    if a.mode == "dept" and a.picked_dept:
+        return f"تبع {a.picked_dept.name}"
+    return a.preventive[:60]
+
+
 def submit_capa(e, user, pol=None):
     pol = pol or policy(e.kind)
     now = timezone.now()
     first = e.status == "capa"
-    for a in e.actions.all():
+    for a in e.actions.select_related("cause_type").prefetch_related("photos"):
         if a.review == "rejected":
             a.review = ""
-            a.save(update_fields=["review"])
-    actions = list(e.actions.select_related("line"))
+        a.drop_unused()
+        a.save(update_fields=["review", "cause", "immediate", "preventive", "cause_type", "picked_dept", "dept_reason"])
+    actions = list(e.actions.select_related("line", "picked_dept"))
     disputes = [a for a in actions if a.dispute == "open"]
     now_ = timezone.now()
     for a in disputes:
@@ -125,7 +133,7 @@ def submit_capa(e, user, pol=None):
     _log(e, user, "capa_submitted" if first else "capa_resubmitted",
          extra=[_dispute_detail(a, "filed", a.dispute_reason) for a in disputes])
     todo = [a for a in actions if a.dispute != "open" and not a.superseded]   # the actions written this time
-    short = " | ".join(f"{a.line.item_name[:40]}: {a.preventive[:60]}" for a in todo[:2])
+    short = " | ".join(f"{a.line.item_name[:40]}: {_in_short(a)}" for a in todo[:2])
     objected = f" · ⚖ {len(disputes)} اعتراض على التقييم" if disputes else ""
     # a dispute always needs someone to answer it, even when reviewing the actions is switched off
     review = pol.capa_review or bool(disputes)
@@ -224,6 +232,9 @@ def close(e, user, pol=None, quiet=False):
     pol = pol or policy(e.kind)
     now = timezone.now()
     _set(e, status="closed", closed_at=now, deadline=None, stage_at=now)
+    # items the branch put on another department go to it now that they are accepted (causes/routing.py)
+    from ..causes import route_accepted
+    route_accepted(e, pol)
     if not quiet:
         tell(e, "closed", alert("closed", التقرير=what(e), الزيارة=name(e)), url(e), pol, skip=user)
 

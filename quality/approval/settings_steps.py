@@ -23,7 +23,7 @@ UNITS = {"effect_days": "يوم", "habit_days": "يوم", "habit_count": "مرة
 # (key, title, help, fields) of the parts under the steps
 EXTRAS = [
     ("depts", "بنود الإدارات", "البند اللي سببه أو مسؤوليته على إدارة تانية (زي الدليفري أو الصيانة) بيروح لها ترد عليه.",
-     ["dept_routing", "dept_hours", "owned_route", "owned_review"]),
+     ["dept_choice", "dept_after_review", "dept_routing", "dept_hours", "owned_route", "owned_review"]),
     ("hours", "حساب الساعات والغياب", "", ["working_days", "step_in"]),
 ]
 
