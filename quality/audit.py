@@ -88,6 +88,7 @@ def _models():
         m.ApprovalPolicy: ("approval_settings", "إعدادات الاعتماد", {"no_add": True}),
         m.DigestSettings: ("digest", "إعدادات التقرير الأسبوعي", {"no_add": True}),
         m.MonthlySettings: ("digest", "إعدادات التقرير الشهري", {"no_add": True}),
+        m.EarlySettings: ("early", "إعدادات الإنذار المبكر", {"no_add": True}),
         m.Product: ("supplier_data", "منتج", {}),
         m.Supplier: ("supplier_data", "مورد", {}),
         m.RejectReason: ("supplier_data", "سبب رفض / ملاحظة قبول", {}),

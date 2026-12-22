@@ -15,6 +15,7 @@ from .admin_data import (
 from .analysis_data import data_item_analysis, data_plan_followup, data_readings, data_targets
 from .complaints import complaint_photo_for, data_complaint, data_complaint_lists, data_complaints
 from .departments import data_department_items, data_departments
+from .early import data_early_warnings
 from .followup import data_action_followup, data_approvals
 from .org_data import data_jobs, data_people, data_periodic, data_plan
 from .saved import data_saved_report, data_saved_reports
@@ -206,6 +207,11 @@ def plan_followup(request):
 
 
 @endpoint
+def early_warnings(request):
+    return _json(data_early_warnings(_b(request), user=_u(request)))
+
+
+@endpoint
 def settings(request):
     return _json(data_settings(_b(request), user=_u(request)))
 
@@ -299,6 +305,9 @@ ROUTES = [
     ("targets", "api_targets", targets, "Targets per branch and section", [("report", "string", "report key")]),
     ("plan/followup", "api_plan_followup", plan_followup, "How well each person kept to the visit plan, and the "
      "branches that need a visit most", []),
+    ("early-warnings", "api_early_warnings", early_warnings, "Branches whose rating dropped (kind score: before / now "
+     "in %, span = visits) or whose complaints rose (kind complaints: usual / now, span = days), open and ended lately",
+     []),
     ("settings", "api_settings", settings, "The settings as they are now: general, report types, cause types and "
      "alerts (the parts the user may open)", []),
     ("saved-reports", "api_saved_reports", saved_reports, "Saved reports of the report builder", []),

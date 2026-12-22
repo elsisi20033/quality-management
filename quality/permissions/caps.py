@@ -72,6 +72,8 @@ AREAS = [
     ("export", "تصدير PDF و Excel", "", ("view",)),
     ("due_watch", "الفروع اللي لسه معملتش", "في اللوحة، ونسخة من تنبيهات التأخير للي تحته", ("view",)),
     ("digest", "التقرير الأسبوعي", "يفتح التقارير / يغيّر إعداداته ويعمله يدوي", ("view", "edit")),
+    ("early", "📉 الإنذار المبكر", "يشوف الفروع اللي تقييمها نزل أو شكاويها زادت ويتبلغ بيها / يغيّر إعداداته",
+     ("view", "edit")),
     ("team", "فريقي", "اللي تحته في الهيكل وبيعملوا إيه", ("view",)),
     ("departments", "🏢 لوحات الإدارات", "تقارير كل إدارة قدام أهدافها، والشكاوى اللي بتروحلها، وعدد ناسها", ("view",)),
     ("team_map", "خريطة الفريق", "أماكن المشرفين وهما في الشيفت", ("view",)),
@@ -93,7 +95,7 @@ CAP_GROUPS = [
     ("reports", "📋", "التقارير", ()),
     ("quality", "🛡", "الجودة والتقييمات والاعتماد",
      ("pending", "approvals", "visit_date", "audit", "geo", "approval_settings", "dept_items", "branches", "items", "rtypes",
-      "targets", "plan", "due_watch", "digest", "analysis", "builder", "export")),
+      "targets", "plan", "due_watch", "early", "digest", "analysis", "builder", "export")),
     ("suppliers", "🚚", "الموردين والاستلام", ("supplier", "supplier_data")),
     ("complaints", "💬", "الشكاوى",
      ("complaint", "complaint_feedback", "complaint_charge", "complaint_who", "complaint_phone", "complaint_safety",
@@ -200,7 +202,7 @@ def caps_summary(caps):
 def _defaults():
     """The built-in jobs' starting permissions (same access as before the matrix)."""
     full = lambda *areas: {f"{a}.{x}" for a in areas for x in ("view", "edit", "delete")}
-    everyone = {"approvals.view", "analysis.view", "export.view"}
+    everyone = {"approvals.view", "analysis.view", "export.view", "early.view"}
     rep = lambda key, acts: {report_cap(key, {"v": "view", "e": "edit", "d": "delete", "a": "approve",
                                               "c": "capa", "x": "dispute"}[x]) for x in acts}
     return {
@@ -210,6 +212,7 @@ def _defaults():
                             *full("branches", "items", "rtypes"),
                             "targets.view", "targets.edit",
                             "plan.view", "plan.edit", "plan.delete", "due_watch.view", "digest.view", "digest.edit",
+                            "early.edit",
                             "team.view", "team_map.view", *full("supplier", "supplier_data"),
                             "complaint.view", "complaint.approve", *full("complaint_data")},
         "inspector": {"shift", *everyone, *rep("quality", "ve"), *rep("maintenance", "ve"), "pending.view",

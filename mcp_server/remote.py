@@ -76,7 +76,7 @@ server = MCPServer(
         "(list_complaints, get_complaint, complaint_lists), the visit plan (visit_plan), "
         "the weekly and monthly reports (periodic_reports), people and jobs (list_people, org_chart), the approval "
         "settings, deleted reports and other deleted things, the system log and sign-ins, and the server's resources. "
-        "Following up: pending_approvals, corrective_action_followup, plan_followup, item_analysis, item_readings "
+        "Following up: pending_approvals, corrective_action_followup, plan_followup, early_warnings, item_analysis, item_readings "
         "and list_targets; departments: list_departments and department_items (an item with a `department` is that "
         "department's, not in the branch's percentage: see department_levels); the report builder's saved reports "
         "(list_saved_reports, run_saved_report); and app_settings. "
@@ -384,6 +384,14 @@ async def plan_followup() -> dict:
     """How well each person kept to the visit plan lately (planned, done, on the day, missed), and, if you plan visits,
     the branches that need a visit most and why."""
     return await _run(api_more.data_plan_followup)
+
+
+@server.tool(annotations=READ_ONLY)
+async def early_warnings() -> dict:
+    """Early warnings: branches whose rating dropped (kind 'score': `before` and `now` are average percentages, `span` the
+    number of latest visits) or whose complaints rose (kind 'complaints': `before` is the usual number, `now` the number
+    in the last `span` days). `open` = still there, `ended` = got better lately."""
+    return await _run(api_more.data_early_warnings)
 
 
 @server.tool(annotations=READ_ONLY)
