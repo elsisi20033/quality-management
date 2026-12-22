@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("quality", "0086_drop_rejects_to"),
+        ("quality", "0087_offline_visits"),
     ]
 
     operations = [

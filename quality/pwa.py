@@ -1,5 +1,5 @@
-"""Service worker for the installable app: keeps the app files and an empty evaluation form per branch
-on the phone, so the form opens with no connection. Drafts and the upload queue live in offline.js."""
+"""Service worker for the installable app: keeps the app files, an empty evaluation form per branch and the latest
+visits on the phone, so they open with no connection. Drafts and the upload queue live in offline.js."""
 import hashlib
 from pathlib import Path
 
@@ -11,10 +11,11 @@ from django.views.decorators.http import require_GET
 STATIC = Path(__file__).resolve().parent / "static" / "quality"
 # files the form needs, with the same ?v= the pages use (bump both together)
 ASSET_VERSIONS = {"base.css": "6", "pages.css": "8", "features.css": "17", "entry.js": "20", "entry-photos.js": "2", "photo-picker.js": "1",
-                  "entry-save.js": "2", "capa.css": "2", "capa.js": "3", "offline.js": "6", "geo.js": "5", "push.js": "1",
+                  "entry-save.js": "2", "capa.css": "2", "capa.js": "3", "offline.js": "7", "offline-visits.js": "1", "geo.js": "5", "push.js": "1",
                   "contact-pick.js": "1", "exports.js": "2", "builder.js": "1",
-                  "followup.css": "5", "order-list.js": "1", "verify.js": "1", "by-time.css": "1",
+                  "followup.css": "6", "order-list.js": "1", "verify.js": "2", "by-time.css": "1",
                   "settings.css": "2", "settings.js": "2"}
+SW_FILES = ["sw.js", "sw-visits.js"]   # the service worker's parts, joined in this order into /sw.js
 PRECACHE = [
     *(static(f"quality/{name}") + f"?v={v}" for name, v in ASSET_VERSIONS.items()),
     # the app's icons and manifest (quality/brand.py) are fetched by the pages themselves, with the logo's version
@@ -27,7 +28,7 @@ def asset_url(name):
 
 def _version():
     h = hashlib.sha256()
-    for path in [STATIC / "sw.js", *(STATIC / n for n in ASSET_VERSIONS)]:
+    for path in [STATIC / n for n in (*SW_FILES, *ASSET_VERSIONS)]:
         try:
             h.update(path.read_bytes())
         except OSError:
@@ -40,7 +41,7 @@ def _version():
 def service_worker(request):
     import json
 
-    body = (STATIC / "sw.js").read_text(encoding="utf-8")
+    body = "\n".join((STATIC / name).read_text(encoding="utf-8") for name in SW_FILES)
     body = body.replace("__VERSION__", _version()).replace("__PRECACHE__", json.dumps(PRECACHE))
     resp = HttpResponse(body, content_type="application/javascript; charset=utf-8")
     resp["Cache-Control"] = "no-cache"        # the browser checks for a new worker on every visit

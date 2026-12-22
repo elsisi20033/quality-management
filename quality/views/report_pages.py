@@ -24,6 +24,7 @@ from ..models import (
     report_types,
     rtype,
 )
+from ..offline_visits import visit_info
 from ..permissions import (
     allowed_branches,
     can,
@@ -148,6 +149,7 @@ def evaluation_detail(request, pk):
     return render(request, "quality/detail.html", {
         "e": evaluation, "sections": sections, "score": score, "max_total": max_total, "percent": percent,
         "counts": counts, "top": top,
+        "visit_info": None if evaluation.deleted_at else visit_info(request.user, evaluation),
         # each department's own percentage, outside the branch's, and where its corrective actions are
         "owned": owned.report_levels(evaluation, lines),
         "can_edit": can_edit,
