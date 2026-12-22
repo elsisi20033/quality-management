@@ -41,8 +41,8 @@ main{max-width:1080px;margin:0 auto;padding:22px 16px 140px}
   .topbar{backdrop-filter:none;background:var(--surface)}
   .topbar .nav{position:fixed;bottom:0;inset-inline:0;border-radius:0;border:0;border-top:1px solid var(--line);background:var(--surface);justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:30}
   .nav a{flex-direction:column;gap:2px;font-size:11.5px;padding:6px 10px}
-  /* 7 links or more (with «الشكاوى»): share the width so none is pushed off the screen */
-  .topbar .nav:has(> a:nth-child(7)) a{flex:1 1 0;min-width:0;padding:6px 2px;font-size:11px;text-align:center}
+  /* 6 links or more: share the width so none is pushed off the screen */
+  .topbar .nav:has(> a:nth-child(6)) a{flex:1 1 0;min-width:0;padding:6px 2px;font-size:11px;text-align:center}
   .nav a.on{box-shadow:none;background:var(--brand-soft)}
   main{padding-bottom:calc(126px + var(--nav-h,64px))}
   html.kb-open .topbar .nav{display:none}

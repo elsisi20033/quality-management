@@ -37,6 +37,12 @@ PHONES = [{"width": 320, "height": 640}, {"width": 393, "height": 851}]
 # Says which elements stick out of the screen, so a failure names what to fix.
 FIND_WIDE = """() => {
   const w = document.documentElement.clientWidth, out = [];
+  // the menu at the bottom is fixed: a link pushed off the screen doesn't make the page wider, so it is checked by itself
+  document.querySelectorAll('.topbar .nav a').forEach(a => {
+    const r = a.getBoundingClientRect();
+    if (r.width && (r.left < -1 || r.right > w + 1)) out.push('menu link «' + a.textContent.trim() + '»');
+  });
+  if (out.length) return out;
   if (document.documentElement.scrollWidth <= w) return out;
   document.querySelectorAll('main *').forEach(e => {
     const r = e.getBoundingClientRect();
@@ -134,3 +140,20 @@ class MobileLayoutTests(StaticLiveServerTestCase):
                     context.close()
             browser.close()
         self.assertEqual(wide, [], "these pages scroll sideways on a phone")
+
+    def test_a_menu_of_any_length_fits(self):
+        """People see 2 to 7 links in the bottom menu, by their permissions: every length fits the narrowest phone."""
+        drop_first = "() => document.querySelector('.topbar .nav a').remove()"
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
+            context = browser.new_context(viewport=PHONES[0], is_mobile=True, has_touch=True)
+            context.add_cookies([{"name": "sessionid", "value": self.session, "url": self.live_server_url}])
+            page = context.new_page()
+            page.goto(self.live_server_url + reverse("settings"))
+            links = page.locator(".topbar .nav a").count()
+            self.assertGreaterEqual(links, 6)   # the system admin sees them all
+            while links > 1:
+                self.assertEqual(page.evaluate(FIND_WIDE), [], f"{links} links")
+                page.evaluate(drop_first)
+                links -= 1
+            browser.close()

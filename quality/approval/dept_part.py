@@ -14,8 +14,8 @@ import datetime
 from django.utils import timezone
 
 from .. import workflow
-from ..models import CorrectiveAction, Department, DeptAction
-from ..permissions import allowed_branches, can
+from ..models import CorrectiveAction, Department, DeptAction, Evaluation
+from ..permissions import allowed_branches, can, scope_reports
 
 MOST_ROWS = 100   # the list of every item shows at most this many (the newest first)
 ON_TIME_GOAL = 80   # the board's colours: green from here (as the branches' table)
@@ -61,6 +61,16 @@ def _row(kind, a, now, user, mine):
             "can_answer": not a.dept_done_at and can(user, "dept_items.edit") and a.dept_id == mine}
 
 
+def _mark_openable(user, rows):
+    """Says on each row whether this person may open its whole report («فتح التقرير»): a department's people often
+    see only their own item, and the link would send them to a «not found» page."""
+    ids = {r["a"].evaluation_id for r in rows}
+    seen = set(scope_reports(user, Evaluation.objects.filter(pk__in=ids)).values_list("pk", flat=True))
+    for r in rows:
+        r["can_open"] = r["a"].evaluation_id in seen
+    return rows
+
+
 def waiting_on(user):
     """«مطلوب منك»: the items this person's department must answer, and the actions they may accept or reject."""
     from ..causes import open_items
@@ -76,7 +86,7 @@ def waiting_on(user):
                 "dept", "cause_type", "line", "evaluation__branch").order_by("dept_at"):
             rows.append(_row("cause", a, now, user, mine))
     rows.sort(key=lambda r: (not r["late"], r["due"] or now))
-    return rows
+    return _mark_openable(user, rows)
 
 
 def items_in(user, state, dept_id=None):
@@ -103,7 +113,7 @@ def every_item(user, params):
     rows = ([_row("owned", a, now, user, mine) for a in owned.order_by("-asked_at")[:MOST_ROWS]]
             + [_row("cause", a, now, user, mine) for a in causes.order_by("-dept_at")[:MOST_ROWS]])
     rows.sort(key=lambda r: r["a"].evaluation.date, reverse=True)
-    return {"rows": rows[:MOST_ROWS], "state": state, "states": LIST_STATES, "dept_id": dept_id, "every": every,
+    return {"rows": _mark_openable(user, rows[:MOST_ROWS]), "state": state, "states": LIST_STATES, "dept_id": dept_id, "every": every,
             "choices": list(Department.objects.filter(active=True)) if every else [], "most": MOST_ROWS}
 
 

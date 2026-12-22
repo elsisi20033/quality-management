@@ -68,8 +68,8 @@
 
   <div class="b-acts">
     <button class="btn">عرض التقرير</button>
-    {% export_background as bg %}
+    {% if perm.export.view %}{% export_background as bg %}
     <button class="btn ghost" formaction="{% url 'builder_xlsx' %}"{% if bg %} data-export="xlsx" data-source="builder"{% endif %}>⬇ Excel</button>
-    <button class="btn ghost" formaction="{% url 'builder_pdf' %}" formtarget="_blank"{% if bg %} data-export="pdf" data-source="builder"{% endif %}>⬇ PDF</button>
+    <button class="btn ghost" formaction="{% url 'builder_pdf' %}" formtarget="_blank"{% if bg %} data-export="pdf" data-source="builder"{% endif %}>⬇ PDF</button>{% endif %}
   </div>
 </form>

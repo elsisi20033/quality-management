@@ -147,6 +147,34 @@ class BuilderTests(LoggedIn):
         self.login_as("inspector")
         self.assertEqual(self.client.get(reverse("builder")).status_code, 403)
 
+    def builder_role(self, export):
+        """Logs in a branch manager whose job opens the builder, with or without the export permission."""
+        from ..models import Role
+        role = Role.objects.get(code="branch_manager")
+        role.caps = [c for c in role.caps if c != "export.view"] + ["builder.view", "complaint.view"]
+        if export:
+            role.caps.append("export.view")
+        role.save()
+        self.login_as("branch_manager", [self.maadi])
+
+    def test_files_need_the_export_permission(self):
+        """The builder without «تصدير»: the report shows on the page, with no Excel / PDF by any way."""
+        from ..models import ReportExport
+        self.builder_role(export=False)
+        query = "?data=complaints&run=1&g1=branch"
+        self.assertNotContains(self.page(query[1:]), "⬇ Excel")
+        for name in ("builder_xlsx", "builder_pdf"):
+            self.assertEqual(self.client.get(reverse(name) + query).status_code, 403, name)
+        self.client.post(reverse("export_start"), {"source": "builder", "fmt": "xlsx", "data": "complaints",
+                                                   "run": "1"}, headers={"x-requested-with": "fetch"})
+        self.assertFalse(ReportExport.objects.exists())
+
+    def test_files_with_the_export_permission(self):
+        self.builder_role(export=True)
+        query = "?data=complaints&run=1&g1=branch"
+        self.assertContains(self.page(query[1:]), "⬇ Excel")
+        self.assertEqual(self.client.get(reverse("builder_xlsx") + query).status_code, 200)
+
     def test_only_allowed_branches_and_no_phone_without_permission(self):
         from ..models import Role
         role = Role.objects.get(code="branch_manager")

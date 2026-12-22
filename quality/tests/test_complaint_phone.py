@@ -80,6 +80,16 @@ class ComplaintPhoneTests(LoggedIn):
             col = [c.value for c in ws[1]].index("رقم العميل")
             self.assertEqual(ws.cell(row=2, column=col + 1).value, PHONE if seen else STARS)
 
+    def test_excel_needs_the_export_permission(self):
+        """The button is hidden without «تصدير», and typing the address is refused too."""
+        from ..permissions import forget_roles
+        role = Role.objects.get(code="viewer")
+        role.caps = [c for c in role.caps if c != "export.view"]
+        role.save()
+        forget_roles()
+        self.assertNotIn("export=xlsx", self.page(self.viewer, "complaints"))
+        self.assertEqual(self.client.get(reverse("complaints") + "?export=xlsx").status_code, 403)
+
     def test_api(self):
         from .. import api_more
         from ..permissions import allowed_branches
