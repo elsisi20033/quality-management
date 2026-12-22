@@ -76,6 +76,8 @@ def _all_groups(p, sees_alerts):
             _page("لوحة المتابعة والتحليل", "الفترة وترتيب الأجزاء وأيام الخطة", "general_settings", general,
                   "?s=analysis,dashboard"),
             _page("الصور والفيديو", "العدد والحجم في التقارير والشكاوى", "general_settings", general, "?s=photos"),
+            _page("الفتح من غير نت", "الزيارات اللي بتتحفظ على الموبايل وتتجدد كل قد إيه", "general_settings", general,
+                  "?s=offline", "أوفلاين النت فاصل زيارات محفوظة"),
             _page("اختيارات فنية", "مكان الموبايل، ملفات PDF والإكسيل، صانع التقارير، حدود الجهاز",
                   "general_settings", general, "?s=geo,exports,builder,server"),
             _page("الحماية", "الأجهزة والشبكات والدول المسموح الدخول منها", "security", p["syslog"]["view"],

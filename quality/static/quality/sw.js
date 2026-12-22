@@ -1,8 +1,8 @@
 /* Service worker (served at /sw.js by quality/pwa.py — placeholders are filled in there).
    - App files (CSS/JS/icons/fonts): from the phone first, refreshed in the background.
    - Pages: always from the network; with no connection the evaluation form opens from an empty copy
-     per branch kept on the phone (asked for by offline.js), and so does the new-complaint form; everything else
-     shows a short offline page.
+     per branch kept on the phone (asked for by offline.js), and so does the new-complaint form; a visit's page opens
+     from its copy, and everything else shows the list of visits kept on the phone (sw-visits.js).
    Saved evaluations and complaints are never stored here: drafts and the upload queue are in IndexedDB (offline.js). */
 const VERSION = '__VERSION__';
 const STATIC_CACHE = 'qa-static-' + VERSION;
@@ -17,7 +17,7 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(caches.keys()
-    .then((keys) => Promise.all(keys.filter((k) => k.startsWith('qa-') && k !== STATIC_CACHE && k !== FORMS_CACHE)
+    .then((keys) => Promise.all(keys.filter((k) => k.startsWith('qa-') && k !== STATIC_CACHE && k !== FORMS_CACHE && k !== VISITS_CACHE)
       .map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
@@ -85,7 +85,11 @@ self.addEventListener('fetch', (event) => {
   }
   if (req.mode !== 'navigate' || url.origin !== self.location.origin) return;
 
-  event.respondWith(fetch(req).catch(async () => {
+  event.respondWith(fetch(req).then((res) => {
+    // the sign-in page: whoever was here is signed out (also from another device, or stopped), so their visits go
+    if (res.ok && url.pathname === '/login/') event.waitUntil(forgetVisits());
+    return res;
+  }).catch(async () => {
     const forms = await caches.open(FORMS_CACHE);
     if (url.pathname === COMPLAINT_FORM) {
       const hit = await forms.match(COMPLAINT_FORM);
@@ -97,7 +101,7 @@ self.addEventListener('fetch', (event) => {
         || (url.searchParams.get('report') !== 'visit' && await forms.match('/evaluate/?branch='));
       if (hit) return hit;
     }
-    return offlinePage();
+    return (await keptPage(url.pathname)) || offlinePage();
   }));
 });
 

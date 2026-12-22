@@ -15,6 +15,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .general import current as general
+from .offline_visits import is_copy
 from .presence_labels import ACTIONS, PAGES, UNKNOWN   # the text for each page (every page is listed there)
 
 SAVE_EVERY = datetime.timedelta(seconds=30)
@@ -77,7 +78,7 @@ class PresenceMiddleware:
         response = self.get_response(request)
         user = getattr(request, "user", None)
         if (user is not None and user.is_authenticated and response.status_code < 400
-                and not request.path.startswith(SKIP) and request.GET.get("blank") != "1"):
+                and not request.path.startswith(SKIP) and request.GET.get("blank") != "1" and not is_copy(request)):
             params = request.POST if request.method == "POST" else request.GET
             text = describe(request.path, params, user)
             if request.headers.get("X-Entry-Sync") == "1" and text.startswith("بيقيّم"):

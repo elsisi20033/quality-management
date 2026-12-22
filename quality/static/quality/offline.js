@@ -67,6 +67,11 @@
       .then(() => render());
   }
 
+  // this person's saved answers for that address that didn't upload yet, oldest first
+  function waitingFor(url) {
+    return allMine('outbox').then((all) => all.filter((x) => x.url === url).sort((a, b) => a.id - b.id));
+  }
+
   function cookie(name) {
     const m = document.cookie.match('(?:^|; )' + name + '=([^;]*)');
     return m ? decodeURIComponent(m[1]) : '';
@@ -112,6 +117,7 @@
         const r = await send(it.entries, { offline: true, url: it.url });
         if (r.ok) {
           await tx('outbox', 'readwrite', (s) => s.delete(it.id));
+          if (it.kind === 'verify' && window.QAVisits) window.QAVisits.changed(r.data.url);
           note(it.kind === 'verify' ? '✓ اترفع تأكيد إجراءات «' + (it.branchName || '') + '» زيارة ' + it.date
             : it.kind === 'complaint' ? '✓ اترفعت شكوى «' + (it.branchName || '') + '» رقم ' + r.data.id
             : '✓ اترفع تقييم «' + (it.branchName || '') + '» يوم ' + it.date, 'success');
@@ -199,7 +205,7 @@
   }
 
   // empty forms of this person's branches (and the new-complaint form for whoever records complaints), kept on
-  // the phone; refreshed every 6 hours, when the list changes, or when a new app version started with an empty copy
+  // the phone; refreshed every few hours («الإعدادات العامة»), when the list changes, or when a new app version started with an empty copy
   async function keepForms() {
     const ids = (body.dataset.forms || '').split(',').filter(Boolean);
     const complaints = body.dataset.complaintForm === '1';
@@ -216,7 +222,7 @@
     if (name) have = (await (await caches.open(name)).keys()).length;
     let last = {};
     try { last = JSON.parse(localStorage.getItem('qa-forms') || '{}'); } catch (e) { /* ignore */ }
-    const fresh = last.stamp === stamp && Date.now() - (last.at || 0) < 6 * 3600 * 1000 && have >= urls.length;
+    const fresh = last.stamp === stamp && Date.now() - (last.at || 0) < Number(body.dataset.keepHours || 6) * 3600 * 1000 && have >= urls.length;
     if (fresh) return;
     reg.active.postMessage({ type: 'cache-forms', urls });
     try { localStorage.setItem('qa-forms', JSON.stringify({ stamp, at: Date.now() })); } catch (e) { /* ignore */ }
@@ -237,6 +243,6 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
   setInterval(() => { if (navigator.onLine) sync(); }, 60000);
 
-  window.QAOffline = { uid, saveDraft, getDraft, deleteDraft, enqueue, send, sync, render, note, user: USER };
+  window.QAOffline = { uid, saveDraft, getDraft, deleteDraft, enqueue, waitingFor, send, sync, render, note, user: USER };
   if (USER) sync();
 })();

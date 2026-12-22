@@ -201,6 +201,8 @@ document.getElementById('delEval').addEventListener('submit',e=>{
 });
 </script>
 {% endif %}
+{# for the list of visits kept on the phone (offline-visits.js) #}
+{% if visit_info %}{{ visit_info|json_script:"visitInfo" }}{% endif %}
 <dialog class="lightbox" id="lb"><img alt=""></dialog>
 {% if can_edit %}<script>
 document.querySelectorAll('form.ph-del').forEach(f=>f.addEventListener('submit',e=>{ if(!confirm(f.dataset.confirm)) e.preventDefault(); }));

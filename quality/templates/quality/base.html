@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="{% asset 'base.css' %}"><link rel="stylesheet" href="{% asset 'pages.css' %}"><link rel="stylesheet" href="{% asset 'features.css' %}"><link rel="stylesheet" href="{% asset 'followup.css' %}">
 {% block head %}{% endblock %}
 </head>
-<body{% if user.is_authenticated %} data-user="{{ user.pk }}"{% if offline_forms %} data-forms="{{ offline_forms }}"{% endif %}{% if perm.complaint.edit %} data-complaint-form="1"{% endif %}{% if shift %} data-shift="1" data-ping="{{ ping_seconds }}"{% endif %}{% endif %}>
+<body{% if user.is_authenticated %} data-user="{{ user.pk }}" data-keep-visits="{% if perm.reports %}{{ general.offline_visits|stringformat:"d" }}{% else %}0{% endif %}" data-keep-hours="{{ general.offline_hours|stringformat:"d" }}"{% if offline_copy %} data-copy="1"{% endif %}{% if offline_forms %} data-forms="{{ offline_forms }}"{% endif %}{% if perm.complaint.edit %} data-complaint-form="1"{% endif %}{% if shift %} data-shift="1" data-ping="{{ ping_seconds }}"{% endif %}{% endif %}>
 {% settings_back as back %}{% with u=request.resolver_match.url_name %}
 <header class="topbar"><div class="in">
   <a class="logo" href="/">{% if brand_logo %}<i class="has-img"><img src="{{ brand_logo }}" alt="الشعار"></i>{% else %}<i>
@@ -64,7 +64,9 @@
 {% endwith %}
 
 {% if user.is_authenticated %}<div class="sync-bar" id="syncBar" role="status" hidden></div>{% endif %}
-{% if can_shift and not must_change %}<div class="shift-bar{% if shift %} on{% endif %}" id="shiftBar"><div class="in">
+{% if offline_copy %}<div class="sync-bar" id="copyBar" role="status"><span>📴 مفيش نت. دي نسخة محفوظة <span data-copy-time></span></span><button type="button" class="btn ghost sm" data-copy-reload>جرّب تاني</button></div>{% endif %}
+{# a copy kept on the phone leaves out what changes by the hour, and never uses up the messages waiting for this person #}
+{% if can_shift and not must_change and not offline_copy %}<div class="shift-bar{% if shift %} on{% endif %}" id="shiftBar"><div class="in">
   {% if shift %}
   <span class="dot-on"></span><span>في الشيفت من <b class="num">{{ shift.started_at|time:"H:i" }}</b></span>
   <span class="muted shift-where" id="shiftWhere" role="status"></span>
@@ -77,9 +79,9 @@
   {% endif %}
 </div></div>{% endif %}
 
-{% if messages %}<div class="toasts">{% for m in messages %}<div class="toast {{ m.tags }}">{{ m }}</div>{% endfor %}</div>{% endif %}
+{% if not offline_copy and messages %}<div class="toasts">{% for m in messages %}<div class="toast {{ m.tags }}">{{ m }}</div>{% endfor %}</div>{% endif %}
 
-{% if not must_change and request.resolver_match.url_name != "capa" and capa_todo %}
+{% if not offline_copy and not must_change and request.resolver_match.url_name != "capa" and capa_todo %}
 <section class="todo-bar" aria-label="مطلوب منك"><div class="in">
   <b>📋 مطلوب منك: إجراء تصحيحي</b>
   {% for t in capa_todo|slice:":4" %}<a class="todo-item{% if t.late %} late{% elif t.soon %} soon{% endif %}" href="{% url 'capa' t.e.pk %}">
@@ -134,7 +136,7 @@
   });
 })();
 </script>
-{% if user.is_authenticated %}<script src="{% asset 'offline.js' %}"></script><script src="{% asset 'geo.js' %}"></script><script src="{% asset 'push.js' %}"></script><script src="{% asset 'photo-picker.js' %}"></script><script src="{% asset 'contact-pick.js' %}"></script><script src="{% asset 'exports.js' %}" data-start="{% url 'export_start' %}"></script>{% endif %}
+{% if user.is_authenticated %}<script src="{% asset 'offline.js' %}"></script><script src="{% asset 'offline-visits.js' %}"></script><script src="{% asset 'geo.js' %}"></script><script src="{% asset 'push.js' %}"></script><script src="{% asset 'photo-picker.js' %}"></script><script src="{% asset 'contact-pick.js' %}"></script><script src="{% asset 'exports.js' %}" data-start="{% url 'export_start' %}"></script>{% endif %}
 {% if user.is_authenticated %}<script>
 (function(){   // "still here": once a minute while the page is visible (who's online, on the users page)
   function beat(){
