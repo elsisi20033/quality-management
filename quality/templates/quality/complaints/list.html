@@ -34,7 +34,7 @@
 <div class="grid g4">
   <div class="card stat"><div class="lbl">عدد الشكاوى</div><div class="val num">{{ total }}</div></div>
   <div class="card stat"><div class="lbl">تكلفة التعويض</div><div class="val num">{{ cost|floatformat:"-2" }}</div><div class="sub">جنيه</div></div>
-  {% for k, label, n in stages %}{% if k == "capa" or k == "feedback" %}<a class="card stat" style="text-decoration:none;color:inherit" href="?{{ query }}&stage={{ k }}"><div class="lbl">{{ label }}</div><div class="val num">{{ n }}</div></a>{% endif %}{% endfor %}
+  {% for k, label, n in stages %}{% if k == "capa" or k == "feedback" or k == "dept" and n %}<a class="card stat" style="text-decoration:none;color:inherit" href="?{{ query }}&stage={{ k }}"><div class="lbl">{{ label }}</div><div class="val num">{{ n }}</div></a>{% endif %}{% endfor %}
 </div>
 
 <div class="grid g2">
@@ -43,6 +43,8 @@
     {% for r in by_type %}<div class="sup-reason"><span>{{ r.name }}</span><b class="num">{{ r.n }}</b><div class="bar bad"><span style="--w:{{ r.width }}%"></span></div></div>{% endfor %}</div>
   <div class="card"><div class="card-title">أكتر الأسباب</div>
     {% for r in by_cause %}<div class="sup-reason"><span>{{ r.name }}</span><b class="num">{{ r.n }}</b><div class="bar mid"><span style="--w:{{ r.width }}%"></span></div></div>{% endfor %}</div>
+  {% if by_root %}<div class="card"><div class="card-title">السبب الجذري</div>
+    {% for r in by_root %}<div class="sup-reason"><span>{{ r.name }}</span><b class="num">{{ r.n }}</b><div class="bar bad"><span style="--w:{{ r.width }}%"></span></div></div>{% endfor %}</div>{% endif %}
   <div class="card"><div class="card-title">حسب المسؤول</div>
     {% for r in by_resp %}<div class="sup-reason"><span>{{ r.name }}</span><b class="num">{{ r.n }}</b><div class="bar mid"><span style="--w:{{ r.width }}%"></span></div></div>{% endfor %}</div>
   <div class="card"><div class="card-title">حسب الفرع</div>
@@ -58,7 +60,7 @@
     <span class="num muted">#{{ c.pk }}</span>
     <span><b>{{ c.type }}</b> — {{ c.causes_text }} · {{ c.branch }}</span>
     <span class="badge {% if c.stage.0 == 'done' %}g-good{% elif c.stage.0 == 'capa' or c.stage.0 == 'safety' %}g-bad{% else %}g-mid{% endif %}">{{ c.stage.1 }}</span>
-    <span class="meta"><span class="num">{{ c.date|date:"d/m/Y" }}</span> · {{ c.customer|default:"—" }} <span class="num" dir="ltr">{{ c.phone|phone_for:show_phone }}</span> · {{ c.channel }}{% if c.compensated and c.comp_cost %} · تعويض <span class="num">{{ c.comp_cost|floatformat:"-2" }}</span>{% endif %}</span>
+    <span class="meta"><span class="num">{{ c.date|date:"d/m/Y" }}</span> · {{ c.customer|default:"—" }} <span class="num" dir="ltr">{{ c.phone|phone_for:show_phone }}</span> · {{ c.channel }}{% if c.compensated and c.comp_cost %} · تعويض <span class="num">{{ c.comp_cost|floatformat:"-2" }}</span>{% endif %}{% for d in c.waiting_departments %} · <b>🎯 مستني {{ d.name }}</b>{% endfor %}</span>
   </a>
   {% endfor %}
 </div>

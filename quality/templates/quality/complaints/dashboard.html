@@ -88,6 +88,8 @@
     {% for r in by_type %}<a class="sup-reason" href="{% url 'complaints' %}?{{ query }}&type={{ r.name|urlencode }}"><span>{{ r.name }}</span><b class="num">{{ r.n }}</b><div class="bar bad"><span style="--w:{{ r.width }}%"></span></div></a>{% endfor %}</div>
   <div class="card"><div class="card-title">أكتر الأسباب</div>
     {% for r in by_cause %}<div class="sup-reason"><span>{{ r.name }}</span><b class="num">{{ r.n }}</b><div class="bar mid"><span style="--w:{{ r.width }}%"></span></div></div>{% endfor %}</div>
+  {% if by_root %}<div class="card"><div class="card-title">السبب الجذري</div>
+    {% for r in by_root %}<div class="sup-reason"><span>{{ r.name }}</span><b class="num">{{ r.n }}</b><div class="bar bad"><span style="--w:{{ r.width }}%"></span></div></div>{% endfor %}</div>{% endif %}
   <div class="card"><div class="card-title">حسب المسؤول</div>
     {% for r in by_resp %}<div class="sup-reason"><span>{{ r.name }}</span><b class="num">{{ r.n }}</b><div class="bar mid"><span style="--w:{{ r.width }}%"></span></div></div>{% endfor %}</div>
   <div class="card"><div class="card-title">حسب الإدارة</div>

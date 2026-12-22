@@ -27,6 +27,7 @@ from .common import (
     tree,
 )
 from .followup import log, ready_for_feedback
+from . import responsibility
 from .message import _plain
 from .phone import HIDDEN, sees_phone
 from .videos import InvalidVideo, check as check_video
@@ -242,6 +243,8 @@ def complaint_form(request, pk=None):
                         + (" · الشكوى تنبيه" if obj.warning else ""))
             if is_new:
                 notify_new(obj, request.user)
+                if can(request.user, responsibility.CAP):
+                    responsibility.save(request, obj)
                 ready_for_feedback(obj, request.user)
                 url = reverse("complaint_detail", args=[obj.pk]) + "?new=1"
                 # the page after saving says it (no notice on top as well)
@@ -260,6 +263,8 @@ def complaint_form(request, pk=None):
         "needs_comp": sorted(needs_comp), "has_cost": sorted(has_cost), "max_photos": general().photos_complaint,
         "max_videos": general().videos_complaint, "video_mb": general().video_mb,
         "today": timezone.localdate(), "may_charge": may_charge, "keep_phone": keep_phone,
+        # a saved one: from its page
+        **(responsibility.form_context(request.user) if c is None else {}),
     })
 
 
