@@ -20,6 +20,8 @@ class Department(models.Model):
     # customer complaints (complaints/receiving.py): whether they may go to it, and who hears of them: job codes,
     # «dept:<id>» (a whole department), «@branch» and «@ops» (complaints/telling.py)
     takes_complaints = models.BooleanField("بتستقبل شكاوى العملاء", default=False)
+    # may its people write a reply on the complaints that go to it (complaints/replies.py)
+    replies_complaints = models.BooleanField("بترد على الشكوى", default=False)
     complaint_roles = models.JSONField("مين يوصله إشعار الشكوى", default=list, blank=True)
 
     class Meta:

@@ -1,15 +1,18 @@
 """One complaint (no review step for now: the review saved on older complaints is still shown): the feedback call, the branch's corrective action, who pays the
-compensation and the food-safety follow-up (followup.py), who recorded and edited it (only for «complaint_who.view»:
+compensation and the food-safety follow-up (followup.py), whose responsibility it is and its root cause
+(responsibility.py), the replies of the departments (replies.py), who recorded and edited it (only for «complaint_who.view»:
 the call centre and delivery), its log, and deleting it."""
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from ..models import CHARGE_CHOICES, UNVERIFIED_LABEL, Branch, Complaint
+from ..models import CHARGE_CHOICES, UNVERIFIED_LABEL, Branch, Complaint, ComplaintType
 from ..permissions import allowed_branches, can, require
-from . import followup
+from . import followup, replies, responsibility
+from .answering import asked_of
 from .common import options, scoped
 from .message import whatsapp
 from .phone import sees_phone
@@ -18,10 +21,22 @@ from . import alerts
 
 # ── one complaint: feedback, corrective action ───────────────────────────────────────────────────────────────
 
-@require("complaint.view", "complaint.edit", "complaint_safety.edit")
+OPENS = ("complaint.view", "complaint.edit", "complaint_safety.edit")
+
+
+def _staff_note(c):
+    """The note its problem type shows the call centre (e.g. food safety: the product must come back)."""
+    return ComplaintType.objects.filter(name=c.type).values_list("staff_note", flat=True).first() or ""
+
+
 def complaint_detail(request, pk):
-    c = get_object_or_404(scoped(request.user).prefetch_related("photos", "videos"), pk=pk)
     user = request.user
+    c = scoped(user).prefetch_related("photos", "videos").filter(pk=pk).first()
+    # a department asked about it (الإنتاج، المخازن...) opens it without any complaint permission
+    if not any(can(user, cap) for cap in OPENS) and not (c and asked_of(user).filter(complaint=c).exists()):
+        raise PermissionDenied
+    if c is None:
+        raise Http404
     in_branch = allowed_branches(user).filter(pk=c.branch_id).exists()
     may = {
         "edit": can(user, "complaint.edit"),
@@ -30,6 +45,7 @@ def complaint_detail(request, pk):
         "capa": c.capa_required and can(user, "complaint.capa") and in_branch,
         "charge": can(user, "complaint_charge.edit") and in_branch,
         "safety": followup.may_safety(user, c),
+        "cause": can(user, responsibility.CAP) and in_branch,
         "who": can(user, "complaint_who.view"),   # the names of who recorded / edited it (call centre and delivery)
     }
     if request.method == "POST":
@@ -64,6 +80,15 @@ def complaint_detail(request, pk):
             followup.take_safety(request, c)
         elif step == "safety" and may["safety"]:
             followup.save_safety(request, c)
+        elif step == "cause" and may["cause"]:
+            if responsibility.save(request, c):
+                messages.success(request, "اتحفظت المسؤولية والسبب الجذري.")
+            else:
+                messages.info(request, "مفيش تغيير.")
+        elif step == "dept_action":
+            responsibility.write_action(request, c)
+        elif step == "reply":
+            replies.save(request, c)
         else:
             raise PermissionDenied
         return redirect("complaint_detail", pk=c.pk)
@@ -72,7 +97,8 @@ def complaint_detail(request, pk):
         msg = whatsapp(c, show_phone=show_phone)
         from urllib.parse import quote
         return render(request, "quality/complaints/sent.html", {
-            "c": c, "msg": msg, "wa_link": "https://wa.me/?text=" + quote(msg), "told": followup.told_names(c)})
+            "c": c, "msg": msg, "wa_link": "https://wa.me/?text=" + quote(msg), "told": followup.told_names(c),
+            "staff_note": _staff_note(c)})
     history = list(Complaint.objects.filter(phone=c.phone).exclude(pk=c.pk).select_related("branch")
                    .order_by("-date", "-id")[:10])
     msg = whatsapp(c, history=sum(1 for h in history if (h.date, h.pk) < (c.date, c.pk)), show_phone=show_phone)
@@ -83,6 +109,10 @@ def complaint_detail(request, pk):
         "charges": CHARGE_CHOICES, "unverified_label": UNVERIFIED_LABEL,
         "safety_actions": options("safety", c.safety_action),
         "events": c.events.select_related("user")[:50],
+        "staff_note": _staff_note(c) if may["edit"] else "",
+        "replies": c.dept_replies.select_related("department", "by"), "reply_depts": replies.may_reply_for(user, c),
+        "dept_actions": responsibility.actions_for(user, c),
+        **(responsibility.form_context(user, c) if may["cause"] else {}),
         **(_charge_choices(c) if may["charge"] else {}),
     })
 
