@@ -312,6 +312,15 @@ def early_warnings() -> dict:
 
 
 @server.tool(annotations=READ_ONLY)
+def list_claims(branch: int | None = None, state: str | None = None, limit: int = 100, offset: int = 0) -> dict:
+    """Faults the branches reported to maintenance («البلاغات»), newest first: equipment, problem, urgency, `state` (new,
+    working, parts = waiting for a spare part, fixed = waiting for the branch to confirm, closed), `repair_by`, `late`,
+    the log, and `moved_in_evaluations`: reports where the supervisor confirmed the same problem, so its score counts
+    on maintenance and not on the branch."""
+    return _get("claims", {"branch": branch, "state": state, "limit": limit, "offset": offset})
+
+
+@server.tool(annotations=READ_ONLY)
 def app_settings() -> dict:
     """The app's settings as they are now, only the parts you may open: general settings, report types and when they are
     due, cause types and their department, and the alerts (on or off, who gets each one and its text)."""

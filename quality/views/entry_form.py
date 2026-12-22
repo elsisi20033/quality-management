@@ -8,7 +8,7 @@ from django.db.models import Count, Max
 from django.shortcuts import render
 from django.utils import timezone
 
-from .. import workflow
+from .. import claims, workflow
 from ..complaints.visits import visit_complaints
 from ..general import current as general
 from ..models import (
@@ -61,7 +61,7 @@ def reading_rating(item, value):
 
 def _entry_context(request, branches, items, *, selected, notes_by_item, photos_by_item, branch_id, date, notes,
                    existing=None, missing=(), report="quality", night=None, other=None, night_auto=False,
-                   readings=None):
+                   readings=None, claim_answers=None):
     branch = next((b for b in branches if b.pk == branch_id), None)
     today = timezone.localdate()
     week = week_start(_parse_date(date) or today)
@@ -94,6 +94,8 @@ def _entry_context(request, branches, items, *, selected, notes_by_item, photos_
         "today_plan": today_plan(request.user),
         # the branch's recent complaints, and the items they are about (complaints/visits.py)
         **(visit_complaints(request.user, branch, _parse_date(date) or today) if report == "quality" else {}),
+        # the faults the branch reported before the visit, and whether each problem is one of them (quality/claims/)
+        **claims.visit_claims(branch, report, _parse_date(date), existing, request.POST, claim_answers),
     })
 
 

@@ -232,6 +232,11 @@ class EvaluationLine(models.Model):
     # the department that owns the item (a copy of Item.department, kept the same when the item's department
     # changes, so old reports follow too): empty = the branch's, counted in the branch's percentage
     department = models.ForeignKey("Department", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    # «البلاغات» (quality/claims/): the supervisor confirmed that this problem was reported to maintenance before the
+    # visit, so `department` is maintenance on this line only. `claimed_at`: when it was reported (kept if the claim
+    # is deleted later); empty = no claim
+    claim = models.ForeignKey("Claim", null=True, blank=True, on_delete=models.SET_NULL, related_name="lines")
+    claimed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["id"]

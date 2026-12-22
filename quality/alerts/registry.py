@@ -9,6 +9,7 @@ PART_MODULES = [
     "quality.alerts.plan_list",
     "quality.alerts.periodic_list",
     "quality.early.alert_list",
+    "quality.claims.alert_list",
     "quality.alerts.exports_list",
     "quality.alerts.security_list",
 ]

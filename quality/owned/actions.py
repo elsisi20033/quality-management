@@ -31,7 +31,7 @@ def sync(e, pol=None):
         return
     have = {a.line_id: a for a in e.dept_actions.all()}
     wanted = {l.pk: l for l in e.lines.select_related("department") if l.problem and l.department_id
-              and l.department.active}
+              and l.department.active and not l.claimed_at}   # a reported fault is followed on its claim
     for line_id, a in have.items():
         if line_id in wanted and wanted[line_id].department_id == a.dept_id:
             continue

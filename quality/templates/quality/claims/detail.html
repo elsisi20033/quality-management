@@ -1,0 +1,50 @@
+{% extends "quality/base.html" %}
+{% load quality_tags %}
+{% comment %}One claim: what was reported, what waits on this person, and its log (claims/page.py).{% endcomment %}
+{% block title %}بلاغ {{ c.equipment }} — إدارة الجودة{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'claims.css' %}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>🛠 {{ c.equipment }}</h1><p>{{ c.branch.name }} · اتفتح <bdi class="num">{{ c.opened_at|date:"Y-m-d H:i" }}</bdi> · {{ c.opener }}</p></div>
+  <a class="btn ghost" href="{% url 'claims' %}">← كل البلاغات</a>
+</div>
+<section class="card">
+  <div class="clm-badges">{% include "quality/claims/_status.html" %}{% if c.reopened %}<span class="badge g-bad">رجع <bdi class="num">{{ c.reopened }}</bdi> مرة</span>{% endif %}</div>
+  <p class="clm-text">{{ c.problem|linebreaksbr }}</p>
+  {% if c.interim %}<p class="clm-text"><b>التصرف المؤقت:</b> {{ c.interim|linebreaksbr }}</p>{% endif %}
+  {% if c.item %}<p class="muted clm-text">البند المتأثر: {{ c.item.name }}</p>{% endif %}
+  {% if before %}{% include "quality/claims/_photos.html" with photos=before alt="صورة العطل" %}{% endif %}
+  {% if after %}<div class="card-title">صور من الصيانة</div>{% include "quality/claims/_photos.html" with photos=after alt="صورة من الصيانة" %}{% endif %}
+</section>
+
+{% if can_confirm %}<section class="card clm-do">
+  <div class="card-title">الصيانة بتقول إنه اتصلح. اتحل فعلاً؟</div>
+  <form method="post" action="{% url 'claim_act' c.pk %}">{% csrf_token %}<button class="btn" name="do" value="confirm">✓ اتحل، اقفل البلاغ</button></form>
+  <details><summary class="btn ghost danger">المشكلة لسه موجودة</summary>
+    <form method="post" action="{% url 'claim_act' c.pk %}">{% csrf_token %}<input type="hidden" name="do" value="reopen">
+      <div class="field"><label for="c-why">إيه اللي لسه مش شغال؟ *</label><textarea class="input" id="c-why" name="reason" rows="2" required></textarea></div>
+      <button class="btn">رجّعه للصيانة</button></form></details>
+</section>{% endif %}
+
+{% if can_work %}<section class="card clm-do">
+  <div class="card-title">رد الصيانة</div>
+  <form method="post" action="{% url 'claim_act' c.pk %}" enctype="multipart/form-data" id="workForm">{% csrf_token %}<input type="hidden" name="do" value="work">
+    <div class="field"><span class="lbl-t">الحالة *</span><div class="chips cmp-pick">
+      <label class="chip-chk"><input type="radio" name="state" value="working" required{% if c.state != "parts" %} checked{% endif %}> جاري التنفيذ</label>
+      <label class="chip-chk"><input type="radio" name="state" value="parts"{% if c.state == "parts" %} checked{% endif %}> مستني قطعة غيار</label>
+      <label class="chip-chk"><input type="radio" name="state" value="fixed"> اتصلح</label></div></div>
+    <div class="field clm-due"><label for="c-due">ميعاد الإصلاح *</label><input class="input" type="date" id="c-due" name="due" min="{{ today|date:'Y-m-d' }}" value="{{ c.due|date:'Y-m-d' }}"></div>
+    <div class="field"><label for="c-note">ملاحظة</label><textarea class="input" id="c-note" name="note" rows="2" maxlength="400"></textarea></div>
+    <div class="field"><span class="lbl-t">صور</span><div class="thumbs">{% include "quality/_photo_picker.html" with name="photos" input_id="c-ph" max=max_photos %}</div></div>
+    <button class="btn">حفظ</button></form>
+</section>{% endif %}
+
+{% if visits %}<section class="card"><div class="card-title">زيارات المشرف أكّد فيها نفس المشكلة</div>
+  {% for e in visits %}<a class="q-row" href="{% url 'detail' e.pk %}"><span>{{ e.kind_label }}</span><bdi class="num">{{ e.date|date:"Y-m-d" }}</bdi></a>{% endfor %}</section>{% endif %}
+
+<section class="card"><div class="card-title">السجل</div>
+  <ol class="clm-log">{% for ev in events %}<li><span class="clm-text">{{ ev.text }}</span>
+    <span class="muted">{% if ev.user %}{{ ev.user.first_name|default:ev.user.username }}{% else %}النظام{% endif %} · <bdi class="num">{{ ev.at|date:"Y-m-d H:i" }}</bdi></span></li>{% endfor %}</ol></section>
+{% if others %}{% include "quality/claims/_others.html" %}{% endif %}
+{% if can_delete %}<form method="post" action="{% url 'claim_delete' c.pk %}" class="clm-del" onsubmit="return confirm('تمسح البلاغ ده؟')">{% csrf_token %}<button class="btn ghost danger sm">مسح البلاغ</button></form>{% endif %}
+{% endblock %}

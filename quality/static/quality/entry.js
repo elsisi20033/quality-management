@@ -14,12 +14,32 @@
   const grade = (p) => (p >= Number(gradeGood) ? 'good' : p >= Number(gradeMid) ? 'mid' : 'bad');
   const fmt = (n) => (Math.round(n * 100) / 100).toString();
 
+  // the item's rating (not its answer about a reported fault, which is also a radio button)
+  const ratingOf = (el) => el.querySelector('.seg input:checked');
+
+  /* ---------- a fault the branch reported before the visit (quality/claims/) ---------- */
+  const isProblem = (el) => { const c = ratingOf(el); return !!c && c.hasAttribute('data-problem'); };
+  const claimAnswer = (el) => { const c = el.querySelector('[data-claim] input:checked'); return c ? c.value : ''; };
+  // confirmed as the same problem: its score is maintenance's, so it leaves the branch's total
+  const onMaintenance = (el) => isProblem(el) && !['', '0'].includes(claimAnswer(el));
+  const needsClaim = (el) => isProblem(el) && !!el.querySelector('[data-claim][data-must]') && !claimAnswer(el);
+  function showClaims() {
+    items.forEach((el) => {
+      const ask = el.querySelector('[data-claim]');
+      if (!ask) return;
+      ask.hidden = !isProblem(el);
+      ask.querySelector('[data-claim-says]').hidden = !onMaintenance(el);
+      if (!needsClaim(el)) el.classList.remove('need-claim');
+    });
+  }
+
   function tally(list) {
     let score = 0, max = 0, done = 0, ratedMax = 0;
     list.forEach((el) => {
       const m = parseFloat(el.dataset.max) || 0;
+      const c = ratingOf(el);
+      if (onMaintenance(el)) { done++; return; }
       max += m;
-      const c = el.querySelector('input:checked');
       if (c) { done++; ratedMax += m; score += m * (parseInt(c.value, 10) / topOf(el)); }
     });
     return { score, max, done, ratedMax, count: list.length };
@@ -56,6 +76,7 @@
 
   function update() {
     flagNotes();
+    showClaims();
     const t = tally(items);
     const pct = t.max ? (t.score / t.max) * 100 : 0;
     const progress = t.count ? (t.done / t.count) * 100 : 0;
@@ -200,13 +221,16 @@
     const problems = [];
     if (!$('branch').value) problems.push('اختار الفرع');
     if (!$('date').value) problems.push('اختار التاريخ');
-    const unrated = items.filter((el) => !el.querySelector('input:checked'));
+    const unrated = items.filter((el) => !ratingOf(el));
     if (unrated.length) problems.push(unrated.length + ' بند لسه ماتقيّمش');
     const noNote = items.filter(needsNote);
     if (noNote.length) problems.push(noNote.length + ' بند تقييمه أقل من 2 ومن غير ملاحظة');
     const noPhoto = items.filter(needsPhoto);
     if (noPhoto.length) problems.push(noPhoto.length + ' بند تقييمه 0 أو 1 ومن غير صورة');
-    const missing = items.filter((el) => unrated.includes(el) || noNote.includes(el) || noPhoto.includes(el));
+    const noClaim = items.filter(needsClaim);
+    if (noClaim.length) problems.push(noClaim.length + ' بند الفرع مبلّغ عنه: حدد نفس المشكلة ولا لأ');
+    noClaim.forEach((el) => el.classList.add('need-claim'));
+    const missing = items.filter((el) => noClaim.includes(el) || unrated.includes(el) || noNote.includes(el) || noPhoto.includes(el));
     e.preventDefault();
     if (!problems.length) { E.save(); return; }
     noNote.forEach((el, i) => openNote(el, i === 0 && !unrated.length && $('branch').value));

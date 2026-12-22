@@ -9,10 +9,11 @@ from .telling import _log, alert, name, notify, url
 def problem_lines(evaluation):
     """Lines rated with an option marked «problem» (e.g. 0 or 1 of 2): each needs a corrective action from the
     branch. An item another department answers for goes to that department instead (quality/owned/), unless that's
-    switched off in «إعدادات الاعتماد»."""
+    switched off in «إعدادات الاعتماد». A fault reported before the visit is followed on its claim (quality/claims/)."""
     pol = policy(evaluation.kind)
     to_dept = pol.enabled and pol.owned_route
-    return [l for l in evaluation.lines.all() if l.problem and not (to_dept and l.department_id)]
+    return [l for l in evaluation.lines.all() if l.problem and not l.claimed_at
+            and not (to_dept and l.department_id)]
 
 
 def _set(e, **fields):

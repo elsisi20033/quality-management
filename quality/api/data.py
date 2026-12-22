@@ -92,6 +92,8 @@ def data_evaluation(bqs, pk, photo_ref, user=None, action_photo_ref=None):
                              "rating_label": l.label, "problem": l.problem, "score": l.score,
                              "max_score": l.max_score, "note": l.note, "critical": l.critical,
                              "department": l.department.name if l.department else None,
+                             # reported to maintenance before the visit («البلاغات»): the score is maintenance's
+                             "claim_id": l.claim_id, "reported_at": l.claimed_at,
                              **({"reading": {"value": l.value, "min": l.min_value, "max": l.max_value,
                                              "unit": l.unit}} if l.value is not None else {}),
                              "photos": [photo_ref(ph) for ph in l.photos.all()],

@@ -86,7 +86,7 @@
     if (!d || !d.entries) return;
     clientId = d.clientId || clientId;
     // the draft is a full snapshot: a rating missing from it was cleared, so clear it here too
-    form.querySelectorAll('.seg input[type="radio"]:checked').forEach((r) => { r.checked = false; });
+    form.querySelectorAll('.item input[type="radio"]:checked').forEach((r) => { r.checked = false; });
     if (nightBox && d.entries.some(([k]) => k === 'night_set')) {
       const n = d.entries.some(([k, v]) => k === 'night' && v === '1');
       if (nightBox.dataset.otherNight !== (n ? '1' : '0')) nightBox.checked = n;   // not onto the day's other visit
