@@ -25,7 +25,7 @@ def approval_context(user, e):
         "can_review": approver and e.status == "capa_review",
         "can_ops": e.status == "capa_ops" and workflow.may_ops_review(user, e),
         "actions": len(actions),
-        "todo": sum(1 for a in actions if not a.superseded),   # without those a newer visit settled
+        "todo": sum(1 for a in actions if not a.settled),
         "rejected_twice": approver and e.returns >= 2 and e.status in ("pending", "returned"),
     }}
 

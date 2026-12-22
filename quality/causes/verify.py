@@ -35,7 +35,7 @@ def verify_rows(user, e):
     qs = (CorrectiveAction.objects.filter(evaluation__branch_id=e.branch_id, evaluation__kind=e.kind,
                                           evaluation__deleted_at__isnull=True, evaluation__status="closed",
                                           evaluation__date__lt=e.date, evaluation__date__gte=since,
-                                          superseded="", updated_at__isnull=False)
+                                          superseded="", unanswered=False, updated_at__isnull=False)
           .exclude(review="rejected").exclude(preventive="", dept_reply="")
           .select_related("line", "evaluation", "cause_type", "dept"))
     rows = [a for a in qs.order_by("-evaluation__date", "line_id")

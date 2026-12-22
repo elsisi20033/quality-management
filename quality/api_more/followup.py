@@ -60,4 +60,7 @@ def data_action_followup(bqs, date_from=None, date_to=None, report=None, user=No
             "branches_more": data["branches_more"], "people": [_follow_row(r) for r in data["people"]],
             "people_more": data["people_more"],
             "meaning": {"overdue": "still waiting and late", "superseded": "a newer visit closed it unanswered",
+                        "partial": "some items were sent, the others closed without an action",
+                        "missed_started": "of the missed: something was written but never sent",
+                        "photos_late": "actions whose fix date passed and the after-fix photo is still missing",
                         "effect_pct": "of the actions that could be checked, how many held"}}

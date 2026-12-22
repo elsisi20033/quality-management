@@ -37,7 +37,7 @@
   const form = document.getElementById('capaForm');
   const csrf = form && form.querySelector('[name=csrfmiddlewaretoken]').value;
   const left = document.getElementById('capaLeft');
-  const STATUS = { done: 'تمام', disp: 'معترض · مستني الرد', todo: 'لسه', closed: 'اتقفل بزيارة أحدث' };
+  const STATUS = { done: 'تمام', disp: 'معترض · مستني الرد', todo: 'لسه', closed: 'اتقفل' };
 
   function post(url, body) {
     body.append('csrfmiddlewaretoken', csrf);
@@ -55,6 +55,7 @@
     const row = document.querySelector('.capa-row[data-open="' + item.id + '"]');
     if (card) {
       card.dataset.state = item.state;
+      if (item.sent) card.dataset.sent = '1'; else delete card.dataset.sent;
       const miss = card.querySelector('[data-miss]');
       if (miss) {
         miss.hidden = !item.missing.length;
@@ -63,7 +64,7 @@
     }
     if (row) {
       row.className = 'capa-row st-' + item.state;
-      row.querySelector('[data-row-status]').textContent = STATUS[item.state] || ('فاضل: ' + item.missing.join('، '));
+      row.querySelector('[data-row-status]').textContent = item.sent ? 'اتبعت ✓' : STATUS[item.state] || ('فاضل: ' + item.missing.join('، '));
       row.querySelector('.capa-ring').textContent = item.state === 'done' ? '✓' : row.dataset.n;
     }
     refreshCounts();
@@ -74,6 +75,8 @@
     const states = [...document.querySelectorAll('.capa-item')].map((c) => c.dataset.state).filter((s) => s !== 'closed');
     const count = (k) => states.filter((s) => s === k).length;
     const n = { done: count('done'), part: count('part'), todo: count('todo'), disp: count('disp') };
+    // finished and not sent yet: what «إرسال الجاهز» sends
+    n.ready = [...document.querySelectorAll('.capa-item')].filter((c) => ['done', 'disp'].includes(c.dataset.state) && !c.dataset.sent).length;
     n.left = states.length - n.done - n.disp;
     Object.keys(n).forEach((k) => document.querySelectorAll('[data-count="' + k + '"]').forEach((el) => { el.textContent = n[k]; }));
     const pct = (k) => (states.length ? Math.round(100 * n[k] / states.length) : 0) + '%';

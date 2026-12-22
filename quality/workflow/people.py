@@ -219,9 +219,9 @@ def capa_todo(user):
         if not any(_writes_capa(p, e) for p in people):
             continue
         pol = policy(e.kind)
-        actions = [a for a in e.actions.all() if not a.superseded]   # not those a newer visit settled
+        actions = [a for a in e.actions.all() if not a.settled]
         todo = sum(1 for a in actions if (e.status == "capa_returned" and a.review == "rejected")
-                   or (e.status == "capa" and a.missing(pol.capa_photo)))
+                   or (e.status == "capa" and a.missing(pol.asks_photo(a))))
         hours = hours_between(now, e.deadline, pol) if e.deadline else None
         out.append({"e": e, "left": time_left_label(e.deadline, now) if e.deadline else "",
                     "late": hours is not None and hours <= 0, "soon": hours is not None and 0 < hours <= 6,

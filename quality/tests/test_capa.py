@@ -439,6 +439,8 @@ class CapaMissedTests(ApprovalSetup):
         self.client.post(reverse("capa", args=[self.e.pk]), {"action": "reject", f"bad_{a.pk}": "1", f"why_{a.pk}": "x"})
         self.ago(100)                                       # long since the approval …
         self.assertEqual(self.e.status, "capa_returned")    # … but the clock restarted at the rejection
+        # written before the rejection, and not touched since
+        self.e.actions.update(updated_at=timezone.now() - datetime.timedelta(hours=60))
         self.ago(49, "stage_at")
         self.assertEqual(self.e.status, "closed")
         self.assertTrue(self.e.capa_missed)
@@ -454,7 +456,7 @@ class CapaMissedTests(ApprovalSetup):
 
     def test_the_branch_manager_is_warned_on_the_form(self):
         self.client.force_login(self.bm)
-        self.assertContains(self.client.get(reverse("capa", args=[self.e.pk])), "الزيارة هتتقفل بالبنود")
+        self.assertContains(self.client.get(reverse("capa", args=[self.e.pk])), "والناقص هيتقفل من غير إجراء")
 
     def test_settings_must_be_longer_than_the_capa_step(self):
         from ..approval import PolicyForm

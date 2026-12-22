@@ -2,7 +2,7 @@
    (_item_form.html), or what was written with the reviewer's choices (_item_read.html). Needs `r`, a row made by
    approval/capa_page.py. On the «بند بند» page (`steps`) each item opens on its own: capa.js.{% endcomment %}
 {% with a=r.a l=r.line %}
-<div class="card capa-item" id="item-{{ a.pk }}" data-item="{{ a.pk }}" data-state="{{ r.state }}"{% if writer and not a.superseded %} data-save="{% url 'capa_item_save' e.pk a.pk %}" data-photo="{% url 'capa_photo_add' e.pk a.pk %}"{% endif %}>
+<div class="card capa-item" id="item-{{ a.pk }}" data-item="{{ a.pk }}" data-state="{{ r.state }}"{% if r.sent %} data-sent="1"{% endif %}{% if writer and not a.settled %} data-save="{% url 'capa_item_save' e.pk a.pk %}" data-photo="{% url 'capa_photo_add' e.pk a.pk %}"{% endif %}>
   {% if writer and steps %}<div class="capa-step-head" data-step-only>
     <button type="button" class="btn ghost" data-back aria-label="رجوع لكل البنود">→ كل البنود</button>
     <b>بند <bdi class="num">{{ r.n }}</bdi> من <bdi class="num">{{ rows|length }}</bdi></b>
@@ -23,9 +23,10 @@
   {% elif a.dispute == "rejected" %}<div class="capa-disp no">⚖ الاعتراض على التقييم اترفض{% if a.countered_by_id %} من التشغيل (البند سليم){% endif %}: <b>{{ a.dispute_reply }}</b><div class="muted">سبب الاعتراض كان: {{ a.dispute_reason }}</div>{% include "quality/capa/_dispute_photos.html" %}</div>
   {% elif a.dispute == "open" and not writer or r.locked %}<div class="capa-disp">⚖ مدير الفرع معترض على التقييم{% if a.dispute_rating is not None %} ويقترح <b>{{ r.proposed_label|default:a.dispute_rating }}</b>{% endif %}:<div><b>{{ a.dispute_reason|linebreaksbr }}</b></div>{% include "quality/capa/_dispute_photos.html" %}</div>{% endif %}
   {% if a.superseded %}<div class="capa-disp {% if a.superseded == "fixed" %}ok{% else %}no{% endif %}">{% if a.superseded == "fixed" %}✅{% else %}🔁{% endif %} {{ a.superseded_text }}{% if a.superseded_by %} · <a href="{% url 'detail' a.superseded_by_id %}">افتح الزيارة الجديدة</a>{% endif %}<div class="muted">البند ده اتقفل ومش مطلوب له إجراء تصحيحي هنا.</div></div>{% endif %}
-  {% if a.review == "rejected" and a.review_note and not a.superseded %}<div class="capa-rej"><b>سبب الرفض:</b> {{ a.review_note }}</div>{% endif %}
+  {% if a.unanswered %}<div class="capa-disp no">🔒 المدة النهائية خلصت والبند ده اتقفل من غير إجراء تصحيحي كامل.</div>{% endif %}
+  {% if a.review == "rejected" and a.review_note and not a.settled %}<div class="capa-rej"><b>سبب الرفض:</b> {{ a.review_note }}</div>{% endif %}
   {% if r.prev %}<div class="capa-prev">المرة اللي فاتت (<span class="num">{{ r.prev.evaluation.date|date:"Y-m-d" }}</span>) الإجراء الوقائي كان: <b>{{ r.prev.preventive }}</b>{% if writer and r.recurring %} — <span style="color:var(--bad-ink)">اكتب إجراء مختلف</span>{% endif %}</div>{% endif %}
 
-  {% if writer and not a.superseded and not r.locked %}{% include "quality/capa/_item_form.html" %}{% else %}{% include "quality/capa/_item_read.html" %}{% endif %}
+  {% if writer and not a.settled and not r.locked %}{% include "quality/capa/_item_form.html" %}{% else %}{% include "quality/capa/_item_read.html" %}{% endif %}
 </div>
 {% endwith %}

@@ -37,6 +37,7 @@ class PolicyForm(forms.ModelForm):
                   "capa_remind_hours": "تذكير قبل ما المدة تخلص بـ",
                   "capa_close_hours": "قفل الزيارة لو مفيش إجراء بعد",
                   "dept_hours": "مدة رد الإدارة على البند",
+                  "photo_later_days": "الصورة تستنى معاد التصليح لحد",
                   "effect_days": "المشكلة تتحسب رجعت لو اتكررت خلال",
                   "habit_count": "لو الفرع قفل من غير إجراء تصحيحي", "habit_days": "ده لو حصل في آخر",
                   "sector_rejects": "لو الإجراء اترفض"}
@@ -51,7 +52,7 @@ class PolicyForm(forms.ModelForm):
         for f in self.KEEP_IF_EMPTY:
             self.fields[f].required = False
 
-    KEEP_IF_EMPTY = ("dept_hours", "effect_days", "habit_count", "habit_days")
+    KEEP_IF_EMPTY = ("photo_later_days", "dept_hours", "effect_days", "habit_count", "habit_days")
 
     def clean_capa_remind_hours(self):
         return self.cleaned_data.get("capa_remind_hours") or 0
@@ -69,7 +70,7 @@ class PolicyForm(forms.ModelForm):
                 self.add_error(f, "من 1 لـ 720 ساعة.")
         if data.get("capa_remind_hours") is not None and data["capa_remind_hours"] > 72:
             self.add_error("capa_remind_hours", "من 0 لـ 72 ساعة.")
-        for f, low, high in (("effect_days", 1, 365), ("habit_days", 1, 365), ("habit_count", 0, 50)):
+        for f, low, high in (("photo_later_days", 0, 365), ("effect_days", 1, 365), ("habit_days", 1, 365), ("habit_count", 0, 50)):
             if data.get(f) is not None and not low <= data[f] <= high:
                 self.add_error(f, f"من {low} لـ {high}.")
         close, capa = data.get("capa_close_hours"), data.get("capa_hours")

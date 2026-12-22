@@ -114,7 +114,9 @@ def _in_short(a):
     return a.preventive[:60]
 
 
-def submit_capa(e, user, pol=None):
+def submit_capa(e, user, pol=None, on_time_out=False):
+    """The corrective action goes to its review. `on_time_out`: the last deadline sent the finished items by itself
+    (ready_items.py); `user` is then whoever wrote them."""
     pol = pol or policy(e.kind)
     now = timezone.now()
     first = e.status == "capa"
@@ -123,6 +125,8 @@ def submit_capa(e, user, pol=None):
             a.review = ""
         a.drop_unused()
         a.save(update_fields=["review", "cause", "immediate", "preventive", "cause_type", "picked_dept", "dept_reason"])
+        if not a.settled:
+            mark_sent(a, pol, now)
     actions = list(e.actions.select_related("line", "picked_dept"))
     disputes = [a for a in actions if a.dispute == "open"]
     now_ = timezone.now()
@@ -130,9 +134,10 @@ def submit_capa(e, user, pol=None):
         if not a.dispute_at:
             a.dispute_by, a.dispute_at = user, now_
             a.save(update_fields=["dispute_by", "dispute_at"])
-    _log(e, user, "capa_submitted" if first else "capa_resubmitted",
+    _log(e, None if on_time_out else user,
+         "capa_partial" if on_time_out else "capa_submitted" if first else "capa_resubmitted",
          extra=[_dispute_detail(a, "filed", a.dispute_reason) for a in disputes])
-    todo = [a for a in actions if a.dispute != "open" and not a.superseded]   # the actions written this time
+    todo = [a for a in actions if a.dispute != "open" and not a.settled]   # the actions written this time
     short = " | ".join(f"{a.line.item_name[:40]}: {_in_short(a)}" for a in todo[:2])
     objected = f" · ⚖ {len(disputes)} اعتراض على التقييم" if disputes else ""
     # a dispute always needs someone to answer it, even when reviewing the actions is switched off
@@ -141,10 +146,10 @@ def submit_capa(e, user, pol=None):
     # operations approve the actions first (disputes are the approver's alone); skipped when there's no action to
     # approve, nobody to approve it, or the writer could approve it themselves (a manager who stepped in)
     ops = (ops_reviewers(e, pol) if pol.ops_review and todo
-           and not may_ops_review(user, e) else [])
+           and not (user and may_ops_review(user, e)) else [])
     told = {u.pk for u in reviewers + ops}
     copies = [u for u in resolve(e, route(pol, "capa_submitted"), pol) if u.pk not in told]
-    notify(copies, alert("capa_submitted", الزيارة=name(e), العدد=len(actions), الاعتراضات=objected, المختصر=short),
+    notify(copies, alert("capa_submitted", الزيارة=name(e), العدد=len(todo) + len(disputes), الاعتراضات=objected, المختصر=short),
            capa_url(e), skip=user)
     _set(e, capa_submitted_at=now)
     # items whose cause is another department's go to it (causes/routing.py)
@@ -192,13 +197,14 @@ def reject_capa(e, user, reasons, pol=None, count=True, by="", keep=False):
     pol = pol or policy(e.kind)
     now = timezone.now()
     for a in e.actions.all():
-        if a.pk in reasons:
+        if a.pk in reasons:   # the branch sends it again (and its photo with it, unless its fix date is still to come)
             a.review, a.review_note = "rejected", reasons[a.pk]
-        elif keep or a.dispute == "open" or a.superseded:   # a dispute still waiting for the approver, or settled by a newer visit
+            a.sent_at, a.photo_owed, a.photo_asked = None, False, False
+        elif keep or a.dispute == "open" or a.superseded or a.unanswered:   # waits for the approver, or needs no review
             continue
         else:
             a.review, a.review_note = "accepted", ""
-        a.save(update_fields=["review", "review_note"])
+        a.save(update_fields=["review", "review_note", "sent_at", "photo_owed", "photo_asked"])
     rejects = e.capa_rejects + (1 if count else 0)
     _set(e, status="capa_returned", capa_rejects=rejects, stage_at=now,
          deadline=add_hours(now, pol.capa_fix_hours, pol), overdue_sent=False, capa_reminded=False)
@@ -218,7 +224,7 @@ def reject_capa(e, user, reasons, pol=None, count=True, by="", keep=False):
 
 def accept_capa(e, user, auto=False, pol=None):
     pol = pol or policy(e.kind)
-    for a in e.actions.all():
+    for a in e.actions.filter(unanswered=False):
         a.review, a.review_note = "accepted", ""
         a.save(update_fields=["review", "review_note"])
     _set(e, capa_auto=auto)
@@ -239,6 +245,7 @@ def close(e, user, pol=None, quiet=False):
         tell(e, "closed", alert("closed", التقرير=what(e), الزيارة=name(e)), url(e), pol, skip=user)
 
 
-# imported last: newer_visit.py closes visits with close() above, and owned/ uses the workflow package
+# imported last: newer_visit.py and ready_items.py use the steps above, and owned/ uses the workflow package
 from .. import owned  # noqa: E402
 from .newer_visit import settle_from_newer, settle_older  # noqa: E402
+from .ready_items import mark_sent  # noqa: E402

@@ -102,7 +102,7 @@ ACTIONS = {
     "deleted_restore", "deleted_purge",   # the trash's buttons for everything else deleted
     "evaluation_decide", "line_photo_delete",
     # the corrective action page saves one item, one photo or the owner and date of all items as it is written
-    "capa_item_save", "capa_photo_add", "capa_shared", "dept_item_answer", "capa_verify",
+    "capa_item_save", "capa_photo_add", "capa_late_photo", "capa_shared", "dept_item_answer", "capa_verify",
     "owned_item_send", "owned_item_review",   # «بنود الإدارات»: the department sends its action, the review
     "dept_items", "owned_items",   # the old «بنود الإدارات» pages: they send to «الاعتماد»
     # buttons on a complaint, a supplier report, a person or a job

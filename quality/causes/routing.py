@@ -29,7 +29,7 @@ def route_items(e, pol=None):
     takes back the items whose cause type no longer goes to a department and which nobody answered yet."""
     pol = pol or workflow.policy(e.kind)
     for a in e.actions.select_related("line", "cause_type__department", "picked_dept").filter(
-            superseded="").exclude(dispute="open"):
+            superseded="", unanswered=False).exclude(dispute="open"):
         waits = a.mode == "dept" and pol.dept_after_review
         dept = None if waits else goes_to(a, pol)
         if dept is None:
@@ -48,7 +48,7 @@ def route_accepted(e, pol=None):
     pol = pol or workflow.policy(e.kind)
     if e.capa_missed or not e.capa_submitted_at:
         return
-    for a in e.actions.select_related("line", "picked_dept").filter(answer="dept", superseded=""):
+    for a in e.actions.select_related("line", "picked_dept").filter(answer="dept", superseded="", unanswered=False):
         dept = goes_to(a, pol)
         if dept is not None and a.dept_id != dept.pk and (a.review == "accepted" or not pol.capa_review):
             _send(a, dept, e, pol)

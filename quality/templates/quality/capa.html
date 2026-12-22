@@ -8,7 +8,7 @@
     <h1>الإجراء التصحيحي — {{ e.branch }}</h1>
     <p><span class="num">{{ e.date|date:"l، j F Y" }}</span> · <span class="badge st-{{ e.status }}">{{ e.status_label }}</span>
       {% if time_left %} · <b>{{ time_left }}</b>{% endif %}</p>
-    {% if writer and closes_at %}<p style="margin:4px 0 0;color:var(--bad-ink)">🔒 لو الإجراء مااتبعتش لحد <b class="num">{{ closes_at|date:"Y-m-d H:i" }}</b> الزيارة هتتقفل بالبنود زي ما هي وتتسجل على مدير الفرع.</p>{% endif %}
+    {% if writer and closes_at %}<p style="margin:4px 0 0;color:var(--bad-ink)">{% if pol.send_ready %}🔒 آخر ميعاد <b class="num">{{ closes_at|date:"Y-m-d H:i" }}</b>: الجاهز هيروح للمراجعة، والناقص هيتقفل من غير إجراء ويتسجل على مدير الفرع.{% else %}🔒 لو الإجراء مااتبعتش لحد <b class="num">{{ closes_at|date:"Y-m-d H:i" }}</b> الزيارة هتتقفل بالبنود زي ما هي وتتسجل على مدير الفرع.{% endif %}</p>{% endif %}
   </div>
   <a class="btn ghost" href="{% url 'detail' e.pk %}">← الزيارة</a>
 </div>
@@ -19,6 +19,8 @@
   <p>لكل بند اختار ردّ واحد: إجراء تصحيحي{% if depts %}، أو المشكلة تبع إدارة تانية{% endif %}{% if disputer %}، أو اعتراض على التقييم{% endif %}.</p>
   <p><b>الإجراء التصحيحي:</b> السبب، اللي اتعمل دلوقتي، اللي يمنع تكراره، المسؤول، الموعد، وصورة بعد التصحيح.
   مش مقبول إجراء عام زي «سيتم التنبيه على العاملين». تقدر تحفظ وتكمّل بعدين.</p>
+  {% if pol.send_ready %}<p><b>الإرسال:</b> «إرسال» بيبعت البنود الجاهزة ويسيبلك الناقصة تكمّلها.</p>{% endif %}
+  {% if pol.capa_photo and pol.photo_later_days %}<p><b>لو التصليح لسه جاي:</b> اكتب موعد التنفيذ وابعت البند من غير صورة، والبرنامج هيطلبها منك يوم الموعد.</p>{% endif %}
   {% if depts %}<p><b>إدارة تانية:</b> اختار الإدارة المسؤولة واكتب الأسباب. لو الرد اترفض البند هيرجعلك.</p>{% endif %}
   {% if disputer %}<p><b>الاعتراض:</b> لو شايف إن البند متقيّمش صح، اكتب السبب وضيف صورة لو معاك. مدير الجودة يا يقبل ويعدّل الدرجة، يا يرفض ويرجعلك تكتب الإجراء. الاعتراض مرة واحدة لكل بند.</p>{% endif %}
 </details>
@@ -46,7 +48,7 @@
 {% if writer and rows %}
 <div class="capa-bar" data-overview>
   <button class="btn ghost" name="action" value="save">حفظ</button>
-  <button class="btn" name="action" value="submit">إرسال <small data-left-label{% if not left %} hidden{% endif %}>· فاضل <bdi class="num" data-count="left">{{ left|length }}</bdi></small></button>
+  <button class="btn" name="action" value="submit">إرسال{% if pol.send_ready %} الجاهز <bdi class="num" data-count="ready">{{ to_send }}</bdi>{% endif %} <small data-left-label{% if not left %} hidden{% endif %}>· فاضل <bdi class="num" data-count="left">{{ left|length }}</bdi></small></button>
 </div>
 {% elif ops and rows %}
 <div class="capa-bar">

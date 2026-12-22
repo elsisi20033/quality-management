@@ -19,8 +19,8 @@ CAPA_STAGES = ("capa", "capa_returned", "capa_ops", "capa_review")
 
 
 def _done(a):
-    """An action that needs nothing more: settled by a newer visit, accepted, or taken out by an accepted dispute."""
-    return bool(a.superseded) or a.review == "accepted" or (a.dispute == "accepted" and not a.line.problem)
+    """An action that needs nothing more: accepted, or not asked for any more (see `settled`)."""
+    return a.settled or a.review == "accepted"
 
 
 def _newer_q(e):
