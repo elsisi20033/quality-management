@@ -28,6 +28,8 @@ def _alerts(user):
         out.append({"part": p["key"], "title": p["title"], "alerts": [{
             "key": r["a"].key, "name": r["a"].name, "when": r["a"].when, "on": r["on"],
             "sent_to": [names.get(c, c) for c in r["to"]] if r["a"].to is not None else r["a"].who,
+            "always_sent_to": r["a"].who if r["a"].to is not None else "",
+            "reports_with_other_people": {x["label"]: [names.get(c, c) for c in x["to"]] for x in r["reports"]},
             "text": r["text"], "changed": r["changed"]} for r in ctx["rows"]]})
     return out
 

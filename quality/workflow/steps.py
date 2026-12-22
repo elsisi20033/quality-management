@@ -39,11 +39,11 @@ def after_save(e, user, created, previous):
             return
         _set(e, status="pending", stage_at=now, deadline=add_hours(now, pol.approve_hours, pol), overdue_sent=False)
         if created:
-            text = alert("submitted", الزيارة=name(e), الاسم=user_label(user))
+            code, text = "submitted", alert("submitted", الزيارة=name(e), الاسم=user_label(user))
         else:
             _log(e, user, "resubmitted")
-            text = alert("resubmitted", الزيارة=name(e), الاسم=user_label(user))
-        tell(e, "submitted", text, url(e), pol, skip=user, also=approvers(e.branch, pol, e))
+            code, text = "resubmitted", alert("resubmitted", الزيارة=name(e), الاسم=user_label(user))
+        tell(e, code, text, url(e), pol, skip=user, also=approvers(e.branch, pol, e))
         return
     if e.locked:
         sync_actions(e)
@@ -204,8 +204,8 @@ def reject_capa(e, user, reasons, pol=None, count=True, by="", keep=False):
     steps = len(pol.steps())
     if count and pol.sector_rejects and rejects >= pol.sector_rejects and e.escalation < max(steps, 1):
         _set(e, escalation=max(steps, 1))
-        notify(resolve(e, pol.rejects_to, pol), alert("rejects_escalation", العدد=rejects, الزيارة=name(e)),
-               capa_url(e))
+        notify(resolve(e, route(pol, "rejects_escalation"), pol),
+               alert("rejects_escalation", العدد=rejects, الزيارة=name(e)), capa_url(e))
 
 
 def accept_capa(e, user, auto=False, pol=None):

@@ -138,11 +138,10 @@ def data_complaint_lists(bqs, user=None):
     """The lists of the complaint screen, as kept in «إعدادات الشكاوى»: problem types with their causes and allowed
     responsibles, responsibles with their department, departments with the jobs they notify, and the simple lists
     (order channels, actions, customer replies, compensation types, final statuses, feedback results)."""
-    from ..complaints import job_choices
+    from ..complaints import job_choices, receiving_departments
     from ..models import (
         COMPLAINT_OPTION_FLAGS,
         COMPLAINT_OPTION_KINDS,
-        ComplaintDepartment,
         ComplaintOption,
         ComplaintResponsible,
         ComplaintType,
@@ -160,8 +159,8 @@ def data_complaint_lists(bqs, user=None):
                           "department": r.department.name if r.department else None}
                          for r in ComplaintResponsible.objects.select_related("department")],
         "departments": [{"id": d.pk, "name": d.name, "active": d.active,
-                         "notified_jobs": [jobs.get(code, code) for code in d.roles or []]}
-                        for d in ComplaintDepartment.objects.all()],
+                         "notified_jobs": [jobs.get(code, code) for code in d.complaint_roles or []]}
+                        for d in receiving_departments()],
         "lists": {kind: {"label": label, "flag": COMPLAINT_OPTION_FLAGS.get(kind),
                          "items": [{"id": o.pk, "name": o.name, "active": o.active,
                                     **({"flag": o.flag} if kind in COMPLAINT_OPTION_FLAGS else {})}

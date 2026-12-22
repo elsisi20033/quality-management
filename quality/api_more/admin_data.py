@@ -12,11 +12,13 @@ def data_approval_settings(bqs, user=None):
     """Per report that goes through approval: the steps that are on, each step's time limit, automatic approval,
     who is told at each step and the escalation steps. Needs «إعدادات الاعتماد: يشوف»."""
     from ..models import ApprovalPolicy, report_types
-    from ..workflow import AUDIENCES, EVENTS
+    from .. import alerts
+    from ..workflow import audience_label
     _need(user, "approval_settings.view")
-    aud = dict((a[0], a[1]) for a in AUDIENCES)
-    ev = dict((e[0], e[1]) for e in EVENTS)
-    names = lambda codes: [aud.get(c, c) for c in codes or []]
+    names = lambda codes: [audience_label(c) for c in codes or []]
+    # who gets a copy of each alert, for all the reports; a report may have its own choice (pol.routes)
+    copied = [a for a in alerts.part("workflow")["alerts"] if a.to is not None]
+    everywhere = {a.code: alerts.setting(a.key)["to"] for a in copied}
     out = []
     for k, t in report_types().items():
         pol = ApprovalPolicy.objects.filter(kind=k).first()
@@ -35,9 +37,10 @@ def data_approval_settings(bqs, user=None):
             "check_done_next_visit": pol.verify, "effect_days": pol.effect_days,
             "repeat_silence": {"visits": pol.habit_count, "in_days": pol.habit_days},
             "ops_reviewers": names(pol.ops_reviewers),
-            "told": {ev.get(e, e): names(v) for e, v in (pol.routes or {}).items()},
+            "told": {a.name: names((pol.routes or {}).get(a.code, everywhere[a.code])) for a in copied},
             "escalations": [{"after_hours": s["hours"], "to": names(s.get("to"))} for s in pol.steps()],
-            "escalate_after_rejects": pol.sector_rejects, "rejects_told": names(pol.rejects_to),
+            "escalate_after_rejects": pol.sector_rejects,
+            "rejects_told": names((pol.routes or {}).get("rejects_escalation", everywhere["rejects_escalation"])),
             "updated_at": pol.updated_at, "updated_by": _user(pol.updated_by)})
     return {"results": out}
 

@@ -25,7 +25,7 @@ class ComplaintTabTests(LoggedIn):
     def complaint(self, branch, days_ago=0, **extra):
         d = {"date": self.today - datetime.timedelta(days=days_ago), "branch": branch, "phone": "01000000055",
              "channel": "Hotline", "type": "نقص عدد", "cause": "خطأ موظف فرع", "responsible": "الفرع - تعبئة",
-             "department": "إدارة التشغيل", "details": "ناقص", "action": "إرسال النواقص", "reply": "تقبل الاعتذار",
+             "department": "التشغيل", "details": "ناقص", "action": "إرسال النواقص", "reply": "تقبل الاعتذار",
              "created_by": self.admin_user}
         d.update(extra)
         return Complaint.objects.create(**d)
@@ -139,14 +139,14 @@ class ComplaintTabTests(LoggedIn):
         self.complaint(self.bahr, compensated=True, comp_type="استرجاع نقدي", comp_cost=50)
         self.complaint(self.bahr, compensated=True, comp_type="استرجاع نقدي", comp_cost=30)
         self.complaint(self.shorouk, compensated=True, comp_type="استرجاع نقدي", comp_cost=120,
-                       department="إدارة التوصيل", charge_to="care")   # counted for its department whoever paid
-        self.complaint(self.shorouk, department="إدارة الكول سنتر")         # no compensation: not listed
+                       department="الدليفري", charge_to="care")   # counted for its department whoever paid
+        self.complaint(self.shorouk, department="الكول سنتر")         # no compensation: not listed
         for page in ("complaint_dashboard", "complaints"):
             r = self.client.get(reverse(page))
             rows = [(x["name"], x["n"], x["cost"], x["share"]) for x in r.context["dept_cost"]]
-            self.assertEqual(rows, [("إدارة التوصيل", 1, 120, 60), ("إدارة التشغيل", 2, 80, 40)], page)
+            self.assertEqual(rows, [("الدليفري", 1, 120, 60), ("التشغيل", 2, 80, 40)], page)
             self.assertContains(r, "تكلفة التعويض حسب الإدارة")
-            self.assertContains(r, "dept=%D8%A5%D8%AF%D8%A7%D8%B1%D8%A9")   # each row opens its department's complaints
+            self.assertContains(r, "dept=%D8%A7%D9%84%D8%AA%D8%B4%D8%BA%D9%8A%D9%84")   # each row opens its department's complaints
         # the list filtered on one department shows only its cost
-        r = self.client.get(reverse("complaints") + "?dept=إدارة التشغيل")
+        r = self.client.get(reverse("complaints") + "?dept=التشغيل")
         self.assertEqual([x["cost"] for x in r.context["dept_cost"]], [80])

@@ -94,21 +94,12 @@ def _names(codes):
     return "، ".join(workflow.audience_label(c) for c in codes)
 
 
-def copies(pol):
-    """Who gets a copy at each event: the choice, and its names for the closed line."""
-    out = []
-    for code, label, always, _ in workflow.EVENTS:
-        chosen = workflow.route(pol, code)
-        out.append({"code": code, "label": label, "always": always, "chosen": chosen, "names": _names(chosen)})
-    return out
-
-
 def escalations(pol, most):
     """The escalation steps: the saved ones, then empty ones up to `most` (shown under «خطوة تصعيد كمان»)."""
     saved = [{"n": n, "hours": step["hours"], "to": step["to"], "names": _names(step["to"])}
              for n, step in enumerate(pol.steps()[:most])]
     empty = [{"n": n, "hours": "", "to": [], "names": ""} for n in range(len(saved), most)]
-    return {"saved": saved, "empty": empty, "rejects": _names(pol.rejects_to)}
+    return {"saved": saved, "empty": empty}
 
 
 def days_off():

@@ -34,7 +34,7 @@ class ComplaintTests(LoggedIn):
         return d
 
     def test_seeded_lists_and_jobs(self):
-        from ..models import ComplaintDepartment, ComplaintOption, ComplaintType, Role
+        from ..models import ComplaintOption, ComplaintType, Role
         self.assertEqual(ComplaintType.objects.count(), 5)   # the test starter lists (starter_lists.py)
         food = ComplaintType.objects.get(name="سلامة غذاء")   # the quality supervisors decide (migration 0051)
         self.assertEqual((food.safety_pool, food.opens_capa), (True, False))
@@ -44,7 +44,7 @@ class ComplaintTests(LoggedIn):
         self.assertEqual(mgr.name, "مدير قطاع خدمة العملاء")
         self.assertEqual(sup.parent_id, mgr.pk)
         cs = Department.objects.get(name="الكول سنتر")   # and the whole department: migration 0065
-        self.assertEqual(ComplaintDepartment.objects.get(name="إدارة الكول سنتر").roles,
+        self.assertEqual(Department.objects.get(name="الكول سنتر").complaint_roles,
                          ["cs_manager", "cs_supervisor", f"dept:{cs.pk}"])
 
     def test_settings_hub_groups(self):
@@ -89,7 +89,7 @@ class ComplaintTests(LoggedIn):
         c = Complaint.objects.get()
         self.assertRedirects(r, reverse("complaint_detail", args=[c.pk]) + "?new=1")
         self.assertEqual(c.date, timezone.localdate())
-        self.assertEqual(c.department, "إدارة الكول سنتر")
+        self.assertEqual(c.department, "الكول سنتر")
         self.assertEqual(c.created_by, sup)
         # the department's people hear of it, not the one who recorded it
         self.assertTrue(Notification.objects.filter(user=mgr, url=reverse("complaint_detail", args=[c.pk])).exists())
@@ -235,7 +235,7 @@ class ComplaintImportTests(LoggedIn):
         self.assertEqual(dates, [datetime.date(2026, 11, 2), datetime.date(2026, 11, 3), datetime.date(2026, 11, 7)])
         c = Complaint.objects.get(date=datetime.date(2026, 11, 2))
         self.assertEqual((c.phone, c.responsible, c.department, c.feedback, c.final_status),
-                         ("01000000055", "الفرع - تجهيز", "إدارة التشغيل", "العميل مش بيرد", "تحميل"))
+                         ("01000000055", "الفرع - تجهيز", "التشغيل", "العميل مش بيرد", "تحميل"))
         self.assertEqual((c.order_time, c.complaint_time), (datetime.time(2, 2), datetime.time(21, 6)))
         self.assertEqual((c.comp_cost, c.documented, c.imported, c.capa_required), (44, True, True, False))
         # again (a newer download): nothing twice; the unknown branch is named with --branch
@@ -336,13 +336,13 @@ class ComplaintApiOfflineTests(LoggedIn):
 
     def test_departments_seeded(self):
         from ..complaints import BRANCH, OPS
-        from ..models import ComplaintDepartment, Role
+        from ..models import Role
         mgr, sup = Role.objects.get(code="delivery_manager"), Role.objects.get(code="delivery_supervisor")
         self.assertEqual((mgr.name, sup.name, sup.parent_id), ("مدير إدارة التوصيل والدليفري", "مشرف خدمة توصيل", mgr.pk))
         delivery = Department.objects.get(name="الدليفري")   # and the whole department: migration 0065
-        self.assertEqual(ComplaintDepartment.objects.get(name="إدارة التوصيل").roles,
+        self.assertEqual(Department.objects.get(name="الدليفري").complaint_roles,
                          ["delivery_manager", "delivery_supervisor", f"dept:{delivery.pk}"])
-        self.assertEqual(ComplaintDepartment.objects.get(name="إدارة التشغيل").roles, [BRANCH, OPS])
+        self.assertEqual(Department.objects.get(name="التشغيل").complaint_roles, [BRANCH, OPS])
         html = self.client.get(reverse("complaint_settings") + "?tab=resp").content.decode()
         self.assertIn("مديرين التشغيل (حسب الهيكل)", html)
         self.assertIn("مشرف خدمة توصيل", html)
@@ -353,7 +353,7 @@ class ComplaintApiOfflineTests(LoggedIn):
         self.client.post(reverse("complaint_new"), self.data(type="تأخير", cause="خطأ موظف فرع",
                                                              responsible="الفرع - تجهيز"))
         c = Complaint.objects.get()
-        self.assertEqual(c.department, "إدارة التشغيل")
+        self.assertEqual(c.department, "التشغيل")
         self.assertTrue(Notification.objects.filter(user=self.ops, url=reverse("complaint_detail", args=[c.pk])).exists())
         # on another branch, its operations manager isn't this one
         self.client.post(reverse("complaint_new"), self.data(branch=self.shorouk.pk, type="تأخير",
@@ -410,7 +410,7 @@ class ComplaintApiOfflineTests(LoggedIn):
         lists = self.get("complaints/lists").json()
         self.assertIn("Talabat", [o["name"] for o in lists["lists"]["channel"]["items"]])
         self.assertIn("مديرين التشغيل (حسب الهيكل)",
-                      next(x for x in lists["departments"] if x["name"] == "إدارة التشغيل")["notified_jobs"])
+                      next(x for x in lists["departments"] if x["name"] == "التشغيل")["notified_jobs"])
         self.assertIn("complaints", self.get("").content.decode())
         # the remote MCP: only what the person sees — the operations manager sees their branch; someone
         # without the complaints permission gets told which one is missing

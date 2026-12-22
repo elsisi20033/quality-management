@@ -184,7 +184,7 @@ class Command(BaseCommand):
         from django.contrib.auth import get_user_model
         from django.utils import timezone
         from quality.complaints import PHONE_RE
-        from quality.models import Branch, Complaint, ComplaintCause, ComplaintDepartment, ComplaintResponsible
+        from quality.models import Branch, Complaint, ComplaintCause, ComplaintResponsible, Department
 
         try:
             wb = load_workbook(path, read_only=True, data_only=True)
@@ -216,7 +216,9 @@ class Command(BaseCommand):
         resp_names[norm("الفرع التجيهز")] = resp_names.get(norm("الفرع - تجهيز"), "الفرع - تجهيز")
         cause_names = {norm(c.name): c.name for c in ComplaintCause.objects.all()}
         resp_dept = {r.name: r.department for r in ComplaintResponsible.objects.select_related("department")}
-        depts = {norm(d.name): d for d in ComplaintDepartment.objects.all()}
+        depts = {}
+        for d in Department.objects.all():   # the sheet may say «إدارة التشغيل» for «التشغيل»
+            depts[norm(d.name)] = depts[norm(f"إدارة {d.name}")] = d
         by = None
         if user:
             by = get_user_model().objects.filter(username=user).first()

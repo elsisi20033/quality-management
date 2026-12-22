@@ -11,10 +11,10 @@ TYPES = [
     ("سلامة غذاء", False, ["جسم غريب", "منتج فاسد"], ["الفرع - تجهيز", "الكول سنتر", "إرضاء عميل"]),
     ("تأخير", False, ["خطأ موظف فرع", "خطأ في تسجيل الطلب"], ["الفرع - تجهيز", "الطيار", "الكول سنتر"]),
 ]
-# (responsible, its complaint department, asks for the driver's name)
-RESPONSIBLES = [("الفرع - تجهيز", "إدارة التشغيل", False), ("الفرع - تعبئة", "إدارة التشغيل", False),
-                ("موظف فرع", "إدارة التشغيل", False), ("الطيار", "إدارة التوصيل", True),
-                ("الكول سنتر", "إدارة الكول سنتر", False), ("إرضاء عميل", "إرضاء العملاء", False)]
+# (responsible, its department, asks for the driver's name)
+RESPONSIBLES = [("الفرع - تجهيز", "التشغيل", False), ("الفرع - تعبئة", "التشغيل", False),
+                ("موظف فرع", "التشغيل", False), ("الطيار", "الدليفري", True),
+                ("الكول سنتر", "الكول سنتر", False), ("إرضاء عميل", "الكول سنتر", False)]
 # the cause's usual responsible (type, cause) -> responsible
 DEFAULTS = {("نقص عدد", "خطأ موظف فرع"): "الفرع - تعبئة", ("نقص عدد", "خطأ في تسجيل الطلب"): "الكول سنتر",
             ("أوردر مختلف", "خطأ موظف فرع"): "الفرع - تعبئة", ("أوردر مختلف", "خطأ في تسجيل الطلب"): "الكول سنتر",
@@ -40,15 +40,15 @@ REASONS = {"safety": ["درجة الحرارة مش مظبوطة", "تاريخ �
 
 def seed():
     """Adds the lists to the test database, once."""
-    from ..models import (ComplaintCause, ComplaintDepartment, ComplaintOption, ComplaintResponsible, ComplaintType,
+    from ..models import (ComplaintCause, ComplaintOption, ComplaintResponsible, ComplaintType, Department,
                           RejectReason)
     if ComplaintType.objects.exists():
         return
-    depts = {d.name: d for d in ComplaintDepartment.objects.all()}
+    depts = {d.name: d for d in Department.objects.all()}
     resps = {}
     for n, (name, dept, driver) in enumerate(RESPONSIBLES):
-        if dept not in depts:
-            depts[dept] = ComplaintDepartment.objects.create(name=dept, order=len(depts))
+        if dept not in depts:   # after a live-server test the database is empty: the migrations' rows are gone
+            depts[dept] = Department.objects.create(name=dept, order=len(depts), takes_complaints=True)
         resps[name] = ComplaintResponsible.objects.create(name=name, department=depts[dept], asks_driver=driver, order=n)
     for n, (name, capa, causes, rs) in enumerate(TYPES):
         t = ComplaintType.objects.create(name=name, opens_capa=capa, order=n, safety_pool=name.startswith("سلامة"))

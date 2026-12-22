@@ -1,14 +1,15 @@
 """Who is told about a complaint. A new one goes to the department of whoever is responsible for it
 (and, when more than one responsible was chosen, to each of their departments):
 
-- on the branch (تجهيز، تعبئة، موظف فرع) → «إدارة التشغيل»: the branch's own manager («@branch») and its operations
+- on the branch (تجهيز، تعبئة، موظف فرع) → «التشغيل»: the branch's own manager («@branch») and its operations
   managers («@ops», from the organisation chart);
-- on the driver or the delivery supervisor → «إدارة التوصيل»; on the call centre → «إدارة الكول سنتر»;
+- on the driver or the delivery supervisor → «الدليفري»; on the call centre → «الكول سنتر»;
 - a whole department of the organisation chart («dept:<id>», كل إدارة الدليفري): every job in it, as it is now;
 - سلامة الغذاء (a type with «يروح لمشرفين الجودة»), whoever is responsible → the branch, and every quality supervisor
   («complaint_safety.edit») in one pool: the first who takes it follows it up.
 
-Who gets each alert, and its text, is set in «التنبيهات» (alerts.py); this file finds the people."""
+Who gets each alert, and its text, is set in «التنبيهات» (alerts.py), and the people of each department in «المسؤولين والإدارات»
+(receiving.py); this file finds the people."""
 from django.urls import reverse
 
 from ..models import Notification

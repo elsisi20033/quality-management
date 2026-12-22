@@ -21,7 +21,7 @@ class ComplaintAlertTests(LoggedIn):
         return u
 
     def new(self):
-        """Record a complaint on the branch (its department: «إدارة التشغيل» = the branch manager)."""
+        """Record a complaint on the branch (its department: «التشغيل» = the branch manager)."""
         self.client.force_login(self.admin_user)
         self.client.post(reverse("complaint_new"), {
             "phone": "01000000055", "customer": "عميل", "branch": self.bahr.pk, "channel": "Hotline",

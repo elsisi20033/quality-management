@@ -16,18 +16,21 @@ PART_MODULES = [
 class Alert:
     """One alert: its code (unique in its part), name, when it's sent and its default text. `fields` are the
     {fields} the text may use, as (field, what it is). `to` is who gets it by default, as codes of the part's
-    `who` list (and «role:<job>» when the part allows jobs); None when who gets it is fixed, and `who` says who."""
+    `who` list (and «role:<job>» when the part allows jobs); None when who gets it is fixed. `who` says in words who
+    always gets it (besides `to`, when both are given). `set_in`: where that is chosen, when it is on another
+    settings page: (URL name, what follows the address, the page's name)."""
 
-    def __init__(self, code, name, when, text, fields=(), to=None, who=""):
+    def __init__(self, code, name, when, text, fields=(), to=None, who="", set_in=None):
         self.code, self.name, self.when, self.text = code, name, when, text
         self.fields, self.to, self.who = list(fields), to, who
+        self.set_in = set_in
         self.key = ""   # «part.code», set by parts()
 
 
 def parts():
     """Every part, in order: a dict with key, title, icon, help, view / edit (the permissions to see / change its
     alerts; «admin» = system admins only), who (the people its alerts may go to), jobs (may also go to any job),
-    page (its own settings page) and alerts (its Alert list)."""
+    own (optional: a class that keeps other people for one report, as workflow/report_copies.py), page (its own settings page) and alerts (its Alert list)."""
     out = []
     for path in PART_MODULES:
         for p in import_module(path).PARTS:

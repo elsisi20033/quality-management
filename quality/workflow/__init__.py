@@ -47,7 +47,7 @@ from .people import (
     may_counter, ops_reviewers, _ops_reviews, may_ops_review, on_behalf,
 )
 from .telling import (
-    AUDIENCES, AUDIENCE_LABELS, EVENTS, EVENT_DEFAULTS, route, audience_label, resolve, tell, alert, notify, _log,
+    AUDIENCES, AUDIENCE_LABELS, route, audience_label, resolve, tell, alert, notify, _log,
     name, what, url, capa_url,
 )
 from .alert_list import ALERTS, PARTS

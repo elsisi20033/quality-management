@@ -195,11 +195,11 @@ class ApprovalPolicy(models.Model):
     sector_rejects = models.PositiveSmallIntegerField("تصعيد لو الإجراء اترفض", default=2,
                                                       help_text="عدد مرات الرفض (0 = من غير)")
     # who approves and who writes the corrective action: the report's «يعتمد» / «إجراء تصحيحي» permissions
-    # who else is told at each step: {event: [audience]} (see workflow.EVENTS / AUDIENCES); missing = the default
+    # who gets a copy of an alert is chosen for all the reports in the alert's settings; here, only what is different
+    # for this report: {alert code: [who]} (workflow/report_copies.py)
     routes = models.JSONField(default=dict, blank=True)
     # escalation while the corrective action isn't in: [{"hours": 24, "to": [audience]}], counted from approval
     escalations = models.JSONField(default=list, blank=True)
-    rejects_to = models.JSONField(default=list, blank=True)   # told after `sector_rejects` rejections
     working_days = models.BooleanField("الساعات أيام العمل بس (من غير الجمعة والسبت)", default=True)
     # «نوع السبب» and sending items to the department responsible for the cause (causes/)
     cause_types = models.BooleanField("نوع السبب من قائمة في كل بند", default=True,
@@ -248,8 +248,6 @@ class ApprovalPolicy(models.Model):
     def save(self, *args, **kwargs):
         if self._state.adding and not self.escalations:
             self.escalations = [dict(s) for s in self.DEFAULT_ESCALATIONS]
-        if self._state.adding and not self.rejects_to:
-            self.rejects_to = ["sector"]
         super().save(*args, **kwargs)
 
     def steps(self):

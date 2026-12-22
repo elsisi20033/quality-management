@@ -47,7 +47,7 @@ class ComplaintFollowupTests(LoggedIn):
         self.new()   # on the branch: its own manager, not the other branch's nor delivery
         self.assertEqual((self.told(self.bm), self.told(self.bm2), self.told(dm)), (True, False, False))
         Notification.objects.all().delete()
-        self.new(responsible="الطيار", driver="مندوب")   # on the driver: إدارة التوصيل
+        self.new(responsible="الطيار", driver="مندوب")   # on the driver: الدليفري
         self.assertEqual((self.told(dm), self.told(self.bm)), (True, False))
         Notification.objects.all().delete()
         self.new(responsible="الكول سنتر", cause="خطأ في تسجيل الطلب")   # on the call centre
@@ -86,7 +86,7 @@ class ComplaintFollowupTests(LoggedIn):
     def test_charge_to_a_branch_only_by_the_call_centre(self):
         c = self.new()
         url = reverse("complaint_detail", args=[c.pk])
-        self.assertEqual(c.charge_label, "مركز تكلفة إدارة التشغيل")
+        self.assertEqual(c.charge_label, "مركز تكلفة التشغيل")
         ops = self.user("qm", "quality_manager")   # sees complaints, but doesn't charge them
         self.client.force_login(ops)
         self.assertEqual(self.client.post(url, {"step": "charge", "charge_to": "care"}).status_code, 403)

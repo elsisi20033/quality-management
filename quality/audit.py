@@ -28,8 +28,8 @@ SKIP = {"id", "last_login", "date_joined", "last_seen", "activity", "updated_at"
         "session_key"}
 FALLBACK_LABELS = {"order": "الترتيب", "username": "اسم الدخول", "first_name": "الاسم", "last_name": "اسم العائلة",
                    "email": "الإيميل", "is_active": "الحساب شغال", "is_superuser": "مدير نظام كامل",
-                   "is_staff": "يدخل لوحة Django", "password": "كلمة السر", "key": "الكود", "routes": "مين يتبلغ",
-                   "escalations": "التصعيد", "rejects_to": "يتبلغ بعد الرفض", "due_days": "أيام المعاد",
+                   "is_staff": "يدخل لوحة Django", "password": "كلمة السر", "key": "الكود", "routes": "مين يتبلغ في التقرير ده بس",
+                   "escalations": "التصعيد", "due_days": "أيام المعاد",
                    "kinds": "التقارير", "roles": "الوظائف اللي يوصلها", "default_for": "افتراضية لتقارير",
                    "deleted_at": "في المحذوفات", "group": "المجموعة", "flag": "يلزم تعويض / ليه تكلفة"}
 
@@ -95,7 +95,6 @@ def _models():
         m.ComplaintType: ("complaint_data", "نوع مشكلة (شكاوى)", {}),
         m.ComplaintCause: ("complaint_data", "سبب أولي (شكاوى)", {}),
         m.ComplaintResponsible: ("complaint_data", "مسؤول (شكاوى)", {}),
-        m.ComplaintDepartment: ("complaint_data", "إدارة (شكاوى)", {}),
         m.ComplaintTimeSettings: ("complaint_data", "إعدادات تحليل وقت الشكاوى", {"no_add": True}),
         m.Complaint: ("complaint", "شكوى عميل", {"deletes_only": True}),
         m.ApiToken: ("api", "مفتاح API", {"fields": ("name", "user", "active")}),

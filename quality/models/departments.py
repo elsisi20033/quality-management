@@ -1,5 +1,6 @@
 """Departments (الإدارات): the company's departments (الجودة، التشغيل، الدليفري، الكول سنتر...), each with the jobs
-(Role) that belong to it. A department is data: it is added, renamed and switched off from «الهيكل التنظيمي»."""
+(Role) that belong to it. A department is data: it is added, renamed and switched off from «الهيكل التنظيمي». This is
+the only list of departments: reports, items, cause types and customer complaints all point to it."""
 from django.db import models
 from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
@@ -16,6 +17,10 @@ class Department(models.Model):
     order = models.PositiveIntegerField("الترتيب", default=0)
     # the permissions a new job in this department starts with (ticked for it, then changed on the job's page)
     caps = models.JSONField("صلاحيات البداية للوظايف الجديدة", default=list, blank=True)
+    # customer complaints (complaints/receiving.py): whether they may go to it, and who hears of them: job codes,
+    # «dept:<id>» (a whole department), «@branch» and «@ops» (complaints/telling.py)
+    takes_complaints = models.BooleanField("بتستقبل شكاوى العملاء", default=False)
+    complaint_roles = models.JSONField("مين يوصله إشعار الشكوى", default=list, blank=True)
 
     class Meta:
         verbose_name = "إدارة"

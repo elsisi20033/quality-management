@@ -98,7 +98,7 @@ def people(c, codes, cap="complaint.view"):
     out = {}
     for code in codes or ():
         if code == "department":
-            found = [u for dept in departments(c) for u in _people(dept.roles, c.branch, cap)]
+            found = [u for dept in departments(c) for u in _people(dept.complaint_roles, c.branch, cap)]
         elif code == "branch":
             found = branch_people(c.branch)
         elif code == "ops":
