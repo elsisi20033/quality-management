@@ -1,0 +1,2 @@
+{# A claim's photos (`photos`), each opening full size. #}
+<div class="thumbs sup-thumbs">{% for p in photos %}<a href="{{ p.image.url }}" target="_blank" rel="noopener"><img src="{{ p.image.url }}" alt="{{ alt }}" loading="lazy"></a>{% endfor %}</div>

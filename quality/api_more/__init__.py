@@ -10,6 +10,7 @@ One file per part:
 - followup.py: what waits in the approval, and how people respond to the corrective actions
 - analysis_data.py: the items that fail most, the readings, the targets and how the visit plan is kept
 - early.py: the early warnings: branches whose rating dropped or whose complaints rose
+- claims.py: the faults the branches reported to maintenance («الكليم»)
 - settings_data.py: the general settings, the alerts, the report types and the cause types
 - saved.py: the saved reports of «صانع التقارير»
 - org_data.py: the visit plan, the weekly / monthly reports, people and jobs
@@ -35,6 +36,7 @@ from .departments import data_departments, data_department_items
 from .followup import data_approvals, data_action_followup
 from .analysis_data import data_item_analysis, data_readings, data_targets, data_plan_followup
 from .early import data_early_warnings
+from .claims import data_claims
 from .settings_data import data_settings
 from .saved import data_saved_reports, data_saved_report
 from .summaries import data_summary_task, save_summary
@@ -42,5 +44,5 @@ from .endpoints import (
     _b, _u, _abs, _file, actions, action_photo, supplier_reports, supplier_report, supplier_photo, supplier_lists,
     complaints, complaint, complaint_photo, complaint_lists, plan, periodic, people, jobs, approval_settings, trash,
     syslog, logins, server, departments, department_items, approvals, action_followup, item_analysis, readings,
-    targets, plan_followup, early_warnings, settings, saved_reports, saved_report, deleted_items, ROUTES, openapi_paths,
+    targets, plan_followup, early_warnings, claims, settings, saved_reports, saved_report, deleted_items, ROUTES, openapi_paths,
 )

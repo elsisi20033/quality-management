@@ -89,6 +89,8 @@ def _models():
         m.DigestSettings: ("digest", "إعدادات التقرير الأسبوعي", {"no_add": True}),
         m.MonthlySettings: ("digest", "إعدادات التقرير الشهري", {"no_add": True}),
         m.EarlySettings: ("early", "إعدادات الإنذار المبكر", {"no_add": True}),
+        m.ClaimSettings: ("claim_settings", "إعدادات الكليم", {"no_add": True}),
+        m.ClaimUrgency: ("claim_settings", "درجة استعجال (الكليم)", {}),
         m.Product: ("supplier_data", "منتج", {}),
         m.Supplier: ("supplier_data", "مورد", {}),
         m.RejectReason: ("supplier_data", "سبب رفض / ملاحظة قبول", {}),

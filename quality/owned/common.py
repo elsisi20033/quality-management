@@ -15,15 +15,18 @@ def _pct(score, top):
 
 
 def levels(lines):
-    """Each department's percentage from its own lines: [{"dept", "score", "max", "pct", "problems"}], by name."""
+    """Each department's percentage from its own lines: [{"dept", "score", "max", "pct", "problems",
+    "claimed" (how many were reported before the visit: quality/claims/)}], by name."""
     per = {}
     for l in lines:
         if not l.department_id:
             continue
-        row = per.setdefault(l.department_id, {"dept": l.department, "score": D0, "max": D0, "problems": 0})
+        row = per.setdefault(l.department_id, {"dept": l.department, "score": D0, "max": D0, "problems": 0,
+                                              "claimed": 0})
         row["score"] += l.score
         row["max"] += l.max_score
         row["problems"] += 1 if l.problem else 0
+        row["claimed"] += 1 if l.claimed_at else 0
     out = [{**r, "pct": _pct(r["score"], r["max"])} for r in per.values()]
     return sorted(out, key=lambda r: r["dept"].name)
 
@@ -34,7 +37,9 @@ def set_item_department(item, dept_id):
     from ..models import EvaluationLine
     item.department_id = dept_id
     item.save(update_fields=["department"])
-    EvaluationLine.objects.filter(item=item).exclude(department_id=dept_id).update(department_id=dept_id)
+    # a line moved to maintenance by a claim (quality/claims/) stays with it
+    EvaluationLine.objects.filter(item=item, claimed_at=None).exclude(department_id=dept_id).update(
+        department_id=dept_id)
 
 
 def report_levels(e, lines):

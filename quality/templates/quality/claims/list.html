@@ -1,0 +1,28 @@
+{% extends "quality/base.html" %}
+{% load quality_tags %}
+{% comment %}«الكليم»: the faults the branches reported to maintenance (claims/page.py).{% endcomment %}
+{% block title %}الكليم — إدارة الجودة{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'claims.css' %}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>🛠 الكليم</h1><p>الأعطال اللي الفروع بلّغت الصيانة بيها.</p></div>
+  <div class="head-acts">
+    {% if perm.claim.edit and ready %}<a class="btn" href="{% url 'claim_new' %}{% if branch %}?branch={{ branch.pk }}{% endif %}">+ كليم جديد</a>{% endif %}
+    {% if perm.claim_settings.edit %}<a class="btn ghost" href="{% url 'claim_settings' %}">⚙️ الإعدادات</a>{% endif %}
+  </div>
+</div>
+{% if not ready %}<div class="note-box forced">الكليم مقفول أو لسه إدارة الصيانة متحددتش{% if perm.claim_settings.edit %}: <a href="{% url 'claim_settings' %}">ظبطه من الإعدادات</a>{% endif %}.</div>{% endif %}
+<div class="chips clm-tabs">{% for key, label, n in tabs %}<a class="chip{% if key == tab %} on{% endif %}" href="?tab={{ key }}{% if branch %}&branch={{ branch.pk }}{% endif %}"{% if key == tab %} aria-current="page"{% endif %}>{{ label }} <bdi class="num">{{ n }}</bdi></a>{% endfor %}</div>
+{% if branches|length > 1 %}<form class="clm-filter"><input type="hidden" name="tab" value="{{ tab }}">
+  <select class="input" name="branch" aria-label="الفرع" onchange="this.form.submit()"><option value="">كل الفروع</option>
+    {% for b in branches %}<option value="{{ b.pk }}"{% if b.pk == branch.pk %} selected{% endif %}>{{ b.name }}</option>{% endfor %}</select>
+  <noscript><button class="btn sm">عرض</button></noscript></form>{% endif %}
+<section class="card">
+  {% for c in rows %}<a class="q-row" href="{% url 'claim_detail' c.pk %}">
+    <span class="q-main"><b>{{ c.equipment }}</b><span class="clm-text">{{ c.problem|truncatechars:140 }}</span>
+      <span class="muted">{{ c.branch.name }} · اتفتح <bdi class="num">{{ c.opened_at|date:"j/n H:i" }}</bdi> · {{ c.opener }}</span></span>
+    <span class="clm-badges">{% include "quality/claims/_status.html" %}</span></a>
+  {% empty %}<p class="muted" style="margin:0">مفيش كليمات هنا.</p>{% endfor %}
+</section>
+{% if others %}{% include "quality/claims/_others.html" %}{% endif %}
+{% endblock %}

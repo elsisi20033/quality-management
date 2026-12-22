@@ -1,6 +1,7 @@
 {% extends "quality/base.html" %}
 {% load static quality_tags %}
 {% block title %}{{ new_entry.label|default:"تسجيل جديد" }} — إدارة الجودة{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'claims.css' %}">{% endblock %}
 {% block content %}
 {% if not branches %}
   <div class="card empty">
@@ -45,6 +46,7 @@
 <form method="post" id="f" enctype="multipart/form-data" novalidate data-report="{{ report }}"{% if rt.checklist %} data-checklist{% endif %}{% if need_photo %} data-need-photo{% endif %} data-photo-side="{{ general.image_side }}" data-grade-good="{{ general.grade_good }}" data-grade-mid="{{ general.grade_mid }}">{% csrf_token %}
   <input type="hidden" name="report" value="{{ report }}">
   <input type="hidden" name="geo_start_lat"><input type="hidden" name="geo_start_lng"><input type="hidden" name="geo_start_acc"><input type="hidden" name="geo_start_at">
+  <input type="hidden" name="form_at" value="{{ form_at }}">{# when the form was opened: a fault reported after it doesn't count #}
   <div class="card hero">
     <div>
       <h1 style="font-size:24px;font-weight:800">{{ report_label }}{% if branch %} — {{ branch.name }}{% endif %}</h1>
@@ -100,6 +102,7 @@
     {% if perm.items.edit %}<a class="btn" href="{% url 'setup' %}{% if report != 'quality' %}?report={{ report }}{% endif %}#paste">إضافة بنود</a>{% endif %}
   </div>
   {% else %}
+  {% if visit_claims %}{% include "quality/claims/_visit_claims.html" %}{% endif %}
   {% if branch_complaints %}{% include "quality/complaints/_visit_complaints.html" %}{% endif %}
   <div class="fold-bar">
     <span class="muted">{{ sections|length }} مجموعات — افتح المجموعة علشان {% if rt.checklist %}تعلّم على{% else %}تقيّم{% endif %} بنودها</span>
@@ -125,7 +128,7 @@
       {% with note=item_notes|get:item.pk photos=item_photos|get:item.pk %}
       <div class="item{% if item.pk in missing %} missing{% endif %}" data-max="{{ item.max_score|stringformat:"s" }}" data-top="{{ item.rating.top }}"{% if item.measured %} data-measured{% endif %}>
         <div class="item-main">
-          <div class="name">{% if item.critical %}<span class="badge g-bad crit" title="لو اتقيّم 0 مدير التشغيل بيتبلّغ على طول">حرج</span> {% endif %}{{ item.name }}{% if item.pk in complaint_items %} <span class="cmp-mark" title="فيه شكوى عميل على الفرع مرتبطة بالبند ده">💬 فيه شكوى</span>{% endif %}{% if not rt.checklist %}<small class="num">الدرجة العظمى: {{ item.max_score|floatformat:"-2" }}</small>{% endif %}</div>
+          <div class="name">{% if item.critical %}<span class="badge g-bad crit" title="لو اتقيّم 0 مدير التشغيل بيتبلّغ على طول">حرج</span> {% endif %}{{ item.name }}{% if item.pk in complaint_items %} <span class="cmp-mark" title="فيه شكوى عميل على الفرع مرتبطة بالبند ده">💬 فيه شكوى</span>{% endif %}{% if item.pk in claim_items %} <span class="clm-mark">🛠 مبلّغ عنه</span>{% endif %}{% if claim_evidence.item == item.pk %} <span class="clm-mark">🛠 الفرع بعت <bdi class="num">{{ claim_evidence.count }}</bdi> كليم في آخر <bdi class="num">{{ claim_evidence.days }}</bdi> يوم</span>{% endif %}{% if not rt.checklist %}<small class="num">الدرجة العظمى: {{ item.max_score|floatformat:"-2" }}</small>{% endif %}</div>
           {% if item.measured %}<div class="reading">
             <button type="button" class="btn ghost sm" data-sign title="سالب / موجب" aria-label="سالب أو موجب">±</button>
             <input class="input num" type="text" inputmode="decimal" autocomplete="off" name="value_{{ item.pk }}" value="{{ readings|get:item.pk|default:'' }}" data-reading
@@ -150,6 +153,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
             صورة<span class="cnt" data-photo-count>{% if photos %}{{ photos|length }}{% endif %}</span></button>
         </div>
+        {% if visit_claims and not item.department_id %}{% include "quality/claims/_item_claims.html" %}{% endif %}
         <div class="xpanel" data-panel="note" hidden>
           <textarea class="input" name="note_{{ item.pk }}" rows="2" placeholder="اكتب ملاحظتك على البند ده…{% if not rt.checklist %} (لازم لو التقييم {% for o in item.rating.choices %}{% if o.problem %}{{ o.value }} {% endif %}{% endfor %}){% endif %}">{{ note|default:"" }}</textarea>
         </div>

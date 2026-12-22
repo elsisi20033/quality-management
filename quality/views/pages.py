@@ -28,7 +28,7 @@ def home(request):
 
 
 def dashboard_view(request):
-    from .. import dashboard, dashboard_layout, early, owned
+    from .. import dashboard, dashboard_layout, claims, early, owned
     from ..complaints import complaints_instead
     if go := complaints_instead(request, "dashboard"):   # the «💬 الشكاوى» tab
         return go
@@ -43,6 +43,7 @@ def dashboard_view(request):
     data["owned"] = owned.dashboard_parts(data, hide=not sees_unapproved(request.user))   # e.g. delivery items
     data["blocks"] = dashboard_layout.blocks(data)   # the parts of the page, in the order of the settings
     data["due"] = due_today(request.user, branches.filter(active=True)) if can(request.user, "due_watch.view") else []
+    data["claims"] = claims.dashboard_card(request.user)   # faults waiting on maintenance, or on the branch
     data["early"] = early.dashboard_card(request.user)   # branches whose rating dropped or complaints rose
     if can(request.user, "server.view"):
         from ..monitor import alerts, drive_alerts

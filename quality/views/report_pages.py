@@ -126,8 +126,10 @@ def evaluation_detail(request, pk):
     score, max_total, percent = evaluation.totals()
     sections = []
     for name, group in _grouped(lines):
-        s = sum((l.score for l in group), Decimal("0"))
-        m = sum((l.max_score for l in group), Decimal("0"))
+        # the branch's items of the section (all of them when the whole section is another department's)
+        counted = owned.branch_lines(group) or group
+        s = sum((l.score for l in counted), Decimal("0"))
+        m = sum((l.max_score for l in counted), Decimal("0"))
         depts = {l.department for l in group}
         sections.append({
             "name": name, "lines": group, "score": s, "max": m,

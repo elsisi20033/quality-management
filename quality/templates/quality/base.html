@@ -48,6 +48,7 @@
       {% if has_team %}<a href="{% url 'team' %}">🟢 فريقي</a>{% if team_map %}<a href="{% url 'live_map' %}">🗺 خريطة الفريق</a>{% endif %}{% endif %}
       {% if perm.departments.view %}<a href="{% url 'department_boards' %}">🏢 لوحات الإدارات</a>{% endif %}
       {% if sees_plan %}<a href="{% url 'plan' %}">📅 خطة الزيارات</a>{% endif %}
+      {% if perm.claim.view %}<a href="{% url 'claims' %}">🛠 الكليم</a>{% endif %}
       {% if perm.early.view %}<a href="{% url 'early_warnings' %}">📉 الإنذار المبكر</a>{% endif %}
       {% if perm.analysis.view %}<a href="{% url 'analysis' %}">🔬 تحليل البنود</a><a href="{% url 'readings' %}">🌡 القراءات</a>{% endif %}
       {% if perm.builder.view %}<a href="{% url 'builder' %}">📐 صانع التقارير</a>{% endif %}

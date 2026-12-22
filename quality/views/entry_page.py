@@ -7,6 +7,7 @@ from django.db import IntegrityError
 from django.http import JsonResponse
 from django.shortcuts import redirect
 
+from .. import claims
 from ..general import current as general
 from ..images import InvalidImage, shrink
 from ..models import (
@@ -110,6 +111,10 @@ def entry(request):
                 except InvalidImage as exc:
                     errors.append(f"«{item.name}» — {up.name}: {exc}")
 
+        # a fault the branch reported before the visit: the supervisor says whether it is the same problem
+        reported = claims.covering(branch, report, claims.visit_start(existing, date, request.POST), existing)
+        claim_answers, claimed, unanswered = claims.read_answers(request.POST, items, ratings, reported)
+
         if not branch:
             errors.insert(0, "اختار الفرع.")
         if not date:
@@ -127,6 +132,9 @@ def entry(request):
         if no_photo:
             errors.append(f"فيه {len(no_photo)} بند فيه خطأ ومن غير صورة، صوّر الخطأ في كل بند منهم.")
             missing = missing + [i for i in no_photo if i not in missing]
+        if unanswered and not offline:   # a copy filled in with no connection may not have asked: it stays the branch's
+            errors.append(f"فيه {len(unanswered)} بند الفرع مبلّغ عنه: حدد هي نفس المشكلة ولا مشكلة تانية.")
+            missing = missing + [i for i in unanswered if i not in missing]
         if existing and report == "quality" and night != existing.night and existing.clashes(night=night):
             errors.insert(0, _night_clash_text(night))
         edit_reason = request.POST.get("edit_reason", "").strip()
@@ -144,7 +152,7 @@ def entry(request):
                 messages.info(request, "الصور اللي اخترتها ماتحفظتش، اختارها تاني بعد ما تصلّح الأخطاء.")
             return _entry_context(
                 request, branches, items, selected=ratings, notes_by_item=item_notes, photos_by_item=existing_photos,
-                readings=typed,
+                readings=typed, claim_answers=claim_answers,
                 branch_id=branch.pk if branch else None, date=request.POST.get("date", ""),
                 notes=request.POST.get("notes", ""), existing=existing, missing=[i.pk for i in missing],
                 report=report, night=request.POST.get("night") == "1" if "night_set" in request.POST else None,
@@ -153,7 +161,7 @@ def entry(request):
         try:
             evaluation, created = _save_entry(request, branch, date, items, ratings, item_notes, new_photos,
                                               delete_ids, client_id, offline, report,
-                                              edit_reason if lock == "reason" else "", existing, night, readings)
+                                              edit_reason if lock == "reason" else "", existing, night, readings, claimed)
         except _LockedMeanwhile as locked:   # approved while this request was being checked
             if as_json:
                 return JsonResponse({"ok": False, "errors": [_locked_text(locked.evaluation)], "missing": []},
@@ -161,7 +169,7 @@ def entry(request):
             messages.error(request, _locked_text(locked.evaluation))
             return _entry_context(
                 request, branches, items, selected=ratings, notes_by_item=item_notes, photos_by_item=existing_photos,
-                readings=typed,
+                readings=typed, claim_answers=claim_answers,
                 branch_id=branch.pk, date=request.POST.get("date", ""), notes=request.POST.get("notes", ""),
                 existing=locked.evaluation, missing=[], report=report,
                 night=request.POST.get("night") == "1" if "night_set" in request.POST else None,

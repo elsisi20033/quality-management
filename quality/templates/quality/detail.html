@@ -1,6 +1,7 @@
 {% extends "quality/base.html" %}
 {% load quality_tags %}
 {% block title %}{{ e.branch }} — {{ e.date|date:"Y-m-d" }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'claims.css' %}">{% endblock %}
 {% block content %}{% export_background as bg %}
 {% with g=percent|grade %}
 {% if e.deleted_at %}<div class="card trash-note">
@@ -129,7 +130,7 @@
     </div>
     <div class="bar {{ sg }}" style="margin-bottom:6px"><span style="--w:{{ s.pct|stringformat:'s' }}%"></span></div>
     {% for l in s.lines %}
-    <div class="line" id="line-{{ l.pk }}"><span class="dot r{{ l.tone }}"{% if l.label %} title="{{ l.label }}"{% endif %}>{% if e.rtype.checklist %}{% if l.problem %}✗{% else %}✓{% endif %}{% else %}{{ l.rating }}{% endif %}</span><span class="name">{% if l.critical %}<span class="badge g-bad crit">حرج</span> {% endif %}{{ l.item_name }}{% if l.item_id in complaint_items %} <span class="cmp-mark" title="فيه شكوى عميل على الفرع مرتبطة بالبند ده">💬 فيه شكوى</span>{% endif %}{% if l.label %} <small class="muted">· {{ l.label }}</small>{% endif %}{% if l.value is not None %} <span class="reading-chip{% if l.problem %} out{% endif %} num">🌡 {{ l.value_label }} <small>(المسموح {{ l.range_label }})</small></span>{% endif %}</span>
+    <div class="line" id="line-{{ l.pk }}"><span class="dot r{{ l.tone }}"{% if l.label %} title="{{ l.label }}"{% endif %}>{% if e.rtype.checklist %}{% if l.problem %}✗{% else %}✓{% endif %}{% else %}{{ l.rating }}{% endif %}</span><span class="name">{% if l.critical %}<span class="badge g-bad crit">حرج</span> {% endif %}{{ l.item_name }}{% if l.item_id in complaint_items %} <span class="cmp-mark" title="فيه شكوى عميل على الفرع مرتبطة بالبند ده">💬 فيه شكوى</span>{% endif %}{% if l.claimed_at %} {% if l.claim_id and perm.claim.view %}<a class="clm-mark" href="{% url 'claim_detail' l.claim_id %}">{% else %}<span class="clm-mark">{% endif %}🛠 مبلّغ عنه يوم <bdi class="num">{{ l.claimed_at|date:"j/n" }}</bdi>، محسوب على {{ l.department.name|default:"الصيانة" }}{% if l.claim_id and perm.claim.view %}</a>{% else %}</span>{% endif %}{% endif %}{% if l.label %} <small class="muted">· {{ l.label }}</small>{% endif %}{% if l.value is not None %} <span class="reading-chip{% if l.problem %} out{% endif %} num">🌡 {{ l.value_label }} <small>(المسموح {{ l.range_label }})</small></span>{% endif %}</span>
       <span class="sc num">{{ l.score|floatformat:"-2" }} من {{ l.max_score|floatformat:"-2" }}</span></div>
     {% if l.note or l.photos.all %}
     <div class="line-extra">
@@ -181,6 +182,7 @@
           <span class="h-what">{% if d.section %}<span class="muted">{{ d.section }} · </span>{% endif %}{{ d.item }}</span>
           {% if d.kind == "rating" %}<span class="h-chg"><span class="dot r{{ d.old|tone:top }}">{{ d.old }}</span> ← <span class="dot r{{ d.new|tone:top }}">{{ d.new }}</span></span>
           {% elif d.kind == "note" %}<div class="h-txt">ملاحظة: {% if d.old %}<s>{{ d.old }}</s>{% else %}<i class="muted">(مفيش)</i>{% endif %} ← {% if d.new %}<b>{{ d.new }}</b>{% else %}<i class="muted">(اتمسحت)</i>{% endif %}</div>
+          {% elif d.kind == "claim" %}<span class="h-chg">🛠 {% if d.new %}نفس المشكلة المبلّغ عنها يوم <bdi class="num">{{ d.new }}</bdi>: على الصيانة{% else %}رجع على الفرع (مش المشكلة المبلّغ عنها){% endif %}</span>
           {% elif d.kind == "photos_added" %}<span class="h-chg">📷 صور: {{ d.old }} ← {{ d.new }} <span class="muted">(اتضاف)</span></span>
           {% elif d.kind == "photos_removed" %}<span class="h-chg">📷 صور: {{ d.old }} ← {{ d.new }} <span class="muted">(اتمسح)</span></span>
           {% elif d.kind == "item_added" %}<span class="h-chg">بند جديد <span class="dot r{{ d.new|tone:top }}">{{ d.new }}</span></span>

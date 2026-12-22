@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from . import alerts, audit, brand, builder, causes, exports, complaints, general_page, hub, insights, monitor, monthly, monthly_summary, offline_visits, owned, push, pwa, suppliers, accounts, analysis, api, api_more, approval, department_board, digest, early, readings, oauth, plans, presence, security, tracking, views
+from . import alerts, audit, brand, builder, causes, claims, exports, complaints, general_page, hub, insights, monitor, monthly, monthly_summary, offline_visits, owned, push, pwa, suppliers, accounts, analysis, api, api_more, approval, department_board, digest, early, readings, oauth, plans, presence, security, tracking, views
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -49,6 +49,12 @@ urlpatterns = [
     path("readings/", readings.readings, name="readings"),
     path("early/", early.early_warnings, name="early_warnings"),
     path("settings/early/", early.early_settings, name="early_settings"),
+    path("claims/", claims.claims_list, name="claims"),
+    path("claims/new/", claims.claim_new, name="claim_new"),
+    path("claims/<int:pk>/", claims.claim_detail, name="claim_detail"),
+    path("claims/<int:pk>/act/", claims.claim_act, name="claim_act"),
+    path("claims/<int:pk>/delete/", claims.claim_delete, name="claim_delete"),
+    path("settings/claims/", claims.claim_settings, name="claim_settings"),
     path("weekly/", digest.digests, name="digests"),
     path("weekly/<int:pk>.pdf", digest.digest_file, name="digest_file"),
     path("monthly/", monthly.monthly, name="monthly"),

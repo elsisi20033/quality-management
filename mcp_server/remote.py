@@ -76,7 +76,7 @@ server = MCPServer(
         "(list_complaints, get_complaint, complaint_lists), the visit plan (visit_plan), "
         "the weekly and monthly reports (periodic_reports), people and jobs (list_people, org_chart), the approval "
         "settings, deleted reports and other deleted things, the system log and sign-ins, and the server's resources. "
-        "Following up: pending_approvals, corrective_action_followup, plan_followup, early_warnings, item_analysis, item_readings "
+        "Following up: pending_approvals, corrective_action_followup, plan_followup, early_warnings, list_claims, item_analysis, item_readings "
         "and list_targets; departments: list_departments and department_items (an item with a `department` is that "
         "department's, not in the branch's percentage: see department_levels); the report builder's saved reports "
         "(list_saved_reports, run_saved_report); and app_settings. "
@@ -392,6 +392,15 @@ async def early_warnings() -> dict:
     number of latest visits) or whose complaints rose (kind 'complaints': `before` is the usual number, `now` the number
     in the last `span` days). `open` = still there, `ended` = got better lately."""
     return await _run(api_more.data_early_warnings)
+
+
+@server.tool(annotations=READ_ONLY)
+async def list_claims(branch: int | None = None, state: str | None = None, limit: int = 100, offset: int = 0) -> dict:
+    """Faults the branches reported to maintenance («الكليم»), newest first: equipment, problem, urgency, `state` (new,
+    working, parts = waiting for a spare part, fixed = waiting for the branch to confirm, closed), `repair_by`, `late`,
+    the log, and `moved_in_evaluations`: reports where the supervisor confirmed the same problem, so its score counts
+    on maintenance and not on the branch."""
+    return await _run(api_more.data_claims, branch, state, limit, offset)
 
 
 @server.tool(annotations=READ_ONLY)
