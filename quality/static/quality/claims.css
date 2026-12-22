@@ -6,8 +6,8 @@
 .clm-tabs{margin:0 0 12px}
 .clm-tabs .chip,.clm-branches .chip{text-decoration:none;color:inherit;min-height:40px;display:inline-flex;align-items:center;gap:5px}
 .clm-tabs .chip.on,.clm-branches .chip.on{background:var(--brand-soft);color:var(--brand);font-weight:700}
-.clm-filter{max-width:320px;margin-bottom:12px}
-.clm-filter .input{min-width:0;width:100%}
+.clm-filter{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.clm-filter .input{min-width:0;flex:1 1 140px;max-width:320px}
 .q-row .q-main{min-width:0;flex:1 1 220px}
 .clm-branches{margin-bottom:14px}
 #claimForm .field,.clm-do .field{margin-bottom:14px}
@@ -18,6 +18,7 @@ main > .card + .card{margin-top:14px}
 .clm-others summary{cursor:pointer}
 .clm-do{border:2px solid var(--accent)}
 .clm-do details{margin-top:10px}
+.clm-do .chip-chk{min-height:40px}
 .clm-do details > summary{display:inline-flex;list-style:none;cursor:pointer}
 .clm-do details > form{margin-top:12px}
 .clm-do form:has(input[value=fixed]:checked) .clm-due{display:none}

@@ -109,6 +109,9 @@ class MobileLayoutTests(StaticLiveServerTestCase):
         Claim.objects.create(branch=branch, equipment="فرن", problem=name, opened_by=user, state="fixed")
         EvaluationLine.objects.create(evaluation=self.evaluation, item_name=name, max_score=3, rating=0, problem=True,
                                       department=dept, claim=claim, claimed_at=opened)
+        # an operations claim waiting for its manager (this admin): the form that sends it to a department
+        self.ops_claim = Claim.objects.create(branch=branch, kind="operations", equipment=name, problem=name * 2,
+                                              opened_by=user, state="approve", suggested=dept, deadline=opened)
         self.claim_item = Item.objects.create(name=name, section="الصيانة", order=1)
         ItemScope.objects.create(item=self.claim_item, location_type=branch.type, max_score=3)
         self.branch = branch
@@ -142,6 +145,8 @@ class MobileLayoutTests(StaticLiveServerTestCase):
         tomorrow = datetime.date.today() + datetime.timedelta(days=1)   # a new visit: nothing saved on it yet
         return (urls + [reverse(name) + query for name, query in WITH_QUERY]
                 + [reverse("entry") + f"?branch={self.branch.pk}&date={tomorrow}",   # with the claims of the branch
+                   reverse("claim_detail", args=[self.ops_claim.pk]), reverse("claims") + "?tab=approve",
+                   reverse("claim_new") + f"?kind=operations&branch={self.branch.pk}",
                    reverse("claim_new") + f"?branch={self.branch.pk}"])
 
     def test_no_page_is_wider_than_a_phone(self):

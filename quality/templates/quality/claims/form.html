@@ -5,36 +5,41 @@
 {% block head %}<link rel="stylesheet" href="{% asset 'claims.css' %}">{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>🛠 بلاغ جديد</h1><p>بلّغ الصيانة بالعطل أول ما يحصل. البلاغ اللي يتفتح بعد ما الزيارة تبدأ مابينقلش درجة.</p></div>
+  <div><h1>بلاغ جديد</h1><p>{% if kind == "operations" %}البلاغ بيروح لمديرك الأول، وهو بيوجّهه للإدارة المسؤولة. الدرجة بتتنقل لو اتوجّه قبل الزيارة.{% else %}بلّغ الصيانة بالعطل أول ما يحصل. البلاغ اللي يتفتح بعد ما الزيارة تبدأ مابينقلش درجة.{% endif %}</p></div>
   <a class="btn ghost" href="{% url 'claims' %}">← رجوع</a>
 </div>
 {% if errors %}<div class="card note-box forced" role="alert" style="display:block">{% for e in errors %}<div>⚠️ {{ e }}</div>{% endfor %}{% if lost_photos %}<div>اختار الصور تاني.</div>{% endif %}</div>{% endif %}
+{% if kinds|length > 1 %}<div class="card clm-branches"><div class="card-title">المشكلة تبع إيه؟</div>
+  <div class="chips">{% for code, label in kinds %}<a class="chip{% if code == kind %} on{% endif %}" href="?kind={{ code }}{% if branch %}&branch={{ branch.pk }}{% endif %}"{% if code == kind %} aria-current="page"{% endif %}>{% if code == "operations" %}⚙️{% else %}🛠{% endif %} {{ label }}</a>{% endfor %}</div></div>{% endif %}
 {% if branches|length > 1 %}<div class="card clm-branches"><div class="card-title">الفرع</div>
-  <div class="chips">{% for b in branches %}<a class="chip{% if b.pk == branch.pk %} on{% endif %}" href="?branch={{ b.pk }}">{{ b.name }}</a>{% endfor %}</div></div>
+  <div class="chips">{% for b in branches %}<a class="chip{% if b.pk == branch.pk %} on{% endif %}" href="?kind={{ kind }}&branch={{ b.pk }}">{{ b.name }}</a>{% endfor %}</div></div>
 {% elif not branches %}<div class="card note-box">مفيش فروع متحددة ليك.</div>{% endif %}
 {% if branch %}
 <form method="post" enctype="multipart/form-data" class="card" id="claimForm">{% csrf_token %}
-  <input type="hidden" name="branch" value="{{ branch.pk }}">
+  <input type="hidden" name="branch" value="{{ branch.pk }}"><input type="hidden" name="kind" value="{{ kind }}">
   {% if same %}<div class="note-box forced clm-same" role="alert"><b>فيه بلاغ مفتوح لنفس الحاجة:</b>
     {% for c in same %}<a href="{% url 'claim_detail' c.pk %}">{{ c.equipment }}: {{ c.problem|truncatechars:80 }} (<bdi class="num">{{ c.opened_at|date:"j/n" }}</bdi>)</a>{% endfor %}
     <label class="chip-chk"><input type="checkbox" name="same_ok" value="1"> دي مشكلة تانية، ابعته برضه</label>
     {% if lost_photos %}<span>اختار الصور تاني قبل ما تبعت.</span>{% endif %}</div>{% endif %}
-  <div class="field"><label for="c-eq">المعدة أو المكان *</label>
-    <input class="input" id="c-eq" name="equipment" maxlength="120" list="c-known" value="{{ d.equipment }}" placeholder="مثلاً: ثلاجة العرض" required>
+  <div class="field"><label for="c-eq">{% if kind == "operations" %}الموضوع أو الصنف{% else %}المعدة أو المكان{% endif %} *</label>
+    <input class="input" id="c-eq" name="equipment" maxlength="120" list="c-known" value="{{ d.equipment }}" placeholder="{% if kind == "operations" %}مثلاً: نقص في التوريد{% else %}مثلاً: ثلاجة العرض{% endif %}" required>
     <datalist id="c-known">{% for k in known %}<option value="{{ k }}">{% endfor %}</datalist></div>
   <div class="field"><label for="c-pr">المشكلة *</label>
     <textarea class="input" id="c-pr" name="problem" rows="3" placeholder="إيه اللي بيحصل بالظبط، ومن إمتى؟" required>{{ d.problem }}</textarea></div>
   {% if urgencies %}<div class="field"><span class="lbl-t">الاستعجال *</span>
     <div class="chips cmp-pick">{% for u in urgencies %}<label class="chip-chk"><input type="radio" name="urgency" value="{{ u.pk }}" required{% if d.urgency == u.pk|stringformat:"s" %} checked{% endif %}> <span>{{ u.name }} <small class="muted">(رد خلال <bdi class="num">{{ u.hours }}</bdi> ساعة)</small></span></label>{% endfor %}</div></div>{% endif %}
+  {% if departments %}<div class="field"><span class="lbl-t">تفتكر تبع أنهي إدارة؟</span>
+    <div class="chips cmp-pick">{% for x in departments %}<label class="chip-chk"><input type="radio" name="suggested" value="{{ x.pk }}"{% if d.suggested == x.pk|stringformat:"s" %} checked{% endif %}> <span>{{ x }}</span></label>{% endfor %}</div>
+    <small class="muted">اقتراح بس، ومديرك هو اللي بيحدد.</small></div>{% endif %}
   <div class="field"><label for="c-it">البند المتأثر في التقييم</label>
     <select class="input" id="c-it" name="item"><option value="">مش عارف / مش موجود</option>
       {% for title, items in groups %}<optgroup label="{{ title }}">{% for i in items %}<option value="{{ i.pk }}"{% if d.item == i.pk|stringformat:"s" %} selected{% endif %}>{{ i.name|truncatechars:90 }}</option>{% endfor %}</optgroup>{% endfor %}</select>
     <small class="muted">لو حددته، المشرف هيشوف البلاغ جنب البند ده في الزيارة.</small></div>
-  <div class="field"><label for="c-in">التصرف المؤقت لحد الإصلاح</label>
-    <textarea class="input" id="c-in" name="interim" rows="2" placeholder="مثلاً: نقلنا الأكل للثلاجة التانية">{{ d.interim }}</textarea></div>
-  <div class="field"><span class="lbl-t">صور العطل{% if s.need_photo %} *{% endif %} (لحد <bdi class="num">{{ s.max_photos }}</bdi>)</span>
+  <div class="field"><label for="c-in">التصرف المؤقت لحد الحل</label>
+    <textarea class="input" id="c-in" name="interim" rows="2" {% if kind == "maintenance" %} placeholder="مثلاً: نقلنا الأكل للثلاجة التانية"{% endif %}>{{ d.interim }}</textarea></div>
+  <div class="field"><span class="lbl-t">صور المشكلة{% if s.need_photo %} *{% endif %} (لحد <bdi class="num">{{ s.max_photos }}</bdi>)</span>
     <div class="thumbs">{% include "quality/_photo_picker.html" with name="photos" input_id="c-ph" max=s.max_photos %}</div></div>
-  <button class="btn clm-send">ابعت للصيانة</button>
+  <button class="btn clm-send">{% if kind == "operations" %}ابعت لمديري{% else %}ابعت للصيانة{% endif %}</button>
 </form>
 {% endif %}
 {% endblock %}

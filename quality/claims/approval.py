@@ -1,0 +1,69 @@
+"""The steps of an operations claim before it reaches a department: the opener's manager agrees and sends it to one,
+asks for more details, or refuses it; the department may give it back when it isn't theirs."""
+from django.db import transaction
+from django.utils import timezone
+
+from .. import workflow
+from ..models import ClaimSettings
+from .flow import add_photos, answer_by, log
+from .telling import tell
+
+
+def wait_for_manager(claim):
+    """The claim waits for the manager (not saved here): the hours of the settings, or of its urgency when shorter."""
+    s = ClaimSettings.get()
+    hours = min(s.approve_hours, claim.urgency.hours) if claim.urgency else s.approve_hours
+    claim.state, claim.dept, claim.due, claim.late_step = "approve", None, None, 0
+    claim.deadline = workflow.add_hours(timezone.now(), hours, s)
+
+
+@transaction.atomic
+def route(claim, user, dept, note=""):
+    """The manager agrees and sends it to `dept`, whose time to answer starts now."""
+    now = timezone.now()
+    claim.state, claim.dept, claim.late_step = "new", dept, 0
+    claim.routed_at = claim.routed_at or now
+    claim.deadline = answer_by(claim, now)
+    claim.save()
+    log(claim, user, f"وافق ووجّهه لإدارة {dept.name}" + (f" · {note}" if note else ""))
+    tell(claim, "new", skip=user)
+    tell(claim, "accepted", skip=user)
+
+
+@transaction.atomic
+def ask_details(claim, user, reason):
+    """The manager needs more from the opener; nobody is late meanwhile."""
+    claim.state, claim.deadline = "info", None
+    claim.save()
+    log(claim, user, f"رجّعه لصاحبه يكمّل التفاصيل: {reason}")
+    tell(claim, "info", skip=user, السبب=reason[:150])
+
+
+@transaction.atomic
+def add_details(claim, user, text, photos=()):
+    """The opener's answer, added to the problem; the claim is back with the manager."""
+    claim.problem = f"{claim.problem}\n{text}"
+    wait_for_manager(claim)
+    claim.save()
+    add_photos(claim, photos)
+    log(claim, user, f"كمّل التفاصيل: {text}")
+    tell(claim, "approve", skip=user)
+
+
+@transaction.atomic
+def refuse(claim, user, reason):
+    """The manager refuses it: it ends here and never moves a score."""
+    claim.state, claim.closed_at, claim.deadline = "rejected", timezone.now(), None
+    claim.save()
+    log(claim, user, f"رفض البلاغ: {reason}")
+    tell(claim, "rejected", skip=user, السبب=reason[:150])
+
+
+@transaction.atomic
+def give_back(claim, user, reason):
+    """The department says it isn't theirs: the manager sends it somewhere else."""
+    from_dept = claim.dept.name
+    wait_for_manager(claim)
+    claim.save()
+    log(claim, user, f"{from_dept} رجّعته للمدير، مش تبعها: {reason}")
+    tell(claim, "given_back", skip=user, السبب=reason[:150], الجهة=from_dept)

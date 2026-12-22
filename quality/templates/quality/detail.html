@@ -182,7 +182,7 @@
           <span class="h-what">{% if d.section %}<span class="muted">{{ d.section }} · </span>{% endif %}{{ d.item }}</span>
           {% if d.kind == "rating" %}<span class="h-chg"><span class="dot r{{ d.old|tone:top }}">{{ d.old }}</span> ← <span class="dot r{{ d.new|tone:top }}">{{ d.new }}</span></span>
           {% elif d.kind == "note" %}<div class="h-txt">ملاحظة: {% if d.old %}<s>{{ d.old }}</s>{% else %}<i class="muted">(مفيش)</i>{% endif %} ← {% if d.new %}<b>{{ d.new }}</b>{% else %}<i class="muted">(اتمسحت)</i>{% endif %}</div>
-          {% elif d.kind == "claim" %}<span class="h-chg">🛠 {% if d.new %}نفس المشكلة المبلّغ عنها يوم <bdi class="num">{{ d.new }}</bdi>: على الصيانة{% else %}رجع على الفرع (مش المشكلة المبلّغ عنها){% endif %}</span>
+          {% elif d.kind == "claim" %}<span class="h-chg">🛠 {% if d.new %}نفس المشكلة المبلّغ عنها يوم <bdi class="num">{{ d.new }}</bdi>: مش على الفرع{% else %}رجع على الفرع (مش المشكلة المبلّغ عنها){% endif %}</span>
           {% elif d.kind == "photos_added" %}<span class="h-chg">📷 صور: {{ d.old }} ← {{ d.new }} <span class="muted">(اتضاف)</span></span>
           {% elif d.kind == "photos_removed" %}<span class="h-chg">📷 صور: {{ d.old }} ← {{ d.new }} <span class="muted">(اتمسح)</span></span>
           {% elif d.kind == "item_added" %}<span class="h-chg">بند جديد <span class="dot r{{ d.new|tone:top }}">{{ d.new }}</span></span>
