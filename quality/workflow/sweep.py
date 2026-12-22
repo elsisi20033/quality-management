@@ -8,6 +8,7 @@ from django.utils import timezone
 from .capa_items import _set
 from .deadlines import add_hours, hours_between, policy, time_left_label
 from .people import approvers, capa_writers, ops_reviewers
+from .ready_items import ask_owed_photos, finish_with_ready
 from .steps import accept_capa, approve, close, to_review
 from .telling import _log, alert, capa_url, name, notify, resolve, tell, url, what
 
@@ -31,7 +32,7 @@ def sweep(now=None):
     # items sent to a department whose time ran out (causes/routing.py)
     from .. import owned
     from ..causes import sweep_departments
-    return done + sweep_departments(now) + owned.sweep(now)
+    return done + sweep_departments(now) + owned.sweep(now) + ask_owed_photos(now)
 
 
 def _sweep_one(e, pol, now):
@@ -90,11 +91,13 @@ def close_due(e, pol):
 
 
 def _close_missed(e, pol, now):
-    """The last deadline passed and nobody sent the corrective action: the report closes with its items as they
+    """The last deadline passed and no item of the corrective action is finished: the report closes with its items as they
     are, counts as approved, and is counted against the branch manager (`capa_missed`)."""
     due = close_due(e, pol)
     if not due or due > now:
         return False
+    if finish_with_ready(e, pol):   # some items were finished: they go to the review
+        return True
     returned = e.status == "capa_returned"
     _set(e, capa_missed=True)
     _log(e, None, "capa_missed")
@@ -118,9 +121,9 @@ def _remind(e, pol, now):
     if not 0 < left <= hours or hours_between(e.stage_at, e.deadline, pol) <= hours:
         return False
     _set(e, capa_reminded=True)
-    actions = [a for a in e.actions.select_related("line") if not a.superseded]
+    actions = [a for a in e.actions.select_related("line") if not a.settled]
     todo = sum(1 for a in actions if (e.status == "capa_returned" and a.review == "rejected")
-               or (e.status == "capa" and a.missing(pol.capa_photo)))
+               or (e.status == "capa" and a.missing(pol.asks_photo(a))))
     still = f" — لسه {todo} من {len(actions)} بند" if todo else " — جاهز، دوس «إرسال»"
     notify(capa_writers(e.branch, pol, e),
            alert("capa_due_soon", الباقي=time_left_label(e.deadline, now), الزيارة=name(e), لسه=still), capa_url(e))
@@ -141,6 +144,9 @@ def _escalate(e, pol, now):
     people = resolve(e, st.get("to", []), pol)
     writers = {u.pk for u in capa_writers(e.branch, pol, e)}
     late = f"{st['hours']} ساعة من غير إجراء تصحيحي"
+    sent = e.actions.filter(sent_at__isnull=False).count()
+    if sent:   # item by item: some of it came
+        late = f"{st['hours']} ساعة واتبعت {sent} بند من {e.actions.count()}"
     notify([u for u in people if u.pk in writers], alert("capa_late", الزيارة=name(e), التأخير=late), capa_url(e))
     others = [u for u in people if u.pk not in writers]
     if i == 0 and len(others) < len(people):

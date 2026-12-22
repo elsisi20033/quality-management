@@ -77,6 +77,7 @@ class ApprovalSettingsTests(ApprovalSetup):
         self.approve(e)
         pol = ApprovalPolicy.get()
         pol.capa_photo = True
+        pol.photo_later_days = 0   # the photo doesn't wait for the fix date
         pol.save()
         self.write_capa(e, photo=False)
         e.refresh_from_db()

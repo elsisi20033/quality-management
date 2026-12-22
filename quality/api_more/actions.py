@@ -29,6 +29,9 @@ def action_json(a, photo_ref):
                           "reply": a.dispute_reply, "by": _user(a.dispute_by), "at": a.dispute_at,
                           "decided_by": _user(a.dispute_decided_by), "decided_at": a.dispute_decided_at,
                           "rejected_by_operations": _user(a.countered_by)}
+    out["sent_at"] = a.sent_at
+    out["closed_unanswered"] = a.unanswered          # the last deadline passed with this item not finished
+    out["photo_after_fix_due"] = a.due if a.photo_owed else None   # sent before its fix date; the photo is to come
     if a.superseded:   # closed by a newer visit of the branch: recurring there, or fixed by then
         out["settled_by_newer_visit"] = {"result": a.superseded, "label": a.superseded_text(),
                                          "visit": a.superseded_by_id}

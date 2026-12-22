@@ -4,10 +4,12 @@ items). Saving a little at a time keeps the work safe on a weak phone connection
 form with every photo in it."""
 import datetime
 
+from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -120,6 +122,9 @@ def add_photos(a, uploads, errors, for_dispute=False):
             continue
         added.append(ActionPhoto.objects.create(action=a, image=content, size_bytes=content.size,
                                                for_dispute=for_dispute))
+    if added and not for_dispute and a.photo_owed:
+        a.photo_owed = False
+        a.save(update_fields=["photo_owed"])
     return added
 
 
@@ -149,7 +154,7 @@ def rejected_unchanged(e, a):
 def missing_of(e, a, need_photo, pol=None):
     """What item `a` still needs before the action can be sent (the labels shown to the branch manager). The cause
     type is asked for when its list is on; an item whose cause goes to a department needs no preventive action."""
-    if a.superseded:
+    if a.settled:
         return []
     if a.dispute == "open":
         return [] if a.dispute_reason else ["سبب الاعتراض"]
@@ -168,7 +173,7 @@ def missing_of(e, a, need_photo, pol=None):
 
 def state_of(a, missing):
     """One word for the item's place in the list: closed / disputed / done / partly written / not started."""
-    if a.superseded:
+    if a.settled:
         return "closed"
     if a.dispute == "open":
         return "disp" if not missing else "part"
@@ -188,15 +193,15 @@ def _writer_visit(request, pk):
 
 def _item_json(e, a):
     pol = workflow.policy(e.kind)
-    missing = missing_of(e, a, pol.capa_photo, pol)
-    return {"id": a.pk, "state": state_of(a, missing), "missing": missing}
+    missing = missing_of(e, a, pol.asks_photo(a), pol)
+    return {"id": a.pk, "state": state_of(a, missing), "missing": missing, "sent": bool(a.sent_at and not missing)}
 
 
 @require_POST
 def capa_item_save(request, pk, aid):
     """Saves the answers of one item (and takes away the photos marked «شيل»), and says what it still needs."""
     e = _writer_visit(request, pk)
-    a = get_object_or_404(e.actions.select_related("line"), pk=aid, superseded="")
+    a = get_object_or_404(e.actions.select_related("line"), pk=aid, superseded="", unanswered=False)
     apply_fields(request.POST, a, request.user, workflow.may_dispute(request.user, e), workflow.policy(e.kind))
     if drop_photos(request.POST, a):
         touch(a, request.user)
@@ -207,7 +212,7 @@ def capa_item_save(request, pk, aid):
 def capa_photo_add(request, pk, aid):
     """Uploads one photo of one item (after the fix, or `kind=dispute` with the objection), right when it is taken."""
     e = _writer_visit(request, pk)
-    a = get_object_or_404(e.actions.select_related("line"), pk=aid, superseded="")
+    a = get_object_or_404(e.actions.select_related("line"), pk=aid, superseded="", unanswered=False)
     for_dispute = request.POST.get("kind") == "dispute"
     if for_dispute and not (workflow.may_dispute(request.user, e) and a.dispute in ("", "open")):
         raise PermissionDenied
@@ -222,7 +227,7 @@ def capa_photo_add(request, pk, aid):
 
 def shared_values(actions):
     """The owner and date most items have (shown in the «لكل البنود» box)."""
-    open_ones = [a for a in actions if not a.superseded and a.dispute != "open"]
+    open_ones = [a for a in actions if not a.settled and a.dispute != "open"]
 
     def most(values):
         values = [v for v in values if v]
@@ -239,7 +244,7 @@ def capa_shared(request, pk):
         raise PermissionDenied
     owner = request.POST.get("owner", "").strip()[:150]
     due = _date(request.POST.get("due", ""))
-    actions = list(e.actions.select_related("line").filter(superseded=""))
+    actions = list(e.actions.select_related("line").filter(superseded="", unanswered=False))
     # the values the box showed before (sent by the page); an item with another value was changed on its own
     old_owner, old_due = shared_values(actions)
     old_owner = request.POST.get("old_owner", old_owner).strip()
@@ -256,3 +261,20 @@ def capa_shared(request, pk):
             if (a.owner, a.due) != before:
                 touch(a, request.user)
     return JsonResponse({"items": [_item_json(e, a) for a in actions]})
+
+
+@require_POST
+def capa_late_photo(request, pk, aid):
+    """The after-fix photo of an item that was sent before its fix date (workflow/ready_items.py): added by whoever
+    writes the action, also after the visit closed."""
+    e = _visit(request, pk)
+    if not workflow.may_write_capa(request.user, e):
+        raise PermissionDenied
+    a = get_object_or_404(e.actions.select_related("line"), pk=aid, photo_owed=True)
+    errors = []
+    added = add_photos(a, request.FILES.getlist(f"late_{a.pk}"), errors)
+    for msg in errors or ([] if added else ["اختار الصورة الأول."]):
+        messages.error(request, msg)
+    if added:
+        messages.success(request, "الصورة اتضافت، والبند كده كامل.")
+    return redirect(reverse("capa", args=[e.pk]) + f"#item-{a.pk}")

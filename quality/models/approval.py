@@ -1,8 +1,11 @@
 """Corrective actions and their photos, the list of cause types, the approval settings per report and substitutes."""
+import datetime
+
 from django.conf import settings
 from django.db import models
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
+from django.utils import timezone
 
 from .departments import Department
 from .evaluations import Evaluation, EvaluationLine, _delete_photo_file, photo_path
@@ -79,6 +82,12 @@ class CorrectiveAction(models.Model):
     superseded = models.CharField("اتقفل بزيارة أحدث", max_length=10, choices=SUPERSEDED, blank=True, default="")
     superseded_by = models.ForeignKey(Evaluation, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
                                       verbose_name="الزيارة الأحدث")
+    # sending item by item (workflow/ready_items.py): when the branch sent this item; the last deadline passed with
+    # nothing (or not everything) written in it; its after-fix photo is still to come, and was asked for on its day
+    sent_at = models.DateTimeField("اتبعت في", null=True, blank=True)
+    unanswered = models.BooleanField("اتقفل من غير إجراء", default=False)
+    photo_owed = models.BooleanField("صورة بعد التصحيح لسه مطلوبة", default=False)
+    photo_asked = models.BooleanField(default=False)
     # «رفض الاعتراض» by operations (the report's «يرفض الاعتراض» box): who said the rating was right
     countered_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                      related_name="+")
@@ -122,6 +131,12 @@ class CorrectiveAction(models.Model):
         return "action" if written else ""
 
     @property
+    def settled(self):
+        """Nothing is asked of the branch for this item any more: a newer visit settled it, its time ran out, or an
+        accepted objection took it out of the problems."""
+        return bool(self.superseded or self.unanswered or (self.dispute == "accepted" and not self.line.problem))
+
+    @property
     def fix_photos(self):
         """«دليل التنفيذ»: the photos after the fix."""
         return [p for p in self.photos.all() if not p.for_dispute]
@@ -143,7 +158,7 @@ class CorrectiveAction(models.Model):
         when the list is on). Nothing while the item's rating is disputed, once a dispute took it out of the
         problems, or once a newer visit settled it. An item that goes to a department (`to_dept`, or already sent)
         doesn't need a preventive action from the branch: the department answers it."""
-        if self.superseded or self.dispute == "open" or (self.dispute == "accepted" and not self.line.problem):
+        if self.settled or self.dispute == "open":
             return []
         if self.mode == "dept":
             return ([] if self.picked_dept_id else ["الإدارة المسؤولة"]) + (
@@ -203,6 +218,15 @@ class ApprovalPolicy(models.Model):
                                       help_text="لو اتقفل: الزيارة بتتقفل أول ما مدير الفرع يبعت الإجراء")
     require_photo = models.BooleanField("صورة إجبارية على أي بند 0 أو 1", default=True)
     capa_photo = models.BooleanField("صورة إجبارية بعد التصحيح في الإجراء التصحيحي", default=False)
+    # sending item by item (workflow/ready_items.py)
+    send_ready = models.BooleanField(
+        "كل بند خلص يتبعت لوحده", default=True,
+        help_text="«إرسال» بيبعت البنود الجاهزة ويسيب الناقصة. ولو المدة النهائية خلصت، الجاهز بيروح للمراجعة والناقص "
+                  "بس هو اللي يتقفل من غير إجراء. لو اتقفل: لازم كل البنود تخلص الأول.")
+    photo_later_days = models.PositiveSmallIntegerField(
+        "الصورة تستنى معاد التصليح لحد (يوم)", default=30,
+        help_text="لو موعد التنفيذ لسه جاي وفي خلال المدة دي: البند يتبعت من غير صورة، والبرنامج يطلبها يوم الموعد. "
+                  "0 = الصورة مطلوبة مع الإرسال دايماً.")
     # how the corrective-action page looks for whoever writes it
     capa_steps = models.BooleanField(
         "الإجراء التصحيحي بند بند", default=True,
@@ -298,6 +322,15 @@ class ApprovalPolicy(models.Model):
         if self._state.adding and not self.escalations:
             self.escalations = [dict(s) for s in self.DEFAULT_ESCALATIONS]
         super().save(*args, **kwargs)
+
+    def asks_photo(self, action):
+        """Whether `action` can't be sent without its after-fix photo now: the photo is required, and its fix date is
+        not a coming day the photo may wait for."""
+        if not self.capa_photo or action.photo_owed:
+            return False
+        today = timezone.localdate()
+        last = today + datetime.timedelta(days=self.photo_later_days)
+        return not (action.due and today < action.due <= last)
 
     def steps(self):
         return sorted(self.escalations or [], key=lambda s: s["hours"])

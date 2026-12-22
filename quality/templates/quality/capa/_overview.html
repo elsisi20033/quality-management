@@ -36,7 +36,7 @@
     <span class="capa-ring">{% if r.state == "done" %}✓{% else %}<bdi class="num">{{ r.n }}</bdi>{% endif %}</span>
     <span class="capa-row-text">
       <span class="capa-row-name">{{ r.line.item_name }}</span>
-      <span class="capa-pill" data-row-status>{% if r.state == "done" %}تمام{% elif r.state == "closed" %}اتقفل بزيارة أحدث{% elif r.state == "disp" %}معترض · مستني الرد{% elif r.state == "todo" %}لسه{% else %}فاضل: {{ r.missing|join:"، " }}{% endif %}</span>
+      <span class="capa-pill" data-row-status>{% if r.sent %}اتبعت ✓{% elif r.state == "done" %}تمام{% elif r.a.unanswered %}اتقفل من غير إجراء{% elif r.state == "closed" %}{% if r.a.superseded %}اتقفل بزيارة أحدث{% else %}مش مطلوب{% endif %}{% elif r.state == "disp" %}معترض · مستني الرد{% elif r.state == "todo" %}لسه{% else %}فاضل: {{ r.missing|join:"، " }}{% endif %}</span>
       {% if r.recurring %}<span class="capa-pill bad">متكررة</span>{% endif %}
       {% if r.rejected %}<span class="capa-pill bad">مرفوض</span><span class="capa-row-why">سبب الرفض: {{ r.a.review_note }}</span>{% endif %}
     </span>

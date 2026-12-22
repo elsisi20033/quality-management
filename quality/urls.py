@@ -26,6 +26,7 @@ urlpatterns = [
     path("evaluations/<int:pk>/capa/shared/", approval.capa_shared, name="capa_shared"),
     path("evaluations/<int:pk>/capa/<int:aid>/", approval.capa_item_save, name="capa_item_save"),
     path("evaluations/<int:pk>/capa/<int:aid>/photo/", approval.capa_photo_add, name="capa_photo_add"),
+    path("evaluations/<int:pk>/capa/<int:aid>/late-photo/", approval.capa_late_photo, name="capa_late_photo"),
     path("critical/<int:pk>/", views.critical_line, name="critical_line"),
     path("approvals/", approval.approvals, name="approvals"),
     path("approvals/settings/", approval.approval_settings, name="approval_settings"),

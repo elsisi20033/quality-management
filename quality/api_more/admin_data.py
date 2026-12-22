@@ -27,7 +27,8 @@ def data_approval_settings(bqs, user=None):
         out.append({
             "report": k, "report_label": t.name, "enabled": pol.enabled,
             "steps": {f: getattr(pol, f) for f in ("visit_approval", "capa", "capa_review", "ops_review", "step_in")},
-            "photos": {"required_on_problems": pol.require_photo, "required_after_fix": pol.capa_photo},
+            "photos": {"required_on_problems": pol.require_photo, "required_after_fix": pol.capa_photo,
+                       "may_wait_for_the_fix_date_days": pol.photo_later_days},
             "hours": {f: getattr(pol, f) for f in ApprovalPolicy.HOURS}, "working_days_only": pol.working_days,
             "automatic": {"approve": pol.auto_approve, "accept_action": pol.auto_accept,
                           "ops_passes_on": pol.ops_auto_pass},
@@ -36,7 +37,7 @@ def data_approval_settings(bqs, user=None):
             "branch_picks_department": {"on": pol.dept_choice, "sent_after_review": pol.dept_after_review,
                                         "departments": pol.choice_depts or "all"},
             "department_items": {"sent_to_department": pol.owned_route, "answer_reviewed": pol.owned_review},
-            "check_done_next_visit": pol.verify, "effect_days": pol.effect_days,
+            "finished_items_sent_alone": pol.send_ready, "check_done_next_visit": pol.verify, "effect_days": pol.effect_days,
             "repeat_silence": {"visits": pol.habit_count, "in_days": pol.habit_days},
             "ops_reviewers": names(pol.ops_reviewers),
             "told": {a.name: names((pol.routes or {}).get(a.code, everywhere[a.code])) for a in copied},

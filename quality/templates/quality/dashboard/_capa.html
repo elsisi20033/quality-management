@@ -11,19 +11,19 @@
     <div class="stat"><div class="lbl">اتعمل في الميعاد</div>
       <div class="val num">{% if t.on_time_pct is not None %}{{ t.on_time_pct }}%{% else %}—{% endif %}</div>
       {% if t.on_time_pct is not None %}<div class="bar {{ t.on_time_grade }}" style="margin:8px 0 6px"><span style="--w:{{ t.on_time_pct }}%"></span></div>{% endif %}
-      <div class="sub"><bdi class="num">{{ t.on_time }}</bdi> في الميعاد · <bdi class="num">{{ t.late }}</bdi> اتأخر · المدة <bdi class="num">{{ capa.hours }}</bdi> ساعة</div></div>
+      <div class="sub"><bdi class="num">{{ t.on_time }}</bdi> في الميعاد · <bdi class="num">{{ t.late }}</bdi> اتأخر{% if t.partial %} · <bdi class="num">{{ t.partial }}</bdi> اتبعت جزء منه{% endif %} · المدة <bdi class="num">{{ capa.hours }}</bdi> ساعة</div></div>
     <div class="stat"><div class="lbl">مفتوح دلوقتي</div>
       <div class="val num">{{ t.open }}</div>
       <div class="sub">{% if t.overdue %}<b style="color:var(--bad-ink)"><bdi class="num">{{ t.overdue }}</bdi> متأخر</b>{% else %}مفيش متأخر{% endif %} · <bdi class="num">{{ t.waiting }}</bdi> لسه في الميعاد</div></div>
     <div class="stat"><div class="lbl">اتقفل من غير رد المدير</div>
       <div class="val num" {% if t.closed_silent %}style="color:var(--bad-ink)"{% endif %}>{{ t.closed_silent }}</div>
-      <div class="sub"><bdi class="num">{{ t.superseded }}</bdi> بسبب زيارة أحدث · <bdi class="num">{{ t.missed }}</bdi> المدة خلصت{% if t.superseded_silent %} · <bdi class="num">{{ t.superseded_silent }}</bdi> بند{% endif %}</div></div>
+      <div class="sub"><bdi class="num">{{ t.superseded }}</bdi> بسبب زيارة أحدث · <bdi class="num">{{ t.missed }}</bdi> المدة خلصت{% if t.missed_started %} (<bdi class="num">{{ t.missed_started }}</bdi> كتبوا ومابعتوش){% endif %}{% if t.superseded_silent %} · <bdi class="num">{{ t.superseded_silent }}</bdi> بند{% endif %}</div></div>
   </div>
   <div class="stat" style="margin-top:12px"><div class="lbl">فعالية الإجراء <span class="muted">(المشكلة مارجعتش خلال <bdi class="num">{{ capa.effect_days }}</bdi> يوم)</span></div>
     <div class="val num">{% if t.effect_pct is not None %}{{ t.effect_pct }}%{% else %}—{% endif %}</div>
     {% if t.effect_pct is not None %}<div class="bar {{ t.effect_grade }}" style="margin:8px 0 6px"><span style="--w:{{ t.effect_pct }}%"></span></div>{% endif %}
     <div class="sub">{% if t.effect_checked %}<bdi class="num">{{ t.effect_back }}</bdi> إجراء من <bdi class="num">{{ t.effect_checked }}</bdi> المشكلة رجعت بعده أو متنفذش{% else %}لسه مفيش زيارات بعد الإجراءات تبيّن{% endif %}</div></div>
-  <p class="muted" style="margin:10px 0 0">النسب من الزيارات اللي ميعاد إجرائها جه. البنود: <bdi class="num">{{ t.accepted }}</bdi> اتقبل · <bdi class="num">{{ t.disputed }}</bdi> عليه اعتراض على التقييم.</p>
+  <p class="muted" style="margin:10px 0 0">النسب من الزيارات اللي ميعاد إجرائها جه. البنود: <bdi class="num">{{ t.accepted }}</bdi> اتقبل · <bdi class="num">{{ t.disputed }}</bdi> عليه اعتراض على التقييم{% if t.photos_late %} · <bdi class="num">{{ t.photos_late }}</bdi> موعد تصليحه عدّى من غير صورة{% endif %}.</p>
 
   <div class="grid g2" style="margin-top:12px">
     <div>

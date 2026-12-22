@@ -63,7 +63,8 @@ def capa(request, pk):
             tips = {**tips, "preventive": [t for t in tips["preventive"] if t.casefold() != last]}
         rows.append({"a": a, "line": a.line, "prev": prev, "recurring": recurring,
                      "tips": {f: tips.get(f, []) for f in workflow.SUGGEST_FIELDS},
-                     "missing": missing_of(e, a, pol.capa_photo, pol),
+                     "missing": missing_of(e, a, pol.asks_photo(a), pol),
+                     "photo_can_wait": writer and pol.capa_photo and not pol.asks_photo(a),
                      "to_dept": causes.goes_to(a, pol) if writer else a.dept,
                      # a dispute can be filed once per item; the reviewer picks the new rating from all options
                      "can_dispute": disputer and a.dispute in ("", "open"),
@@ -75,7 +76,8 @@ def capa(request, pk):
     for n, r in enumerate(rows, 1):
         r["n"], r["state"] = n, state_of(r["a"], r["missing"])
         # sent back by the reviewer: its reason shows in the list too (not just inside the item)
-        r["rejected"] = e.status == "capa_returned" and r["a"].review == "rejected" and not r["a"].superseded
+        r["rejected"] = e.status == "capa_returned" and r["a"].review == "rejected" and not r["a"].settled
+        r["sent"] = bool(r["a"].sent_at) and not r["missing"] and writer
         r["old_label"] = next((o["label"] for o in r["all_choices"] if o["value"] == r["a"].dispute_old), "")
         r["proposed_label"] = next((o["label"] for o in r["all_choices"] if o["value"] == r["a"].dispute_rating), "")
     return render(request, "quality/capa.html", {
@@ -84,6 +86,8 @@ def capa(request, pk):
         "open_disputes": sum(1 for a in actions if a.dispute == "open"), "max_photos": general().photos_action,
         "time_left": workflow.time_left_label(e.deadline) if e.deadline else "",
         "closes_at": workflow.close_due(e, pol) if e.status in ("capa", "capa_returned") else None,
+        # the after-fix photo of an item sent before its fix date can be added at any time
+        "late_photo": not writer and any(a.photo_owed for a in actions) and workflow.may_write_capa(request.user, e),
         "pol": pol, "today": timezone.localdate(),
         "depts": causes.choice_departments(pol) if writer else [],
         "cause_types": causes.active_types() if writer and causes.types_on(pol) else [],
@@ -100,7 +104,8 @@ def _writer_extras(request, rows, actions, pol, writer):
     total = len(rows) - counts["closed"]
     owner, due = shared_values(actions) if pol.capa_shared else ("", None)
     left = [r for r in rows if r["missing"]]
-    return {"steps": pol.capa_steps, "counts": counts, "total": total, "ready": counts["done"] + counts["disp"],
+    to_send = sum(1 for r in rows if r["state"] in ("done", "disp") and not r["sent"])
+    return {"steps": pol.capa_steps, "to_send": to_send, "counts": counts, "total": total, "ready": counts["done"] + counts["disp"],
             "pct_done": round(100 * counts["done"] / total) if total else 0,
             "pct_part": round(100 * counts["part"] / total) if total else 0,
             "shared_owner": owner, "shared_due": due, "left": left,
@@ -125,9 +130,12 @@ def _save_actions(request, e, actions, submit, disputer=False):
     if not submit:
         messages.success(request, "اتحفظ. لما تخلّص كل الأخطاء دوس «إرسال لمدير الجودة».")
         return redirect("capa", pk=e.pk)
-    # fresh: the photos (and disputes) just saved count
-    left = [a for a in e.actions.select_related("line", "cause_type__department", "picked_dept")
-            if missing_of(e, a, pol.capa_photo, pol)]
+    ready, left = workflow.split(e, pol)   # read again: the photos (and disputes) just saved count
+    if left and pol.send_ready and ready:
+        new = workflow.send_ready(e, request.user, ready, pol)
+        done = f"اتبعت {new} بند. " if new else ""
+        messages.success(request, f"{done}لسه فاضل {len(left)} بند، وهيروحوا كلهم للمراجعة لما تكمّلهم.")
+        return redirect(reverse("capa", args=[e.pk]) + "?left=1")
     if left:
         # one message, and the page lists what is left in each item (not a red box per item)
         messages.error(request, f"لسه فاضل {len(left)} بند. اللي كتبته اتحفظ، كمّل الناقص وابعت.")
@@ -168,7 +176,7 @@ def _review(request, e, actions, what):
     bad = {}
     if what == "reject":
         for a in actions:
-            if a.dispute != "open" and not a.superseded and request.POST.get(f"bad_{a.pk}"):
+            if a.dispute != "open" and not a.settled and request.POST.get(f"bad_{a.pk}"):
                 bad[a.pk] = request.POST.get(f"why_{a.pk}", "").strip()
         if not bad and not decisions:
             errors.append("علّم البنود اللي الإجراء بتاعها مش مقبول.")
@@ -198,7 +206,7 @@ def _ops_review(request, e, actions, what):
     bad = {}
     if what == "reject":
         for a in actions:
-            if a.dispute != "open" and not a.superseded and request.POST.get(f"bad_{a.pk}"):
+            if a.dispute != "open" and not a.settled and request.POST.get(f"bad_{a.pk}"):
                 bad[a.pk] = request.POST.get(f"why_{a.pk}", "").strip()
         error = ("علّم البنود اللي الإجراء بتاعها مش مقبول." if not bad else
                  "اكتب سبب الرفض لكل بند مرفوض، زي «الإجراء الوقائي غير واضح»." if not all(bad.values()) else "")

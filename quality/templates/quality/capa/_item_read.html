@@ -13,8 +13,9 @@
     <dt>المسؤول · موعد التنفيذ</dt><dd>{{ a.owner|default:"—" }} · <span class="num">{{ a.due|date:"Y-m-d"|default:"—" }}</span></dd>
     {% endif %}
     {% if a.dept %}<dt>📥 {{ a.dept.name }}</dt><dd>{% if a.dept_done_at %}{{ a.dept_reply|linebreaksbr }} <span class="muted">— {{ a.dept_by.get_full_name|default:a.dept_by.username|default:"" }} <bdi class="num">{{ a.dept_done_at|date:"Y-m-d" }}</bdi></span>{% else %}<span class="badge g-mid">لسه مستني رد الإدارة</span>{% endif %}</dd>{% endif %}
-    {% if a.mode != "dept" %}<dt>دليل التنفيذ</dt><dd>{% if a.fix_photos %}<div class="thumbs">{% for p in a.fix_photos %}<a href="{{ p.image.url }}" data-lightbox><img src="{{ p.image.url }}" alt="بعد التصحيح" loading="lazy"></a>{% endfor %}</div>{% else %}—{% endif %}</dd>{% endif %}
+    {% if a.mode != "dept" %}<dt>دليل التنفيذ</dt><dd>{% if a.fix_photos %}<div class="thumbs">{% for p in a.fix_photos %}<a href="{{ p.image.url }}" data-lightbox><img src="{{ p.image.url }}" alt="بعد التصحيح" loading="lazy"></a>{% endfor %}</div>{% elif a.photo_owed %}<span class="badge g-mid">الصورة مطلوبة يوم <bdi class="num">{{ a.due|date:"Y-m-d" }}</bdi></span>{% else %}—{% endif %}</dd>{% endif %}
   </dl>{% endif %}
+  {% if late_photo and a.photo_owed %}{% include "quality/capa/_late_photo.html" %}{% endif %}
   {% if reviewer and a.dispute == "open" %}
   <div class="capa-dispute-review" data-dreview>
     <label class="chk"><input type="radio" name="dispute_ok_{{ a.pk }}" value="1"> قبول الاعتراض — التقييم يبقى</label>
@@ -29,7 +30,7 @@
     <label class="chk"><input type="checkbox" name="counter_{{ a.pk }}" value="1" data-bad> ⚖ أرفض الاعتراض — البند متقيّم صح</label>
     <textarea class="input" name="counter_why_{{ a.pk }}" rows="2" placeholder="ليه البند سليم، مثلاً: الصورة واضحة إن الثلاجة متسخة" hidden></textarea>
   </div>
-  {% elif reviewer and not a.superseded or ops and a.dispute != "open" and not a.superseded %}
+  {% elif reviewer and not a.settled or ops and a.dispute != "open" and not a.settled %}
   <div class="capa-review">
     <label class="chk"><input type="checkbox" name="bad_{{ a.pk }}" value="1" data-bad> {% if a.mode == "dept" %}المشكلة مش تبع الإدارة دي (البند يرجع للفرع){% else %}الإجراء ده مش مقبول{% endif %}</label>
     <textarea class="input" name="why_{{ a.pk }}" rows="2" placeholder="سبب الرفض، مثلاً: {% if a.mode == "dept" %}النظافة اليومية مسؤولية الفرع{% else %}الإجراء الوقائي غير واضح{% endif %}" hidden></textarea>

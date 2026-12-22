@@ -191,11 +191,11 @@ def counter_disputes(e, user, reasons):
     items = " | ".join(f"«{a.line.item_name[:40]}»: {a.dispute_reply}" for a in done)
     notify([e.created_by], alert("dispute_countered", الزيارة=name(e), البنود=items), url(e), skip=user)
     back = {a.pk: f"التشغيل رفض اعتراضك على التقييم (البند سليم): {a.dispute_reply} — اكتب الإجراء التصحيحي."
-            for a in done if not a.superseded}
+            for a in done if not a.settled}
     if back:
         reject_capa(e, user, back, count=False, by="التشغيل", keep=True)
     elif not e.actions.filter(dispute="open").exists() and e.status == "capa_review" and \
-            all(a.superseded or a.review == "accepted" for a in e.actions.all()):
+            all(a.superseded or a.unanswered or a.review == "accepted" for a in e.actions.all()):
         accept_capa(e, user)   # nothing left to review
     return len(done)
 

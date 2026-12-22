@@ -3,6 +3,7 @@ corrective action, how people respond to them.
 
 Each report that needed one is in one of these states (`report_state`):
 
+- partial: some items were sent and the others closed with no action (workflow/ready_items.py);
 - on_time / late: the branch manager (or whoever stands in) sent it before / after its deadline;
 - missed: the last deadline passed and the report closed without one (`capa_missed`);
 - superseded: a newer visit of the branch closed its items before anyone answered (see workflow/newer_visit.py);
@@ -23,13 +24,13 @@ from . import workflow
 from .general import current as general_settings, grade
 from .models import Evaluation, EvaluationLine
 
-STATES = ("on_time", "late", "missed", "superseded", "overdue", "waiting")
+STATES = ("on_time", "late", "partial", "missed", "superseded", "overdue", "waiting")
 # what is counted on each item (each problem's corrective action)
-ITEM_KEYS = ("items", "written", "accepted", "disputed", "superseded_silent", "effect_checked", "effect_back")
+ITEM_KEYS = ("items", "written", "accepted", "disputed", "superseded_silent", "photos_late", "effect_checked", "effect_back")
 
 
 def _blank():
-    return {**{k: 0 for k in STATES}, **{k: 0 for k in ITEM_KEYS}, "total": 0}
+    return {**{k: 0 for k in STATES}, **{k: 0 for k in ITEM_KEYS}, "total": 0, "missed_started": 0}
 
 
 def capa_due(e, pol):
@@ -42,9 +43,13 @@ def report_state(e, actions, due, now):
     (closed with no answer and no newer visit: e.g. every item was taken out by an accepted objection)."""
     if e.capa_missed:
         return "missed"
+    if any(a.unanswered for a in actions):
+        return "partial"
     if e.capa_submitted_at:
         return "on_time" if e.capa_submitted_at <= due else "late"
     if e.status == "closed":
+        if any(a.sent_at for a in actions):   # sent item by item, then a newer visit settled the rest
+            return "partial"
         return "superseded" if any(a.superseded for a in actions) else None
     return "overdue" if now > due else "waiting"
 
@@ -60,20 +65,23 @@ def _count_items(row, actions):
         row["written"] += written
         row["accepted"] += a.review == "accepted"
         row["disputed"] += bool(a.dispute)
+        row["photos_late"] += a.photo_owed and a.due is not None and a.due < timezone.localdate()
         row["superseded_silent"] += bool(a.superseded) and not written
 
 
 def _add(row, state, actions):
     row["total"] += 1
     row[state] += 1
+    # closed without an action although something was written in it: not the same as a branch that wrote nothing
+    row["missed_started"] += state == "missed" and any(a.updated_at for a in actions)
     _count_items(row, actions)
 
 
 def _rates(row):
-    """Percentages of a row: answered (on time or late) and on time, out of the reports whose deadline has come;
+    """Percentages of a row: answered (on time, late or some of it) and on time, out of the reports whose deadline has come;
     items written out of all items. None when there is nothing to count yet."""
     due = row["total"] - row["waiting"]
-    answered = row["on_time"] + row["late"]
+    answered = row["on_time"] + row["late"] + row["partial"]
     row["due"], row["answered"] = due, answered
     row["closed_silent"] = row["missed"] + row["superseded"]
     row["open"] = row["waiting"] + row["overdue"]
@@ -103,7 +111,7 @@ def done_actions(e, actions):
     """The actions of a closed report that were written and not sent back: the ones whose effect can be checked."""
     if e.status != "closed":
         return []
-    return [a for a in actions if a.updated_at and not a.superseded and a.review != "rejected"
+    return [a for a in actions if a.updated_at and not a.superseded and not a.unanswered and a.review != "rejected"
             and a.line.item_id and not (a.dispute == "accepted" and not a.line.problem)]
 
 

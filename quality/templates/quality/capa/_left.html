@@ -2,7 +2,7 @@
    a red message per item. Opens by itself (capa.js); «كمّل» goes to the item.{% endcomment %}
 <dialog class="capa-left" id="capaLeft" aria-labelledby="capaLeftTitle"{% if show_left %} data-show{% endif %}>
   <h2 id="capaLeftTitle">لسه فاضل <bdi class="num">{{ left|length }}</bdi> بند</h2>
-  <p class="muted">كل اللي كتبته متحفظ. كمّل الناقص وابعت.</p>
+  <p class="muted">كل اللي كتبته متحفظ{% if pol.send_ready and ready %}، والبنود الجاهزة اتبعتت{% endif %}. كمّل الناقص وابعت.</p>
   <div class="capa-left-list">
     {% for r in left %}
     <div class="capa-left-row">
