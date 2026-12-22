@@ -16,18 +16,7 @@ body.auth{min-height:100vh;display:grid;place-items:center;background:radial-gra
 .pw-eye{position:absolute;left:6px;top:6px;width:36px;height:36px;border:0;background:transparent;cursor:pointer;font-size:17px;opacity:.6}
 .pw-eye:hover{opacity:1}
 
-/* ===== User menu ===== */
-.me{position:relative}
-.me summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;padding:4px 6px;border-radius:12px}
-.me summary::-webkit-details-marker{display:none}
-.me summary:hover{background:var(--surface-2)}
-.me-av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand);font-weight:800}
-.me-txt{display:flex;flex-direction:column;line-height:1.2}
-.me-txt b{font-size:13.5px}.me-txt small{font-size:11.5px;color:var(--muted)}
-.me-menu{position:absolute;top:calc(100% + 6px);inset-inline-end:0;min-width:190px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-lg);padding:6px;z-index:40}
-.me-menu a,.me-menu button{display:block;width:100%;text-align:right;padding:9px 12px;border-radius:10px;color:var(--ink);font:inherit;font-size:14px;background:none;border:0;cursor:pointer}
-.me-menu a:hover,.me-menu button:hover{background:var(--surface-2)}
-.me-menu form button{color:var(--bad)}
+/* ===== The top bar (the menu under the person's name is in account-menu.css) ===== */
 .topbar .logo{margin-inline-end:0}
 .topbar .in > .nav{margin-inline-start:auto}
 @media(max-width:720px){.me-txt{display:none}.topbar .logo{margin-inline-end:auto}}
@@ -229,12 +218,6 @@ html[data-theme="dark"] body.auth{background:radial-gradient(1100px 560px at 85%
 html[data-theme="dark"] .msg-preview{background:#1f3b2c;color:#e8edf4}
 html[data-theme="dark"] .seg input:checked + label.r1{color:#2b2200}
 html[data-theme="dark"] .input:focus{background:var(--surface)}
-/* toggle in the user menu */
-.theme-tgl{display:flex!important;align-items:center;justify-content:space-between;gap:10px}
-.theme-tgl .sw{position:relative;width:40px;height:22px;border-radius:999px;background:var(--line);transition:.2s;flex:none}
-.theme-tgl .sw::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:.2s}
-html[data-theme="dark"] .theme-tgl .sw{background:var(--brand)}
-html[data-theme="dark"] .theme-tgl .sw::after{inset-inline-start:21px}
 /* API docs */
 .guide code{font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-size:13px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;unicode-bidi:isolate}
 .guide pre.code{direction:ltr;text-align:left;background:#0f1724;color:#d7e2f0;border-radius:12px;padding:14px 16px;overflow-x:auto;font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;margin:6px 0 10px;white-space:pre}

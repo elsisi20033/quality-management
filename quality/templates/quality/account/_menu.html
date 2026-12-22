@@ -1,0 +1,27 @@
+{# The menu under the person's name (quality/account_menu.py). Users, jobs, trash and API are in «الإعدادات». #}
+{% include "quality/account/_icons.html" %}
+<details class="me" id="accountMenu">
+  <summary aria-label="قايمة الحساب"><span class="me-av">{{ user.first_name|default:user.username|slice:":1" }}</span><span class="me-txt"><b>{{ user.first_name|default:user.username }}</b><small>{{ role_label }}</small></span></summary>
+  <div class="me-menu">
+    <div class="me-head">
+      <span class="me-av">{{ user.first_name|default:user.username|slice:":1" }}</span>
+      <div class="me-who"><b>{{ user.get_full_name|default:user.username }}</b>
+        <small>{{ role_label }}{% if role_label and menu_branch %} · {% endif %}{{ menu_branch }}</small></div>
+      <button type="button" class="me-x" data-menu-close aria-label="قفل القايمة"><svg><use href="#mi-close"/></svg></button>
+    </div>
+    {% for g in menu_groups %}<section>
+      <h2>{{ g.title }}</h2>
+      <div class="me-tiles{% if g.pairs %} pairs{% endif %}">{% for p in g.pages %}<a href="{{ p.url }}"{% if request.path == p.url %} class="on" aria-current="page"{% endif %}><svg><use href="#mi-{{ p.icon }}"/></svg>{{ p.label }}</a>{% endfor %}</div>
+    </section>{% endfor %}
+    <section class="me-own">
+      <h2>حسابي</h2>
+      <div class="me-rows">
+        <button type="button" class="theme-tgl" id="themeTgl" role="switch" aria-checked="false"><svg><use href="#mi-moon"/></svg><span>الوضع الليلي</span><span class="sw"></span></button>
+        <a href="{% url 'notifications' %}#pushCard"><svg><use href="#mi-phone"/></svg><span>إشعارات الموبايل</span></a>
+        <a href="{% url 'password_change' %}"><svg><use href="#mi-lock"/></svg><span>تغيير كلمة السر</span></a>
+        <a href="{% url 'help' %}"><svg><use href="#mi-help"/></svg><span>شرح النظام</span></a>
+      </div>
+    </section>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="me-out"><svg><use href="#mi-out"/></svg>تسجيل خروج</button></form>
+  </div>
+</details>

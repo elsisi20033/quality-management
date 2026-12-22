@@ -304,7 +304,7 @@ class PlansDueDigestTests(LoggedIn):
         r = self.client.get(reverse("monthly"))
         self.assertContains(r, "البستان")
         self.assertNotContains(r, "النخيل")
-        self.assertContains(self.client.get(reverse("entry")), "🗓 التقرير الشهري")
+        self.assertContains(self.client.get(reverse("entry")), "التقرير الشهري")
         self.client.force_login(self.qm)
         self.assertContains(self.client.get(reverse("monthly")), "النخيل")
         self.client.force_login(self.insp)
