@@ -45,7 +45,8 @@ def _params(params):
 
 
 def may(user, params):
-    return chosen(user, _params(params)) is not None
+    """Whether this person may take the report as a file: the export permission, besides opening the builder."""
+    return can(user, "export.view") and chosen(user, _params(params)) is not None
 
 
 def describe(user, params):

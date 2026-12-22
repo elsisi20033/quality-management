@@ -169,6 +169,13 @@ class ComplaintFollowupTests(LoggedIn):
         self.assertIn("created_by", _complaint_json(c))
         self.assertNotIn("created_by", _complaint_json(c, who=False))
         self.assertNotIn("feedback_by", _complaint_json(c, who=False))
+        # the file itself needs «تصدير», which the complaints supervisor's job starts without
+        from ..models import Role
+        from ..permissions import forget_roles
+        role = Role.objects.get(code="cs_supervisor")
+        role.caps = [*role.caps, "export.view"]
+        role.save()
+        forget_roles()
         for job, columns in (("cs_supervisor", True), ("quality_manager", False)):
             self.client.force_login(self.user("x_" + job, job))
             r = self.client.get(reverse("complaints") + "?export=xlsx")

@@ -1,4 +1,5 @@
 """The complaints list: filters, counts and the Excel export."""
+from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Q, Sum
 from django.http import HttpResponse
 from django.shortcuts import render
@@ -104,6 +105,8 @@ def _dept_cost_rows(qs):
 def complaint_list(request):
     qs, start, end, f = _filtered(request)
     if request.GET.get("export") == "xlsx":
+        if not can(request.user, "export.view"):   # hiding the button isn't enough: the address can be typed
+            raise PermissionDenied
         return _export(qs.order_by("date", "id"), start, end, who=can(request.user, "complaint_who.view"),
                        show_phone=phones.sees_phone(request.user))
     total = qs.count()

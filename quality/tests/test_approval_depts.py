@@ -36,6 +36,14 @@ class ApprovalsDeptTests(_Owned):
         self.assertNotIn("زيارات الفروع ·", page)     # nor the visits filter
         self.assertIn("الشهر ده", page)               # its month
 
+    def test_the_report_link_shows_only_to_whoever_may_open_it(self):
+        link = reverse("detail", args=[DeptAction.objects.get().evaluation_id])
+        for who in (self.dlv, self.qm):
+            page = self.page(who)
+            self.assertIn("نظافة الثلاجة", page)
+            self.assertEqual(link in page, self.client.get(link).status_code == 200, who.username)
+        self.assertNotIn(link, self.page(self.dlv))
+
     def test_the_menu_takes_the_department_to_approvals_and_the_old_link_is_gone(self):
         page = self.page(self.dlv)
         self.assertIn(f'href="{reverse("approvals")}"', page)
