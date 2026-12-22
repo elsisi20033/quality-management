@@ -54,6 +54,7 @@
       <div class="cmp-dept-line" id="extraDeptLine" hidden>هيتبلّغ كمان: <b></b></div></div>
     <div class="field" id="driverBox" hidden><label for="f-driver">اسم المندوب</label><input class="input" id="f-driver" name="driver" value="{{ d.driver|default:'' }}"></div>
     <div class="note-box forced" id="capaNote" hidden>⚠️ النوع ده بيطلب إجراء تصحيحي من الفرع: مدير الفرع هيتبلغ.</div>
+    <div class="note-box forced" id="staffNote" hidden></div>
     <div class="field"><label for="f-details">تفاصيل الشكوى *</label>
       <textarea class="input" id="f-details" name="details" rows="4" placeholder="اكتب اللي العميل قاله بالظبط…">{{ d.details|default:'' }}</textarea></div>
     <div class="field"><label for="f-photos">صور (اختياري، لحد {{ max_photos }})</label>
@@ -93,6 +94,10 @@
     <p class="muted" style="margin:0 0 12px;font-size:13px">📎 الشكوى بتبقى «موثقة» لوحدها لما يكون فيها صور.</p>
     <div class="field"><label for="f-notes">ملاحظات إضافية</label><textarea class="input" id="f-notes" name="notes" rows="2">{{ d.notes|default:'' }}</textarea></div>
   </div>
+  {% if root_form %}<div class="card">
+    <div class="card-title"><span class="cmp-n">5</span> المسؤولية والسبب الجذري <small class="muted">(اختياري، وممكن بعد الحفظ من صفحة الشكوى)</small></div>
+    {% include "quality/complaints/_responsibility_fields.html" %}
+  </div>{% endif %}
   <div class="sup-save"><button class="btn" {% if not types or not branches %}disabled{% endif %}>💾 {% if c %}حفظ التعديل{% else %}حفظ الشكوى{% endif %}</button></div>
 </form>
 {{ types|json_script:"cmpTypes" }}{{ d.extra_causes|default_if_none:""|json_script:"cmpExtraCauses" }}{{ d.extra_responsibles|default_if_none:""|json_script:"cmpExtraResps" }}{{ needs_comp|json_script:"cmpNeedsComp" }}{{ has_cost|json_script:"cmpHasCost" }}
@@ -126,6 +131,8 @@
     fillExtra('extra_cause','extraCauseBox','extraCauseChips','extraCauseHint', t?t.causes:[], t?t.max_causes:1, keep?extras.cause:ticked('extra_cause'));
     fillExtra('extra_responsible','extraRespBox','extraRespChips','extraRespHint', t?t.resps.map(r=>r.name):[], t?t.max_resps:1, keep?extras.responsible:ticked('extra_responsible'));
     show('capaNote', !!(t&&t.capa)); fillResp();
+    // the type's note for the call centre (e.g. food safety: the product must come back)
+    document.getElementById('staffNote').textContent=t&&t.note?'⚠️ '+t.note:''; show('staffNote', !!(t&&t.note));
   }
   // the chips of the other causes / responsibles; hidden when the type allows only one (its settings)
   function fillExtra(name, boxId, chipsId, hintId, names, most, old){

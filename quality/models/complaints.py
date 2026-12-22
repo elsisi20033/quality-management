@@ -20,6 +20,7 @@ from .general import _num
 COMPLAINT_OPTION_KINDS = [
     ("channel", "طرق الطلب"), ("action", "الإجراء المتخذ"), ("reply", "رد العميل"), ("comp", "أنواع التعويض"),
     ("final", "الحالة النهائية"), ("feedback", "نتيجة الفيد باك"), ("safety", "إجراء مشرف الجودة (سلامة غذاء)"),
+    ("root", "السبب الجذري"),
 ]
 # what the yes/no box of each kind means (blank = no box)
 COMPLAINT_OPTION_FLAGS = {"reply": "يلزم تعويض", "comp": "ليه تكلفة", "channel": "الافتراضي"}
@@ -32,6 +33,8 @@ CARE_CENTRE = "إرضاء العملاء"
 VERIFIED_CHOICES = [("yes", "أيوه، اتأكدت"), ("no", "لأ، مش قادرين نتأكد")]
 # the name an unverified complaint is shown with
 UNVERIFIED_LABEL = "ترضية عميل — شكوى غير مؤكدة"
+# what the call centre reads with a food-safety type, until it is changed on the type in «إعدادات الشكاوى»
+SAFETY_STAFF_NOTE = "سلامة غذاء: لازم توضّح للعميل إن المنتج ده لازم يرجع تاني."
 
 
 class ComplaintOption(models.Model):
@@ -84,6 +87,8 @@ class ComplaintType(models.Model):
     safety_pool = models.BooleanField("يروح لمشرفين الجودة (سلامة غذاء)", default=False)
     responsibles = models.ManyToManyField(ComplaintResponsible, blank=True, related_name="types",
                                           verbose_name="المسؤولين المسموح بيهم")
+    # shown to the call centre with every complaint of this type (empty = nothing shown)
+    staff_note = models.TextField("ملاحظة للكول سنتر", blank=True)
     # how many causes / responsibles one complaint of this type may have (1 = only the main one)
     max_causes = models.PositiveSmallIntegerField("أقصى عدد أسباب في الشكوى", default=3)
     max_responsibles = models.PositiveSmallIntegerField("أقصى عدد متسببين في الشكوى", default=3)
@@ -175,6 +180,12 @@ class Complaint(models.Model):
     capa_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                 related_name="+")
     capa_at = models.DateTimeField(null=True, blank=True)
+    # the root cause, found after looking into it («complaint_cause.edit»: complaints/responsibility.py)
+    root_cause = models.CharField("السبب الجذري", max_length=100, blank=True)
+    root_note = models.TextField("شرح السبب الجذري", blank=True)
+    root_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                related_name="+")
+    root_at = models.DateTimeField(null=True, blank=True)
     # who pays the compensation (can change after the complaint is sent; «complaint_charge.edit»)
     warning = models.BooleanField("الشكوى تنبيه", default=False)
     verified = models.CharField("الشكوى اتأكدت؟", max_length=3, blank=True, choices=VERIFIED_CHOICES)
@@ -220,8 +231,14 @@ class Complaint(models.Model):
             return "capa", "مستنية إجراء الفرع"
         if not self.feedback:
             return "feedback", "مستنية الفيد باك"
+        if self.waiting_departments:   # last: the customer's call doesn't wait for the departments
+            return "dept", "مستنية إجراء الإدارة"
         return "done", "خلصت"
 
+    @property
+    def waiting_departments(self):
+        """The departments that were asked about it and haven't written their corrective action."""
+        return [a.department for a in self.dept_actions.all() if not a.action]
 
     @property
     def all_causes(self):

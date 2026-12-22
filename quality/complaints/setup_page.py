@@ -19,6 +19,7 @@ from ..models import (
     ComplaintTimeSettings,
     ComplaintType,
     Item,
+    SAFETY_STAFF_NOTE,
 )
 from ..permissions import can, require
 from . import receiving, time_setup
@@ -38,7 +39,9 @@ SIMPLE = {
     "actions": [("action", "الإجراء المتخذ", ""),
                 ("reply", "رد العميل", "لو الرد متعلم عليه «يلزم تعويض»، الشاشة هتطلب «تم التعويض = نعم».")],
     "comp": [("comp", "أنواع التعويض", "لو النوع متعلم عليه «ليه تكلفة»، لازم تتكتب التكلفة بالجنيه.")],
-    "follow": [("final", "الحالة النهائية وتقييم التشغيل", "اختيارات المراجعة (تحميل / إرضاء / تنبيه...)."),
+    "follow": [("root", "السبب الجذري", "اللي بيختاره مدير أو مشرف الكول سنتر بعد ما يعرف أصل المشكلة. "
+                                        "لو القايمة فاضية، بيكتبوه بإيديهم في الشرح."),
+               ("final", "الحالة النهائية وتقييم التشغيل", "اختيارات المراجعة (تحميل / إرضاء / تنبيه...)."),
                ("feedback", "نتيجة الفيد باك", "اللي بيختاره إرضاء العملاء بعد ما يكلم العميل."),
                ("safety", "إجراء مشرف الجودة (سلامة غذاء)",
                 "اللي بيختاره مشرف الجودة لما ياخد شكوى سلامة غذاء، قبل ما يحدد المشكلة قائمة ولا لأ.")],
@@ -66,7 +69,8 @@ def _uses(qs, field, extra_field):
 
 
 OPTION_FIELD = {"channel": "channel", "action": "action", "reply": "reply", "comp": "comp_type",
-                "final": "final_status", "feedback": "feedback", "safety": "safety_action"}
+                "final": "final_status", "feedback": "feedback", "safety": "safety_action",
+                "root": "root_cause"}
 
 
 @require("complaint_data.view")
@@ -189,7 +193,10 @@ def _settings_post(request, what, action):
             _delete(request, t, _used("type", t.name))
             return ""
         t.name, t.active, t.opens_capa = _name(request), _active(request), bool(P.get("opens_capa"))
-        t.safety_pool = bool(P.get("safety_pool"))
+        was_safety, t.safety_pool = t.safety_pool, bool(P.get("safety_pool"))
+        t.staff_note = P.get("staff_note", t.staff_note).strip()
+        if t.safety_pool and not was_safety and not t.staff_note:   # a new food-safety type starts with the usual note
+            t.staff_note = SAFETY_STAFF_NOTE
         t.max_causes = _count(request, "max_causes", t.max_causes)
         t.max_responsibles = _count(request, "max_responsibles", t.max_responsibles)
         _order(request, t)

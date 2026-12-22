@@ -1,7 +1,7 @@
 {# The departments that receive complaints and who hears of them (complaints/receiving.py). `ed`: may change them. #}
 <div class="card">
   <div class="card-title">الإدارات اللي بتستقبل شكاوى</div>
-  <p class="muted" style="margin:0 0 10px">دي نفس إدارات الشركة{% if perm.jobs.view %}: الإضافة وتغيير الاسم من <a href="{% url 'org' %}">الوظايف والإدارات</a>{% else %}، ومدير النظام هو اللي بيضيفها ويغيّر اسمها{% endif %}. هنا بتختار مين يوصله إشعار شكاوى كل إدارة. الإشعار بيروح بس للفروع اللي يشوفوها. «مديرين التشغيل» = اللي فوق مدير الفرع في الهيكل، كل فرع ومديرينه.</p>
+  <p class="muted" style="margin:0 0 10px">دي نفس إدارات الشركة{% if perm.jobs.view %}: الإضافة وتغيير الاسم من <a href="{% url 'org' %}">الوظايف والإدارات</a>{% else %}، ومدير النظام هو اللي بيضيفها ويغيّر اسمها{% endif %}. هنا بتختار مين يوصله إشعار شكاوى كل إدارة. الإشعار بيروح بس للفروع اللي يشوفوها. ولما الكول سنتر يحدد المسؤولية على إدارة، الوظايف دي هي اللي بيوصلها التنبيه وبتكتب الإجراء التصحيحي (اللي مش ماسك فروع بيع، زي الإنتاج والمخازن، بيوصله لكل الفروع). «مديرين التشغيل» = اللي فوق مدير الفرع في الهيكل، كل فرع ومديرينه.</p>
   {% for dpt in depts %}
   <form method="post" class="cmp-dept" id="d{{ dpt.pk }}">{% csrf_token %}
     <input type="hidden" name="tab" value="resp"><input type="hidden" name="what" value="dept"><input type="hidden" name="pk" value="{{ dpt.pk }}">

@@ -14,6 +14,7 @@ from ..models import (
     ComplaintType,
 )
 from ..permissions import allowed_branches, can
+from .answering import asked_of
 
 
 
@@ -59,16 +60,17 @@ def _time(value):
 
 
 def scoped(user):
-    """Complaints this user may open: their branches (plus the ones they recorded themselves, and the food-safety
-    ones for the quality supervisors of the pool)."""
+    """Complaints this user may open: their branches (plus the ones they recorded themselves, the food-safety
+    ones for the quality supervisors of the pool, and the ones put on a department they answer for)."""
     if not user.is_authenticated:
         return Complaint.objects.none()
-    q = Q(created_by=user)
+    q = Q(created_by=user) | Q(pk__in=asked_of(user).values("complaint"))
     if can(user, "complaint.view"):
         q |= Q(branch__in=allowed_branches(user))
     if can(user, "complaint_safety.edit"):   # the food-safety pool: every branch
         q |= Q(safety=True)
-    return Complaint.objects.filter(q).select_related("branch", "created_by")
+    return Complaint.objects.filter(q).select_related("branch", "created_by").prefetch_related(
+        "dept_actions__department")
 
 
 def form_branches(user):
@@ -90,7 +92,7 @@ def flagged(kind):
 
 
 def tree(c=None):
-    """The problem types for the form: [{name, capa, safety, causes, suggest: {cause: responsible}, max_causes,
+    """The problem types for the form: [{name, capa, safety, note (for the call centre), causes, suggest: {cause: responsible}, max_causes,
     max_resps (how many may be chosen), resps: [{name, dept, driver}]}], active only, plus
     what complaint `c` already has."""
     resps = {r.pk: r for r in ComplaintResponsible.objects.select_related("department")}
@@ -109,7 +111,7 @@ def tree(c=None):
             name = resps[x.responsible_id].name if x.responsible_id in resps else usual.get((t.name, x.name), "")
             if name in allowed:
                 suggest[x.name] = name
-        out.append({"name": t.name, "capa": t.opens_capa, "safety": t.safety_pool, "causes": causes,
+        out.append({"name": t.name, "capa": t.opens_capa, "safety": t.safety_pool, "note": t.staff_note, "causes": causes,
                     "suggest": suggest, "max_causes": max(t.max_causes, 1), "max_resps": max(t.max_responsibles, 1),
                     "resps": [{"name": r.name, "dept": r.department.name if r.department else "",
                                "driver": r.asks_driver} for r in rs]})

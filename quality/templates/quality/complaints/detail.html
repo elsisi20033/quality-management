@@ -8,10 +8,11 @@
     <p>{{ c.branch }} · <span class="num">{{ c.date|date:"d/m/Y" }}</span> · <span class="badge {% if st.0 == 'done' %}g-good{% elif st.0 == 'capa' or st.0 == 'safety' %}g-bad{% else %}g-mid{% endif %}">{{ st.1 }}</span>{% if c.unverified %} · <span class="badge g-mid">{{ unverified_label }}</span>{% endif %}{% if c.imported %} · <span class="muted">منقولة من الشيت</span>{% endif %}</p></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
     {% if may.edit %}<a class="btn ghost" href="{% url 'complaint_edit' c.pk %}">✏️ تعديل</a>{% endif %}
-    <a class="btn ghost" href="{% url 'complaints' %}">← الشكاوى</a>
+    {% if perm.complaint.view or perm.complaint.edit %}<a class="btn ghost" href="{% url 'complaints' %}">← الشكاوى</a>{% endif %}
   </div>
 </div>
 
+{% if staff_note %}<div class="note-box forced" style="margin:0 0 14px">⚠️ {{ staff_note }}</div>{% endif %}
 <div class="grid g2 cmp-grid">
   <div class="card">
     <div class="card-title">📲 رسالة الواتساب</div>
@@ -39,6 +40,8 @@
     {% if c.videos.all %}<div class="vid-list" style="margin-top:12px">{% for v in c.videos.all %}<span class="ph-wrap vid-wrap"><video src="{{ v.file.url }}" controls preload="metadata" playsinline></video>{% if may.edit %}{% url 'complaint_video_delete' v.pk as del_url %}{% include "quality/_photo_del.html" with url=del_url what="الفيديو" %}{% endif %}</span>{% endfor %}</div>{% endif %}
   </div>
 </div>
+
+{% include "quality/complaints/_responsibility.html" %}
 
 {% include "quality/complaints/_followup.html" %}
 

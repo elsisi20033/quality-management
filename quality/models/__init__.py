@@ -13,6 +13,7 @@
 - periodic.py: the weekly and monthly reports for management
 - suppliers.py: receiving goods from suppliers
 - complaints.py: customer complaints and the lists of the complaint screen
+- complaint_depts.py: the corrective action a department owes on a complaint put on it
 - system.py: the server, the system log and protection against attacks
 - exports.py: the PDF and Excel reports people asked for, made in the background
 - general.py: «الإعدادات العامة»: grades, weekend, night visits, photos, location, plan, server limits
@@ -58,8 +59,9 @@ from .complaints import (
     COMPLAINT_OPTION_KINDS, COMPLAINT_OPTION_FLAGS, ComplaintOption, ComplaintResponsible,
     ComplaintType, ComplaintCause, Complaint, complaint_photo_path, ComplaintPhoto, ComplaintEvent, CHARGE_CHOICES,
     complaint_video_path, ComplaintVideo, CARE_CENTRE, VERIFIED_CHOICES, UNVERIFIED_LABEL,
-    COMPLAINT_TIME_CHOICES, COMPLAINT_BAND_CHOICES, ComplaintTimeSettings,
+    SAFETY_STAFF_NOTE, COMPLAINT_TIME_CHOICES, COMPLAINT_BAND_CHOICES, ComplaintTimeSettings,
 )
+from .complaint_depts import ComplaintDeptAction
 from .general import GeneralSettings
 from .exports import EXPORT_FORMATS, EXPORT_STATUSES, export_path, ReportExport, _delete_export_file
 from .system import ResourceSample, AuditEntry, SecuritySettings, LoginEvent, PageHit, BlockedIP

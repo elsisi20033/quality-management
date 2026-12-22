@@ -11,6 +11,7 @@ each complaint."""
 from .. import alerts
 from ..alerts.registry import Alert
 from ..permissions import allowed_branches, can, role_choices
+from .answering import answerers
 from .telling import OPS, _ops_people, _people, _staff, branch_people, departments, safety_pool, tell
 
 # ── who can be told ────────────────────────────────────────────────────────────────────────────────────────────
@@ -21,6 +22,8 @@ WHO = [
     ("ops", "مديرين التشغيل بتوع الفرع (حسب الهيكل)"),
     ("safety", "مشرفين الجودة (سلامة الغذاء)"),
     ("feedback", "قسم الفيدباك والمتابعة"),
+    ("asked", "الإدارة اللي اتحددت عليها المسؤولية (الوظايف المختارة ليها في «المسؤولين والإدارات»)"),
+    ("cause", "اللي بيحددوا المسؤولية والسبب الجذري (مدير ومشرفين الكول سنتر)"),
 ]
 
 
@@ -52,6 +55,11 @@ ALERTS = [
           "⚠️ شكوى رقم {رقم}: المشكلة قائمة، مطلوب إجراء تصحيحي من الفرع", [*BASIC, NAME], to=["branch"]),
     Alert("capa_written", "الفرع كتب الإجراء التصحيحي", "أول مرة الفرع يكتب الإجراء التصحيحي",
           "✅ فرع {الفرع} كتب الإجراء التصحيحي لشكوى رقم {رقم}", [*BASIC, NAME], to=["department"]),
+    Alert("dept_asked", "المسؤولية اتحددت على إدارة", "لما الكول سنتر يحدد المسؤولية على إدارة (إنتاج، مخازن...)",
+          "🎯 شكوى رقم {رقم} ({الفرع} — {النوع}): المسؤولية على {الإدارة}، مطلوب إجراء تصحيحي",
+          [*BASIC, NAME, ("الملاحظة", "ملاحظة الكول سنتر للإدارة")], to=["asked"]),
+    Alert("dept_written", "الإدارة كتبت الإجراء التصحيحي", "أول مرة الإدارة المسؤولة تكتب إجراءها",
+          "✅ {الإدارة} كتبت الإجراء التصحيحي لشكوى رقم {رقم} ({الفرع})", [*BASIC, NAME], to=["cause"]),
     Alert("feedback", "مستنية الفيد باك", "لما الشكوى مبقاش مستني فيها غير مكالمة العميل",
           "📞 شكوى رقم {رقم} ({الفرع}): مستنية الفيد باك", BASIC, to=["feedback"]),
     Alert("charge", "تحميل التعويض", "لما التعويض يتحمّل على حد",
@@ -88,13 +96,14 @@ def _values(c, extra):
     return values
 
 
-def _feedback_team(branch):
+def _with_cap(cap, branch):
+    """Everyone who has `cap` and sees `branch`."""
     return [u for u in _staff()
-            if can(u, "complaint_feedback.edit") and allowed_branches(u).filter(pk=branch.pk).exists()]
+            if can(u, cap) and allowed_branches(u).filter(pk=branch.pk).exists()]
 
 
-def people(c, codes, cap="complaint.view"):
-    """The people behind the «who» codes for complaint `c` (each once)."""
+def people(c, codes, cap="complaint.view", dept=None):
+    """The people behind the «who» codes for complaint `c` (each once). `dept`: the department just asked."""
     out = {}
     for code in codes or ():
         if code == "department":
@@ -106,7 +115,11 @@ def people(c, codes, cap="complaint.view"):
         elif code == "safety":
             found = safety_pool()
         elif code == "feedback":
-            found = _feedback_team(c.branch)
+            found = _with_cap("complaint_feedback.edit", c.branch)
+        elif code == "asked":
+            found = answerers(dept, c.branch) if dept else []
+        elif code == "cause":
+            found = _with_cap("complaint_cause.edit", c.branch)
         elif code.startswith("role:") and code[5:] != OPS:
             found = _people([code[5:]], c.branch, cap)
         elif code.startswith("dept:"):   # a whole department: its jobs, as they are now
@@ -118,18 +131,19 @@ def people(c, codes, cap="complaint.view"):
     return list(out.values())
 
 
-def recipients(code, c):
+def recipients(code, c, dept=None):
     """Who gets this alert about `c` now (nobody when it's switched off)."""
-    return people(c, alerts.who(f"complaints.{code}"), CAPS.get(code, "complaint.view"))
+    return people(c, alerts.who(f"complaints.{code}"), CAPS.get(code, "complaint.view"), dept)
 
 
 def text_of(code, c, **extra):
     return alerts.text(f"complaints.{code}", **_values(c, extra))
 
 
-def send(code, c, by=None, **extra):
-    """Send alert `code` about complaint `c` (not to `by`, who did it), if it's switched on."""
-    users = recipients(code, c)
+def send(code, c, by=None, dept=None, **extra):
+    """Send alert `code` about complaint `c` (not to `by`, who did it), if it's switched on. `dept`: the department
+    it asks for an action."""
+    users = recipients(code, c, dept)
     if users:
         tell(users, c, text_of(code, c, **extra), by=by)
 

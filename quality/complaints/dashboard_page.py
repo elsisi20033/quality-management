@@ -123,6 +123,7 @@ def complaint_dashboard(request):
         "trend": _trend(qs, start, end) if total else None,
         "by_time": by_time.analysis(qs, shown, start, end, request.GET.get("by", "")),
         "by_type": _count_rows(qs, "type"), "by_cause": _count_names(qs, "cause", "extra_causes")[:10],
+        "by_root": _count_rows(qs.exclude(root_cause=""), "root_cause")[:10],
         "by_resp": _count_names(qs, "responsible", "extra_responsibles"), "by_dept": _count_rows(qs, "department"),
         "by_channel": _count_rows(qs, "channel"), "by_charge": _charge_rows(qs),
         "dept_cost": _dept_cost_rows(qs),
