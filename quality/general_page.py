@@ -18,6 +18,8 @@ from .permissions import can, require
 SECTIONS = [
     ("brand", "🏷", "اسم البرنامج واللوجو", ["app_name", "logo"], ["theme_color"]),
     ("grades", "🎯", "الدرجات والأهداف", ["grade_good", "grade_mid"], ["target_near"]),
+    ("ontime", "⏱", "الإجراءات التصحيحية في وقتها", ["ontime_good", "ontime_mid"], []),
+    ("suppliers", "🚚", "نسبة رفض الموردين", ["reject_good", "reject_mid"], []),
     ("week", "📅", "أيام الإجازة والزيارة الليلية", ["weekend", "night_from", "night_to"], []),
     ("photos", "📷", "الصور والفيديو", ["photos_item", "photos_action", "photos_complaint", "videos_complaint"],
      ["photos_supplier", "photos_report", "image_side", "image_quality", "upload_mb", "video_mb", "video_kinds"]),
@@ -34,6 +36,10 @@ SECTIONS = [
     ("exports", "📄", "تقارير PDF والإكسيل", ["export_background", "export_keep_days"],
      ["export_parallel", "export_stuck_min"]),
 ]
+# the sections that set where green and yellow start: (the green field, the yellow field, whether less is better).
+# The page draws the colours under them as they are typed (settings/_scale.html, settings.js)
+SCALES = {"grades": ("grade_good", "grade_mid", False), "ontime": ("ontime_good", "ontime_mid", False),
+          "suppliers": ("reject_good", "reject_mid", True)}
 SERVER = ("server", "🖥", "حدود موارد الجهاز")
 
 # the most one request may carry (deploy/nginx.conf: client_max_body_size 300m), with room for the rest of the form
@@ -41,7 +47,8 @@ UPLOAD_LIMIT_MB = 290
 
 # the readings of «موارد الجهاز» and their names, for the server section
 SERVER_READINGS = [("cpu", "المعالج (%)"), ("load", "الحمل لكل نواة"), ("mem", "الذاكرة (%)"), ("swap", "الـSwap (%)"),
-                   ("disk", "المساحة (%)"), ("temp", "الحرارة (°)"), ("db_ms", "رد قاعدة البيانات (ملّي ثانية)")]
+                   ("disk", "المساحة (%)"), ("temp", "الحرارة (°)"), ("db_ms", "رد قاعدة البيانات (ملّي ثانية)"),
+                   ("backup", "عمر آخر نسخة احتياطية (ساعة)")]
 
 
 def _periods(presets):
@@ -111,15 +118,28 @@ class GeneralForm(forms.ModelForm):
         out = []
         for key, icon, title, basic, more in self._sections():
             basic, more = [self[n] for n in basic], [self[n] for n in more]
-            out.append({"key": key, "icon": icon, "title": title, "basic": basic, "more": more,
+            out.append({"key": key, "icon": icon, "title": title, "basic": basic, "more": more, "scale": self._scale(key),
                         "wrong": any(f.errors for f in basic + more), "more_wrong": any(f.errors for f in more)})
         return out
+
+    def _scale(self, key):
+        """The colours drawn under a section of SCALES: its two boxes and which way is better (None for the others)."""
+        if key not in SCALES:
+            return None
+        good, mid, less_is_better = SCALES[key]
+        return {"good": self[good], "mid": self[mid], "less": less_is_better}
 
     def clean(self):
         data = super().clean()
         good, mid = data.get("grade_good"), data.get("grade_mid")
         if good is not None and mid is not None and mid >= good:
             self.add_error("grade_mid", "لازم تكون أقل من «ممتاز من».")
+        good, mid = data.get("ontime_good"), data.get("ontime_mid")
+        if good is not None and mid is not None and mid >= good:
+            self.add_error("ontime_mid", "لازم تكون أقل من الأخضر.")
+        good, mid = data.get("reject_good"), data.get("reject_mid")
+        if good is not None and mid is not None and mid <= good:
+            self.add_error("reject_mid", "لازم تكون أكبر من الأخضر.")
         if len(data.get("weekend") or []) >= 7:
             self.add_error("weekend", "لازم يفضل يوم شغل واحد على الأقل.")
         videos, video_mb = data.get("videos_complaint"), data.get("video_mb")

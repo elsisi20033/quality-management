@@ -78,7 +78,7 @@ def _drive_status(d, now):
         return {"level": "bad", "when": datetime.datetime.fromtimestamp(bad_at, datetime.timezone.utc),
                 "failed": True, "text": (lines[1] if len(lines) > 1 else "")[:160], "expires": expires, "link": link}
     age = now - ok_at
-    lv = "good" if age < 26 * 3600 else "mid" if age < 50 * 3600 else "bad"
+    lv = level("backup", age / 3600)
     if link in ("mid", "bad") and lv == "good":
         lv = link
     return {"level": lv, "when": datetime.datetime.fromtimestamp(ok_at, datetime.timezone.utc), "failed": False,
@@ -117,7 +117,7 @@ def backups():
             continue
         envs.append({"env": os.path.basename(d),
                      "when": datetime.datetime.fromtimestamp(ok.stat().st_mtime, datetime.timezone.utc),
-                     "level": "good" if age < 26 * 3600 else "mid" if age < 50 * 3600 else "bad",
+                     "level": level("backup", age / 3600),
                      "text": (_read(ok, "") or "").splitlines()[0][:120] if _read(ok) else "",
                      "drive": _drive_status(Path(d), now)})
     dumps = sorted(glob.glob(str(root / "*.dump")), key=os.path.getmtime)

@@ -9,7 +9,9 @@
   const topOf = (el) => parseInt(el.dataset.top || '2', 10) || 2;
   const items = [...document.querySelectorAll('.item')];
   const sections = [...document.querySelectorAll('[data-section]')];
-  const grade = (p) => (p >= 90 ? 'good' : p >= 75 ? 'mid' : 'bad');
+  // where green and yellow start: from «الإعدادات العامة», written on the form
+  const { gradeGood, gradeMid } = $('f').dataset;
+  const grade = (p) => (p >= Number(gradeGood) ? 'good' : p >= Number(gradeMid) ? 'mid' : 'bad');
   const fmt = (n) => (Math.round(n * 100) / 100).toString();
 
   function tally(list) {

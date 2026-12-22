@@ -23,6 +23,20 @@ def grade(pct):
 
 
 @register.filter
+def ontime_grade(pct):
+    """good / mid / bad of a share sent in time, by its limits in «الإعدادات العامة»."""
+    from ..general import ontime_grade as grade_of
+    return grade_of(pct)
+
+
+@register.filter
+def hour_name(hour):
+    """20 -> «8 م»."""
+    from ..complaints.hours import hour_name as name_of
+    return name_of(hour)
+
+
+@register.filter
 def initial(value):
     s = str(value).strip()
     for prefix in ("فرع ", "ال"):

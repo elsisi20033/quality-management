@@ -62,3 +62,12 @@ fieldset.plain.fold-body{padding:16px 18px 18px}
 .set-body .alerts-part{border:0;box-shadow:none;background:none;padding:8px 0 0}
 :target,.set-hit{scroll-margin-top:90px}
 .set-hit{outline:2px solid var(--brand-2);outline-offset:4px;border-radius:8px}
+/* the colours of two limits (settings/_scale.html) */
+.set-scale{margin:0 0 14px}
+.set-scale[hidden]{display:none}
+.set-scale-bar{display:flex;height:12px;border-radius:999px;overflow:hidden}
+.set-scale-bar i{flex:0 0 0;min-width:0}
+.set-scale-bar .good{background:var(--good)}
+.set-scale-bar .mid{background:var(--mid)}
+.set-scale-bar .bad{background:var(--bad)}
+.set-scale-words{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}

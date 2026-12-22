@@ -14,11 +14,11 @@ import datetime
 from django.utils import timezone
 
 from .. import workflow
+from ..general import current as general
 from ..models import CorrectiveAction, Department, DeptAction, Evaluation
 from ..permissions import allowed_branches, can, scope_reports
 
 MOST_ROWS = 100   # the list of every item shows at most this many (the newest first)
-ON_TIME_GOAL = 80   # the board's colours: green from here (as the branches' table)
 LIST_STATES = [("open", "مستنية الإدارة"), ("sent", "مستنية مدير الجودة"), ("done", "اتقفلت")]
 
 
@@ -141,7 +141,7 @@ def numbers(user, dept_id=None):
     return {"waiting": len(waiting) + len(causes), "late": late,
             "returned": sum(1 for a in waiting if a.state == "returned"),
             "sent": owned.filter(state="sent").count(),
-            "pct": month["pct"], "goal": ON_TIME_GOAL, "month": month}
+            "pct": month["pct"], "goal": general().ontime_good, "month": month}
 
 
 def _tally(row, done_at, due, now):

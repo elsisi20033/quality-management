@@ -1,5 +1,5 @@
 """Reading «الإعدادات العامة» (GeneralSettings) from anywhere in the app, and the rules built on them: the grade of
-a percentage and the night-visit hours. The page that changes them is general_page.py.
+a percentage, the colours of «في وقتها» and of a supplier's rejection rate, and the night-visit hours. The page that changes them is general_page.py.
 
 The row is kept in memory: read again at the start of each request, every few seconds in background work, and at
 once after a save, so a change works without a restart."""
@@ -40,6 +40,20 @@ def grade(pct):
         return None
     s = current()
     return "good" if pct >= s.grade_good else "mid" if pct >= s.grade_mid else "bad"
+
+
+def ontime_grade(pct):
+    """good / mid / bad of a share of corrective actions sent in time (None for no percentage)."""
+    if pct is None:
+        return None
+    s = current()
+    return "good" if pct >= s.ontime_good else "mid" if pct >= s.ontime_mid else "bad"
+
+
+def reject_grade(pct):
+    """good / mid / bad of a supplier's rejection rate: here the lower the better."""
+    s = current()
+    return "good" if pct <= s.reject_good else "mid" if pct <= s.reject_mid else "bad"
 
 
 GRADE_WORDS = {"good": "جيد", "mid": "متوسط", "bad": "ضعيف"}

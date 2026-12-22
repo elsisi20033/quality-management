@@ -42,7 +42,7 @@
   {% endfor %}
 </div>
 
-<form method="post" id="f" enctype="multipart/form-data" novalidate data-report="{{ report }}"{% if rt.checklist %} data-checklist{% endif %}{% if need_photo %} data-need-photo{% endif %} data-photo-side="{{ general.image_side }}">{% csrf_token %}
+<form method="post" id="f" enctype="multipart/form-data" novalidate data-report="{{ report }}"{% if rt.checklist %} data-checklist{% endif %}{% if need_photo %} data-need-photo{% endif %} data-photo-side="{{ general.image_side }}" data-grade-good="{{ general.grade_good }}" data-grade-mid="{{ general.grade_mid }}">{% csrf_token %}
   <input type="hidden" name="report" value="{{ report }}">
   <input type="hidden" name="geo_start_lat"><input type="hidden" name="geo_start_lng"><input type="hidden" name="geo_start_acc"><input type="hidden" name="geo_start_at">
   <div class="card hero">
@@ -60,8 +60,8 @@
       </div>
       {% if report == "quality" %}<input type="hidden" name="night_set" value="1">
       <input type="hidden" name="evaluation" value="{{ existing.pk|default:'' }}">
-      <label class="night-check"><input type="checkbox" name="night" id="night" value="1"{% if night %} checked{% endif %}{% if night_auto %} data-auto{% endif %}{% if other %} data-other-night="{% if other.night %}1{% else %}0{% endif %}"{% endif %}>
-        <span>🌙 <b>زيارة ليلية</b> <small class="muted">{% if existing %}علّمها أو شيلها علشان تروح للزيارة {% if existing.night %}النهارية{% else %}الليلية{% endif %} بتاعة اليوم ده. ينفع للفرع زيارة نهارية وزيارة ليلية في نفس اليوم{% else %}بتتعلّم لوحدها من 8 بالليل لـ 3 الفجر، وتقدر تغيّرها. ينفع للفرع زيارة نهارية وزيارة ليلية في نفس اليوم{% endif %}</small></span></label>
+      <label class="night-check"><input type="checkbox" name="night" id="night" value="1"{% if night %} checked{% endif %}{% if night_auto %} data-auto data-from="{{ general.night_from }}" data-to="{{ general.night_to }}"{% endif %}{% if other %} data-other-night="{% if other.night %}1{% else %}0{% endif %}"{% endif %}>
+        <span>🌙 <b>زيارة ليلية</b> <small class="muted">{% if existing %}علّمها أو شيلها علشان تروح للزيارة {% if existing.night %}النهارية{% else %}الليلية{% endif %} بتاعة اليوم ده. ينفع للفرع زيارة نهارية وزيارة ليلية في نفس اليوم{% else %}بتتعلّم لوحدها من <bdi>{{ general.night_from|hour_name }}</bdi> لـ <bdi>{{ general.night_to|hour_name }}</bdi>، وتقدر تغيّرها. ينفع للفرع زيارة نهارية وزيارة ليلية في نفس اليوم{% endif %}</small></span></label>
       {% if other %}<div class="note-box">{% if other.night %}🌙 فيه زيارة ليلية{% else %}☀️ فيه زيارة نهارية{% endif %} محفوظة للفرع ده في اليوم ده
         (<a href="?branch={{ branch_id }}&date={{ date }}&night={% if other.night %}1{% else %}0{% endif %}">افتحها</a>){% if not existing %}، والحفظ هنا هيعمل {% if other.night %}الزيارة النهارية{% else %}الزيارة الليلية{% endif %}{% endif %}.</div>{% endif %}{% endif %}
       {% if existing and rt.weekly %}<div class="note-box">✎ فيه {{ rt.name }} محفوظ للفرع ده الأسبوع ده (يوم <span class="num">{{ existing.date|date:"j/n" }}</span>)، والحفظ هيعدّله.</div>

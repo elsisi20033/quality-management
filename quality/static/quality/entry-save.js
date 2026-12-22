@@ -11,11 +11,12 @@
   // opened from the phone's empty copy with no connection: take the date from the address
   if (params.get('date') && $('date').value !== params.get('date')) $('date').value = params.get('date');
 
-  // a new quality visit: the «night visit» box follows the phone's clock (8 PM to 3 AM), also on the offline copy
+  // a new quality visit: the «night visit» box follows the phone's clock (the night hours of «الإعدادات العامة»), also on the offline copy
   const nightBox = $('night');
   if (nightBox && nightBox.hasAttribute('data-auto')) {
     const h = new Date().getHours();
-    nightBox.checked = h >= 20 || h < 3;
+    const from = Number(nightBox.dataset.from), to = Number(nightBox.dataset.to);
+    nightBox.checked = from <= to ? h >= from && h < to : h >= from || h < to;   // may go past midnight: 20 to 3
   }
 
   let clientId = Q ? Q.uid() : '';

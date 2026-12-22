@@ -32,6 +32,7 @@ def data_supplier_reports(bqs, supplier=None, product=None, date_from=None, date
                           limit=100, offset=0, user=None):
     """Receiving evaluations (newest first) and, for the same filter, a summary per supplier: deliveries,
     quantities, rejection % (food safety / quality) and the reasons given most."""
+    from ..general import current
     from ..suppliers import _summary
     qs = _supplier_reports(user)
     if (s := _as_int(supplier, "supplier")) is not None:
@@ -57,7 +58,8 @@ def data_supplier_reports(bqs, supplier=None, product=None, date_from=None, date
                          "top_reasons": [{"reason": n, "times": c} for n, c in s["top"]]} for s in rows],
         "reasons": [{"group": g["key"], "title": g["title"],
                      "items": [{"reason": i["name"], "times": i["count"]} for i in g["items"]]} for g in groups],
-        "grade_meaning": "reject percent: up to 10% good, up to 25% mid, more is bad",
+        "grade_meaning": (f"reject percent: up to {current().reject_good}% good, "
+                          f"up to {current().reject_mid}% mid, more is bad"),
     }
 
 

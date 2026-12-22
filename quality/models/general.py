@@ -16,7 +16,7 @@ def _video_kinds():
 def _server_limits():
     """(warning, danger) of each reading of «موارد الجهاز»: at or above them the number turns yellow / red."""
     return {"cpu": [70, 90], "load": [1.0, 2.0], "mem": [85, 95], "swap": [25, 60], "disk": [80, 90],
-            "temp": [80, 92], "db_ms": [200, 1000]}
+            "temp": [80, 92], "db_ms": [200, 1000], "backup": [26, 50]}
 
 
 def _builder_sources():
@@ -49,6 +49,12 @@ class GeneralSettings(models.Model):
     grade_good = _num("«ممتاز» من", 90, 1, 100, "النسبة دي أو أكتر = ممتاز (أخضر).")
     grade_mid = _num("«مقبول» من", 75, 0, 100, "من النسبة دي لحد «ممتاز» = مقبول (أصفر)، وأقل منها = ضعيف (أحمر).")
     target_near = _num("«قريب من الهدف» لحد", 5, 0, 50, "عدد النقط تحت الهدف اللي لسه بيتحسب «قريب».")
+    # answered in time: the corrective actions of the branches, their managers and the departments («الاعتماد»)
+    ontime_good = _num("«في وقتها» أخضر من", 80, 1, 100, "ده كمان الهدف المكتوب في صفحة «الاعتماد».")
+    ontime_mid = _num("«في وقتها» أصفر من", 50, 0, 100, "أقل من كده = أحمر.")
+    # how much of a supplier's goods is rejected (the less the better)
+    reject_good = _num("نسبة رفض المورد: أخضر لحد", 10, 0, 100, "لحد النسبة دي = المورد كويس.")
+    reject_mid = _num("نسبة رفض المورد: أصفر لحد", 25, 1, 100, "أكتر من كده = أحمر.")
     # the working week and night visits
     weekend = models.JSONField("أيام الإجازة", default=_weekend, blank=True,
                                help_text="الأيام دي مش بتتحسب في مدد الاعتماد لما «أيام العمل بس» تكون شغالة.")

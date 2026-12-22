@@ -1,4 +1,5 @@
 {% extends "quality/base.html" %}
+{% load quality_tags %}
 {% block title %}الاعتماد — إدارة الجودة{% endblock %}
 {% block content %}
 {# «الاعتماد» (approval/approvals_page.py): the visits and the departments' items (approval/dept_part.py, templates approval/_dept_*.html). #}
@@ -42,7 +43,7 @@
     <span>متابعة الإجراء التصحيحي <span class="muted num">{{ board.label }}</span></span>
     <span class="seg-links">{% for code, label in board.periods %}<a class="btn sm {% if code != board.period %}ghost{% endif %}" href="?period={{ code }}#board">{{ label }}</a>{% endfor %}</span>
   </div>
-  <p class="muted" style="margin:0 0 8px">«في وقتها» من اللي ميعاده جه. «بسبب وصورة»: من البنود اللي اتبعتت، اللي اتكتب لها سبب واتحطلها صورة بعد التصحيح. الهدف 80%. «اتقفلت من غيره»: المدة النهائية خلصت والزيارة اتقفلت من غير إجراء — بتتحسب مش في وقتها.</p>
+  <p class="muted" style="margin:0 0 8px">«في وقتها» من اللي ميعاده جه. «بسبب وصورة»: من البنود اللي اتبعتت، اللي اتكتب لها سبب واتحطلها صورة بعد التصحيح. الهدف <bdi class="num">{{ general.ontime_good }}%</bdi>. «اتقفلت من غيره»: المدة النهائية خلصت والزيارة اتقفلت من غير إجراء — بتتحسب مش في وقتها.</p>
   {% if board.branches %}
   <div class="table-wrap"><table class="table">
     <thead><tr><th>الفرع</th><th>مدير الفرع</th><th>محتاجة إجراء</th><th>في وقتها</th><th>اتأخرت</th><th>لسه متأخرة</th><th>اتقفلت من غيره</th><th>ميعادها لسه</th><th>% في وقتها</th><th>% بسبب وصورة</th></tr></thead>
@@ -51,8 +52,8 @@
       <td class="num">{{ r.total }}</td><td class="num">{{ r.on_time }}</td><td class="num">{{ r.late }}</td>
       <td class="num">{% if r.open_late %}<span class="badge g-bad">{{ r.open_late }}</span>{% else %}0{% endif %}</td>
       <td class="num">{% if r.missed %}<span class="badge g-bad">{{ r.missed }}</span>{% else %}0{% endif %}</td><td class="num">{{ r.waiting }}</td>
-      <td class="num">{% if r.pct is not None %}<span class="badge {% if r.pct >= 80 %}g-good{% elif r.pct >= 50 %}g-mid{% else %}g-bad{% endif %}">{{ r.pct }}%</span>{% else %}—{% endif %}</td>
-      <td class="num">{% if r.complete_pct is not None %}<span class="badge {% if r.complete_pct >= 80 %}g-good{% elif r.complete_pct >= 50 %}g-mid{% else %}g-bad{% endif %}">{{ r.complete_pct }}%</span>{% else %}—{% endif %}</td>
+      <td class="num">{% if r.pct is not None %}<span class="badge g-{{ r.pct|ontime_grade }}">{{ r.pct }}%</span>{% else %}—{% endif %}</td>
+      <td class="num">{% if r.complete_pct is not None %}<span class="badge g-{{ r.complete_pct|ontime_grade }}">{{ r.complete_pct }}%</span>{% else %}—{% endif %}</td>
     </tr>{% endfor %}</tbody>
   </table></div>
   {% if board.managers %}
@@ -64,8 +65,8 @@
       <td class="num">{{ m.total }}</td><td class="num">{{ m.on_time }}</td><td class="num">{{ m.late }}</td>
       <td class="num">{% if m.open_late %}<span class="badge g-bad">{{ m.open_late }}</span>{% else %}0{% endif %}</td>
       <td class="num">{% if m.missed %}<span class="badge g-bad">{{ m.missed }}</span>{% else %}0{% endif %}</td>
-      <td class="num">{% if m.pct is not None %}<span class="badge {% if m.pct >= 80 %}g-good{% elif m.pct >= 50 %}g-mid{% else %}g-bad{% endif %}">{{ m.pct }}%</span>{% else %}—{% endif %}</td>
-      <td class="num">{% if m.complete_pct is not None %}<span class="badge {% if m.complete_pct >= 80 %}g-good{% elif m.complete_pct >= 50 %}g-mid{% else %}g-bad{% endif %}">{{ m.complete_pct }}%</span>{% else %}—{% endif %}</td>
+      <td class="num">{% if m.pct is not None %}<span class="badge g-{{ m.pct|ontime_grade }}">{{ m.pct }}%</span>{% else %}—{% endif %}</td>
+      <td class="num">{% if m.complete_pct is not None %}<span class="badge g-{{ m.complete_pct|ontime_grade }}">{{ m.complete_pct }}%</span>{% else %}—{% endif %}</td>
     </tr>{% endfor %}</tbody>
   </table></div>
   {% endif %}
