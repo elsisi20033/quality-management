@@ -1,6 +1,6 @@
 """One complaint (no review step for now: the review saved on older complaints is still shown): the feedback call, the branch's corrective action, who pays the
 compensation and the food-safety follow-up (followup.py), whose responsibility it is and its root cause
-(responsibility.py), who recorded and edited it (only for «complaint_who.view»:
+(responsibility.py), the replies of the departments (replies.py), who recorded and edited it (only for «complaint_who.view»:
 the call centre and delivery), its log, and deleting it."""
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from ..models import CHARGE_CHOICES, UNVERIFIED_LABEL, Branch, Complaint, ComplaintType
 from ..permissions import allowed_branches, can, require
-from . import followup, responsibility
+from . import followup, replies, responsibility
 from .answering import asked_of
 from .common import options, scoped
 from .message import whatsapp
@@ -87,6 +87,8 @@ def complaint_detail(request, pk):
                 messages.info(request, "مفيش تغيير.")
         elif step == "dept_action":
             responsibility.write_action(request, c)
+        elif step == "reply":
+            replies.save(request, c)
         else:
             raise PermissionDenied
         return redirect("complaint_detail", pk=c.pk)
@@ -108,6 +110,7 @@ def complaint_detail(request, pk):
         "safety_actions": options("safety", c.safety_action),
         "events": c.events.select_related("user")[:50],
         "staff_note": _staff_note(c) if may["edit"] else "",
+        "replies": c.dept_replies.select_related("department", "by"), "reply_depts": replies.may_reply_for(user, c),
         "dept_actions": responsibility.actions_for(user, c),
         **(responsibility.form_context(user, c) if may["cause"] else {}),
         **(_charge_choices(c) if may["charge"] else {}),

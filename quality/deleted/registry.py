@@ -36,6 +36,7 @@ KEPT = {
     "quality.SupplierPhoto": "صورة تقييم مورد",
     "quality.Complaint": "شكوى عميل",
     "quality.ComplaintDeptAction": "إجراء إدارة على شكوى",
+    "quality.ComplaintReply": "رد إدارة على شكوى",
     "quality.ComplaintPhoto": "صورة شكوى",
     "quality.ComplaintVideo": "فيديو شكوى",
     "quality.ComplaintOption": "اختيار في الشكاوى",

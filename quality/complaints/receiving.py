@@ -60,7 +60,8 @@ def context():
 
 
 def save(request, action):
-    """The page's buttons: «add» switches a department on, «save» keeps who hears of its complaints, «stop» switches it
+    """The page's buttons: «add» switches a department on, «save» keeps who hears of its complaints and
+    whether it replies to them, «stop» switches it
     off. Returns the place on the page to go back to."""
     dept = get_object_or_404(Department, pk=request.POST.get("pk") or 0)
     if action == "stop":
@@ -76,6 +77,7 @@ def save(request, action):
         messages.success(request, f"«{dept.name}» بقت تستقبل شكاوى.")
     else:
         valid = {*roles(), OPS, BRANCH, *(code for code, _ in department_choices())}
+        dept.replies_complaints = bool(request.POST.get("replies"))
         dept.complaint_roles = [c for c in request.POST.getlist("roles") if c in valid]
         messages.success(request, f"اتحفظ مين يوصله شكاوى «{dept.name}».")
     dept.save()

@@ -33,3 +33,23 @@ class ComplaintDeptAction(models.Model):
 
     def __str__(self):
         return f"{self.department} — شكوى {self.complaint_id}"
+
+
+class ComplaintReply(models.Model):
+    """What a department (e.g. الدليفري) answered on a complaint that went to it (complaints/replies.py)."""
+
+    complaint = models.ForeignKey(Complaint, on_delete=models.CASCADE, related_name="dept_replies")
+    department = models.ForeignKey(Department, on_delete=models.CASCADE, related_name="complaint_replies",
+                                   verbose_name="الإدارة")
+    text = models.TextField("الرد")
+    by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                           related_name="+")
+    at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "رد إدارة على شكوى"
+        verbose_name_plural = "ردود الإدارات على الشكاوى"
+        ordering = ["at", "id"]
+
+    def __str__(self):
+        return f"{self.department} — شكوى {self.complaint_id}"

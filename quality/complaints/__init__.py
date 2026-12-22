@@ -27,6 +27,7 @@ Permissions: «complaint.view / edit / delete / approve (told of the branch's co
 - followup.py: after sending: verified or not, who pays the compensation, the food-safety pool, the complaint's log
 - responsibility.py: «المسؤولية والسبب الجذري»: the departments the problem is on, their corrective actions, the root
   cause
+- replies.py: «رد الإدارة على الشكوى» (e.g. الدليفري)
 - answering.py: who answers for such a department, and which complaints open for them
 - detail_page.py: one complaint: feedback, corrective action, delete (no review step for now)
 - photos.py: deleting a photo uploaded by mistake (the 🗑 on the complaint's page)
@@ -54,6 +55,7 @@ from .alerts import (
 from .answering import answerers, asked_of, may_answer
 from .followup import log, save_charge, may_safety, take_safety, save_safety
 from .responsibility import save as save_responsibility, write_action, actions_for
+from .replies import save as save_reply, may_reply_for
 from .tabs import PAGES, PAGE_CAPS, report_tabs, tabs_context, complaints_instead
 from .list_page import STAGES, _stage_q, _filtered, _count_rows, _count_names, complaint_list, _export
 from .hours import hour_name, bands, band_index, list_filter

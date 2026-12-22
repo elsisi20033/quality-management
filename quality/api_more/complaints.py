@@ -128,6 +128,9 @@ def data_complaint(bqs, pk, photo_ref, user=None):
             # the complaint's log, with the names only for «complaint_who.view», as on its page
             "log": [{"at": v.at, "text": v.text, **({"by": _user(v.user)} if who else {})}
                     for v in c.events.select_related("user")[:50]],
+            # what the departments it went to answered (e.g. delivery)
+            "department_replies": [{"department": r.department.name, "text": r.text, "by": _user(r.by), "at": r.at}
+                                   for r in c.dept_replies.select_related("department", "by")],
             "whatsapp_message": whatsapp(c, show_phone=show_phone),
             "customer_other_complaints": [{"id": o.pk, "date": o.date, "branch": o.branch.name, "type": o.type,
                                            "cause": o.cause} for o in others]}
@@ -165,7 +168,7 @@ def data_complaint_lists(bqs, user=None):
         "responsibles": [{"id": r.pk, "name": r.name, "active": r.active, "asks_driver": r.asks_driver,
                           "department": r.department.name if r.department else None}
                          for r in ComplaintResponsible.objects.select_related("department")],
-        "departments": [{"id": d.pk, "name": d.name, "active": d.active,
+        "departments": [{"id": d.pk, "name": d.name, "active": d.active, "may_reply": d.replies_complaints,
                          "notified_jobs": [jobs.get(code, code) for code in d.complaint_roles or []]}
                         for d in receiving_departments()],
         "lists": {kind: {"label": label, "flag": COMPLAINT_OPTION_FLAGS.get(kind),

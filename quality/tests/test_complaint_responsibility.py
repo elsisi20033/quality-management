@@ -4,8 +4,8 @@ from django.contrib.auth.models import User
 from django.urls import reverse
 
 from ..complaints import _stage_q
-from ..models import (AlertSetting, Branch, Complaint, ComplaintDeptAction, ComplaintOption, ComplaintType, DeletedRecord,
-                      Department, Notification, Profile, Role)
+from ..models import (AlertSetting, Branch, Complaint, ComplaintDeptAction, ComplaintOption, ComplaintResponsible,
+                      ComplaintType, DeletedRecord, Department, Notification, Profile, Role)
 from ..permissions import forget_roles
 from .helpers import LoggedIn, setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
 
@@ -134,6 +134,39 @@ class ResponsibilityTests(LoggedIn):
         c = self.new(ask_dept=[self.stores.pk], root_cause="خامة تالفة")
         self.assertEqual((c.root_cause, c.dept_actions.get().department), ("خامة تالفة", self.stores))
         self.assertEqual(len(self.notes(self.keeper)), 1)
+
+    def test_delivery_replies_on_its_complaints(self):
+        delivery = ComplaintResponsible.objects.get(name="الطيار").department
+        delivery.replies_complaints = True
+        delivery.save()
+        dm = self.user("dm", "delivery_manager")
+        bm = self.user("bm", "branch_manager", [self.bahr])
+        c = self.new(responsible="الطيار", driver="مندوب")
+        self.client.force_login(dm)
+        self.assertContains(self.client.get(self.url(c)), 'name="reply_text"')
+        data = {"step": "reply", "reply_dept": delivery.pk, "reply_text": "الأوردر خرج متأخر من الفرع"}
+        self.client.post(self.url(c), {**data, "reply_text": " "})
+        self.assertEqual(c.dept_replies.count(), 0)
+        self.client.post(self.url(c), data)
+        self.assertEqual((c.dept_replies.get().by, c.dept_replies.get().department), (dm, delivery))
+        self.assertTrue(any("خرج متأخر" in t for t in self.notes(self.sup)))
+        self.assertEqual(Complaint.objects.get(pk=c.pk).stage[0], "feedback")   # nothing waits for it
+        # the branch reads it but doesn't reply for delivery
+        self.client.force_login(bm)
+        page = self.client.get(self.url(c))
+        self.assertContains(page, "خرج متأخر")
+        self.assertNotContains(page, 'name="reply_text"')
+        self.assertEqual(self.client.post(self.url(c), data).status_code, 403)
+        # a complaint that isn't delivery's
+        other = self.new()
+        self.client.force_login(dm)
+        self.assertEqual(self.client.post(self.url(other), data).status_code, 403)
+        # switched off from the settings
+        self.client.force_login(self.admin_user)
+        self.client.post(reverse("complaint_settings"), {"tab": "resp", "what": "dept", "pk": delivery.pk,
+                                                         "action": "save", "roles": delivery.complaint_roles})
+        self.client.force_login(dm)
+        self.assertEqual(self.client.post(self.url(c), data).status_code, 403)
 
     def test_settings_change_it(self):
         c = self.new()

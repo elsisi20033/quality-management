@@ -31,11 +31,14 @@ def answerers(dept, branch):
     return list(out.values())
 
 
+def answers_for(user, dept, branch):
+    """May this person write for `dept` on a complaint of `branch`? (The system admin may for any.)"""
+    return role_of(user) == "admin" or any(u.pk == user.pk for u in answerers(dept, branch))
+
+
 def may_answer(user, action):
     """May this person write the corrective action of `action`'s department?"""
-    if role_of(user) == "admin":
-        return True
-    return any(u.pk == user.pk for u in answerers(action.department, action.complaint.branch))
+    return answers_for(user, action.department, action.complaint.branch)
 
 
 def asked_of(user):

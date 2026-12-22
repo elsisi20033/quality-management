@@ -150,7 +150,7 @@ def _export(qs, start, end, who=False, show_phone=False):
             "رد العميل", "تم التعويض", "نوع التعويض", "تكلفة التعويض", "شكوى موثقة", "ملاحظات", "الإدارة المسؤولة",
             "الحالة النهائية", "تقييم التشغيل", "الفيد باك", "إجراء الفرع", "المرحلة", "سجلها",
             "اتأكدت؟", "تنبيه", "التعويض يتحمّل على", "سبب التحميل على الموظف", "مين طلب", "متابعة سلامة الغذاء",
-            "المشكلة قائمة؟", "السبب الجذري", "شرح السبب الجذري", "المسؤولية على", "إجراء الإدارات"]
+            "المشكلة قائمة؟", "السبب الجذري", "شرح السبب الجذري", "المسؤولية على", "إجراء الإدارات", "رد الإدارات"]
     recorder = head.index("سجلها")
     if not who:
         del head[recorder]
@@ -158,7 +158,7 @@ def _export(qs, start, end, who=False, show_phone=False):
     for cell in ws[1]:
         cell.font = Font(bold=True, color="FFFFFF")
         cell.fill = PatternFill("solid", fgColor="D72445")
-    for c in qs.select_related("branch", "created_by"):
+    for c in qs.select_related("branch", "created_by").prefetch_related("dept_replies__department"):
         row = ([c.pk, c.date, c.branch.name, c.customer, phones.shown(c.phone, show_phone), c.channel, c.order_no,
                    c.order_time.strftime("%H:%M") if c.order_time else "",
                    c.complaint_time.strftime("%H:%M") if c.complaint_time else "", c.type, c.responsibles_text, c.causes_text,
@@ -169,7 +169,8 @@ def _export(qs, start, end, who=False, show_phone=False):
                    c.get_verified_display(), "نعم" if c.warning else "", c.charge_label, c.charge_reason, c.charge_asked_by, c.safety_action,
                    "" if c.safety_open is None else ("قائمة" if c.safety_open else "مش قائمة"),
                    c.root_cause, c.root_note, "، ".join(a.department.name for a in c.dept_actions.all()),
-                   "\n".join(f"{a.department.name}: {a.action}" for a in c.dept_actions.all() if a.action)])
+                   "\n".join(f"{a.department.name}: {a.action}" for a in c.dept_actions.all() if a.action),
+                   "\n".join(f"{r.department.name}: {r.text}" for r in c.dept_replies.all())])
         if not who:
             del row[recorder]
         ws.append(row)
