@@ -34,7 +34,7 @@ ALERTS = [
 
 PARTS = [{
     "key": "claims", "title": "البلاغات", "icon": "🛠",
-    "help": "كل واحد بيوصله بلاغات الفروع اللي يشوفها بس، ولازم يكون معاه «البلاغات — يشوف».",
+    "help": "كل واحد بيوصله بلاغات الفروع اللي يشوفها بس، ولازم يكون معاه «بلاغات الصيانة — يشوف».",
     "view": "claim_settings.edit", "edit": "claim_settings.edit", "who": WHO, "jobs": True,
     "page": "claim_settings", "page_label": "البلاغات",
     "alerts": ALERTS,
