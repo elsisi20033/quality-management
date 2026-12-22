@@ -75,7 +75,8 @@ class MobileLayoutTests(StaticLiveServerTestCase):
         from django.utils import timezone
 
         from ..models import CauseType, CorrectiveAction, Department, EvaluationLine
-        dept = Department.objects.create(name="إدارة الصيانة والمعدات")
+        above = Department.objects.create(name="إدارة التشغيل والخدمات المساندة")
+        dept = Department.objects.create(name="إدارة الصيانة والمعدات", parent=above)
         kind = CauseType.objects.create(name="عطل في المعدات أو الصيانة", department=dept)
         name = "نظافة الثلاجة الكبيرة من جوه ومن بره والرفوف والجوانات وتاريخ الصلاحية"
         older = Evaluation.objects.create(branch=branch, date=datetime.date.today() - datetime.timedelta(days=5),
@@ -121,6 +122,10 @@ class MobileLayoutTests(StaticLiveServerTestCase):
                     break
                 except NoReverseMatch:
                     continue
+        # a department under another one: its page and the bigger one's board
+        from ..models import Department
+        dept = Department.objects.get(parent__isnull=False)
+        urls += [reverse("department_edit", args=[dept.pk]), reverse("department_board", args=[dept.parent_id])]
         return urls + [reverse(name) + query for name, query in WITH_QUERY]
 
     def test_no_page_is_wider_than_a_phone(self):

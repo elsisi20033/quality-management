@@ -53,15 +53,28 @@ DEPT_PREFIX = "dept:"
 def department_choices():
     """Every working department as («dept:<id>», «كل إدارة …»), to choose next to the jobs."""
     from ..models import Department
-    return [(f"{DEPT_PREFIX}{d.pk}", f"كل إدارة {d.name}") for d in Department.objects.filter(active=True)]
+    return [(f"{DEPT_PREFIX}{d.pk}", f"كل إدارة {d.name}") for d in Department.working()]
 
 
 def department_jobs(token):
-    """The job codes in the department named by «dept:<id>» (read live, so a job moved to it counts at once)."""
+    """The job codes in the department named by «dept:<id>» and in the ones under it (read live, so a job moved to
+    it counts at once)."""
     pk = token[len(DEPT_PREFIX):]
     if not pk.isdigit():
         return []
-    return [code for code, r in roles().items() if r.department_id == int(pk)]
+    return [code for code, r in roles().items()
+            if r.department and int(pk) in (r.department_id, r.department.parent_id)]
+
+
+def own_jobs(dept_id):
+    """The job codes in this department itself, without the departments under it."""
+    return [code for code, r in roles().items() if r.department_id == dept_id]
+
+
+def department_family(job):
+    """The id of the biggest department `job` (a Role) is in: التشغيل for a job in الصيانة under it. None when it has
+    no department."""
+    return (job.department.parent_id or job.department_id) if job.department else None
 
 
 def expand_jobs(codes):

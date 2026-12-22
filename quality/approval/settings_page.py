@@ -93,7 +93,7 @@ def _audiences():
 def _departments():
     """The departments that can be offered to the branch for «المشكلة تبع إدارة تانية»."""
     from ..models import Department
-    return list(Department.objects.filter(active=True))
+    return list(Department.working())
 
 
 def _routing(post, pol):

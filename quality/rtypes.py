@@ -24,7 +24,7 @@ def form_context():
     from .models import report_types
     return {"rt_weekdays": [(d, WEEKDAYS[d]) for d in WEEK_ORDER], "rt_modes": MODES, "rt_periods": PERIODS,
             "rt_audiences": AUDIENCES, "rt_like": [(k, t.name) for k, t in report_types().items()],
-            "rt_departments": Department.objects.all()}
+            "rt_departments": Department.in_order().filter(cost_only=False)}
 
 
 def handle(request, kind):

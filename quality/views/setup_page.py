@@ -177,5 +177,5 @@ def setup(request):
         "sections_list": sorted({i.section for i in items if i.section}),
         "report": report, "report_label": rt.name,
         # «الإدارة المسؤولة عن البند» (quality/owned/): empty = the branch
-        "departments": list(Department.objects.filter(active=True)),
+        "departments": list(Department.working()),
     })

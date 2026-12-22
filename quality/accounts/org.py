@@ -100,7 +100,7 @@ def _departments(tree):
     """The departments for the top of the chart: each with its jobs and how many people are in them."""
     from ..models import Department
     out = []
-    for d in Department.objects.all():
+    for d in Department.in_order():
         nodes = [n for n in tree if n["role"].department_id == d.pk]
         codes = {n["role"].pk for n in nodes}
         # the department's head: its jobs whose own boss is outside it (they see everyone under them in the chart)
@@ -111,8 +111,10 @@ def _departments(tree):
 
 
 def _only_department(tree, dept_id):
-    """The chart's rows of one department, moved left so its top job starts the page."""
-    rows = [dict(n) for n in tree if n["role"].department_id == dept_id]
+    """The chart's rows of one department and the ones under it, moved left so its top job starts the page."""
+    from ..permissions import DEPT_PREFIX, department_jobs
+    codes = department_jobs(f"{DEPT_PREFIX}{dept_id}")
+    rows = [dict(n) for n in tree if n["role"].code in codes]
     top = min((n["depth"] for n in rows), default=0)
     for n in rows:
         n["depth"] -= top
@@ -151,7 +153,8 @@ class JobForm(forms.Form):
         # a switched-off department stays in the list for the job already in it
         current = instance.department_id if instance else None
         self.fields["department"].choices = [("", "— من غير إدارة —")] + [
-            (str(d.pk), str(d)) for d in Department.objects.all() if d.active or d.pk == current]
+            (str(d.pk), d.full_name) for d in Department.in_order()
+            if (d.active and not d.cost_only) or d.pk == current]
 
     def clean_name(self):
         from ..models import Role

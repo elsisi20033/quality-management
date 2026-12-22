@@ -11,7 +11,9 @@
     <div class="card-title">🏢 الإدارة</div>
     {% for f in form %}
     <div class="field" style="margin-bottom:12px">
-      {% if f.name == "active" or f.name == "takes_complaints" %}<label>{{ f }} {{ f.label }}</label>{% if f.name == "takes_complaints" and perm.complaint_data.view %}<small class="muted" style="display:block">مين يوصله شكاويها: من <a href="{% url 'complaint_settings' %}?tab=resp">إعدادات الشكاوى</a>.</small>{% endif %}
+      {% if f.name == "active" or f.name == "takes_complaints" or f.name == "cost_only" %}<label>{{ f }} {{ f.label }}</label>{% if f.name == "takes_complaints" and perm.complaint_data.view %}<small class="muted" style="display:block">مين يوصله شكاويها: من <a href="{% url 'complaint_settings' %}?tab=resp">إعدادات الشكاوى</a>.</small>{% endif %}
+{% if f.name == "cost_only" %}<small class="muted" style="display:block">زي «إرضاء العملاء»: بيتحسب عليها تكلفة شكاوى، ومش بتظهر في اختيار الإدارة المسؤولة ولا الوظايف.</small>{% endif %}
+      {% elif f.name == "parent" %}<label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}<small class="muted" style="display:block">زي الصيانة تحت التشغيل: مدير الإدارة الكبيرة يفضل يتابع، وبنودها تروح لناسها هي.</small>
       {% else %}<label for="{{ f.id_for_label }}">{{ f.label }}</label>
       <input class="input" id="{{ f.id_for_label }}" name="{{ f.html_name }}" value="{{ f.value|default_if_none:'' }}"{% if f.name == "order" %} type="number" min="0"{% endif %}>{% endif %}
       {% for e in f.errors %}<div class="field-err">{{ e }}</div>{% endfor %}

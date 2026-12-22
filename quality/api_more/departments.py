@@ -20,7 +20,8 @@ def _department(dept, start, end, user, kinds, complaints):
     s = summary(dept, start, end, allowed_branches(user).filter(active=True), kinds, complaints,
                 hide=not sees_unapproved(user))
     owned = s["owned"]
-    out = {"id": dept.pk, "name": dept.name, "people": s["people"], "reports": [_report_row(r) for r in s["reports"]],
+    out = {"id": dept.pk, "name": dept.name, "under": dept.parent.name if dept.parent else None,
+           "cost_line_only": dept.cost_only, "people": s["people"], "reports": [_report_row(r) for r in s["reports"]],
            "items_in_branch_reports": owned and {
                "average_percent": owned["avg"], "grade": owned["grade"], "actions_waiting": owned["open"],
                "branches": [{"branch": r["branch"], "average_percent": r["avg"], "grade": r["grade"],
@@ -41,7 +42,7 @@ def data_departments(bqs, date_from=None, date_to=None, user=None):
     kinds = [k for k, t in report_types().items() if sees_report(user, t)]
     complaints = scoped(user) if can(user, "complaint.view") else None
     return {"from": start, "to": end, "results": [_department(d, start, end, user, kinds, complaints)
-                                                  for d in Department.objects.filter(active=True)]}
+                                                  for d in Department.in_order().filter(active=True)]}
 
 
 def _base(a, sent_for):
@@ -77,7 +78,7 @@ def _owned_item(a):
 def data_department_items(bqs, state="open", department=None, limit=100, offset=0, user=None):
     """The problem items sent to a department, newest first: because of their cause type or the
     branch's choice («المشكلة تبع إدارة تانية»), or because the department
-    answers for them. As on the page: a department's people see their own; whoever may open «إعدادات الاعتماد» sees
+    answers for them. As on the page: a department's people see their own and the departments under it; whoever may open «إعدادات الاعتماد» sees
     every department's. Needs «بنود الإدارات: يشوف»."""
     from ..approval import dept_part
     _need(user, "dept_items.view")
@@ -87,7 +88,7 @@ def data_department_items(bqs, state="open", department=None, limit=100, offset=
     state = state or "open"
     if state not in ITEM_STATES:
         raise ApiError(400, "'state' must be one of: " + ", ".join(ITEM_STATES))
-    dept_id = _as_int(department, "department") if every else mine
+    dept_id = _as_int(department, "department")   # not one they may see: their own (and the ones under it)
     owned, causes = dept_part.items_in(user, state, dept_id)
     rows = [_owned_item(a) for a in owned] + [_cause_item(a) for a in causes]
     rows.sort(key=lambda r: r["asked_at"] or timezone.now(), reverse=True)

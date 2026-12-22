@@ -17,22 +17,30 @@ def choice_departments(pol):
     «إعدادات الاعتماد», or every active one. [] when the choice is switched off."""
     if not pol.dept_choice:
         return []
-    active = Department.objects.filter(active=True)
+    active = Department.working()
     return list(active.filter(pk__in=pol.choice_depts) if pol.choice_depts else active)
+
+
+def _takes_items(dept):
+    """Work can be sent to it: a department that is switched on and isn't only a line for costs."""
+    return dept is not None and dept.active and not dept.cost_only
 
 
 def goes_to(a, pol):
     """The department item `a` goes to: the one the branch picked, or its cause type's. None when there is none
     (routing by cause switched off, no cause type, the type has no department, or the department is switched off)."""
     if a.mode == "dept":
-        return a.picked_dept if a.picked_dept_id and a.picked_dept.active else None
+        return a.picked_dept if _takes_items(a.picked_dept) else None
     if not (pol.dept_routing and pol.cause_types and a.cause_type_id):
         return None
     dept = a.cause_type.department
-    return dept if dept is not None and dept.active else None
+    return dept if _takes_items(dept) else None
 
 
 def dept_people(dept, branch):
-    """The active people in the jobs of `dept` who see `branch`."""
+    """The active people in the jobs of `dept` itself who see `branch`. A department under another one that has no jobs
+    yet: the people of the bigger one (they answer for it, see inbox_page.answers_for)."""
     from ..alerts import job_people
-    return job_people([f"dept:{dept.pk}"], branch)
+    from ..permissions import own_jobs
+    jobs = own_jobs(dept.pk) or own_jobs(dept.parent_id or dept.pk)
+    return job_people([f"role:{code}" for code in jobs], branch)

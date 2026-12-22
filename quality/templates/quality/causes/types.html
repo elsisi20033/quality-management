@@ -17,7 +17,7 @@
     <div class="field"><label for="ct_dept_{{ t.pk }}">الإدارة المسؤولة</label>
       <select class="input" id="ct_dept_{{ t.pk }}" name="department" {% if not can_edit %}disabled{% endif %}>
         <option value="">— الفرع نفسه (مفيش إدارة) —</option>
-        {% for d in departments %}<option value="{{ d.pk }}" {% if t.department_id == d.pk %}selected{% endif %}>{{ d }}</option>{% endfor %}
+        {% for d in departments %}<option value="{{ d.pk }}" {% if t.department_id == d.pk %}selected{% endif %}>{{ d.full_name }}</option>{% endfor %}
       </select></div>
     <div class="field"><label for="ct_help_{{ t.pk }}">شرح قصير</label>
       <input class="input" id="ct_help_{{ t.pk }}" name="help" value="{{ t.help }}" maxlength="200" {% if not can_edit %}disabled{% endif %}></div>
@@ -39,7 +39,7 @@
     <div class="field"><label for="ct_new_name">الاسم</label><input class="input" id="ct_new_name" name="name" maxlength="80" required placeholder="مثلاً: ثلج"></div>
     <div class="field"><label for="ct_new_dept">الإدارة المسؤولة</label>
       <select class="input" id="ct_new_dept" name="department"><option value="">— الفرع نفسه (مفيش إدارة) —</option>
-        {% for d in departments %}<option value="{{ d.pk }}">{{ d }}</option>{% endfor %}</select></div>
+        {% for d in departments %}<option value="{{ d.pk }}">{{ d.full_name }}</option>{% endfor %}</select></div>
     <div class="field"><label for="ct_new_help">شرح قصير</label><input class="input" id="ct_new_help" name="help" maxlength="200"></div>
     <div class="acts cause-acts"><button class="btn" name="action" value="add">إضافة</button></div>
   </form>

@@ -38,6 +38,21 @@ def who(user):
     return own_department(user), sees_all(user)
 
 
+def _shown(user, picked=None):
+    """The ids of the departments whose items to show: the `picked` one when this person may see it, else every one
+    they see (None = no limit: whoever sees all the departments)."""
+    from ..causes.inbox_page import seen_departments, sees_all
+    if sees_all(user):
+        return {picked} if picked else None
+    seen = seen_departments(user)
+    return {picked} if picked in seen else seen
+
+
+def _of(rows, dept_ids):
+    """`rows` of these departments only (all of them when `dept_ids` is None)."""
+    return rows if dept_ids is None else rows.filter(dept_id__in=dept_ids)
+
+
 def _owned(user):
     return (DeptAction.objects.filter(evaluation__deleted_at__isnull=True, evaluation__branch__in=allowed_branches(user))
             .select_related("dept", "line", "evaluation__branch", "sent_by", "reviewed_by"))
@@ -50,15 +65,16 @@ def _causes(user):
 
 
 def _row(kind, a, now, user, mine):
-    """One item for the page: its kind, its deadline (while it waits on the department) and what this person may do."""
+    """One item for the page: its kind, its deadline (while it waits on the department) and what this person may do
+    (`mine`: the ids of the departments they answer for)."""
     if kind == "owned":
         due = _owned_due(a) if a.waiting_dept else None
         return {"kind": kind, "a": a, "due": due, "late": bool(due and due < now),
-                "can_write": a.waiting_dept and can(user, "dept_items.edit") and a.dept_id == mine,
+                "can_write": a.waiting_dept and can(user, "dept_items.edit") and a.dept_id in mine,
                 "can_review": a.state == "sent" and workflow.may_approve(user, a.evaluation)}
     due = _cause_due(a) if a.dept_at and not a.dept_done_at else None
     return {"kind": kind, "a": a, "due": due, "late": bool(due and due < now),
-            "can_answer": not a.dept_done_at and can(user, "dept_items.edit") and a.dept_id == mine}
+            "can_answer": not a.dept_done_at and can(user, "dept_items.edit") and a.dept_id in mine}
 
 
 def _mark_openable(user, rows):
@@ -74,7 +90,8 @@ def _mark_openable(user, rows):
 def waiting_on(user):
     """«مطلوب منك»: the items this person's department must answer, and the actions they may accept or reject."""
     from ..causes import open_items
-    mine, _ = who(user)
+    from ..causes.inbox_page import answers_for
+    mine = answers_for(user)
     now = timezone.now()
     rows = []
     for a in _owned(user).filter(state__in=("open", "returned", "sent")).order_by("asked_at"):
@@ -82,19 +99,18 @@ def waiting_on(user):
         if r["can_write"] or r["can_review"]:
             rows.append(r)
     if mine and can(user, "dept_items.edit"):
-        for a in open_items().filter(pk__in=_causes(user).filter(dept_id=mine)).select_related(
+        for a in open_items().filter(pk__in=_causes(user).filter(dept_id__in=mine)).select_related(
                 "dept", "cause_type", "line", "evaluation__branch").order_by("dept_at"):
             rows.append(_row("cause", a, now, user, mine))
     rows.sort(key=lambda r: (not r["late"], r["due"] or now))
     return _mark_openable(user, rows)
 
 
-def items_in(user, state, dept_id=None):
+def items_in(user, state, picked=None):
     """The items this person may see in one state of LIST_STATES: (the ones a department answers for, the ones sent
-    by their cause type). `dept_id`: one department only."""
-    owned, causes = _owned(user), _causes(user)
-    if dept_id:
-        owned, causes = owned.filter(dept_id=dept_id), causes.filter(dept_id=dept_id)
+    by their cause type). `picked`: the id of one department only."""
+    shown = _shown(user, picked)
+    owned, causes = _of(_owned(user), shown), _of(_causes(user), shown)
     if state == "open":
         return owned.filter(state__in=("open", "returned")), causes.filter(dept_done_at__isnull=True)
     if state == "sent":
@@ -104,17 +120,21 @@ def items_in(user, state, dept_id=None):
 
 def every_item(user, params):
     """The list of every item this person may see, with the filters of the page («بنود الإدارات»)."""
-    mine, every = who(user)
+    from ..causes.inbox_page import answers_for, seen_departments
+    mine, (_, every) = answers_for(user), who(user)
     state = params.get("dstate") if params.get("dstate") in dict(LIST_STATES) else "open"
     picked = params.get("dept", "")
-    dept_id = int(picked) if every and picked.isdigit() else (None if every else mine)
+    # more than one department to choose from: every one, or a department and the ones under it
+    choices = list(Department.working() if every else Department.in_order().filter(pk__in=seen_departments(user)))
+    choices = choices if every or len(choices) > 1 else []
+    dept_id = int(picked) if choices and picked.isdigit() else None
     owned, causes = items_in(user, state, dept_id)
     now = timezone.now()
     rows = ([_row("owned", a, now, user, mine) for a in owned.order_by("-asked_at")[:MOST_ROWS]]
             + [_row("cause", a, now, user, mine) for a in causes.order_by("-dept_at")[:MOST_ROWS]])
     rows.sort(key=lambda r: r["a"].evaluation.date, reverse=True)
     return {"rows": _mark_openable(user, rows[:MOST_ROWS]), "state": state, "states": LIST_STATES, "dept_id": dept_id, "every": every,
-            "choices": list(Department.objects.filter(active=True)) if every else [], "most": MOST_ROWS}
+            "choices": choices, "most": MOST_ROWS}
 
 
 def _month_start():
@@ -122,22 +142,20 @@ def _month_start():
     return timezone.make_aware(datetime.datetime.combine(today.replace(day=1), datetime.time.min))
 
 
-def numbers(user, dept_id=None):
+def numbers(user):
     """The numbers at the top: waiting on the departments (late), sent back, waiting on the quality manager, and the
-    share answered in time this month. `dept_id`: one department only (a department's own people)."""
+    share answered in time this month."""
     from ..causes import open_items
     from ..owned import open_actions
     now = timezone.now()
-    owned = _owned(user)
-    causes = open_items().filter(pk__in=_causes(user))
+    shown = _shown(user)
+    owned = _of(_owned(user), shown)
+    causes = _of(open_items().filter(pk__in=_causes(user)), shown)
     waiting = open_actions().filter(pk__in=owned)
-    if dept_id:
-        owned, causes, waiting = owned.filter(dept_id=dept_id), causes.filter(dept_id=dept_id), waiting.filter(
-            dept_id=dept_id)
     waiting = list(waiting.select_related("evaluation"))
     causes = list(causes.select_related("evaluation"))
     late = sum(1 for a in waiting if _owned_due(a) < now) + sum(1 for a in causes if a.dept_at and _cause_due(a) < now)
-    month = board(user, _month_start(), dept_id)
+    month = board(user, _month_start(), shown)
     return {"waiting": len(waiting) + len(causes), "late": late,
             "returned": sum(1 for a in waiting if a.state == "returned"),
             "sent": owned.filter(state="sent").count(),
@@ -154,14 +172,12 @@ def _tally(row, done_at, due, now):
         row["waiting"] += 1
 
 
-def board(user, since, dept_id=None):
+def board(user, since, dept_ids=None):
     """«لكل إدارة»: per department, the items sent to it since `since`: answered in time, late, still late, not due
     yet, sent back; and the share in time. {"rows": [...], "pct", "total", "on_time"} (all departments together)."""
     now = timezone.now()
-    owned = _owned(user).filter(asked_at__gte=since)
-    causes = _causes(user).filter(dept_at__gte=since)
-    if dept_id:
-        owned, causes = owned.filter(dept_id=dept_id), causes.filter(dept_id=dept_id)
+    owned = _of(_owned(user), dept_ids).filter(asked_at__gte=since)
+    causes = _of(_causes(user), dept_ids).filter(dept_at__gte=since)
     rows = {}
 
     def row(dept):
@@ -190,13 +206,12 @@ def part(user, params, sees_visits):
     mine, every = who(user)
     if not mine and not every:
         return None
-    own = None if every else mine
     return {
         "mine": waiting_on(user),
         "list": every_item(user, params),
-        "numbers": numbers(user, own),
+        "numbers": numbers(user),
         "dept": Department.objects.filter(pk=mine).first() if mine else None,
         "only_dept": not sees_visits,   # a department's people: no visits on their page
-        "sent": list(_owned(user).filter(state="sent", dept_id=mine).order_by("-sent_at")[:MOST_ROWS])
+        "sent": list(_of(_owned(user), _shown(user)).filter(state="sent").order_by("-sent_at")[:MOST_ROWS])
         if mine and not every else [],
     }

@@ -15,7 +15,7 @@
 <form method="get" class="card filters user-filters" style="margin-top:14px">
   <div class="field"><label>بحث</label><input class="input" type="search" name="q" value="{{ f.q }}" placeholder="الاسم أو اسم الدخول أو الكود…"></div>
   <div class="field"><label>الإدارة</label><select class="input" name="dept" onchange="this.form.requestSubmit()"><option value="">كل الإدارات</option>
-    {% for d in departments %}<option value="{{ d.pk }}" {% if f.dept == d.pk|stringformat:"s" %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></div>
+    {% for d in departments %}<option value="{{ d.pk }}" {% if f.dept == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.full_name }}</option>{% endfor %}</select></div>
   <div class="field"><label>الوظيفة</label><select class="input" name="role" onchange="this.form.requestSubmit()"><option value="">كل الوظايف</option>
     {% for code, name in roles %}<option value="{{ code }}" {% if f.role == code %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
   <div class="field"><label>الفرع</label><select class="input" name="branch" onchange="this.form.requestSubmit()"><option value="">كل الفروع</option>
