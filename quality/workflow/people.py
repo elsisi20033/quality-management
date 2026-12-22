@@ -7,6 +7,7 @@ from ..permissions import (
     ancestors,
     branch_allowed,
     can,
+    department_family,
     own_branches,
     report_cap,
     role_caps,
@@ -85,10 +86,11 @@ def capa_writers(branch, pol=None, e=None):
 
 
 def _other_department(job, branch_job):
-    """True when both jobs are in a department and not the same one (a job with no department is never «other»)."""
+    """True when both jobs are in a department and not the same one (a job with no department is never «other», and
+    neither is one in a department under the same bigger one: الإنتاج under التشغيل)."""
     rs = roles()
-    a, b = rs.get(job), rs.get(branch_job)
-    return bool(a and b and a.department_id and b.department_id and a.department_id != b.department_id)
+    a, b = [department_family(rs[code]) if code in rs else None for code in (job, branch_job)]
+    return bool(a and b and a != b)
 
 
 def followers(branch, pol=None):

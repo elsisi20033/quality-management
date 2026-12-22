@@ -1,13 +1,19 @@
 {% comment %}One item for whoever doesn't write it (inside capa/_item.html): what was written, then the
    reviewer's, operations' or the objection's choices.{% endcomment %}
   {% if a.dispute != "open" and not a.superseded %}<dl class="capa-read">
+    {% if a.mode == "dept" %}
+    <dt>الرد</dt><dd>🏢 المشكلة تبع إدارة تانية</dd>
+    <dt>الإدارة المسؤولة</dt><dd><b>{{ a.picked_dept.name|default:"—" }}</b></dd>
+    <dt>أسباب إنها تخص الإدارة</dt><dd>{{ a.dept_reason|default:"—"|linebreaksbr }}</dd>
+    {% else %}
     {% if a.cause_type %}<dt>نوع السبب</dt><dd>{{ a.cause_type.name }}</dd>{% endif %}
     <dt>السبب</dt><dd>{{ a.cause|default:"—"|linebreaksbr }}</dd>
     <dt>الإجراء الفوري</dt><dd>{{ a.immediate|default:"—"|linebreaksbr }}</dd>
     <dt>الإجراء الوقائي</dt><dd>{{ a.preventive|default:"—"|linebreaksbr }}</dd>
     <dt>المسؤول · موعد التنفيذ</dt><dd>{{ a.owner|default:"—" }} · <span class="num">{{ a.due|date:"Y-m-d"|default:"—" }}</span></dd>
+    {% endif %}
     {% if a.dept %}<dt>📥 {{ a.dept.name }}</dt><dd>{% if a.dept_done_at %}{{ a.dept_reply|linebreaksbr }} <span class="muted">— {{ a.dept_by.get_full_name|default:a.dept_by.username|default:"" }} <bdi class="num">{{ a.dept_done_at|date:"Y-m-d" }}</bdi></span>{% else %}<span class="badge g-mid">لسه مستني رد الإدارة</span>{% endif %}</dd>{% endif %}
-    <dt>دليل التنفيذ</dt><dd>{% if a.photos.all %}<div class="thumbs">{% for p in a.photos.all %}<a href="{{ p.image.url }}" data-lightbox><img src="{{ p.image.url }}" alt="بعد التصحيح" loading="lazy"></a>{% endfor %}</div>{% else %}—{% endif %}</dd>
+    {% if a.mode != "dept" %}<dt>دليل التنفيذ</dt><dd>{% if a.fix_photos %}<div class="thumbs">{% for p in a.fix_photos %}<a href="{{ p.image.url }}" data-lightbox><img src="{{ p.image.url }}" alt="بعد التصحيح" loading="lazy"></a>{% endfor %}</div>{% else %}—{% endif %}</dd>{% endif %}
   </dl>{% endif %}
   {% if reviewer and a.dispute == "open" %}
   <div class="capa-dispute-review" data-dreview>
@@ -25,7 +31,7 @@
   </div>
   {% elif reviewer and not a.superseded or ops and a.dispute != "open" and not a.superseded %}
   <div class="capa-review">
-    <label class="chk"><input type="checkbox" name="bad_{{ a.pk }}" value="1" data-bad> الإجراء ده مش مقبول</label>
-    <textarea class="input" name="why_{{ a.pk }}" rows="2" placeholder="سبب الرفض، مثلاً: الإجراء الوقائي غير واضح" hidden></textarea>
+    <label class="chk"><input type="checkbox" name="bad_{{ a.pk }}" value="1" data-bad> {% if a.mode == "dept" %}المشكلة مش تبع الإدارة دي (البند يرجع للفرع){% else %}الإجراء ده مش مقبول{% endif %}</label>
+    <textarea class="input" name="why_{{ a.pk }}" rows="2" placeholder="سبب الرفض، مثلاً: {% if a.mode == "dept" %}النظافة اليومية مسؤولية الفرع{% else %}الإجراء الوقائي غير واضح{% endif %}" hidden></textarea>
   </div>
   {% endif %}

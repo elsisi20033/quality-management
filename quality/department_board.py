@@ -62,7 +62,8 @@ def board_page(request, pk):
                    hide=not sees_unapproved(request.user))
     return render(request, "quality/department_board.html", {
         **data, "preset": preset, "presets": PRESETS.items(), "start": start, "end": end,
-        "departments": Department.objects.filter(active=True)})
+        "departments": Department.in_order().filter(active=True),
+        "subs": dept.subs.filter(active=True)})
 
 
 def my_board(request):
@@ -71,7 +72,7 @@ def my_board(request):
         raise PermissionDenied
     job = roles().get(role_of(request.user))
     dept = (job.department if job and job.department and job.department.active else None) or \
-        Department.objects.filter(active=True).first()
+        Department.working().first()
     if dept is None:
         raise PermissionDenied
     return redirect("department_board", pk=dept.pk)
@@ -81,4 +82,4 @@ def digest_rows(start, end):
     """The «الإدارات» part of the weekly report: every working department, on every branch, approved reports only."""
     branches = Branch.objects.filter(active=True)
     return [summary(d, start, end, branches, complaints=Complaint.objects.all())
-            for d in Department.objects.filter(active=True)]
+            for d in Department.in_order().filter(active=True)]

@@ -3,15 +3,18 @@
 {% block content %}
 <div class="page-head">
   <div><h1>{{ dept }}</h1>
+    {% if dept.parent %}<p>تحت <a href="{% url 'department_board' dept.parent.pk %}?p={{ preset }}">إدارة {{ dept.parent.name }}</a></p>{% endif %}
     <p>تقارير الإدارة قدام أهدافها، والشكاوى اللي راحت لها، من <bdi>{{ start|date:"j/n/Y" }}</bdi> لـ<bdi>{{ end|date:"j/n/Y" }}</bdi></p></div>
   {% if perm.jobs.view %}<a class="btn ghost" href="{% url 'org' %}?dept={{ dept.pk }}">وظايف الإدارة</a>{% endif %}
 </div>
 <form method="get" class="card filters user-filters">
   <div class="field"><label>الإدارة</label><select class="input" onchange="location.href=this.value">
-    {% for d in departments %}<option value="{% url 'department_board' d.pk %}?p={{ preset }}" {% if d.pk == dept.pk %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></div>
+    {% for d in departments %}<option value="{% url 'department_board' d.pk %}?p={{ preset }}" {% if d.pk == dept.pk %}selected{% endif %}>{{ d.full_name }}</option>{% endfor %}</select></div>
   <div class="field"><label>الفترة</label><select class="input" name="p" onchange="this.form.requestSubmit()">
     {% for k, label in presets %}{% if k != "custom" %}<option value="{{ k }}" {% if preset == k %}selected{% endif %}>{{ label }}</option>{% endif %}{% endfor %}</select></div>
 </form>
+
+{% if subs %}<div class="chips"><span class="muted">الإدارات اللي تحتها:</span>{% for s in subs %}<a class="chip" href="{% url 'department_board' s.pk %}?p={{ preset }}">{{ s }}</a>{% endfor %}</div>{% endif %}
 
 <div class="grid g3" style="margin-top:14px">
   <div class="card stat"><div class="lbl">الناس في الإدارة</div><div class="val num">{{ people }}</div></div>

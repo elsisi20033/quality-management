@@ -25,11 +25,26 @@ def _norm(text):
     return " ".join((text or "").split())
 
 
-def save_dispute(post, a):
-    """The «أعترض على التقييم» part of one item (only on forms that show it)."""
-    if f"dispute_set_{a.pk}" not in post or a.dispute not in ("", "open"):
+PICK_ANSWER = "اختار هترد إزاي"
+
+
+def save_answer(post, a, disputer):
+    """«هترد إزاي على البند ده؟»: a corrective action, another department, or an objection to the rating."""
+    choice = post.get(f"answer_{a.pk}")
+    if choice is None and post.get(f"dispute_{a.pk}"):   # a page opened before the three answers existed
+        choice = "dispute"
+    if choice not in ("action", "dept", "dispute"):
         return
-    if post.get(f"dispute_{a.pk}"):
+    if choice == "dispute" or a.dispute == "open":
+        if not disputer or a.dispute not in ("", "open"):
+            return
+        save_dispute(post, a, choice == "dispute")
+    a.answer = choice
+
+
+def save_dispute(post, a, wanted):
+    """Files the objection to the item's rating (or takes it back when another answer was picked)."""
+    if wanted:
         a.dispute = "open"
         a.dispute_reason = post.get(f"dispute_reason_{a.pk}", "").strip()[:2000]
         raw = post.get(f"dispute_rating_{a.pk}", "")
@@ -40,7 +55,7 @@ def save_dispute(post, a):
 
 
 def _values(a):
-    return (a.cause_type_id, a.cause, a.immediate, a.preventive, a.owner, a.due, a.dispute, a.dispute_reason,
+    return (a.answer, a.picked_dept_id, a.dept_reason, a.cause_type_id, a.cause, a.immediate, a.preventive, a.owner, a.due, a.dispute, a.dispute_reason,
             a.dispute_rating)
 
 
@@ -50,12 +65,17 @@ def _cause_type(post, a):
     a.cause_type = CauseType.objects.filter(pk=raw, active=True).first() if raw.isdigit() else None
 
 
-def apply_fields(post, a, user, disputer):
+def _picked_dept(post, a, pol):
+    """The department chosen for «المشكلة تبع إدارة تانية» (one of those the settings offer, or none)."""
+    raw = post.get(f"picked_dept_{a.pk}", "")
+    a.picked_dept = next((d for d in causes.choice_departments(pol) if str(d.pk) == raw), None)
+
+
+def apply_fields(post, a, user, disputer, pol):
     """Puts what was sent for item `a` (fields named like «cause_12») on it and saves it, only when something
     changed: the time of the last change tells whether a rejected item was edited after its rejection."""
     before = _values(a)
-    if disputer:
-        save_dispute(post, a)
+    save_answer(post, a, disputer)
     for f in TEXT_FIELDS:
         if f"{f}_{a.pk}" in post:
             setattr(a, f, post.get(f"{f}_{a.pk}", "").strip()[:2000 if f != "owner" else 150])
@@ -63,6 +83,10 @@ def apply_fields(post, a, user, disputer):
         a.due = _date(post.get(f"due_{a.pk}", ""))
     if f"cause_type_{a.pk}" in post:
         _cause_type(post, a)
+    if f"picked_dept_{a.pk}" in post:
+        _picked_dept(post, a, pol)
+    if f"dept_reason_{a.pk}" in post:
+        a.dept_reason = post.get(f"dept_reason_{a.pk}", "").strip()[:2000]
     if _values(a) != before:
         touch(a, user)
 
@@ -73,10 +97,18 @@ def touch(a, user):
     a.save()
 
 
-def add_photos(a, uploads, errors):
-    """Adds the after-fix photos sent for item `a`, up to the most allowed; what fails goes in `errors`."""
+def touch_only(a, user):
+    """As `touch`, without writing the answers again: a photo takes a while to go up, and the answer picked or typed
+    meanwhile was saved by another request."""
+    a.updated_by, a.updated_at = user, timezone.now()
+    a.save(update_fields=["updated_by", "updated_at"])
+
+
+def add_photos(a, uploads, errors, for_dispute=False):
+    """Adds the photos sent for item `a` (after the fix, or with the objection), up to the most allowed of each;
+    what fails goes in `errors`."""
     most = general().photos_action
-    room = most - a.photos.count()
+    room = most - a.photos.filter(for_dispute=for_dispute).count()
     if len(uploads) > room:
         errors.append(f"«{a.line.item_name[:50]}»: أقصى عدد {most} صور.")
     added = []
@@ -86,8 +118,15 @@ def add_photos(a, uploads, errors):
         except InvalidImage as exc:
             errors.append(f"«{a.line.item_name[:50]}» — {up.name}: {exc}")
             continue
-        added.append(ActionPhoto.objects.create(action=a, image=content, size_bytes=content.size))
+        added.append(ActionPhoto.objects.create(action=a, image=content, size_bytes=content.size,
+                                               for_dispute=for_dispute))
     return added
+
+
+def drop_photos(post, a):
+    """Takes away the photos marked «شيل» on item `a`; says whether there were any."""
+    drop = {int(x) for x in post.getlist(f"del_aphoto_{a.pk}") + post.getlist(f"del_dphoto_{a.pk}") if x.isdigit()}
+    return bool(drop and a.photos.filter(pk__in=drop).delete()[0])
 
 
 def _date(raw):
@@ -115,9 +154,12 @@ def missing_of(e, a, need_photo, pol=None):
     if a.dispute == "open":
         return [] if a.dispute_reason else ["سبب الاعتراض"]
     pol = pol or workflow.policy(e.kind)
+    mode = a.mode
+    if mode == "" or (mode == "dept" and not causes.choice_departments(pol)):   # not picked, or no longer offered
+        return [PICK_ANSWER]
     need_type, to_dept = causes.types_on(pol), causes.goes_to(a, pol) is not None
     out = ([FIX_REJECTED] if rejected_unchanged(e, a) else []) + a.missing(need_photo, need_type, to_dept)
-    prev = (workflow.previous_action(e, a.line.item_id) if a.line.item_id and a.preventive and not to_dept
+    prev = (workflow.previous_action(e, a.line.item_id) if a.line.item_id and a.preventive and mode == "action" and not to_dept
             else None)
     if prev and _norm(prev.preventive) == _norm(a.preventive):
         out.append(SAME_AS_LAST)
@@ -132,9 +174,7 @@ def state_of(a, missing):
         return "disp" if not missing else "part"
     if not missing:
         return "done"
-    started = (any(getattr(a, f) for f in ("cause", "immediate", "preventive")) or a.cause_type_id
-               or a.photos.exists())
-    return "part" if started else "todo"
+    return "part" if a.mode else "todo"
 
 
 def _writer_visit(request, pk):
@@ -157,22 +197,24 @@ def capa_item_save(request, pk, aid):
     """Saves the answers of one item (and takes away the photos marked «شيل»), and says what it still needs."""
     e = _writer_visit(request, pk)
     a = get_object_or_404(e.actions.select_related("line"), pk=aid, superseded="")
-    apply_fields(request.POST, a, request.user, workflow.may_dispute(request.user, e))
-    drop = {int(x) for x in request.POST.getlist(f"del_aphoto_{a.pk}") if x.isdigit()}
-    if drop and a.photos.filter(pk__in=drop).delete()[0]:
+    apply_fields(request.POST, a, request.user, workflow.may_dispute(request.user, e), workflow.policy(e.kind))
+    if drop_photos(request.POST, a):
         touch(a, request.user)
     return JsonResponse(_item_json(e, a))
 
 
 @require_POST
 def capa_photo_add(request, pk, aid):
-    """Uploads one after-fix photo of one item, right when it is taken."""
+    """Uploads one photo of one item (after the fix, or `kind=dispute` with the objection), right when it is taken."""
     e = _writer_visit(request, pk)
     a = get_object_or_404(e.actions.select_related("line"), pk=aid, superseded="")
+    for_dispute = request.POST.get("kind") == "dispute"
+    if for_dispute and not (workflow.may_dispute(request.user, e) and a.dispute in ("", "open")):
+        raise PermissionDenied
     errors = []
-    added = add_photos(a, request.FILES.getlist("photo")[:1], errors)
+    added = add_photos(a, request.FILES.getlist("photo")[:1], errors, for_dispute)
     if added:
-        touch(a, request.user)
+        touch_only(a, request.user)
     if not added:
         return JsonResponse({"error": errors[0] if errors else "مفيش صورة."}, status=400)
     return JsonResponse({**_item_json(e, a), "photo": {"id": added[0].pk, "url": added[0].image.url}})

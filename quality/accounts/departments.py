@@ -7,17 +7,43 @@ from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
 
 from ..complaints import receiving as complaint_departments
-from ..models import Department
+from ..models import Department, Item
 from ..permissions import FREE_CAPS, all_caps, can, cap_matrix, caps_of, require, role_of
 
 
 class DepartmentForm(forms.ModelForm):
     class Meta:
         model = Department
-        fields = ["name", "icon", "help", "active", "takes_complaints", "order"]
+        fields = ["name", "icon", "help", "parent", "active", "takes_complaints", "cost_only", "order"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # one level only: a department is put under one that isn't itself under another
+        tops = Department.objects.filter(parent__isnull=True, cost_only=False).exclude(pk=self.instance.pk)
+        self.fields["parent"].queryset = tops
+        self.fields["parent"].empty_label = "— إدارة لوحدها —"
+        self.fields["parent"].widget.attrs["class"] = "input"
 
     def clean_name(self):
         return " ".join(self.cleaned_data["name"].split())
+
+    def clean_parent(self):
+        parent = self.cleaned_data["parent"]
+        if parent and self.instance.pk and self.instance.subs.exists():
+            raise forms.ValidationError("فيه إدارات تحتها، فماينفعش تبقى هي كمان تحت إدارة.")
+        return parent
+
+    def clean(self):
+        """A line for costs has no people and no work: nothing may still belong to it."""
+        data = super().clean()
+        if data.get("cost_only"):
+            if data.get("parent"):
+                self.add_error("parent", "بند التكلفة مش بيبقى تحت إدارة.")
+            if self.instance.pk and (self.instance.jobs.exists() or self.instance.subs.exists()):
+                self.add_error("cost_only", "فيها وظايف أو إدارات تحتها: انقلهم الأول.")
+            elif self.instance.pk and Item.objects.filter(department=self.instance).exists():
+                self.add_error("cost_only", "فيه بنود في التقارير مسؤوليتها عليها: غيّرها الأول من «الفروع والبنود».")
+        return data
 
     def clean_takes_complaints(self):
         """Not switched off while complaints' responsibles still belong to it."""

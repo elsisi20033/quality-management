@@ -23,7 +23,7 @@ def cause_types(request):
         return redirect("cause_types")
     return render(request, "quality/causes/types.html", {
         "types": CauseType.objects.select_related("department"),
-        "departments": Department.objects.filter(active=True),
+        "departments": Department.working(),
         "can_edit": can(request.user, "approval_settings.edit"),
     })
 

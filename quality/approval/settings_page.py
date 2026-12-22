@@ -17,7 +17,7 @@ from . import settings_steps
 # ---------- settings ----------
 
 # not in the form: saved by _routing (`routes`: from the alerts' settings, workflow/report_copies.py)
-ROUTING_FIELDS = ["routes", "escalations", "ops_reviewers"]
+ROUTING_FIELDS = ["routes", "escalations", "ops_reviewers", "choice_depts"]
 
 
 MAX_STEPS = 6
@@ -90,11 +90,18 @@ def _audiences():
     return [*workflow.AUDIENCES, *((f"role:{code}", name) for code, name in _jobs())]
 
 
+def _departments():
+    """The departments that can be offered to the branch for «المشكلة تبع إدارة تانية»."""
+    from ..models import Department
+    return list(Department.working())
+
+
 def _routing(post, pol):
     """Read the routing part of the form into `pol`. Returns errors."""
     valid = {code for code, _ in _audiences()}
     pick = lambda key, ok: [v for v in dict.fromkeys(post.getlist(key)) if v in ok]
     pol.ops_reviewers = pick("ops_reviewers", valid)
+    pol.choice_depts = [int(v) for v in pick("choice_depts", {str(d.pk) for d in _departments()})]
     if pol.ops_review and not pol.ops_reviewers:
         errors_ops = ["اعتماد التشغيل: اختار مين بيعتمد الإجراء."]
     else:
@@ -146,6 +153,7 @@ def approval_settings(request):
         "steps": settings_steps.steps(form, pol, kind), "extras": settings_steps.extras(form),
         "audiences": _audiences(),
         "escalations": settings_steps.escalations(pol, MAX_STEPS), "ops_chosen": pol.ops_reviewers or ["ops"],
+        "all_depts": _departments(),
         "days_off": settings_steps.days_off(), "can_edit": can(request.user, "approval_settings.edit"),
         "approvers_label": settings_steps.who(kind, "approve"), "capa_label": settings_steps.who(kind, "capa"),
     })

@@ -10,14 +10,14 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from .. import workflow
-from ..causes.inbox_page import own_department, sees_all
+from ..causes.inbox_page import answers_for, sees_all
 from ..models import DeptAction
 from ..permissions import allowed_branches, can, require
 from .actions import accept, reject, send
 
 
-def _may_write(user, a, mine, every):
-    return a.waiting_dept and can(user, "dept_items.edit") and (every or a.dept_id == mine)
+def _may_write(user, a):
+    return a.waiting_dept and can(user, "dept_items.edit") and (sees_all(user) or a.dept_id in answers_for(user))
 
 
 @require("dept_items.view")
@@ -60,7 +60,7 @@ def _date(text):
 def owned_item_send(request, pk):
     """The department sends its corrective action for one item."""
     a = _get(request, pk)
-    if not _may_write(request.user, a, own_department(request.user), sees_all(request.user)):
+    if not _may_write(request.user, a):
         raise PermissionDenied
     data = {f: request.POST.get(f, "").strip()[:2000] for f in ("cause", "immediate", "preventive")}
     data["owner"] = request.POST.get("owner", "").strip()[:150]

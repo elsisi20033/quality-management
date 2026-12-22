@@ -4,7 +4,10 @@ alert when it's late.
 When the branch manager sends the corrective action, each item whose cause type has a department (e.g. «صيانة» →
 the maintenance department) is sent to it: its people are told, and they answer and close it from «بنود الإدارات».
 The item keeps going through the approval cycle as usual; the department's answer is shown next to it.
-If its cause type changes later (after a rejection), it goes to the new department, or stops being sent."""
+If its cause type changes later (after a rejection), it goes to the new department, or stops being sent.
+
+An item the branch answered with «المشكلة تبع إدارة تانية» is sent the same way, but after the review accepted it
+(`route_accepted`, when the visit closes), unless «البند يوصل للإدارة بعد قبول المراجعة» is switched off."""
 from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
@@ -25,9 +28,10 @@ def route_items(e, pol=None):
     """Sends the items of visit `e` to the department of their cause type (only those not already there), and
     takes back the items whose cause type no longer goes to a department and which nobody answered yet."""
     pol = pol or workflow.policy(e.kind)
-    now = timezone.now()
-    for a in e.actions.select_related("line", "cause_type__department").filter(superseded="").exclude(dispute="open"):
-        dept = goes_to(a, pol)
+    for a in e.actions.select_related("line", "cause_type__department", "picked_dept").filter(
+            superseded="").exclude(dispute="open"):
+        waits = a.mode == "dept" and pol.dept_after_review
+        dept = None if waits else goes_to(a, pol)
         if dept is None:
             if a.dept_id and not a.dept_done_at:
                 _clear(a)
@@ -35,12 +39,30 @@ def route_items(e, pol=None):
             continue
         if a.dept_id == dept.pk:
             continue
-        _clear(a)
-        a.dept, a.dept_at = dept, now
-        a.save()
-        text = workflow.alert("dept_asked", الإدارة=dept.name, الساعات=pol.dept_hours, البند=_item_name(a),
-                              الزيارة=workflow.name(e), النوع=a.cause_type.name)
-        workflow.notify(dept_people(dept, e.branch), text, reverse("dept_items"))
+        _send(a, dept, e, pol)
+
+
+def route_accepted(e, pol=None):
+    """Visit `e` just closed: the items the branch put on another department go to it, now that they were accepted
+    (or that there is no review). Not when the visit closed because nobody answered."""
+    pol = pol or workflow.policy(e.kind)
+    if e.capa_missed or not e.capa_submitted_at:
+        return
+    for a in e.actions.select_related("line", "picked_dept").filter(answer="dept", superseded=""):
+        dept = goes_to(a, pol)
+        if dept is not None and a.dept_id != dept.pk and (a.review == "accepted" or not pol.capa_review):
+            _send(a, dept, e, pol)
+
+
+def _send(a, dept, e, pol):
+    """Item `a` of visit `e` now waits on `dept`, and its people are told."""
+    _clear(a)
+    a.dept, a.dept_at = dept, timezone.now()
+    a.save()
+    why = a.dept_reason[:120] if a.mode == "dept" else a.cause_type.name
+    text = workflow.alert("dept_asked", الإدارة=dept.name, الساعات=pol.dept_hours, البند=_item_name(a),
+                          الزيارة=workflow.name(e), النوع=why)
+    workflow.notify(dept_people(dept, e.branch), text, reverse("dept_items"))
 
 
 def answer(a, user, reply):

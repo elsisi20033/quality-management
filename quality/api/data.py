@@ -77,7 +77,7 @@ def data_evaluation(bqs, pk, photo_ref, user=None, action_photo_ref=None):
     from ..permissions import can
     e = (_reports(bqs, user).select_related("branch", "created_by", "updated_by", "approved_by")
          .prefetch_related("lines__photos", "lines__department", "changes__user", "actions__photos",
-                           "actions__updated_by", "actions__cause_type", "actions__dept", "actions__dispute_by", "actions__dispute_decided_by").filter(pk=pk).first())
+                           "actions__updated_by", "actions__cause_type", "actions__picked_dept", "actions__dept", "actions__dispute_by", "actions__dispute_decided_by").filter(pk=pk).first())
     if not e:
         raise ApiError(404, f"evaluation {pk} not found")
     # corrective actions, as on the report's page: once the report is past «waiting for approval»

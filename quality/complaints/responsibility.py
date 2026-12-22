@@ -22,9 +22,10 @@ CAP = "complaint_cause.edit"
 
 
 def _choices(c=None):
-    """The departments that may be chosen: the active ones that receive complaints, plus the ones already asked."""
+    """The departments that may be chosen: the working ones that receive complaints, plus the ones already asked."""
     asked = {a.department_id for a in c.dept_actions.all()} if c else set()
-    return [d for d in Department.objects.all() if (d.takes_complaints and d.active) or d.pk in asked]
+    return [d for d in Department.in_order()
+            if (d.takes_complaints and d.active and not d.cost_only) or d.pk in asked]
 
 
 def form_context(user, c=None):

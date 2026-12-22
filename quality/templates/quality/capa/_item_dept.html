@@ -1,0 +1,9 @@
+{% comment %}«المشكلة تبع إدارة تانية»: the department and why the problem is its own (inside capa/_item_form.html).{% endcomment %}
+<div class="field"><label for="picked_dept_{{ a.pk }}">الإدارة المسؤولة عن المشكلة</label>
+  <select class="input" id="picked_dept_{{ a.pk }}" name="picked_dept_{{ a.pk }}">
+    <option value="">— اختار الإدارة —</option>
+    {% for d in depts %}<option value="{{ d.pk }}" {% if a.picked_dept_id == d.pk %}selected{% endif %}>{{ d }}</option>{% endfor %}
+  </select></div>
+<div class="field"><label for="dept_reason_{{ a.pk }}">ليه المشكلة تخص الإدارة دي؟ <span class="muted">الأسباب من وجهة نظرك</span></label>
+  <textarea class="input" id="dept_reason_{{ a.pk }}" name="dept_reason_{{ a.pk }}" rows="3" placeholder="مثلاً: بلّغنا الصيانة بعطل الثلاجة من أسبوع ولسه محدش جه">{{ a.dept_reason }}</textarea></div>
+<p class="muted">{% if pol.dept_after_review %}ردك بيتراجع زي أي إجراء، ولما يتقبل البند بيروح للإدارة دي ترد عليه.{% else %}البند بيروح للإدارة دي أول ما تبعت الرد، وردك بيتراجع زي أي إجراء.{% endif %}</p>

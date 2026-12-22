@@ -10,7 +10,7 @@ from django.utils import timezone
 from .. import causes, workflow
 from ..general import current as general
 from ..models import Evaluation
-from .capa_item import add_photos, apply_fields, missing_of, shared_values, state_of, touch
+from .capa_item import add_photos, apply_fields, drop_photos, missing_of, shared_values, state_of, touch
 from .decide import _visit
 
 
@@ -27,7 +27,7 @@ def capa(request, pk):
     # «يرفض الاعتراض» (e.g. the operations manager); the reviewer already answers each objection
     counter = not reviewer and workflow.may_counter(request.user, e)
     actions = list(e.actions.select_related("line", "line__item", "line__evaluation", "cause_type__department",
-                                            "dept", "dept_by")
+                                            "picked_dept", "dept", "dept_by")
                    .prefetch_related("photos", "line__photos"))
     if request.method == "POST":
         what = request.POST.get("action")
@@ -67,6 +67,8 @@ def capa(request, pk):
                      "to_dept": causes.goes_to(a, pol) if writer else a.dept,
                      # a dispute can be filed once per item; the reviewer picks the new rating from all options
                      "can_dispute": disputer and a.dispute in ("", "open"),
+                     # an objection someone else filed: this writer can't object, so they can't change it either
+                     "locked": a.dispute == "open" and not disputer,
                      "choices": workflow.dispute_choices(a.line) if (disputer or reviewer) else [],
                      "all_choices": workflow.line_scale(a.line).choices if a.dispute else [],
                      })
@@ -83,6 +85,7 @@ def capa(request, pk):
         "time_left": workflow.time_left_label(e.deadline) if e.deadline else "",
         "closes_at": workflow.close_due(e, pol) if e.status in ("capa", "capa_returned") else None,
         "pol": pol, "today": timezone.localdate(),
+        "depts": causes.choice_departments(pol) if writer else [],
         "cause_types": causes.active_types() if writer and causes.types_on(pol) else [],
         **_writer_extras(request, rows, actions, pol, writer),
     })
@@ -107,21 +110,24 @@ def _writer_extras(request, rows, actions, pol, writer):
 def _save_actions(request, e, actions, submit, disputer=False):
     """«حفظ» / «إرسال» of the whole form (every item's answers and photos at once)."""
     errors = []
+    pol = workflow.policy(e.kind)
     with transaction.atomic():
         for a in actions:
-            apply_fields(request.POST, a, request.user, disputer)
-            drop = {int(x) for x in request.POST.getlist(f"del_aphoto_{a.pk}") if x.isdigit()}
-            removed = a.photos.filter(pk__in=drop).delete()[0] if drop else 0
-            if add_photos(a, request.FILES.getlist(f"aphoto_{a.pk}"), errors) or removed:
+            apply_fields(request.POST, a, request.user, disputer, pol)
+            changed = drop_photos(request.POST, a)
+            changed = bool(add_photos(a, request.FILES.getlist(f"aphoto_{a.pk}"), errors)) or changed
+            if disputer:
+                changed = bool(add_photos(a, request.FILES.getlist(f"dphoto_{a.pk}"), errors, True)) or changed
+            if changed:
                 touch(a, request.user)
     for msg in errors:
         messages.error(request, msg)
     if not submit:
         messages.success(request, "اتحفظ. لما تخلّص كل الأخطاء دوس «إرسال لمدير الجودة».")
         return redirect("capa", pk=e.pk)
-    need_photo = workflow.policy(e.kind).capa_photo
     # fresh: the photos (and disputes) just saved count
-    left = [a for a in e.actions.select_related("line", "cause_type__department") if missing_of(e, a, need_photo)]
+    left = [a for a in e.actions.select_related("line", "cause_type__department", "picked_dept")
+            if missing_of(e, a, pol.capa_photo, pol)]
     if left:
         # one message, and the page lists what is left in each item (not a red box per item)
         messages.error(request, f"لسه فاضل {len(left)} بند. اللي كتبته اتحفظ، كمّل الناقص وابعت.")

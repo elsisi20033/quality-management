@@ -24,7 +24,8 @@ class ClaimForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["kinds"].choices = [(k, t.label) for k, t in report_types().items() if not t.by_chain]
-        self.fields["department"].queryset = Department.objects.filter(active=True)
+        self.fields["department"].queryset = Department.working()
+        self.fields["department"].label_from_instance = lambda d: d.full_name   # «الصيانة (تحت التشغيل)»
         self.fields["evidence_item"].queryset = Item.objects.filter(active=True).order_by("kind", "order")
         for field in self.fields.values():
             if isinstance(field, forms.IntegerField):

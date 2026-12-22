@@ -63,7 +63,7 @@ def user_list(request):
     everyone = list(User.objects.select_related("profile").filter(is_active=True))
     return render(request, "quality/users.html", {
         "rows": rows, "f": f, "filtered": any(f.values()),
-        "roles": role_choices(), "branches": Branch.objects.all(), "departments": Department.objects.all(),
+        "roles": role_choices(), "branches": Branch.objects.all(), "departments": Department.in_order().filter(cost_only=False),
         "online_count": sum(1 for u in everyone if is_online(getattr(u, "profile", None), now)),
     })
 
