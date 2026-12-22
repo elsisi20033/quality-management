@@ -1,4 +1,4 @@
-"""«إعدادات الاعتماد»: each report's stages, deadlines, who is told and escalation."""
+"""«إعدادات الاعتماد»: each report's stages, deadlines and escalation (who gets each alert: quality/alerts/)."""
 from django import forms
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
@@ -16,7 +16,8 @@ from . import settings_steps
 
 # ---------- settings ----------
 
-ROUTING_FIELDS = ["routes", "escalations", "rejects_to", "ops_reviewers"]
+# not in the form: saved by _routing (`routes`: from the alerts' settings, workflow/report_copies.py)
+ROUTING_FIELDS = ["routes", "escalations", "ops_reviewers"]
 
 
 MAX_STEPS = 6
@@ -93,8 +94,6 @@ def _routing(post, pol):
     """Read the routing part of the form into `pol`. Returns errors."""
     valid = {code for code, _ in _audiences()}
     pick = lambda key, ok: [v for v in dict.fromkeys(post.getlist(key)) if v in ok]
-    pol.routes = {code: pick(f"route_{code}", valid) for code, *_ in workflow.EVENTS}
-    pol.rejects_to = pick("rejects_to", valid)
     pol.ops_reviewers = pick("ops_reviewers", valid)
     if pol.ops_review and not pol.ops_reviewers:
         errors_ops = ["اعتماد التشغيل: اختار مين بيعتمد الإجراء."]
@@ -145,7 +144,7 @@ def approval_settings(request):
         "form": form, "pol": pol, "errors": errors, "kind": kind, "kind_label": rtype(kind).name, "chain": chain,
         "kinds": [(k, t.label, ApprovalPolicy.get(k).enabled) for k, t in report_types().items()],
         "steps": settings_steps.steps(form, pol, kind), "extras": settings_steps.extras(form),
-        "audiences": _audiences(), "routes": settings_steps.copies(pol),
+        "audiences": _audiences(),
         "escalations": settings_steps.escalations(pol, MAX_STEPS), "ops_chosen": pol.ops_reviewers or ["ops"],
         "days_off": settings_steps.days_off(), "can_edit": can(request.user, "approval_settings.edit"),
         "approvers_label": settings_steps.who(kind, "approve"), "capa_label": settings_steps.who(kind, "capa"),

@@ -5,7 +5,7 @@ from django.http import HttpResponse
 from django.shortcuts import render
 from django.utils import timezone
 
-from ..models import Branch, ComplaintDepartment, ComplaintType
+from ..models import Branch, ComplaintType, Department
 from ..permissions import allowed_branches, can, require
 from .common import _date, scoped
 from . import phone as phones
@@ -120,7 +120,7 @@ def complaint_list(request):
         "rows": rows, "more": max(total - 300, 0), "total": total, "cost": cost,
         "start": start, "end": end, "f": f,
         "branches": allowed_branches(request.user, Branch.objects.filter(type="sales")),
-        "types": ComplaintType.objects.all(), "depts": ComplaintDepartment.objects.all(),
+        "types": ComplaintType.objects.all(), "depts": Department.objects.filter(takes_complaints=True),
         "stages": [(k, label, stage_counts[k]) for k, label in STAGES],
         "by_branch": by_branch, "by_type": _count_rows(qs, "type"), "by_cause": _count_names(qs, "cause", "extra_causes")[:8],
         "by_resp": _count_names(qs, "responsible", "extra_responsibles"), "dept_cost": _dept_cost_rows(qs),

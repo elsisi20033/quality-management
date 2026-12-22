@@ -14,6 +14,7 @@ Permissions: «complaint.view / edit / delete / approve (told of the branch's co
 - phone.py: the customer's number: who sees it («complaint_phone.view»), stars for everyone else, searching by it
 - message.py: the WhatsApp message
 - telling.py: finding the people of a complaint (its department's jobs, the branch, the food-safety pool)
+- receiving.py: which of the company's departments receive complaints, and who in each hears of them
 - alerts.py: every alert a complaint sends and who gets it (on / off, who and its text: the «التنبيهات» tab,
   quality/alerts/)
 - tabs.py: the «💬 الشكاوى» tab beside the report tabs (dashboard, reports list, new report)
@@ -42,6 +43,7 @@ from .telling import (
     departments,
     _notify_one,
 )
+from .receiving import receiving as receiving_departments
 from .alerts import (
     WHO, WHO_LABELS, ALERTS, PARTS, CAPS, setting, people, recipients, text_of, send, new_alerts, notify_new,
     told_names,
@@ -58,6 +60,6 @@ from .photos import complaint_photo_delete
 from .visits import recent as recent_complaints, linked_items, visit_complaints
 from .videos import KINDS as VIDEO_KINDS, InvalidVideo, check as check_video, complaint_video_delete
 from .setup_page import (
-    TABS, SIMPLE, KIND_LABELS, _next_order, _used, OPTION_FIELD, settings_page, _reach_count, _name, _active,
+    TABS, SIMPLE, KIND_LABELS, _next_order, _used, OPTION_FIELD, settings_page, _name, _active,
     _order, _settings_post, _goto_type, _delete,
 )

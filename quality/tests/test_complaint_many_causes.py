@@ -35,7 +35,7 @@ class ManyCausesTests(LoggedIn):
         c = Complaint.objects.get()
         self.assertEqual(c.extra_causes, ["خطأ في تسجيل الطلب"])
         self.assertEqual(c.extra_responsibles, ["الكول سنتر"])
-        self.assertEqual(c.department, "إدارة التشغيل")   # the main responsible decides the department
+        self.assertEqual(c.department, "التشغيل")   # the main responsible decides the department
         html = self.client.get(reverse("complaint_detail", args=[c.pk])).content.decode()
         self.assertIn("خطأ موظف فرع، خطأ في تسجيل الطلب", html)
         self.assertIn("الفرع - تعبئة، الكول سنتر", html)
@@ -71,7 +71,7 @@ class ManyCausesTests(LoggedIn):
         self.assertContains(r, "أقصى عدد متسببين")
 
     def test_every_responsibles_department_is_told(self):
-        cs = self.user("csm", "cs_manager")   # «إدارة الكول سنتر»
+        cs = self.user("csm", "cs_manager")   # «الكول سنتر»
         self.client.post(reverse("complaint_new"), self.data(extra_responsible=["الكول سنتر"]))
         self.assertTrue(Notification.objects.filter(user=cs).exists())
 

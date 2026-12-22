@@ -42,10 +42,6 @@
   <h2 class="set-title">حاجات بتتغيّر قليل</h2>
   <div class="set-list">
     {% include "quality/approval/_escalations.html" %}
-    <details class="set-step" id="copies">
-      <summary class="set-line"><span class="set-txt"><b>مين يوصله إيه</b><small>نسخة من تنبيه كل خطوة، زيادة على اللي عليه الدور</small></span></summary>
-      <div class="set-body">{% for r in routes %}{% with field="route_"|add:r.code %}{% include "quality/settings/_people.html" with label=r.label note=r.always names=r.names chosen=r.chosen %}{% endwith %}{% endfor %}</div>
-    </details>
     {% for x in extras %}
     <details class="set-step" id="part-{{ x.key }}"{% if x.wrong %} open{% endif %}>
       <summary class="set-line"><span class="set-txt"><b>{{ x.title }}</b>{% if x.key == "hours" %}<small>{% if not pol.working_days %}الساعات بتتحسب كل الأيام{% elif days_off %}الساعات أيام عمل، من غير {{ days_off }}{% else %}مفيش أيام إجازة متحددة{% endif %}</small>{% elif x.help %}<small>{{ x.help }}</small>{% endif %}</span></summary>
@@ -58,7 +54,7 @@
 {% if can_edit %}<div class="capa-bar"><button class="btn">حفظ الإعدادات</button></div>{% endif %}
 </form>
 
-<details class="set-list set-tools" id="texts"><summary class="set-line"><span class="set-txt"><b>تشغيل التنبيهات ونصوصها</b><small>توقف تنبيه أو تغيّر كلامه</small></span></summary>
+<details class="set-list set-tools" id="texts"><summary class="set-line"><span class="set-txt"><b>التنبيهات: مين يوصله إيه</b><small>لكل التقارير: مين ياخد نسخة، ونص التنبيه، وتشغيله. نفسها اللي في «الإعدادات › التنبيهات»</small></span></summary>
   <div class="set-body">{% part_alerts "workflow" False %}</div></details>
 <script src="{% asset 'settings.js' %}"></script>
 {% endblock %}

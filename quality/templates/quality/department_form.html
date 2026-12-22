@@ -11,7 +11,7 @@
     <div class="card-title">🏢 الإدارة</div>
     {% for f in form %}
     <div class="field" style="margin-bottom:12px">
-      {% if f.name == "active" %}<label>{{ f }} {{ f.label }}</label>
+      {% if f.name == "active" or f.name == "takes_complaints" %}<label>{{ f }} {{ f.label }}</label>{% if f.name == "takes_complaints" and perm.complaint_data.view %}<small class="muted" style="display:block">مين يوصله شكاويها: من <a href="{% url 'complaint_settings' %}?tab=resp">إعدادات الشكاوى</a>.</small>{% endif %}
       {% else %}<label for="{{ f.id_for_label }}">{{ f.label }}</label>
       <input class="input" id="{{ f.id_for_label }}" name="{{ f.html_name }}" value="{{ f.value|default_if_none:'' }}"{% if f.name == "order" %} type="number" min="0"{% endif %}>{% endif %}
       {% for e in f.errors %}<div class="field-err">{{ e }}</div>{% endfor %}

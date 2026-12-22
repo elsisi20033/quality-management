@@ -8,7 +8,8 @@ from django.contrib.auth.models import User
 from django.urls import reverse
 
 from .. import alerts
-from ..models import AlertSetting, Notification, Profile
+from ..models import AlertSetting, ApprovalPolicy, Department, Notification, Profile
+from ..workflow import route
 from .helpers import ApprovalSetup, LoggedIn, setUpModule, tearDownModule  # noqa: F401  (run before / after)
 
 APP = Path(__file__).resolve().parent.parent   # quality/
@@ -111,3 +112,64 @@ class WorkflowAlertTests(ApprovalSetup):
         r = self.client.get(reverse("approval_settings"))
         self.assertContains(r, alerts.alert("workflow.critical").name)
         self.assertContains(r, "al-workflow-critical")
+
+
+class WhoIsToldTests(ApprovalSetup):
+    """«مين يتبلغ» is in one place: the alert's settings, for all the reports or for one that needs other people."""
+
+    def setUp(self):
+        super().setUp()
+        self.admin = User.objects.create_superuser("root", "", "x")
+        self.maintenance = ApprovalPolicy.get("maintenance")
+        self.maintenance.enabled = True
+        self.maintenance.save()
+
+    def save_card(self, code, **data):
+        self.client.force_login(self.admin)
+        a = alerts.alert(f"workflow.{code}")
+        return self.client.post(reverse("alert_save"), {"key": a.key, "action": "save", "on": "1", "text": a.text, **data})
+
+    def routes(self, kind):
+        return ApprovalPolicy.objects.get(kind=kind).routes
+
+    def test_the_choice_changes_who_is_told(self):
+        self.save_visit()
+        self.assertEqual(self.notes(self.ops), [])
+        quality = Department.objects.get(name="الجودة")
+        self.save_card("approved", to=["sector", f"dept:{quality.pk}"])
+        self.approve(self.visit())
+        self.assertEqual([t for t in self.notes(self.ops) if "اتعمدت" in t], [])   # not chosen any more
+        self.assertTrue(any("اتعمدت" in t for t in self.notes(self.sector)))
+        self.assertTrue(any("اتعمدت" in t for t in self.notes(self.insp)))   # everyone in the department
+        self.assertTrue(any("مطلوب إجراء تصحيحي" in t for t in self.notes(self.bm)))   # who acts: always
+
+    def test_a_report_with_its_own_people(self):
+        self.save_card("closed", to=["ops"], own_report="maintenance")
+        self.assertEqual(self.routes("maintenance"), {"closed": ["ops"]})   # starts as the others, then it is changed
+        self.save_card("closed", to=["ops"], has_maintenance="1", to_maintenance=["sector", "nope"])
+        self.assertEqual(route(ApprovalPolicy.get("maintenance"), "closed"), ["sector"])
+        self.assertEqual(route(ApprovalPolicy.get("quality"), "closed"), ["ops"])
+        page = self.client.get(reverse("alert_settings") + "?part=workflow")
+        self.assertContains(page, 'name="to_maintenance"')
+        self.save_card("closed", to=["ops"], has_maintenance="1", same_maintenance="1")
+        self.assertEqual(self.routes("maintenance"), {})
+        self.save_card("closed", to=["ops"], own_report="maintenance")
+        self.client.post(reverse("alert_save"), {"key": "workflow.closed", "action": "reset"})
+        self.assertEqual(self.routes("maintenance"), {})
+        self.assertEqual(route(ApprovalPolicy.get("maintenance"), "closed"), alerts.alert("workflow.closed").to)
+
+    def test_saving_the_approval_steps_keeps_the_choices(self):
+        self.save_card("closed", to=["ops"], own_report="quality")
+        pol = ApprovalPolicy.get()
+        data = {f: getattr(pol, f) for f in ApprovalPolicy.HOURS}
+        self.client.post(reverse("approval_settings"), {**data, "sector_rejects": 4, "routing": "1"})
+        self.assertEqual(ApprovalPolicy.get().sector_rejects, 4)
+        self.assertEqual(self.routes("quality"), {"closed": ["ops"]})
+
+    def test_alerts_chosen_elsewhere_say_where(self):
+        self.client.force_login(self.admin)
+        page = self.client.get(reverse("alert_settings") + "?part=workflow")
+        self.assertContains(page, reverse("approval_settings") + "#escalation")
+        for part, name in (("weekly", "digests"), ("monthly", "monthly")):
+            self.assertContains(self.client.get(reverse("alert_settings") + f"?part={part}"),
+                                f'<a href="{reverse(name)}">اختارهم')

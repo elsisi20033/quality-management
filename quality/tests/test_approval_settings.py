@@ -165,21 +165,17 @@ class ApprovalSettingsTests(ApprovalSetup):
         from ..models import ApprovalPolicy
         self.client.force_login(self.qm)
         r = self.client.get(reverse("approval_settings"))
-        self.assertContains(r, "مين يوصله إيه")
+        self.assertNotContains(r, "route_closed")   # who gets each alert: only in the alerts' settings
         self.assertContains(r, "مدير قطاع التشغيل")   # jobs of the chart can be chosen
         data = {f: getattr(ApprovalPolicy(), f) for f in ApprovalPolicy.HOURS}
         data.update({"visit_approval": "on", "capa": "on", "capa_review": "on", "auto_approve": "on",
                      "auto_accept": "on", "working_days": "on", "sector_rejects": 3, "routing": "1",
-                     "route_closed": ["author", "role:ops"],
-                     "esc_hours_0": "30", "esc_to_0": ["ops"], "esc_hours_1": "10", "esc_to_1": ["branch_managers"],
-                     "rejects_to": ["ops"]})
+                     "esc_hours_0": "30", "esc_to_0": ["ops"], "esc_hours_1": "10", "esc_to_1": ["branch_managers"]})
         self.client.post(reverse("approval_settings"), data)
         pol = ApprovalPolicy.get()
         self.assertContains(r, "بيعتمد ويراجع الإجراء التصحيحي")   # who approves: shown, set from the jobs
-        self.assertEqual(pol.routes["closed"], ["author", "role:ops"])
-        self.assertEqual(pol.routes["approved"], [])   # nothing ticked = nobody gets a copy
         self.assertEqual([s["hours"] for s in pol.steps()], [10, 30])
-        self.assertEqual((pol.sector_rejects, pol.rejects_to), (3, ["ops"]))
+        self.assertEqual(pol.sector_rejects, 3)
         data.update({"esc_hours_1": "30"})   # two steps at the same time
         self.client.post(reverse("approval_settings"), data)
         self.assertEqual([s["hours"] for s in ApprovalPolicy.get().steps()], [10, 30])

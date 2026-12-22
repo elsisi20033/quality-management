@@ -42,12 +42,12 @@ def _sweep_one(e, pol, now):
             return True
         if not e.overdue_sent:
             _set(e, overdue_sent=True)
-            tell(e, "overdue", alert("overdue_approve", الزيارة=name(e)), url(e), pol,
+            tell(e, "overdue_approve", alert("overdue_approve", الزيارة=name(e)), url(e), pol,
                  also=approvers(e.branch, pol, e))
             return True
     elif e.status == "returned" and late and not e.overdue_sent:
         _set(e, overdue_sent=True)
-        tell(e, "overdue", alert("overdue_fix", الساعات=pol.fix_hours, الزيارة=name(e)), url(e), pol,
+        tell(e, "overdue_fix", alert("overdue_fix", الساعات=pol.fix_hours, الزيارة=name(e)), url(e), pol,
              also=[e.created_by])
         return True
     elif e.status == "capa_ops" and late:
@@ -59,7 +59,7 @@ def _sweep_one(e, pol, now):
             return True
         if not e.overdue_sent:
             _set(e, overdue_sent=True)
-            tell(e, "overdue", alert("overdue_ops", الزيارة=name(e)), capa_url(e), pol,
+            tell(e, "overdue_ops", alert("overdue_ops", الزيارة=name(e)), capa_url(e), pol,
                  also=ops_reviewers(e, pol))
             return True
     elif e.status == "capa_review" and late:
@@ -69,7 +69,7 @@ def _sweep_one(e, pol, now):
             return True
         if not e.overdue_sent:
             _set(e, overdue_sent=True)
-            tell(e, "overdue", alert("overdue_review", الزيارة=name(e)), capa_url(e), pol,
+            tell(e, "overdue_review", alert("overdue_review", الزيارة=name(e)), capa_url(e), pol,
                  also=approvers(e.branch, pol, e))
             return True
     elif e.status in ("capa", "capa_returned"):

@@ -1,0 +1,4 @@
+{# Choosing people: the chosen ones as ticked boxes, the rest closed under one line. `field` (the boxes' name), `choices`, `chosen`, `edit`. #}
+<div class="chips" style="margin-top:0">{% for code, name in choices %}{% if code in chosen %}<label class="chip-chk"><input type="checkbox" name="{{ field }}" value="{{ code }}" checked {% if not edit %}disabled{% endif %}> {{ name }}</label>{% endif %}{% endfor %}{% if not chosen %}<span class="muted">محدش مختار</span>{% endif %}</div>
+{% if edit %}<details class="who-more"><summary>+ اختار ناس تانية</summary>
+  <div class="chips">{% for code, name in choices %}{% if code not in chosen %}<label class="chip-chk"><input type="checkbox" name="{{ field }}" value="{{ code }}"> {{ name }}</label>{% endif %}{% endfor %}</div></details>{% endif %}

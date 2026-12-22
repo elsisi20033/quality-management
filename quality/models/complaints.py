@@ -1,5 +1,5 @@
-"""Customer complaints: the lists kept in «إعدادات الشكاوى» (channels, actions, departments, responsibles, problem
-types and their causes), the complaints themselves, their photos and videos."""
+"""Customer complaints: the lists kept in «إعدادات الشكاوى» (channels, actions, responsibles, problem types
+and their causes; the departments are the company's own: departments.py), the complaints themselves, their photos and videos."""
 import uuid
 
 from django.conf import settings
@@ -8,6 +8,7 @@ from django.db.models.signals import post_delete
 from django.utils import timezone
 
 from .branches import Branch
+from .departments import Department
 from .evaluations import _delete_photo_file
 from .general import _num
 
@@ -53,30 +54,12 @@ class ComplaintOption(models.Model):
         return self.name
 
 
-class ComplaintDepartment(models.Model):
-    """A department that complaints are sent to (إدارة التشغيل، إدارة التوصيل...). `roles`: the jobs (Role.code) whose
-    people get the complaint's notification and review it (only for the branches they see)."""
-
-    name = models.CharField("الإدارة", max_length=100, unique=True)
-    roles = models.JSONField("الوظائف اللي يوصلها الإشعار", default=list, blank=True)
-    active = models.BooleanField("نشط", default=True)
-    order = models.PositiveIntegerField("الترتيب", default=0)
-
-    class Meta:
-        verbose_name = "إدارة (شكاوى)"
-        verbose_name_plural = "إدارات الشكاوى"
-        ordering = ["order", "id"]
-
-    def __str__(self):
-        return self.name
-
-
 class ComplaintResponsible(models.Model):
     """Who the complaint is on (الفرع - تجهيز، الطيار...), the department it goes to, and whether the driver's name
     is asked for."""
 
     name = models.CharField("المسؤول", max_length=100, unique=True)
-    department = models.ForeignKey(ComplaintDepartment, null=True, blank=True, on_delete=models.SET_NULL,
+    department = models.ForeignKey(Department, null=True, blank=True, on_delete=models.SET_NULL,
                                    related_name="responsibles", verbose_name="الإدارة")
     asks_driver = models.BooleanField("يطلب اسم المندوب", default=False)
     active = models.BooleanField("نشط", default=True)
@@ -161,7 +144,7 @@ class Complaint(models.Model):
     extra_causes = models.JSONField("أسباب تانية", default=list, blank=True)
     extra_responsibles = models.JSONField("متسببين تانيين", default=list, blank=True)
     department = models.CharField("الإدارة المسؤولة", max_length=100, blank=True)
-    department_ref = models.ForeignKey(ComplaintDepartment, null=True, blank=True, on_delete=models.SET_NULL,
+    department_ref = models.ForeignKey(Department, null=True, blank=True, on_delete=models.SET_NULL,
                                        related_name="complaints")
     driver = models.CharField("اسم المندوب", max_length=120, blank=True)
     details = models.TextField("تفاصيل الشكوى")
@@ -264,7 +247,7 @@ class Complaint(models.Model):
 
     @property
     def charge_label(self):
-        """Who pays: «مركز تكلفة إدارة التشغيل», «الفرع: …» or «إرضاء العملاء»."""
+        """Who pays: «مركز تكلفة التشغيل», «الفرع: …» or «إرضاء العملاء»."""
         if self.charge_to == "branch":
             return f"الفرع: {self.charge_branch}" if self.charge_branch else "الفرع"
         if self.charge_to == "care":

@@ -91,33 +91,7 @@
 {% endif %}
 
 {% elif tab == "resp" %}
-<div class="card">
-  <div class="card-title">الإدارات</div>
-  <p class="muted" style="margin:0 0 10px">الإدارة بيوصلها إشعار الشكوى وبتراجعها. الإشعار بيروح للناس اللي في الوظايف المختارة، وبس للفروع اللي يشوفوها. الوظايف نفسها من «الوظائف والهيكل». «مديرين التشغيل» = اللي فوق مدير الفرع في الهيكل، كل فرع ومديرينه.</p>
-  {% for dpt in depts %}
-  <form method="post" class="cmp-dept{% if not dpt.active %} off{% endif %}" id="d{{ dpt.pk }}">{% csrf_token %}
-    <input type="hidden" name="tab" value="resp"><input type="hidden" name="what" value="dept"><input type="hidden" name="pk" value="{{ dpt.pk }}">
-    <div class="sup-add-row">
-      <div class="field"><label for="dn{{ dpt.pk }}">الإدارة</label><input class="input" id="dn{{ dpt.pk }}" name="name" value="{{ dpt.name }}" required {% if not ed %}disabled{% endif %}></div>
-      <div class="field" style="max-width:90px"><label for="do{{ dpt.pk }}">الترتيب</label><input class="input num" id="do{{ dpt.pk }}" name="order" value="{{ dpt.order }}" inputmode="numeric" {% if not ed %}disabled{% endif %}></div>
-      <label class="chip-chk" style="margin-bottom:8px"><input type="checkbox" name="active" value="1" {% if dpt.active %}checked{% endif %} {% if not ed %}disabled{% endif %}> نشط</label>
-    </div>
-    <div class="chips">{% for code, name in jobs %}<label class="chip-chk"><input type="checkbox" name="roles" value="{{ code }}" {% if code in dpt.roles %}checked{% endif %} {% if not ed %}disabled{% endif %}> {{ name }}</label>{% endfor %}</div>
-    {% if not dpt.roles %}<div class="note-box forced">⚠️ مفيش وظايف مختارة: إشعار شكاوى «{{ dpt.name }}» مش هيوصل لحد.</div>
-    {% elif not dpt.reaches %}<div class="note-box forced">⚠️ مفيش حد شغال في الوظايف دي لسه.</div>
-    {% else %}<p class="muted" style="margin:8px 0 0">بيوصل لـ <b class="num">{{ dpt.reaches }}</b> شخص ({{ dpt.role_names|join:"، " }}).</p>{% endif %}
-    {% if ed or dl %}<div style="display:flex;gap:8px;margin-top:10px">
-      {% if ed %}<button class="btn sm" name="action" value="save">حفظ</button>{% endif %}
-      {% if dl %}<button class="btn sm ghost danger" name="action" value="delete" formnovalidate data-del="«{{ dpt.name }}»">مسح</button>{% endif %}
-    </div>{% endif %}
-  </form>
-  {% endfor %}
-  {% if ed %}<form method="post" class="sup-add-row" style="margin-top:14px">{% csrf_token %}
-    <input type="hidden" name="tab" value="resp"><input type="hidden" name="what" value="dept"><input type="hidden" name="action" value="add">
-    <div class="field"><label for="nd">إدارة جديدة</label><input class="input" id="nd" name="name" required></div>
-    <div class="acts"><button class="btn">+ إضافة</button></div>
-  </form>{% endif %}
-</div>
+{% include "quality/complaints/_departments.html" %}
 
 <div class="card">
   <div class="card-title">المسؤولين</div>

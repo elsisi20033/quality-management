@@ -13,7 +13,7 @@ neither, so a new kind of data can't be deleted without showing up in «المح
 KEPT = {
     "auth.User": "مستخدم",
     "quality.Role": "وظيفة",
-    "quality.Department": "إدارة (الهيكل التنظيمي)",
+    "quality.Department": "إدارة",
     "quality.Delegation": "بديل إجازة",
     "quality.ApiToken": "مفتاح API",
     "quality.Branch": "فرع",
@@ -38,7 +38,6 @@ KEPT = {
     "quality.ComplaintPhoto": "صورة شكوى",
     "quality.ComplaintVideo": "فيديو شكوى",
     "quality.ComplaintOption": "اختيار في الشكاوى",
-    "quality.ComplaintDepartment": "إدارة (شكاوى)",
     "quality.ComplaintResponsible": "مسؤول (شكاوى)",
     "quality.ComplaintType": "نوع مشكلة (شكاوى)",
     "quality.ComplaintCause": "سبب أولي (شكاوى)",

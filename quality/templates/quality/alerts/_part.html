@@ -15,12 +15,7 @@
       <input type="hidden" name="key" value="{{ r.a.key }}"><input type="hidden" name="next" value="{{ next }}">
       <p class="muted" style="margin:0 0 8px">بيتبعت: {{ r.a.when }}</p>
       <label class="chip-chk"><input type="checkbox" name="on" value="1" {% if r.on %}checked{% endif %} {% if not edit %}disabled{% endif %}> التنبيه شغال</label>
-      <div class="field" style="margin-top:10px"><label>مين يوصله</label>
-        {% if r.a.to is None %}<p style="margin:0">{{ r.a.who }}</p>
-        {% else %}<div class="chips" style="margin-top:0">{% for code, name in choices %}<label class="chip-chk"><input type="checkbox" name="to" value="{{ code }}" {% if code in r.to %}checked{% endif %} {% if not edit %}disabled{% endif %}> {{ name }}</label>{% endfor %}</div>
-          {% if r.on and not r.to %}<div class="note-box forced">⚠️ مفيش حد مختار: التنبيه ده مش هيوصل لحد.</div>{% endif %}
-        {% endif %}
-      </div>
+      {% include "quality/alerts/_who.html" %}
       <div class="field"><label for="t-{{ part.key }}-{{ r.a.code }}">نص التنبيه</label>
         <input class="input" id="t-{{ part.key }}-{{ r.a.code }}" name="text" value="{{ r.text }}" maxlength="250" {% if not edit %}disabled{% endif %}>
         <small class="muted">الأصلي: {{ r.a.text }}</small>

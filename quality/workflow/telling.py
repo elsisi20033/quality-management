@@ -1,8 +1,16 @@
-"""Who is told of each event (author, approvers, branch managers, operations, sector) and sending the notifications;
+"""Who is told at each step (author, approvers, branch managers, operations, sector) and sending the notifications;
 the report's name, link and summary used in them."""
 from django.urls import reverse
 
-from ..permissions import UNAPPROVED, branch_allowed, role_of, sees_unapproved
+from ..permissions import (
+    DEPT_PREFIX,
+    UNAPPROVED,
+    branch_allowed,
+    department_choices,
+    department_jobs,
+    role_of,
+    sees_unapproved,
+)
 from .deadlines import policy
 from .people import (
     _active,
@@ -16,7 +24,8 @@ from .people import (
 
 # ---------- who is told ----------
 
-# who can be told: a fixed part of the cycle, or anyone in a job of the organisation chart («role:<code>»)
+# who can be told: a fixed part of the cycle, anyone in a job of the organisation chart («role:<code>») or in a whole
+# department («dept:<id>»)
 AUDIENCES = [
     ("author", "المشرف اللي سجّل الزيارة"),
     ("approvers", "مدير الجودة (المعتمد)"),
@@ -29,43 +38,22 @@ AUDIENCES = [
 AUDIENCE_LABELS = dict(AUDIENCES)
 
 
-# the steps that send notifications, and who gets a copy by default. Whoever has to act next is always told
-# (the quality manager for a new visit, the supervisor for a rejection, the branch manager for the corrective
-# action); these are the people told besides them.
-EVENTS = [
-    ("submitted", "زيارة جديدة أو اتعدّلت بعد الرفض", "مدير الجودة بيوصله دايماً", []),
-    ("returned", "رفض الزيارة ورجوعها للمشرف", "المشرف بيوصله دايماً", []),
-    ("approved", "اعتماد الزيارة", "مدير الفرع بيوصله دايماً لو فيه إجراء تصحيحي",
-     ["branch_managers", "ops", "sector"]),
-    ("auto_approved", "اعتماد تلقائي (المدة خلصت)", "زيادة على اللي بيوصلهم الاعتماد", ["approvers"]),
-    ("recurring", "مشكلة متكررة من الزيارة اللي فاتت", "", ["ops"]),
-    ("capa_submitted", "إرسال الإجراء التصحيحي", "مدير الجودة بيوصله دايماً للمراجعة", ["ops", "sector"]),
-    ("capa_rejected", "رفض الإجراء التصحيحي", "مدير الفرع بيوصله دايماً", ["ops", "sector"]),
-    ("capa_auto", "قبول تلقائي للإجراء (المدة خلصت)", "", ["approvers"]),
-    ("critical", "بند حرج اتقيّم 0 (تنبيه فوري، حتى قبل الاعتماد)", "مدير التشغيل بيوصله دايماً", []),
-    ("closed", "قفل الزيارة", "", ["branch_managers", "ops", "sector"]),
-    ("capa_missed", "قفل الزيارة من غير إجراء تصحيحي (المدة النهائية خلصت)", "مدير الفرع بيوصله دايماً",
-     ["ops", "sector"]),
-    ("overdue", "مدة خطوة خلصت من غير اعتماد تلقائي", "", ["approvers"]),
-    ("dept_late", "الإدارة اتأخرت في الرد على بند اتبعتلها", "ناس الإدارة بيوصلهم دايماً", ["ops"]),
-    ("verify_failed", "إجراء متنفذش (اتأكد في الزيارة اللي بعدها)", "مدير الفرع بيوصله دايماً", ["ops"]),
-    ("capa_habit", "فرع قفل كذا زيارة من غير إجراء تصحيحي", "", ["ops", "sector"]),
-]
-
-
-EVENT_DEFAULTS = {code: default for code, _, _, default in EVENTS}
-
-
-def route(pol, event):
-    """Who gets a copy at `event` (audience codes), as set in «إعدادات الاعتماد»."""
-    routes = pol.routes or {}
-    return routes[event] if event in routes else EVENT_DEFAULTS.get(event, [])
+def route(pol, code):
+    """Who gets a copy of alert `code` for a report with settings `pol`: its own choice when it has one
+    (report_copies.py), else the one for all the reports in the alert's settings («الإعدادات › التنبيهات»)."""
+    own = (pol.routes or {}).get(code)
+    if own is not None:
+        return own
+    from .. import alerts
+    return alerts.setting(f"workflow.{code}")["to"] or []
 
 
 def audience_label(code):
     if code.startswith("role:"):
         from ..permissions import role_name
         return role_name(code[5:])
+    if code.startswith(DEPT_PREFIX):
+        return dict(department_choices()).get(code, code)
     return AUDIENCE_LABELS.get(code, code)
 
 
@@ -85,15 +73,16 @@ def resolve(e, codes, pol=None):
             if ops is None:
                 ops, sector = followers(e.branch, pol)
             out += ops if code == "ops" else sector
-        elif code.startswith("role:"):
-            out += [u for u in _active() if role_of(u) == code[5:] and branch_allowed(u, e.branch) and sees(u, e)]
+        elif code.startswith(("role:", DEPT_PREFIX)):
+            jobs = [code[5:]] if code.startswith("role:") else department_jobs(code)
+            out += [u for u in _active() if role_of(u) in jobs and branch_allowed(u, e.branch) and sees(u, e)]
     return [u for u in out if u]
 
 
-def tell(e, event, text, link, pol=None, skip=None, also=()):
-    """Notify whoever has to act (`also`) plus the copies set for `event`."""
+def tell(e, code, text, link, pol=None, skip=None, also=()):
+    """Notify whoever has to act (`also`) plus whoever gets a copy of alert `code`."""
     pol = pol or policy(e.kind)
-    users = [*also, *resolve(e, route(pol, event), pol)]
+    users = [*also, *resolve(e, route(pol, code), pol)]
     if e.status in UNAPPROVED and not e.rtype.by_chain:
         # not approved yet: the operations side hears nothing until it is, whatever the settings say
         users = [u for u in users if u and sees_unapproved(u)]

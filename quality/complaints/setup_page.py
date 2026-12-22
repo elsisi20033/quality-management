@@ -1,4 +1,4 @@
-"""«إعدادات الشكاوى»: problem types and causes, responsibles and departments, the simple lists and the alerts
+"""«إعدادات الشكاوى»: problem types and causes, responsibles and their departments, the simple lists and the alerts
 (the alerts tab shows the complaints' part of quality/alerts/)."""
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
@@ -14,17 +14,15 @@ from ..models import (
     COMPLAINT_TIME_CHOICES,
     Complaint,
     ComplaintCause,
-    ComplaintDepartment,
     ComplaintOption,
     ComplaintResponsible,
     ComplaintTimeSettings,
     ComplaintType,
     Item,
 )
-from ..permissions import can, department_choices, expand_jobs, require, roles
-from . import time_setup
+from ..permissions import can, require
+from . import receiving, time_setup
 from .hours import DAY, hour_name
-from .telling import BRANCH, OPS, _ops_people, branch_people, job_choices
 
 # ── settings ───────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -111,12 +109,7 @@ def settings_page(request):
         resps = list(ComplaintResponsible.objects.select_related("department"))
         for r in resps:
             r.used = used.get(r.name, 0)
-        names = dict(job_choices())
-        depts = list(ComplaintDepartment.objects.all())
-        for dpt in depts:
-            dpt.role_names = [names[code] for code in dpt.roles or [] if code in names]
-            dpt.reaches = _reach_count(dpt.roles)
-        ctx.update(resps=resps, depts=depts, jobs=job_choices())
+        ctx.update(resps=resps, **receiving.context())
     elif tab == "time":
         ctx.update(time=ComplaintTimeSettings.get(), bases=COMPLAINT_TIME_CHOICES, band_choices=COMPLAINT_BAND_CHOICES,
                    hours=[(h, hour_name(h)) for h in range(DAY)])
@@ -133,23 +126,6 @@ def settings_page(request):
                           "flag": COMPLAINT_OPTION_FLAGS.get(kind, "")})
         ctx.update(lists=lists)
     return render(request, "quality/complaints/settings.html", ctx)
-
-
-def _reach_count(codes):
-    from django.contrib.auth import get_user_model
-
-    from ..models import Branch
-    if not codes:
-        return 0
-    jobs = [c for c in expand_jobs(codes) if c not in (OPS, BRANCH)]
-    people = set(get_user_model().objects.filter(is_active=True, profile__role__in=jobs)
-                 .values_list("pk", flat=True))
-    for b in Branch.objects.filter(active=True) if OPS in codes or BRANCH in codes else []:
-        if OPS in codes:
-            people |= {u.pk for u in _ops_people(b)}
-        if BRANCH in codes:
-            people |= {u.pk for u in branch_people(b)}
-    return len(people)
 
 
 def _name(request, field="name"):
@@ -241,7 +217,8 @@ def _settings_post(request, what, action):
         messages.success(request, f"اتحفظ «{x.name}».")
         return _goto_type(request, t)
     if what == "resp":
-        dept = ComplaintDepartment.objects.filter(pk=P.get("department")).first() if P.get("department", "").isdigit() else None
+        dept = P.get("department", "")
+        dept = receiving.receiving().filter(pk=dept).first() if dept.isdigit() else None
         if action == "add":
             r = ComplaintResponsible.objects.create(name=_name(request), department=dept,
                                                     asks_driver=bool(P.get("asks_driver")),
@@ -259,22 +236,7 @@ def _settings_post(request, what, action):
         messages.success(request, f"اتحفظ «{r.name}».")
         return f"#r{r.pk}"
     if what == "dept":
-        valid = {*roles(), OPS, BRANCH, *(code for code, _ in department_choices())}
-        codes = [c for c in P.getlist("roles") if c in valid]
-        if action == "add":
-            dpt = ComplaintDepartment.objects.create(name=_name(request), roles=codes,
-                                                     order=_next_order(ComplaintDepartment.objects))
-            messages.success(request, f"اتضافت «{dpt.name}».")
-            return f"#d{dpt.pk}"
-        dpt = get_object_or_404(ComplaintDepartment, pk=P.get("pk"))
-        if action == "delete":
-            _delete(request, dpt, Complaint.objects.filter(department_ref=dpt).count())
-            return ""
-        dpt.name, dpt.roles, dpt.active = _name(request), codes, _active(request)
-        _order(request, dpt)
-        dpt.save()
-        messages.success(request, f"اتحفظت «{dpt.name}».")
-        return f"#d{dpt.pk}"
+        return receiving.save(request, action)
     raise PermissionDenied
 
 

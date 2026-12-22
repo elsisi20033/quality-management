@@ -17,15 +17,6 @@ from .permissions import (DEPT_PREFIX, allowed_branches, can, department_jobs, r
                           sees_unapproved)
 
 
-def complaints_of(dept, complaints):
-    """The complaints among `complaints` that go to `dept`: their complaint department names it («dept:<id>», step 2)
-    or names one of its jobs."""
-    codes = {f"{DEPT_PREFIX}{dept.pk}", *department_jobs(f"{DEPT_PREFIX}{dept.pk}")}
-    from .models import ComplaintDepartment
-    mine = [cd.pk for cd in ComplaintDepartment.objects.all() if codes & set(cd.roles or [])]
-    return complaints.filter(department_ref_id__in=mine)
-
-
 def summary(dept, start, end, branches, kinds=None, complaints=None, hide=True):
     """The department's numbers between `start` and `end` on `branches`: a row per report type of the department
     (only `kinds`, when given) with reports, average, grade and target; its complaints (when a queryset of the ones
@@ -50,7 +41,7 @@ def summary(dept, start, end, branches, kinds=None, complaints=None, hide=True):
            "people": get_user_model().objects.filter(
                is_active=True, profile__role__in=department_jobs(f"{DEPT_PREFIX}{dept.pk}")).count()}
     if complaints is not None:
-        mine = complaints_of(dept, complaints.filter(date__gte=start, date__lte=end))
+        mine = complaints.filter(department_ref=dept, date__gte=start, date__lte=end)
         out["complaints"] = mine.count()
         out["compensation"] = mine.aggregate(total=Sum("comp_cost"))["total"] or 0
     return out

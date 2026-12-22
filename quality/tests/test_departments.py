@@ -16,6 +16,7 @@ class DepartmentTests(LoggedIn):
             "التشغيل": {"branch_manager"},
             "الكول سنتر": {"cs_manager", "cs_supervisor", "cs_feedback"},
             "الدليفري": {"delivery_manager", "delivery_supervisor"},
+            "إرضاء العملاء": set(),   # from the complaints' old list (migration 0083): its costs are counted alone
         })
         # the system admin is above every department
         self.assertIsNone(Role.objects.get(code="admin").department)
@@ -107,7 +108,7 @@ class DepartmentLinkTests(LoggedIn):
             "type": "نقص عدد", "cause": "خطأ موظف فرع", "responsible": "الطيار", "driver": "أحمد",
             "details": "ناقص", "action": "إرسال النواقص", "reply": "تقبل الاعتذار", "compensated": "0"})
         c = Complaint.objects.latest("id")
-        self.assertEqual(c.department, "إدارة التوصيل")
+        self.assertEqual(c.department, "الدليفري")
         self.assertTrue(Notification.objects.filter(user=lead).exists())
         # moved out of the department, the next one doesn't reach them
         Role.objects.filter(code="rider_lead").update(department=None)
@@ -147,6 +148,57 @@ class DepartmentLinkTests(LoggedIn):
         ops.department = Department.objects.get(name="الجودة")
         ops.save()
         self.assertEqual(followers(self.bahr)[0], [])
+
+
+class ComplaintDepartmentTests(LoggedIn):
+    """Complaints go to the company's own departments: one is switched on for them, and who hears of them is chosen."""
+
+    def setUp(self):
+        self.quality = Department.objects.get(name="الجودة")
+        self.delivery = Department.objects.get(name="الدليفري")
+
+    def post(self, action, dept, **data):
+        r = self.client.post(reverse("complaint_settings"), {"tab": "resp", "what": "dept", "action": action,
+                                                             "pk": dept.pk, **data}, follow=True)
+        dept.refresh_from_db()
+        return r
+
+    def test_switched_on_people_chosen_then_off(self):
+        self.assertFalse(self.quality.takes_complaints)
+        self.post("add", self.quality)
+        self.assertEqual((self.quality.takes_complaints, self.quality.complaint_roles),
+                         (True, [f"dept:{self.quality.pk}"]))   # everyone in it, until others are chosen
+        self.post("save", self.quality, roles=["inspector", "nope"])
+        self.assertEqual(self.quality.complaint_roles, ["inspector"])
+        self.post("stop", self.quality)
+        self.assertFalse(self.quality.takes_complaints)
+
+    def test_not_stopped_while_responsibles_belong_to_it(self):
+        self.assertContains(self.post("stop", self.delivery), "الطيار")
+        self.assertTrue(self.delivery.takes_complaints)
+        r = self.client.post(reverse("department_edit", args=[self.delivery.pk]), {"name": "الدليفري", "active": "on",
+                                                                                   "order": "3"})
+        self.assertContains(r, "انقلهم لإدارة تانية")
+        self.delivery.refresh_from_db()
+        self.assertTrue(self.delivery.takes_complaints)
+
+    def test_switched_on_from_the_departments_page(self):
+        self.client.post(reverse("department_new"), {"name": "المخازن", "active": "on", "takes_complaints": "on",
+                                                     "order": "5"})
+        stores = Department.objects.get(name="المخازن")
+        self.assertEqual(stores.complaint_roles, [f"dept:{stores.pk}"])
+        self.assertContains(self.client.get(reverse("complaint_settings") + "?tab=resp"), "المخازن")
+
+    def test_one_with_complaints_is_stopped_not_deleted(self):
+        import datetime
+
+        from ..models import Branch, Complaint
+        Complaint.objects.create(branch=Branch.objects.create(name="البحر"), date=datetime.date.today(), phone="1",
+                                 channel="x", type="x", cause="x", responsible="الطيار", details="x", action="x",
+                                 reply="x", department="الدليفري", department_ref=self.delivery)
+        self.client.post(reverse("department_delete", args=[self.delivery.pk]))
+        self.delivery.refresh_from_db()
+        self.assertFalse(self.delivery.active)
 
 
 class DepartmentPagesTests(LoggedIn):
@@ -263,7 +315,7 @@ class DepartmentBoardTests(LoggedIn):
         ds = DigestSettings.get()
         start = week_start(self.day)
         names = [d["dept"].name for d in build(start, ds)["departments"]]
-        self.assertEqual(names, ["الجودة", "التشغيل", "الكول سنتر", "الدليفري"])
+        self.assertEqual(names, ["الجودة", "التشغيل", "الكول سنتر", "الدليفري", "إرضاء العملاء"])
         self.client.post(reverse("digests"), {"kind": "settings", "weekday": "6", "send_time": "08:15", "kinds": ["quality"],
                                               "roles": ["viewer"]})
         ds.refresh_from_db()
@@ -297,7 +349,7 @@ class DepartmentCapsTests(LoggedIn):
     def test_new_job_from_department_starts_with_its_caps(self):
         delivery = Department.objects.get(name="الدليفري")
         self.client.post(reverse("department_edit", args=[delivery.pk]),
-                         {"name": delivery.name, "icon": delivery.icon, "order": "3", "active": "on",
+                         {"name": delivery.name, "icon": delivery.icon, "order": "3", "active": "on", "takes_complaints": "on",
                           "caps": ["complaint.view", "export.view", "not.a.cap"]})
         delivery.refresh_from_db()
         self.assertEqual(delivery.caps, ["complaint.view", "export.view"])
@@ -316,7 +368,7 @@ class DepartmentCapsTests(LoggedIn):
         cs = Department.objects.get(name="الكول سنتر")
         before = set(cs.caps)
         self.client.post(reverse("department_edit", args=[cs.pk]),
-                         {"name": cs.name, "icon": cs.icon, "order": "2", "active": "on",
+                         {"name": cs.name, "icon": cs.icon, "order": "2", "active": "on", "takes_complaints": "on",
                           "caps": ["complaint.view", "users.delete"]})
         cs.refresh_from_db()
         self.assertNotIn("users.delete", cs.caps)

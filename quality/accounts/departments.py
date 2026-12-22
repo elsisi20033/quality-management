@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
 
+from ..complaints import receiving as complaint_departments
 from ..models import Department
 from ..permissions import FREE_CAPS, all_caps, can, cap_matrix, caps_of, require, role_of
 
@@ -13,10 +14,18 @@ from ..permissions import FREE_CAPS, all_caps, can, cap_matrix, caps_of, require
 class DepartmentForm(forms.ModelForm):
     class Meta:
         model = Department
-        fields = ["name", "icon", "help", "active", "order"]
+        fields = ["name", "icon", "help", "active", "takes_complaints", "order"]
 
     def clean_name(self):
         return " ".join(self.cleaned_data["name"].split())
+
+    def clean_takes_complaints(self):
+        """Not switched off while complaints' responsibles still belong to it."""
+        on = self.cleaned_data["takes_complaints"]
+        problem = "" if on else complaint_departments.why_not_stop(self.instance)
+        if problem:
+            raise forms.ValidationError(problem)
+        return on
 
 
 @require("jobs.view")
@@ -31,6 +40,9 @@ def department_edit(request, pk=None):
             dept = form.save(commit=False)
             dept.caps = _allowed_caps(request.user, request.POST.getlist("caps"), dept.caps if dept.pk else [])
             dept.save()
+            if dept.takes_complaints and not dept.complaint_roles:   # just switched on: everyone in it hears of them
+                complaint_departments.start(dept)
+                dept.save()
             messages.success(request, f"تم حفظ إدارة «{dept.name}».")
             return redirect("org")
     else:
@@ -55,9 +67,16 @@ def _allowed_caps(actor, posted, current):
 
 @require("jobs.delete")
 def department_delete(request, pk):
-    """Delete a department: its jobs stay, with no department (they can be moved to another one)."""
+    """Delete a department: its jobs stay, with no department (they can be moved to another one). One that complaints
+    went to is switched off instead, so their cost centre stays right."""
     dept = get_object_or_404(Department, pk=pk)
     if request.method == "POST":
+        used = complaint_departments.used_in(dept)
+        if used:
+            dept.active = False
+            dept.save()
+            messages.warning(request, f"إدارة «{dept.name}» موجودة في \u2068{used}\u2069 شكوى، فاتوقفت بدل ما تتمسح.")
+            return redirect("org")
         dept.delete()
         messages.success(request, f"اتمسحت إدارة «{dept.name}»، ووظايفها بقت من غير إدارة.")
         return redirect("org")

@@ -18,11 +18,15 @@ def part_context(user, key):
     if p is None or not may(user, p["view"]):
         return None
     choices = list(p["who"]) + (job_choices() if p.get("jobs") else [])
+    own = p["own"]() if p.get("own") else None
     rows = []
     for a in p["alerts"]:
         s = setting(a.key)
         changed = s["on"] is not True or s["text"] != a.text or (a.to is not None and s["to"] != a.to)
-        rows.append({"a": a, "on": s["on"], "to": s["to"] or [], "text": s["text"], "changed": changed})
+        by_report = own is not None and a.to is not None
+        reports = own.rows(a.code) if by_report else []
+        rows.append({"a": a, "on": s["on"], "to": s["to"] or [], "text": s["text"], "changed": changed or bool(reports),
+                     "reports": reports, "other_reports": own.others(a.code) if by_report else []})
     return {"part": p, "rows": rows, "choices": choices, "edit": may(user, p["edit"])}
 
 
@@ -54,8 +58,11 @@ def alert_save(request):
     if not url_has_allowed_host_and_scheme(back, {request.get_host()}):
         back = "/"
     back = back.split("#")[0] + f"#al-{a.key.replace('.', '-')}"
+    own = p["own"]() if p.get("own") and a.to is not None else None
     if P.get("action") == "reset":
         reset(key)
+        if own:
+            own.reset(a.code)
         messages.success(request, f"تنبيه «{a.name}» رجع زي الأول.")
         return redirect(back)
     text = " ".join(P.get("text", "").split()) or a.text   # one line, like every notification
@@ -66,7 +73,9 @@ def alert_save(request):
     to = [c for c in P.getlist("to") if c in valid]
     on = bool(P.get("on"))
     save(key, on, to, text)
-    if on and a.to is not None and not to:
+    if own:
+        own.save(a.code, P, valid, to)
+    if on and a.to is not None and not to and not a.who:
         messages.warning(request, f"اتحفظ تنبيه «{a.name}»، بس مفيش حد مختار يوصله.")
     else:
         messages.success(request, f"اتحفظ تنبيه «{a.name}».")
