@@ -18,7 +18,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
-from .general import current as general
+from .general import current as general, reject_grade
 from .images import InvalidImage, shrink
 from .models import REASON_GROUPS, Product, RejectReason, Supplier, SupplierPhoto, SupplierReport
 from .permissions import can, require
@@ -75,7 +75,7 @@ def _summary(reports):
         s["percent"], s["safety_pct"], s["quality_pct"] = (_pct(s["rejected"], s["total"]),
                                                            _pct(s["safety"], s["total"]), _pct(s["quality"], s["total"]))
         s["top"] = sorted(s["reasons"].items(), key=lambda kv: -kv[1])[:3]
-        s["safety_grade"], s["quality_grade"] = _grade(s["safety_pct"]), _grade(s["quality_pct"])
+        s["safety_grade"], s["quality_grade"] = reject_grade(s["safety_pct"]), reject_grade(s["quality_pct"])
         rows.append(s)
     rows.sort(key=lambda s: (-s["safety_pct"], -s["quality_pct"], s["name"]))
     top = max(reasons.values()) if reasons else 0
@@ -90,11 +90,6 @@ def _summary(reports):
 
 def _pct(q, total):
     return (q / total * 100).quantize(Decimal("0.1")) if total else Decimal("0")
-
-
-def _grade(percent):
-    """Colour of a rejection rate: up to 10% good, up to 25% middling, more is bad."""
-    return "good" if percent <= 10 else "mid" if percent <= 25 else "bad"
 
 
 @require("supplier.view")

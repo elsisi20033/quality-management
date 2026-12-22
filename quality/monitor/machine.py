@@ -20,7 +20,7 @@ SIZES_EVERY = 3600
 
 def limits():
     """{reading: (warning, danger)}: at or above them the number turns yellow / red. From «الإعدادات العامة»
-    (cpu % busy, load per core, mem % RAM, swap %, disk % full, temp °C, db_ms to answer a simple query)."""
+    (cpu % busy, load per core, mem % RAM, swap %, disk % full, temp °C, db_ms to answer a simple query, backup hours since the last one)."""
     from ..general import current
     from ..models.general import _server_limits
     saved = current().server_limits or {}
