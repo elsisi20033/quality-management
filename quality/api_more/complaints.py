@@ -12,7 +12,7 @@ def _complaints(user):
     from ..complaints import scoped
     from ..models import Complaint
     if user is None:
-        return Complaint.objects.select_related("branch", "created_by")
+        return Complaint.objects.select_related("branch", "created_by").prefetch_related("dept_actions__department")
     _need(user, "complaint.view", "complaint.edit", "complaint_safety.edit")
     return scoped(user)
 
@@ -50,6 +50,11 @@ def _complaint_json(c, photo_ref=None, who=True, show_phone=True):
            "charge_reason": c.charge_reason, "charge_asked_by": c.charge_asked_by, "food_safety": c.safety,
            "food_safety_by": _user(c.safety_by), "food_safety_action": c.safety_action,
            "food_safety_problem_open": c.safety_open, "food_safety_note": c.safety_note,
+           "root_cause": c.root_cause, "root_cause_note": c.root_note, "root_cause_at": c.root_at,
+           # the departments the call centre put it on, and what each wrote (action "" = still waiting)
+           "department_actions": [{"department": a.department.name, "asked_at": a.asked_at, "note": a.note,
+                                   "cause": a.cause, "action": a.action, "written_at": a.written_at}
+                                  for a in c.dept_actions.all()],
            "imported_from_sheet": c.imported, "created_at": c.created_at}
     if who:   # who recorded it and who did the feedback: «complaint_who.view» (the call centre and delivery)
         out["created_by"], out["feedback_by"] = _user(c.created_by), _user(c.feedback_by)
@@ -66,7 +71,7 @@ def data_complaints(bqs, branch=None, date_from=None, date_to=None, type=None, s
     cause and responsible, the compensation paid and the customers who complained more than once."""
     from django.db.models import Count, Sum
 
-    from ..complaints import STAGES, _count_names, _stage_q
+    from ..complaints import STAGES, _count_names, _count_rows, _stage_q
     from ..complaints import phone as phones
     show_phone = _sees_phone(user)
     qs = _complaints(user).prefetch_related("photos")
@@ -102,6 +107,8 @@ def data_complaints(bqs, branch=None, date_from=None, date_to=None, type=None, s
         "by_stage": [{"stage": k, "label": label, "count": qs.filter(_stage_q(k)).count()} for k, label in STAGES],
         "by_branch": count("branch__name"), "by_type": count("type"), "by_cause": names("cause", "extra_causes"),
         "by_responsible": names("responsible", "extra_responsibles"), "by_department": count("department"),
+        "by_root_cause": [{"name": r["name"], "count": r["n"], "compensation": r["cost"]}
+                          for r in _count_rows(qs.exclude(root_cause=""), "root_cause")],
         "repeat_customers": [{"phone": r["phone"], "complaints": r["n"], "last_complaint_id": r["ref"]}
                              for r in phones.repeat_customers(qs, 20, show_phone)],
         "results": [_complaint_json(c, who=_who(user), show_phone=show_phone) for c in page],
@@ -121,6 +128,9 @@ def data_complaint(bqs, pk, photo_ref, user=None):
             # the complaint's log, with the names only for «complaint_who.view», as on its page
             "log": [{"at": v.at, "text": v.text, **({"by": _user(v.user)} if who else {})}
                     for v in c.events.select_related("user")[:50]],
+            # what the departments it went to answered (e.g. delivery)
+            "department_replies": [{"department": r.department.name, "text": r.text, "by": _user(r.by), "at": r.at}
+                                   for r in c.dept_replies.select_related("department", "by")],
             "whatsapp_message": whatsapp(c, show_phone=show_phone),
             "customer_other_complaints": [{"id": o.pk, "date": o.date, "branch": o.branch.name, "type": o.type,
                                            "cause": o.cause} for o in others]}
@@ -137,7 +147,7 @@ def complaint_photo_for(bqs, pk, user=None):
 def data_complaint_lists(bqs, user=None):
     """The lists of the complaint screen, as kept in «إعدادات الشكاوى»: problem types with their causes and allowed
     responsibles, responsibles with their department, departments with the jobs they notify, and the simple lists
-    (order channels, actions, customer replies, compensation types, final statuses, feedback results)."""
+    (order channels, actions, customer replies, compensation types, final statuses, feedback results, root causes)."""
     from ..complaints import job_choices, receiving_departments
     from ..models import (
         COMPLAINT_OPTION_FLAGS,
@@ -150,7 +160,7 @@ def data_complaint_lists(bqs, user=None):
     jobs = dict(job_choices())
     return {
         "types": [{"id": t.pk, "name": t.name, "active": t.active, "asks_branch_corrective_action": t.opens_capa,
-                   "goes_to_quality_supervisors": t.safety_pool, "max_causes": t.max_causes,
+                   "goes_to_quality_supervisors": t.safety_pool, "note_for_call_centre": t.staff_note, "max_causes": t.max_causes,
                    "max_responsibles": t.max_responsibles, "linked_items": [i.label for i in t.items.all()],
                    "causes": [{"id": x.pk, "name": x.name, "active": x.active} for x in t.causes.all()],
                    "responsibles": [r.name for r in t.responsibles.all()]}
@@ -158,7 +168,7 @@ def data_complaint_lists(bqs, user=None):
         "responsibles": [{"id": r.pk, "name": r.name, "active": r.active, "asks_driver": r.asks_driver,
                           "department": r.department.name if r.department else None}
                          for r in ComplaintResponsible.objects.select_related("department")],
-        "departments": [{"id": d.pk, "name": d.name, "active": d.active,
+        "departments": [{"id": d.pk, "name": d.name, "active": d.active, "may_reply": d.replies_complaints,
                          "notified_jobs": [jobs.get(code, code) for code in d.complaint_roles or []]}
                         for d in receiving_departments()],
         "lists": {kind: {"label": label, "flag": COMPLAINT_OPTION_FLAGS.get(kind),

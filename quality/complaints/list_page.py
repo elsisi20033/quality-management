@@ -1,11 +1,11 @@
 """The complaints list: filters, counts and the Excel export."""
 from django.core.exceptions import PermissionDenied
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, Exists, OuterRef, Q, Sum
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.utils import timezone
 
-from ..models import Branch, ComplaintType, Department
+from ..models import Branch, ComplaintDeptAction, ComplaintType, Department
 from ..permissions import allowed_branches, can, require
 from .common import _date, scoped
 from . import phone as phones
@@ -15,13 +15,18 @@ from .tabs import tabs_context
 # ── list ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
 STAGES = [("safety", "مستنية مشرف الجودة"), ("capa", "مستنية إجراء الفرع"), ("feedback", "مستنية الفيد باك"),
+          ("dept", "مستنية إجراء الإدارة"),
           ("done", "خلصت")]
 
 
 def _stage_q(stage):
-    """The complaints in `stage`; 'open' = every one not done yet."""
+    """The complaints in `stage`; 'open' = every one not done yet. «dept» also holds the ones that wait for something
+    else at the same time: a department works on its action while the customer is called."""
     if stage == "open":
         return ~_stage_q("done")
+    dept_open = Q(Exists(ComplaintDeptAction.objects.filter(complaint=OuterRef("pk"), action="")))
+    if stage == "dept":
+        return dept_open
     # the same order as Complaint.stage: the quality supervisor first, then the branch's corrective action …
     safety_open = Q(safety=True, safety_open__isnull=True)
     if stage == "safety":
@@ -33,7 +38,7 @@ def _stage_q(stage):
     if stage == "feedback":
         return ~waiting & Q(feedback="")
     if stage == "done":
-        return ~waiting & ~Q(feedback="")
+        return ~waiting & ~Q(feedback="") & ~dept_open
     return Q()
 
 
@@ -123,6 +128,7 @@ def complaint_list(request):
         "types": ComplaintType.objects.all(), "depts": Department.objects.filter(takes_complaints=True),
         "stages": [(k, label, stage_counts[k]) for k, label in STAGES],
         "by_branch": by_branch, "by_type": _count_rows(qs, "type"), "by_cause": _count_names(qs, "cause", "extra_causes")[:8],
+        "by_root": _count_rows(qs.exclude(root_cause=""), "root_cause")[:8],
         "by_resp": _count_names(qs, "responsible", "extra_responsibles"), "dept_cost": _dept_cost_rows(qs),
         "repeat": phones.repeat_customers(qs, 10, show_phone), "show_phone": show_phone,
         "query": request.GET.urlencode(),
@@ -144,7 +150,7 @@ def _export(qs, start, end, who=False, show_phone=False):
             "رد العميل", "تم التعويض", "نوع التعويض", "تكلفة التعويض", "شكوى موثقة", "ملاحظات", "الإدارة المسؤولة",
             "الحالة النهائية", "تقييم التشغيل", "الفيد باك", "إجراء الفرع", "المرحلة", "سجلها",
             "اتأكدت؟", "تنبيه", "التعويض يتحمّل على", "سبب التحميل على الموظف", "مين طلب", "متابعة سلامة الغذاء",
-            "المشكلة قائمة؟"]
+            "المشكلة قائمة؟", "السبب الجذري", "شرح السبب الجذري", "المسؤولية على", "إجراء الإدارات", "رد الإدارات"]
     recorder = head.index("سجلها")
     if not who:
         del head[recorder]
@@ -152,7 +158,7 @@ def _export(qs, start, end, who=False, show_phone=False):
     for cell in ws[1]:
         cell.font = Font(bold=True, color="FFFFFF")
         cell.fill = PatternFill("solid", fgColor="D72445")
-    for c in qs.select_related("branch", "created_by"):
+    for c in qs.select_related("branch", "created_by").prefetch_related("dept_replies__department"):
         row = ([c.pk, c.date, c.branch.name, c.customer, phones.shown(c.phone, show_phone), c.channel, c.order_no,
                    c.order_time.strftime("%H:%M") if c.order_time else "",
                    c.complaint_time.strftime("%H:%M") if c.complaint_time else "", c.type, c.responsibles_text, c.causes_text,
@@ -161,7 +167,10 @@ def _export(qs, start, end, who=False, show_phone=False):
                    c.ops_rating, c.feedback, c.capa_action, c.stage[1],
                    (c.created_by.get_full_name() or c.created_by.username) if c.created_by else "",
                    c.get_verified_display(), "نعم" if c.warning else "", c.charge_label, c.charge_reason, c.charge_asked_by, c.safety_action,
-                   "" if c.safety_open is None else ("قائمة" if c.safety_open else "مش قائمة")])
+                   "" if c.safety_open is None else ("قائمة" if c.safety_open else "مش قائمة"),
+                   c.root_cause, c.root_note, "، ".join(a.department.name for a in c.dept_actions.all()),
+                   "\n".join(f"{a.department.name}: {a.action}" for a in c.dept_actions.all() if a.action),
+                   "\n".join(f"{r.department.name}: {r.text}" for r in c.dept_replies.all())])
         if not who:
             del row[recorder]
         ws.append(row)

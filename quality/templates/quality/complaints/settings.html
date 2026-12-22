@@ -34,6 +34,9 @@
       <label class="chip-chk"><input type="checkbox" name="opens_capa" value="1" {% if cur.opens_capa %}checked{% endif %} {% if not ed %}disabled{% endif %}> يطلب إجراء تصحيحي من الفرع</label>
       <label class="chip-chk"><input type="checkbox" name="safety_pool" value="1" {% if cur.safety_pool %}checked{% endif %} {% if not ed %}disabled{% endif %}> يروح لمشرفين الجودة (سلامة غذاء)</label>
     </div>
+    <div class="field" style="margin-top:10px"><label for="tsn">ملاحظة تظهر للكول سنتر مع النوع ده</label>
+      <textarea class="input" id="tsn" name="staff_note" rows="2" {% if not ed %}disabled{% endif %}>{{ cur.staff_note }}</textarea>
+      <p class="muted" style="margin:6px 0 0;font-size:13px">بتظهر وهو بيسجّل الشكوى، وبعد الحفظ، وفي صفحة الشكوى. لو فاضية مبيظهرش حاجة.</p></div>
     <div class="grid g2" style="margin-top:10px">
       <div class="field"><label for="tmc">أقصى عدد أسباب في الشكوى</label><input class="input num" id="tmc" name="max_causes" type="number" min="1" max="10" value="{{ cur.max_causes }}" required {% if not ed %}disabled{% endif %}></div>
       <div class="field"><label for="tmr">أقصى عدد متسببين في الشكوى</label><input class="input num" id="tmr" name="max_responsibles" type="number" min="1" max="10" value="{{ cur.max_responsibles }}" required {% if not ed %}disabled{% endif %}></div>
