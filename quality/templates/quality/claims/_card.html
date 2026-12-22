@@ -1,6 +1,6 @@
 {# The claims waiting on this person, on the dashboard (`claims`: claims/page.py `dashboard_card`). #}
 <a class="card clm-card" href="{% url 'claims' %}{% if claims.fixed and not claims.open %}?tab=fixed{% endif %}">
-  <b>🛠 الكليم</b>
+  <b>🛠 البلاغات</b>
   {% if claims.late %}<span class="badge g-bad">متأخر <bdi class="num">{{ claims.late }}</bdi></span>{% endif %}
   {% if claims.open %}<span class="badge g-mid">عند الصيانة <bdi class="num">{{ claims.open }}</bdi></span>{% endif %}
   {% if claims.fixed %}<span class="badge g-good">مستني تأكيد الفرع <bdi class="num">{{ claims.fixed }}</bdi></span>{% endif %}

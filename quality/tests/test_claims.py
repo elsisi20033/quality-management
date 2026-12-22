@@ -1,4 +1,4 @@
-"""«الكليم» (quality/claims/): opening a claim and its steps, the alerts, being late, the settings, and moving the
+"""«البلاغات» (quality/claims/): opening a claim and its steps, the alerts, being late, the settings, and moving the
 score of a reported fault from the branch to maintenance in a visit."""
 import datetime
 
@@ -67,7 +67,7 @@ class ClaimStepsTests(ClaimSetup):
 
     def test_warns_when_one_is_open_about_the_same_thing(self):
         self.post_claim()
-        self.assertContains(self.post_claim(equipment=" ثلاجة  العرض", item=""), "فيه كليم مفتوح لنفس الحاجة")
+        self.assertContains(self.post_claim(equipment=" ثلاجة  العرض", item=""), "فيه بلاغ مفتوح لنفس الحاجة")
         self.assertEqual(Claim.objects.count(), 1)
         self.post_claim(same_ok="1")
         self.assertEqual(Claim.objects.count(), 2)
@@ -345,7 +345,7 @@ class ClaimSettingsTests(ClaimSetup):
         self.assertRedirects(self.post_claim(), reverse("claims"))
         self.assertFalse(Claim.objects.exists())
         self.client.force_login(self.user("root", "admin"))
-        self.assertContains(self.client.get(reverse("settings")), "الكليم مستني تختار إدارة الصيانة")
+        self.assertContains(self.client.get(reverse("settings")), "البلاغات مستنية تختار إدارة الصيانة")
 
     def test_a_photo_can_be_required(self):
         ClaimSettings.objects.update(need_photo=True)

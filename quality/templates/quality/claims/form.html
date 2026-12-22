@@ -1,11 +1,11 @@
 {% extends "quality/base.html" %}
 {% load quality_tags %}
-{% comment %}«كليم جديد» (claims/form_page.py): the branch first, because the items follow its type.{% endcomment %}
-{% block title %}كليم جديد — إدارة الجودة{% endblock %}
+{% comment %}«بلاغ جديد» (claims/form_page.py): the branch first, because the items follow its type.{% endcomment %}
+{% block title %}بلاغ جديد — إدارة الجودة{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% asset 'claims.css' %}">{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>🛠 كليم جديد</h1><p>بلّغ الصيانة بالعطل أول ما يحصل. الكليم اللي يتفتح بعد ما الزيارة تبدأ مابينقلش درجة.</p></div>
+  <div><h1>🛠 بلاغ جديد</h1><p>بلّغ الصيانة بالعطل أول ما يحصل. البلاغ اللي يتفتح بعد ما الزيارة تبدأ مابينقلش درجة.</p></div>
   <a class="btn ghost" href="{% url 'claims' %}">← رجوع</a>
 </div>
 {% if errors %}<div class="card note-box forced" role="alert" style="display:block">{% for e in errors %}<div>⚠️ {{ e }}</div>{% endfor %}{% if lost_photos %}<div>اختار الصور تاني.</div>{% endif %}</div>{% endif %}
@@ -15,7 +15,7 @@
 {% if branch %}
 <form method="post" enctype="multipart/form-data" class="card" id="claimForm">{% csrf_token %}
   <input type="hidden" name="branch" value="{{ branch.pk }}">
-  {% if same %}<div class="note-box forced clm-same" role="alert"><b>فيه كليم مفتوح لنفس الحاجة:</b>
+  {% if same %}<div class="note-box forced clm-same" role="alert"><b>فيه بلاغ مفتوح لنفس الحاجة:</b>
     {% for c in same %}<a href="{% url 'claim_detail' c.pk %}">{{ c.equipment }}: {{ c.problem|truncatechars:80 }} (<bdi class="num">{{ c.opened_at|date:"j/n" }}</bdi>)</a>{% endfor %}
     <label class="chip-chk"><input type="checkbox" name="same_ok" value="1"> دي مشكلة تانية، ابعته برضه</label>
     {% if lost_photos %}<span>اختار الصور تاني قبل ما تبعت.</span>{% endif %}</div>{% endif %}
@@ -29,7 +29,7 @@
   <div class="field"><label for="c-it">البند المتأثر في التقييم</label>
     <select class="input" id="c-it" name="item"><option value="">مش عارف / مش موجود</option>
       {% for title, items in groups %}<optgroup label="{{ title }}">{% for i in items %}<option value="{{ i.pk }}"{% if d.item == i.pk|stringformat:"s" %} selected{% endif %}>{{ i.name|truncatechars:90 }}</option>{% endfor %}</optgroup>{% endfor %}</select>
-    <small class="muted">لو حددته، المشرف هيشوف الكليم جنب البند ده في الزيارة.</small></div>
+    <small class="muted">لو حددته، المشرف هيشوف البلاغ جنب البند ده في الزيارة.</small></div>
   <div class="field"><label for="c-in">التصرف المؤقت لحد الإصلاح</label>
     <textarea class="input" id="c-in" name="interim" rows="2" placeholder="مثلاً: نقلنا الأكل للثلاجة التانية">{{ d.interim }}</textarea></div>
   <div class="field"><span class="lbl-t">صور العطل{% if s.need_photo %} *{% endif %} (لحد <bdi class="num">{{ s.max_photos }}</bdi>)</span>

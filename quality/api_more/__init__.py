@@ -10,7 +10,7 @@ One file per part:
 - followup.py: what waits in the approval, and how people respond to the corrective actions
 - analysis_data.py: the items that fail most, the readings, the targets and how the visit plan is kept
 - early.py: the early warnings: branches whose rating dropped or whose complaints rose
-- claims.py: the faults the branches reported to maintenance («الكليم»)
+- claims.py: the faults the branches reported to maintenance («البلاغات»)
 - settings_data.py: the general settings, the alerts, the report types and the cause types
 - saved.py: the saved reports of «صانع التقارير»
 - org_data.py: the visit plan, the weekly / monthly reports, people and jobs

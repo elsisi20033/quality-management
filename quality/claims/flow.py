@@ -39,7 +39,7 @@ def open_claim(user, branch, photos=(), **fields):
     claim.deadline = _answer_by(claim, claim.opened_at)
     claim.save()
     _add_photos(claim, photos)
-    _log(claim, user, "فتح الكليم")
+    _log(claim, user, "فتح البلاغ")
     tell(claim, "new", skip=user)
     return claim
 
@@ -65,7 +65,7 @@ def confirm(claim, user):
     """The branch says it is fixed: the claim closes. The same fault later needs a new claim."""
     claim.state, claim.closed_at = "closed", timezone.now()
     claim.save()
-    _log(claim, user, "أكّد إن المشكلة اتحلت، والكليم اتقفل")
+    _log(claim, user, "أكّد إن المشكلة اتحلت، والبلاغ اتقفل")
     tell(claim, "closed", skip=user)
 
 

@@ -176,7 +176,7 @@ def _diff(before, after):
             out.append({**base, "kind": "rating", "old": o["rating"], "new": n["rating"]})
         if o["note"] != n["note"]:
             out.append({**base, "kind": "note", "old": o["note"], "new": n["note"]})
-        if n["claim"] != o["claim"]:   # moved to maintenance («الكليم»), or back to the branch
+        if n["claim"] != o["claim"]:   # moved to maintenance («البلاغات»), or back to the branch
             out.append({**base, "kind": "claim", "old": o["claim"], "new": n["claim"]})
         if n["photos"] > o["photos"]:
             out.append({**base, "kind": "photos_added", "old": o["photos"], "new": n["photos"]})

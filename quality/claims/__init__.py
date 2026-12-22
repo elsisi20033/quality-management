@@ -1,6 +1,6 @@
-"""«الكليم»: a branch reports a fault to maintenance before anyone visits. Maintenance answers with a date, repairs it,
+"""«البلاغات»: a branch reports a fault to maintenance before anyone visits. Maintenance answers with a date, repairs it,
 and the branch confirms. When a supervisor finds the same fault in a visit, its score counts on maintenance and not on
-the branch. The settings are in «الإعدادات › الكليم» (ClaimSettings, ClaimUrgency). One file per part:
+the branch. The settings are in «الإعدادات › البلاغات» (ClaimSettings, ClaimUrgency). One file per part:
 
 - common.py: whether the claims are ready to use, which claims a person sees and what they may do with one
 - flow.py: a claim's steps: opened, answered by maintenance, confirmed or sent back by the branch, late

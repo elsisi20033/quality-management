@@ -9,6 +9,6 @@
     {% if c.item %}<div class="muted clm-text">البند: {{ c.item.name }}</div>{% endif %}
     <div class="clm-badges">{% include "quality/claims/_status.html" %}<span class="muted">{{ c.opener }} · <bdi class="num">{{ c.opened_at|date:"Y-m-d H:i" }}</bdi></span></div>
     {% if c.photos.all %}{% include "quality/claims/_photos.html" with photos=c.photos.all alt="صورة العطل" %}{% endif %}
-    {% if perm.claim.view %}<a href="{% url 'claim_detail' c.pk %}">افتح الكليم</a>{% endif %}
+    {% if perm.claim.view %}<a href="{% url 'claim_detail' c.pk %}">افتح البلاغ</a>{% endif %}
   </details>{% endfor %}
 </div>

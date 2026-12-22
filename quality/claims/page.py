@@ -1,4 +1,4 @@
-"""«الكليمات»: the list, one claim's page with its buttons, deleting one, and the card on the dashboard."""
+"""«البلاغات»: the list, one claim's page with its buttons, deleting one, and the card on the dashboard."""
 import datetime
 
 from django.contrib import messages
@@ -94,7 +94,7 @@ def claim_act(request, pk):
         if reason:
             reopen(claim, request.user, reason)
     else:
-        errors = ["الكليم اتغيّر أو الخطوة دي مش من صلاحيتك. راجع حالته دلوقتي."]
+        errors = ["البلاغ اتغيّر أو الخطوة دي مش من صلاحيتك. راجع حالته دلوقتي."]
     for e in errors:
         messages.error(request, e)
     if not errors:
@@ -106,7 +106,7 @@ def claim_act(request, pk):
 @require("claim.delete")
 def claim_delete(request, pk):
     get_object_or_404(visible(request.user), pk=pk).delete()   # a copy goes to «المحذوفات»
-    messages.success(request, "الكليم اتمسح، وتقدر ترجّعه من المحذوفات.")
+    messages.success(request, "البلاغ اتمسح، وتقدر ترجّعه من المحذوفات.")
     return redirect("claims")
 
 

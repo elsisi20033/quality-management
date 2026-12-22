@@ -1,4 +1,4 @@
-"""«الكليم»: a branch reports a fault to maintenance before the visit: the claims, their photos and log, and their
+"""«البلاغات»: a branch reports a fault to maintenance before the visit: the claims, their photos and log, and their
 settings (quality/claims/ opens them, follows them and moves the score)."""
 from django.conf import settings
 from django.db import models
@@ -25,8 +25,8 @@ class ClaimUrgency(models.Model):
     active = models.BooleanField("شغّال", default=True)
 
     class Meta:
-        verbose_name = "درجة استعجال (الكليم)"
-        verbose_name_plural = "درجات الاستعجال (الكليم)"
+        verbose_name = "درجة استعجال (البلاغات)"
+        verbose_name_plural = "درجات الاستعجال (البلاغات)"
         ordering = ["hours", "id"]
 
     def __str__(self):
@@ -36,10 +36,10 @@ class ClaimUrgency(models.Model):
 class ClaimSettings(models.Model):
     """How the claims work (one row). Nothing can be opened before the department is chosen."""
 
-    enabled = models.BooleanField("الكليم شغال", default=True)
+    enabled = models.BooleanField("البلاغات شغالة", default=True)
     department = models.ForeignKey("Department", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
                                    verbose_name="إدارة الصيانة",
-                                   help_text="الدرجة بتتنقل عليها، وبنودها المفتوحة بتظهر جنب الكليمات.")
+                                   help_text="الدرجة بتتنقل عليها، وبنودها المفتوحة بتظهر جنب البلاغات.")
     # the visit
     score_on = models.BooleanField("درجة العطل المبلّغ عنه تتنقل من الفرع للصيانة", default=True,
                                    help_text="بعد ما المشرف يأكد في الزيارة إنها نفس المشكلة.")
@@ -53,15 +53,15 @@ class ClaimSettings(models.Model):
     # the item about documenting the requests: the claims show beside it as ready evidence
     evidence_item = models.ForeignKey(Item, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
                                       verbose_name="بند «توثيق طلبات الصيانة»",
-                                      help_text="عدد كليمات الفرع بيظهر جنبه للمشرف كإثبات جاهز.")
-    evidence_days = _num("كليمات آخر (يوم) كإثبات", 30, 1, 365)
+                                      help_text="عدد بلاغات الفرع بيظهر جنبه للمشرف كإثبات جاهز.")
+    evidence_days = _num("بلاغات آخر (يوم) كإثبات", 30, 1, 365)
 
     class Meta:
-        verbose_name = "إعدادات الكليم"
-        verbose_name_plural = "إعدادات الكليم"
+        verbose_name = "إعدادات البلاغات"
+        verbose_name_plural = "إعدادات البلاغات"
 
     def __str__(self):
-        return "الكليم"
+        return "البلاغات"
 
     @classmethod
     def get(cls):
@@ -96,12 +96,12 @@ class Claim(models.Model):
     reopened = models.PositiveSmallIntegerField(default=0)    # times the branch said it wasn't fixed
 
     class Meta:
-        verbose_name = "كليم"
-        verbose_name_plural = "الكليمات"
+        verbose_name = "بلاغ"
+        verbose_name_plural = "البلاغات"
         ordering = ["-opened_at", "-id"]
 
     def __str__(self):
-        return f"كليم {self.branch} — {self.equipment}"
+        return f"بلاغ {self.branch} — {self.equipment}"
 
     @property
     def with_maintenance(self):

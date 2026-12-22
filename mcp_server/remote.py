@@ -396,7 +396,7 @@ async def early_warnings() -> dict:
 
 @server.tool(annotations=READ_ONLY)
 async def list_claims(branch: int | None = None, state: str | None = None, limit: int = 100, offset: int = 0) -> dict:
-    """Faults the branches reported to maintenance («الكليم»), newest first: equipment, problem, urgency, `state` (new,
+    """Faults the branches reported to maintenance («البلاغات»), newest first: equipment, problem, urgency, `state` (new,
     working, parts = waiting for a spare part, fixed = waiting for the branch to confirm, closed), `repair_by`, `late`,
     the log, and `moved_in_evaluations`: reports where the supervisor confirmed the same problem, so its score counts
     on maintenance and not on the branch."""

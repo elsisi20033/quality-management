@@ -18,7 +18,7 @@
 - exports.py: the PDF and Excel reports people asked for, made in the background
 - general.py: «الإعدادات العامة»: grades, weekend, night visits, photos, location, plan, server limits
 - early.py: the early warnings (a branch's rating dropped, its complaints rose) and their settings
-- claims.py: «الكليم»: faults reported to maintenance before a visit, their photos, log and settings
+- claims.py: «البلاغات»: faults reported to maintenance before a visit, their photos, log and settings
 - builder.py: reports people build themselves in «صانع التقارير», saved and shared
 - deleted.py: what was deleted (other than reports), kept so it can be restored from «المحذوفات»
 

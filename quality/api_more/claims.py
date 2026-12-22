@@ -1,4 +1,4 @@
-"""The claims for the API: the faults the branches reported to maintenance («الكليم»)."""
+"""The claims for the API: the faults the branches reported to maintenance («البلاغات»)."""
 from ..api import ApiError, _as_int, _branch
 from ..permissions import can, scope_reports
 from .common import _need, _page
@@ -27,7 +27,7 @@ def _settings():
 
 
 def data_claims(bqs, branch=None, state=None, limit=100, offset=0, user=None):
-    """The claims on the branches this person may see, newest first. Needs «الكليم: يشوف»; the settings are given to
+    """The claims on the branches this person may see, newest first. Needs «البلاغات: يشوف»; the settings are given to
     who may change them."""
     from ..models import Claim, Evaluation
     _need(user, "claim.view")

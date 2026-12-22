@@ -1,7 +1,7 @@
-"""«الكليم»: the faults a branch reports to maintenance, their settings, the starting choices of urgency and the
+"""«البلاغات»: the faults a branch reports to maintenance, their settings, the starting choices of urgency and the
 permissions. «يشوف» starts with whoever opens the quality or maintenance report, «يعدّل» (open a claim, confirm the
 repair) with whoever writes the branch's corrective action on a quality visit, and the settings with whoever changes the
-approval's. Nobody gets «شغل الصيانة على الكليم»: it is ticked for the maintenance job by hand."""
+approval's. Nobody gets «شغل الصيانة على البلاغات»: it is ticked for the maintenance job by hand."""
 import django.core.validators
 import django.db.models.deletion
 import django.utils.timezone
@@ -92,8 +92,8 @@ class Migration(migrations.Migration):
                 ("active", models.BooleanField(default=True, verbose_name="شغّال")),
             ],
             options={
-                "verbose_name": "درجة استعجال (الكليم)",
-                "verbose_name_plural": "درجات الاستعجال (الكليم)",
+                "verbose_name": "درجة استعجال (البلاغات)",
+                "verbose_name_plural": "درجات الاستعجال (البلاغات)",
                 "ordering": ["hours", "id"],
             },
         ),
@@ -201,8 +201,8 @@ class Migration(migrations.Migration):
                 ),
             ],
             options={
-                "verbose_name": "كليم",
-                "verbose_name_plural": "الكليمات",
+                "verbose_name": "بلاغ",
+                "verbose_name_plural": "البلاغات",
                 "ordering": ["-opened_at", "-id"],
             },
         ),
@@ -308,7 +308,7 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "enabled",
-                    models.BooleanField(default=True, verbose_name="الكليم شغال"),
+                    models.BooleanField(default=True, verbose_name="البلاغات شغالة"),
                 ),
                 (
                     "score_on",
@@ -368,14 +368,14 @@ class Migration(migrations.Migration):
                             django.core.validators.MinValueValidator(1),
                             django.core.validators.MaxValueValidator(365),
                         ],
-                        verbose_name="كليمات آخر (يوم) كإثبات",
+                        verbose_name="بلاغات آخر (يوم) كإثبات",
                     ),
                 ),
                 (
                     "department",
                     models.ForeignKey(
                         blank=True,
-                        help_text="الدرجة بتتنقل عليها، وبنودها المفتوحة بتظهر جنب الكليمات.",
+                        help_text="الدرجة بتتنقل عليها، وبنودها المفتوحة بتظهر جنب البلاغات.",
                         null=True,
                         on_delete=django.db.models.deletion.SET_NULL,
                         related_name="+",
@@ -387,7 +387,7 @@ class Migration(migrations.Migration):
                     "evidence_item",
                     models.ForeignKey(
                         blank=True,
-                        help_text="عدد كليمات الفرع بيظهر جنبه للمشرف كإثبات جاهز.",
+                        help_text="عدد بلاغات الفرع بيظهر جنبه للمشرف كإثبات جاهز.",
                         null=True,
                         on_delete=django.db.models.deletion.SET_NULL,
                         related_name="+",
@@ -397,8 +397,8 @@ class Migration(migrations.Migration):
                 ),
             ],
             options={
-                "verbose_name": "إعدادات الكليم",
-                "verbose_name_plural": "إعدادات الكليم",
+                "verbose_name": "إعدادات البلاغات",
+                "verbose_name_plural": "إعدادات البلاغات",
             },
         ),
         migrations.RunPython(start, take_back),

@@ -316,7 +316,7 @@ ROUTES = [
     ("early-warnings", "api_early_warnings", early_warnings, "Branches whose rating dropped (kind score: before / now "
      "in %, span = visits) or whose complaints rose (kind complaints: usual / now, span = days), open and ended lately",
      []),
-    ("claims", "api_claims", claims, "Faults the branches reported to maintenance («الكليم»), newest first: state, "
+    ("claims", "api_claims", claims, "Faults the branches reported to maintenance («البلاغات»), newest first: state, "
      "urgency, dates, whether it is late, its log and the reports whose score moved to maintenance because of it",
      [("branch", "integer", "branch id"), ("state", "string", "new | working | parts | fixed | closed"),
       ("limit", "integer", "max 500"), ("offset", "integer", "")]),

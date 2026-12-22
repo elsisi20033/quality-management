@@ -1,4 +1,4 @@
-"""«الإعدادات › الكليم»: the maintenance department, the visit, the hours of each urgency and the alerts."""
+"""«الإعدادات › البلاغات»: the maintenance department, the visit, the hours of each urgency and the alerts."""
 from django import forms
 from django.contrib import messages
 from django.shortcuts import redirect, render
@@ -58,7 +58,7 @@ def claim_settings(request):
     if request.method == "POST" and form.is_valid() and urgencies.is_valid():
         form.save()
         urgencies.save()
-        messages.success(request, "اتحفظت إعدادات الكليم.")
+        messages.success(request, "اتحفظت إعدادات البلاغات.")
         return redirect("claim_settings")
     return render(request, "quality/claims/settings.html", {
         "form": form, "sections": form.sections(), "urgencies": urgencies})

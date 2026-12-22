@@ -1,4 +1,4 @@
-"""«كليم جديد»: opening a claim for a branch, with a warning when one is already open about the same thing."""
+"""«بلاغ جديد»: opening a claim for a branch, with a warning when one is already open about the same thing."""
 from django.contrib import messages
 from django.shortcuts import redirect, render
 
@@ -47,7 +47,7 @@ def _same_open(branch, equipment, item):
 def claim_new(request):
     s = ClaimSettings.get()
     if not is_ready(s):
-        messages.error(request, "الكليم لسه متظبطش: لازم تتحدد إدارة الصيانة من الإعدادات الأول.")
+        messages.error(request, "البلاغات لسه متظبطتش: لازم تتحدد إدارة الصيانة من الإعدادات الأول.")
         return redirect("claims")
     branches = list(allowed_branches(request.user, Branch.objects.filter(active=True)))
     picked = request.POST.get("branch") or request.GET.get("branch")
@@ -76,7 +76,7 @@ def claim_new(request):
         if not errors and not same:
             claim = open_claim(request.user, branch, photos, equipment=d["equipment"][:120], problem=d["problem"],
                                interim=d["interim"], item=item, urgency=urgency)
-            messages.success(request, "الكليم اتبعت للصيانة.")
+            messages.success(request, "البلاغ اتبعت للصيانة.")
             return redirect("claim_detail", pk=claim.pk)
     known = sorted(set(Claim.objects.filter(branch=branch).values_list("equipment", flat=True))) if branch else []
     return render(request, "quality/claims/form.html", {

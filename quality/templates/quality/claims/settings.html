@@ -1,12 +1,12 @@
 {% extends "quality/base.html" %}
 {% load alert_tags quality_tags %}
-{% comment %}«الإعدادات › الكليم» (claims/setup_page.py).{% endcomment %}
-{% block title %}الكليم — الإعدادات{% endblock %}
+{% comment %}«الإعدادات › البلاغات» (claims/setup_page.py).{% endcomment %}
+{% block title %}البلاغات — الإعدادات{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% asset 'settings.css' %}"><link rel="stylesheet" href="{% asset 'claims.css' %}">{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>🛠 الكليم</h1><p>مين يفتح كليم ومين يرد عليه بيتحددوا من صلاحيات <a href="{% url 'org' %}">الوظايف</a>.</p></div>
-  {% if perm.claim.view %}<div class="head-acts"><a class="btn ghost" href="{% url 'claims' %}">الكليمات</a></div>{% endif %}
+  <div><h1>🛠 البلاغات</h1><p>مين يفتح بلاغ ومين يرد عليه بيتحددوا من صلاحيات <a href="{% url 'org' %}">الوظايف</a>.</p></div>
+  {% if perm.claim.view %}<div class="head-acts"><a class="btn ghost" href="{% url 'claims' %}">البلاغات</a></div>{% endif %}
 </div>
 {% if form.errors or urgencies.total_error_count %}<div class="note-box forced">⚠️ فيه حاجات محتاجة تتصلّح تحت.</div>{% endif %}
 <form method="post" novalidate>{% csrf_token %}
