@@ -8,8 +8,6 @@ BEFORE, AFTER = "0081_complaint_time_settings", "0086_drop_rejects_to"
 
 
 class OnePlaceMigrationTests(TransactionTestCase):
-    serialized_rollback = True   # put the data the migrations add back for the tests after this one
-
     def migrate(self, name):
         executor = MigrationExecutor(connection)
         executor.migrate([("quality", name)])
