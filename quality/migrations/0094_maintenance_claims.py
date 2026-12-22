@@ -48,7 +48,7 @@ def take_back(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("quality", "0089_early_warnings"),
+        ("quality", "0093_delivery_replies"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
