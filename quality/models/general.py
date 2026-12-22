@@ -113,6 +113,11 @@ class GeneralSettings(models.Model):
     export_keep_days = _num("التقرير الجاهز يفضل موجود (يوم)", 7, 1, 90, "بعدها الملف بيتمسح لوحده.")
     export_stuck_min = _num("يتحسب إنه وقف لو بيتجهز أكتر من (دقيقة)", 20, 2, 240,
                             "زي لو السيرفر اتقفل وهو بيجهزه: بيتقال للشخص إنه محصلش ويطلبه تاني.")
+    # opening pages with no connection (offline_visits.py)
+    offline_visits = _num("عدد الزيارات المحفوظة على الموبايل", 10, 0, 50,
+                          "الزيارات اللي الشخص فتحها أو عملها الأول، وبعدها أحدث زيارات يقدر يشوفها. 0 = مقفولة.")
+    offline_hours = _num("النسخ المحفوظة تتجدد كل (ساعة)", 6, 1, 168,
+                         "وكمان الزيارة اللي بتتفتح والنت شغال نسختها بتتجدد على طول.")
     # the server's limits (warning, danger) per reading
     server_limits = models.JSONField("حدود موارد الجهاز", default=_server_limits, blank=True)
     updated_at = models.DateTimeField(auto_now=True)

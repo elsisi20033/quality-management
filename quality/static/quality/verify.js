@@ -39,6 +39,19 @@
     else Q.note('📤 اتحفظ على الموبايل، وهيترفع لوحده لما النت يرجع.', 'info');
   }
 
+  // answers of this visit still waiting on the phone (the page was opened again before they uploaded): show them
+  Q.waitingFor(form.getAttribute('action')).then((items) => {
+    const sent = new Map(items.flatMap((it) => it.entries));
+    rows.forEach((row) => {
+      const id = row.dataset.action;
+      if (!sent.has('verify_' + id)) return;
+      row.querySelectorAll('input[type=radio]').forEach((x) => { x.checked = x.value === sent.get('verify_' + id); });
+      row.querySelector('.input').value = sent.get('verify_note_' + id) || '';
+      last.set(row, answer(row));
+      queued = true;
+    });
+  });
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const changed = changedRows();

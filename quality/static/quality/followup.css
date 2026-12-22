@@ -87,3 +87,9 @@
 .dept-row[open]{background:var(--surface-2);border-radius:12px;padding:4px 10px;margin:4px 0}
 .dept-kind-cause{background:var(--accent-soft);color:var(--mid-ink)}
 .dept-month{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+
+/* visits opened with no connection (offline-visits.js) */
+.kept-foot{flex-wrap:wrap;gap:6px 10px;align-items:center}
+.needs-net,.needs-net:hover{opacity:.5;cursor:not-allowed;box-shadow:none;transform:none}
+.needs-net-note{flex-basis:100%;margin:0}
+.photo-later{display:inline-block;padding:10px 12px;border:1.5px dashed var(--line);border-radius:12px;color:var(--ink-2);font-size:13px}

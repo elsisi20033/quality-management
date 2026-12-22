@@ -1,0 +1,16 @@
+{% extends "quality/base.html" %}
+{% comment %}Shown by the phone in place of a page it can't open with no connection (offline_visits.py). The phone keeps
+a copy of this page; offline-visits.js fills in the visits kept there.{% endcomment %}
+{% load quality_tags %}
+{% block title %}زيارات محفوظة على الموبايل — إدارة الجودة{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>زيارات محفوظة على الموبايل</h1><p id="keptHint">بتفتح من غير نت.</p></div>
+  {% if new_entry %}<a class="btn" href="{{ new_entry.url }}">+ {{ new_entry.label }}</a>{% endif %}
+</div>
+<div class="grid cards" id="keptVisits"></div>
+<div class="card empty" id="keptNone" hidden>
+  <h3>مفيش زيارات محفوظة</h3>
+  <p class="muted">بتتحفظ لوحدها وإنت فاتح البرنامج والنت شغال.</p>
+</div>
+{% endblock %}

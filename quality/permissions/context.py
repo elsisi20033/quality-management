@@ -62,11 +62,18 @@ def context(request):
         # branches whose empty form the phone keeps for offline use (only for people who fill reports in)
         "offline_forms": ",".join(str(pk) for pk in own_branches(user).filter(active=True).values_list("pk", flat=True))
         if user.is_authenticated and report_choices(user) else "",
+        # the page is being copied for the phone, to open later with no connection (offline_visits.py)
+        "offline_copy": _is_copy(request),
         # «الإعدادات العامة» (grades, photos …) for the pages that show them
         "general": SimpleLazyObject(_general),
         # the app's name, color and logo (quality/brand.py)
         **brand.context(),
     }
+
+
+def _is_copy(request):
+    from ..offline_visits import is_copy
+    return is_copy(request)
 
 
 def _general():

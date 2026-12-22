@@ -1,11 +1,13 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from . import alerts, audit, brand, builder, causes, exports, complaints, general_page, hub, insights, monitor, monthly, monthly_summary, owned, push, pwa, suppliers, accounts, analysis, api, api_more, approval, department_board, digest, readings, oauth, plans, presence, security, tracking, views
+from . import alerts, audit, brand, builder, causes, exports, complaints, general_page, hub, insights, monitor, monthly, monthly_summary, offline_visits, owned, push, pwa, suppliers, accounts, analysis, api, api_more, approval, department_board, digest, readings, oauth, plans, presence, security, tracking, views
 
 urlpatterns = [
     path("", views.home, name="home"),
     path("sw.js", pwa.service_worker, name="service_worker"),
+    path("offline/", offline_visits.offline_page, name="offline_page"),
+    path("offline/visits/", offline_visits.offline_visits, name="offline_visits"),
     path("manifest.webmanifest", brand.manifest, name="manifest"),
     path("brand/logo.png", brand.logo, name="brand_logo"),
     path("brand/<str:name>.png", brand.icon, name="brand_icon"),
