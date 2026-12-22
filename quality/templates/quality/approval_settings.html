@@ -45,7 +45,7 @@
     {% for x in extras %}
     <details class="set-step" id="part-{{ x.key }}"{% if x.wrong %} open{% endif %}>
       <summary class="set-line"><span class="set-txt"><b>{{ x.title }}</b>{% if x.key == "hours" %}<small>{% if not pol.working_days %}الساعات بتتحسب كل الأيام{% elif days_off %}الساعات أيام عمل، من غير {{ days_off }}{% else %}مفيش أيام إجازة متحددة{% endif %}</small>{% elif x.help %}<small>{{ x.help }}</small>{% endif %}</span></summary>
-      <div class="set-body">{% for r in x.fields %}{% include "quality/settings/_row.html" %}{% endfor %}</div>
+      <div class="set-body">{% for r in x.fields %}{% include "quality/settings/_row.html" %}{% if r.f.name == "dept_choice" %}{% include "quality/approval/_choice_depts.html" %}{% endif %}{% endfor %}</div>
     </details>
     {% endfor %}
   </div>

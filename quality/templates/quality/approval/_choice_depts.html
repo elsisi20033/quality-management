@@ -1,0 +1,3 @@
+{# The departments the branch can pick in «المشكلة تبع إدارة تانية» (approval/settings_page.py saves them). #}
+<div class="set-row stacked" id="choice-depts"><b>الإدارات اللي الفرع يختار منها</b><small>لو مفيش حاجة متعلّمة: كل الإدارات الشغالة بتظهر للفرع.</small>
+  <div class="chips">{% for d in all_depts %}<label class="chip-chk"><input type="checkbox" name="choice_depts" value="{{ d.pk }}" {% if d.pk in pol.choice_depts %}checked{% endif %}> {{ d }}</label>{% endfor %}</div></div>

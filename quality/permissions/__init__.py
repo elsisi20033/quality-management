@@ -15,7 +15,7 @@ from .caps import (
 )
 from .roles import (
     role_of, _roles, forget_roles, roles, role_name, role_caps, role_choices, DEPT_PREFIX, department_choices,
-    department_jobs, expand_jobs, descendants, ancestors, managers_of,
+    department_jobs, own_jobs, department_family, expand_jobs, descendants, ancestors, managers_of,
     caps_of, _VIEW_AREAS, with_view, can, can_mcp,
 )
 from .scope import (

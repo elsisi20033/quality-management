@@ -33,6 +33,8 @@ def data_approval_settings(bqs, user=None):
                           "ops_passes_on": pol.ops_auto_pass},
             "reminders": {"remind_before_hours": pol.capa_remind_hours, "close_after_hours": pol.capa_close_hours},
             "cause_types": pol.cause_types, "send_to_department": pol.dept_routing,
+            "branch_picks_department": {"on": pol.dept_choice, "sent_after_review": pol.dept_after_review,
+                                        "departments": pol.choice_depts or "all"},
             "department_items": {"sent_to_department": pol.owned_route, "answer_reviewed": pol.owned_review},
             "check_done_next_visit": pol.verify, "effect_days": pol.effect_days,
             "repeat_silence": {"visits": pol.habit_count, "in_days": pol.habit_days},

@@ -1,21 +1,34 @@
 """The department's answer to a corrective-action item sent to it because of its cause type, and who sees which
 department's items. The items themselves are listed on «الاعتماد» (approval/dept_part.py); the old page
 «بنود الإدارات» sends there. The people of a department answer their own department's items (in the branches they
-see); whoever may open «إعدادات الاعتماد» (the quality manager) sees every department's."""
+see) and see those of the departments under it; whoever may open «إعدادات الاعتماد» (the quality manager) sees every department's."""
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from ..models import CorrectiveAction
-from ..permissions import allowed_branches, can, require, role_of, roles
+from ..models import CorrectiveAction, Department
+from ..permissions import allowed_branches, can, own_jobs, require, role_of, roles
 
 
 def own_department(user):
     """The id of the department of this person's job, or None."""
     r = roles().get(role_of(user))
     return r.department_id if r else None
+
+
+def seen_departments(user):
+    """The ids of the departments whose items this person sees: their own and the ones under it."""
+    own = own_department(user)
+    return {own, *Department.objects.filter(parent_id=own).values_list("pk", flat=True)} if own else set()
+
+
+def answers_for(user):
+    """The ids of the departments whose items this person answers: their own, and the ones under it that have no jobs
+    yet (nobody else would answer them)."""
+    own = own_department(user)
+    return {pk for pk in seen_departments(user) if pk == own or not own_jobs(pk)}
 
 
 def sees_all(user):
@@ -31,8 +44,8 @@ def dept_items(request):
     return redirect(approvals_link("done" if request.GET.get("state") == "done" else "open", request.GET.get("dept")))
 
 
-def _may_answer(user, a, mine, every):
-    return can(user, "dept_items.edit") and (every or a.dept_id == mine)
+def _may_answer(user, a):
+    return can(user, "dept_items.edit") and (sees_all(user) or a.dept_id in answers_for(user))
 
 
 @require_POST
@@ -43,7 +56,7 @@ def dept_item_answer(request, pk):
                           pk=pk, dept__isnull=False, dept_done_at__isnull=True)
     if not allowed_branches(request.user).filter(pk=a.evaluation.branch_id).exists():
         raise PermissionDenied
-    if not _may_answer(request.user, a, own_department(request.user), sees_all(request.user)):
+    if not _may_answer(request.user, a):
         raise PermissionDenied
     reply = request.POST.get("reply", "").strip()[:2000]
     back = request.POST.get("next") or reverse("approvals")

@@ -1,5 +1,5 @@
 /* The corrective action page (capa.html). Two parts:
-   1. What every visitor of the page uses: the photo viewer, the reviewer's boxes, the objection box, the ready
+   1. What every visitor of the page uses: the photo viewer, the reviewer's boxes, the ready
       answers.
    2. «بند بند» (the form has data-steps, a setting in «إعدادات الاعتماد»): a list of the items with what each still
       needs; a tap opens one item alone. Leaving an item saves it, a photo is uploaded as soon as it is picked, and
@@ -14,11 +14,6 @@
   lb.addEventListener('click',()=>lb.close());
   document.querySelectorAll('[data-bad]').forEach(c=>c.addEventListener('change',()=>{
     const t=c.closest('.capa-review').querySelector('textarea'); t.hidden=!c.checked; if(c.checked) t.focus();
-  }));
-  document.querySelectorAll('[data-dispute-toggle]').forEach(c=>c.addEventListener('change',()=>{
-    const box=c.closest('[data-dispute]'), body=box.querySelector('.capa-dispute-body');
-    body.hidden=!c.checked; box.nextElementSibling.toggleAttribute('data-dimmed', c.checked);
-    if(c.checked) body.querySelector('textarea').focus();
   }));
   document.querySelectorAll('[data-dreview]').forEach(box=>box.querySelectorAll('input[type=radio]').forEach(r=>r.addEventListener('change',()=>{
     const t=box.querySelector('textarea'), no=box.querySelector('input[value="0"]').checked; t.hidden=!no; if(no) t.focus();
@@ -102,7 +97,7 @@
     savedNote('بيتحفظ…');
     return post(card.dataset.save, body).then((item) => {
       showState(item);
-      card.querySelectorAll('input[name^="del_aphoto_"]:checked').forEach((c) => c.closest('.thumb').remove());
+      card.querySelectorAll('input[name^="del_"]:checked').forEach((c) => c.closest('.thumb').remove());
       savedNote('اتحفظ ✓');
     }).catch(() => { card.dataset.dirty = '1'; savedNote('مااتحفظش، دوس «حفظ» تحت'); });
   }
@@ -118,8 +113,9 @@
       chain = chain.then(() => shrinkPhoto(f)).then((small) => {
         const body = new FormData();
         body.append('photo', small, small.name);
+        if (sent.name.startsWith('dphoto_')) body.append('kind', 'dispute');   // a photo with the objection
         return post(card.dataset.photo, body).then((data) => {
-          addSavedThumb(card, data.photo);
+          addSavedThumb(sent, data.photo);
           showState(data);
         }).catch((err) => { keep.push(f); savedNote((err && err.error) || 'الصورة مارفعتش، هتترفع مع «حفظ»'); });
       });
@@ -135,15 +131,15 @@
     });
   }
 
-  function addSavedThumb(card, photo) {
-    const picker = card.querySelector('[data-picker]');
+  function addSavedThumb(sent, photo) {
+    const picker = sent.closest('[data-picker]');
     const thumb = document.createElement('label');
     thumb.className = 'thumb';
     thumb.title = 'اضغط علشان تشيلها';
-    thumb.innerHTML = '<img alt="بعد التصحيح"><input type="checkbox" value=""><span class="x">شيل</span>';
+    thumb.innerHTML = '<img alt=""><input type="checkbox" value=""><span class="x">شيل</span>';
     thumb.querySelector('img').src = photo.url;
     const box = thumb.querySelector('input');
-    box.name = 'del_aphoto_' + card.dataset.item;
+    box.name = 'del_' + sent.name;
     box.value = photo.id;
     picker.before(thumb);
   }
@@ -247,8 +243,9 @@
       clearTimeout(timer);
       timer = setTimeout(() => saveItem(card), 1500);
     });
-    const sent = card.querySelector('[data-picked]');
-    if (sent) sent.addEventListener('change', () => { if (!sent.dataset.uploading) uploadPhotos(card, sent); });
+    card.querySelectorAll('[data-picked]').forEach((sent) => {   // after the fix, and with the objection
+      sent.addEventListener('change', () => { if (!sent.dataset.uploading) uploadPhotos(card, sent); });
+    });
   });
 
   const start = location.hash.match(/^#item-(\d+)$/);

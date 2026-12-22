@@ -2,10 +2,24 @@
    Colours come from the theme (var(--…)), so the page reads well in the light and the dark theme. */
 
 /* an objection, a rejection or a newer visit's note on one item */
-.capa-dispute,.capa-dispute-review{margin:10px 0;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;display:grid;gap:8px}
-.capa-dispute-body{display:grid;gap:8px}
-.capa-dispute-body[hidden],.capa-review textarea[hidden],.capa-dispute-review textarea[hidden]{display:none}
-.capa-grid[data-dimmed]{opacity:.45}
+.capa-dispute-review{margin:10px 0;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;display:grid;gap:8px}
+.capa-review textarea[hidden],.capa-dispute-review textarea[hidden]{display:none}
+/* «هترد إزاي على البند ده؟»: the three answers, and the questions of the one picked */
+.capa-answers{border:0;margin:14px 0 0;padding:0;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:8px}
+.capa-answers legend{font-weight:700;padding:0;margin-bottom:8px}
+.capa-answer{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);cursor:pointer}
+.capa-answer>span:last-child{min-width:0}
+.capa-answer b,.capa-answer small{display:block}
+.capa-answer small{color:var(--ink-2);font-size:13px}
+.capa-answer input{flex:none;margin:0;width:20px;height:20px;accent-color:var(--brand)}
+.capa-answer:has(input:checked){border-color:var(--brand);background:var(--brand-soft)}
+.capa-answer:has(input:focus-visible){outline:2px solid var(--brand);outline-offset:1px}
+.capa-panel{display:none;margin-top:12px}
+.capa-panel>.field{margin-bottom:10px}
+.capa-panel>.muted{margin:0;font-size:14px}
+.capa-item:has(input[value="action"]:checked) [data-panel="action"],
+.capa-item:has(input[value="dept"]:checked) [data-panel="dept"],
+.capa-item:has(input[value="dispute"]:checked) [data-panel="dispute"]{display:block}
 .capa-disp{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--surface-2);line-height:1.7}
 .capa-disp.ok{background:var(--good-soft)}
 .capa-disp.no{background:var(--bad-soft)}
@@ -57,8 +71,8 @@
 .capa-steps.capa-one .capa-item.open{display:block;margin-top:0}
 .capa-steps.capa-one [data-overview],.capa-steps.capa-one .capa-help{display:none}
 .capa-steps .capa-item.open [data-step-only]{display:flex}
-.capa-step-head{align-items:center;gap:10px;margin:-4px 0 10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
-.capa-step-head b{flex:1}
+.capa-step-head{flex-wrap:wrap;align-items:center;gap:10px;margin:-4px 0 10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.capa-step-head b{flex:1;white-space:nowrap}
 .capa-step-foot{justify-content:flex-end;margin-top:14px}
 .capa-step-foot .btn{flex:1;min-height:48px;font-size:16px}
 

@@ -6,7 +6,7 @@
     <div class="field"><label>الأيقونة</label><input class="input rt-icon" name="icon" value="{{ t.icon|default:'📋' }}" maxlength="8" aria-label="الأيقونة"></div>
     <div class="field"><label>تبع إدارة</label><select class="input" name="department">
       <option value="">— من غير إدارة —</option>
-      {% for d in rt_departments %}<option value="{{ d.pk }}" {% if t.department_id == d.pk %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></div>
+      {% for d in rt_departments %}<option value="{{ d.pk }}" {% if t.department_id == d.pk %}selected{% endif %}>{{ d.full_name }}</option>{% endfor %}</select></div>
   </div>
   {% if t.builtin %}
   <p class="muted">ده من التقارير الأساسية في البرنامج: بتقدر تغيّر اسمه وأيقونته بس، وقواعده (بيتعمل كل قد إيه ومين يشوف تقاريره) ثابتة. مين يعمله ويعتمده: من صلاحيات الوظايف.</p>

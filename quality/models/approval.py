@@ -34,10 +34,19 @@ class CorrectiveAction(models.Model):
     """The branch manager's corrective action for one problem (an item rated 0 or 1) of an approved quality visit,
     and the quality manager's review of it."""
 
+    # «هترد إزاي على البند ده؟»: the three answers. An objection waiting for its reply is `dispute` below, and once it
+    # is rejected the branch picks again (see `mode`)
+    ANSWERS = [("", "لسه"), ("action", "إجراء تصحيحي"), ("dept", "المشكلة تبع إدارة تانية"),
+               ("dispute", "اعتراض على التقييم")]
     REVIEWS = [("", "لسه"), ("accepted", "مقبول"), ("rejected", "مرفوض")]
 
     evaluation = models.ForeignKey(Evaluation, on_delete=models.CASCADE, related_name="actions")
     line = models.OneToOneField(EvaluationLine, on_delete=models.CASCADE, related_name="action")
+    answer = models.CharField("نوع الرد", max_length=10, choices=ANSWERS, blank=True, default="")
+    # «المشكلة تبع إدارة تانية»: the department the branch picked and why (it is sent there by causes/routing.py)
+    picked_dept = models.ForeignKey(Department, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+                                    verbose_name="الإدارة المسؤولة")
+    dept_reason = models.TextField("أسباب إنها تخص الإدارة", blank=True)
     cause = models.TextField("السبب", blank=True)
     immediate = models.TextField("الإجراء الفوري", blank=True)
     preventive = models.TextField("الإجراء الوقائي", blank=True)
@@ -101,6 +110,34 @@ class CorrectiveAction(models.Model):
 
     FIELDS = ("cause", "immediate", "preventive", "owner", "due")
 
+    @property
+    def mode(self):
+        """How this item is answered now: «dispute», «dept», «action», or "" when nothing was picked yet."""
+        if self.dispute == "open":
+            return "dispute"
+        if self.answer in ("action", "dept"):
+            return self.answer
+        # actions written before the three answers existed have no `answer`
+        written = self.cause or self.immediate or self.preventive or self.cause_type_id or self.fix_photos
+        return "action" if written else ""
+
+    @property
+    def fix_photos(self):
+        """«دليل التنفيذ»: the photos after the fix."""
+        return [p for p in self.photos.all() if not p.for_dispute]
+
+    @property
+    def dispute_photos(self):
+        """The photos that support the objection."""
+        return [p for p in self.photos.all() if p.for_dispute]
+
+    def drop_unused(self):
+        """Empties what was written under an answer the branch didn't send in the end (called on sending)."""
+        if self.mode == "dept":
+            self.cause, self.immediate, self.preventive, self.cause_type = "", "", "", None
+        elif self.mode == "action":
+            self.picked_dept, self.dept_reason = None, ""
+
     def missing(self, need_photo=False, need_type=False, to_dept=False):
         """Labels of what is still empty (and the after-fix photo, when the settings require it, and the cause type
         when the list is on). Nothing while the item's rating is disputed, once a dispute took it out of the
@@ -108,11 +145,14 @@ class CorrectiveAction(models.Model):
         doesn't need a preventive action from the branch: the department answers it."""
         if self.superseded or self.dispute == "open" or (self.dispute == "accepted" and not self.line.problem):
             return []
+        if self.mode == "dept":
+            return ([] if self.picked_dept_id else ["الإدارة المسؤولة"]) + (
+                [] if self.dept_reason else ["أسباب إنها تخص الإدارة"])
         fields = [f for f in self.FIELDS if not (f == "preventive" and (to_dept or self.dept_id))]
         out = [self._meta.get_field(f).verbose_name for f in fields if not getattr(self, f)]
         if need_type and not self.cause_type_id:
             out.insert(0, "نوع السبب")
-        if need_photo and not self.photos.exists():
+        if need_photo and not self.fix_photos:
             out.append("صورة بعد التصحيح")
         return out
 
@@ -127,9 +167,10 @@ class CorrectiveAction(models.Model):
 
 
 class ActionPhoto(models.Model):
-    """«دليل التنفيذ»: a photo of the place after the fix."""
+    """«دليل التنفيذ»: a photo of the place after the fix, or a photo that supports an objection (`for_dispute`)."""
 
     action = models.ForeignKey(CorrectiveAction, on_delete=models.CASCADE, related_name="photos")
+    for_dispute = models.BooleanField("صورة مع الاعتراض", default=False)
     image = models.ImageField("صورة", upload_to=photo_path, width_field="width", height_field="height")
     width = models.PositiveIntegerField(null=True, editable=False)
     height = models.PositiveIntegerField(null=True, editable=False)
@@ -208,6 +249,14 @@ class ApprovalPolicy(models.Model):
         "البند يتبعت للإدارة المسؤولة عن السبب", default=True,
         help_text="لو نوع السبب ليه إدارة: البند بيتبعت لها ترد عليه، ومدير الفرع مش مطلوب منه إجراء وقائي فيه.")
     dept_hours = models.PositiveSmallIntegerField("مدة رد الإدارة على البند (ساعة)", default=48)
+    # «المشكلة تبع إدارة تانية»: the branch picks the department itself (causes/common.py, causes/routing.py)
+    dept_choice = models.BooleanField(
+        "الفرع يقدر يختار إدارة تانية مسؤولة عن المشكلة", default=True,
+        help_text="بيختار الإدارة ويكتب الأسباب بدل الإجراء التصحيحي. لو اتقفل: يكتب إجراء أو يعترض بس.")
+    dept_after_review = models.BooleanField(
+        "البند يوصل للإدارة بعد قبول المراجعة", default=True,
+        help_text="لو اتقفل: بيوصل للإدارة أول ما الفرع يبعت الرد، من غير ما يستنى المراجعة.")
+    choice_depts = models.JSONField(default=list, blank=True)   # department ids to pick from; empty = all active ones
     # items another department answers for (Item.department, e.g. delivery): quality/owned/
     owned_route = models.BooleanField(
         "بنود الإدارات تروح لإدارتها بعد الاعتماد", default=True,
