@@ -1,4 +1,4 @@
-{% load static quality_tags %}<!doctype html>
+{% load static quality_tags hub_tags %}<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -17,7 +17,7 @@
 {% block head %}{% endblock %}
 </head>
 <body{% if user.is_authenticated %} data-user="{{ user.pk }}"{% if offline_forms %} data-forms="{{ offline_forms }}"{% endif %}{% if perm.complaint.edit %} data-complaint-form="1"{% endif %}{% if shift %} data-shift="1" data-ping="{{ ping_seconds }}"{% endif %}{% endif %}>
-{% with u=request.resolver_match.url_name %}
+{% settings_back as back %}{% with u=request.resolver_match.url_name %}
 <header class="topbar"><div class="in">
   <a class="logo" href="/">{% if brand_logo %}<i class="has-img"><img src="{{ brand_logo }}" alt="الشعار"></i>{% else %}<i>
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M12 3l7 4v5c0 4.5-3 8-7 9-4-1-7-4.5-7-9V7z"/></svg>
@@ -30,13 +30,13 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>اللوحة</a>
 {% if perm.reports %}    <a href="{% url 'list' %}" class="{% if u == 'list' or u == 'detail' or u == 'complaints' or u == 'complaint_detail' or u == 'complaint_edit' %}on{% endif %}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>التقييمات</a>{% endif %}
-    {% if perm.approvals.view or perm.dept_items.view %}<a href="{% url 'approvals' %}" class="{% if u == 'approvals' or u == 'capa' or u == 'approval_settings' %}on{% endif %}">
+    {% if perm.approvals.view or perm.dept_items.view %}<a href="{% url 'approvals' %}" class="{% if u == 'approvals' or u == 'capa' %}on{% endif %}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/></svg>الاعتماد</a>{% endif %}
     {% if perm.supplier.view %}<a href="{% url 'suppliers' %}" class="{% if u == 'suppliers' or u == 'supplier_new' or u == 'supplier_detail' or u == 'supplier_edit' %}on{% endif %}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 5h14v11H1zM15 9h4l4 4v3h-8z"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="18.5" cy="18.5" r="2"/></svg>الموردين</a>{% endif %}
     {% if not perm.reports and perm.complaint.view or not perm.reports and perm.complaint.edit %}<a href="{% url 'complaints' %}" class="{% if u == 'complaints' or u == 'complaint_detail' or u == 'complaint_edit' %}on{% endif %}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>الشكاوى</a>{% endif %}
-    {% if perm.settings %}<a href="{% url 'settings' %}" class="{% if u == 'settings' or u == 'setup' or u == 'supplier_data' or u == 'complaint_settings' %}on{% endif %}">
+    {% if perm.settings %}<a href="{% url 'settings' %}" class="{% if u == 'settings' or back %}on{% endif %}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>الإعدادات</a>{% endif %}
   </nav>{% endif %}
   {% if not must_change %}<a class="bell{% if unread %} has{% endif %}" href="{% url 'notifications' %}" title="التنبيهات" aria-label="التنبيهات{% if unread %} ({{ unread }} جديد){% endif %}">
@@ -90,7 +90,7 @@
   {% if capa_todo|length > 4 %}<span class="muted">و{{ capa_todo|length|add:"-4" }} كمان في «الاعتماد»</span>{% endif %}
 </div></section>
 {% endif %}
-<main>{% block content %}{% endblock %}</main>
+<main>{% if back %}<a class="set-back" href="{{ back.url }}">→ الإعدادات{% if back.title %} › {{ back.title }}{% endif %}</a>{% endif %}{% block content %}{% endblock %}</main>
 <script>
 // phones: the bottom nav is 1 or 2 lines tall (long labels wrap), so tell the CSS its real height;
 // sticky action bars (CAPA send/accept, entry dock) sit above it instead of under it

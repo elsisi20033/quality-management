@@ -2,8 +2,7 @@
 {% load alert_tags %}
 {% block title %}الحماية وسجل الدخول — إدارة الجودة{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>🛡 الحماية وسجل الدخول</h1><p>بيمنع البرامج الآلية اللي بتشتغل بحساب حقيقي وبتراقب التقارير، وبيوريك كل دخول اتعمل ومنين.</p></div>
-  <a class="btn ghost" href="{% url 'settings' %}">الإعدادات</a></div>
+<div class="page-head"><div><h1>🛡 الحماية وسجل الدخول</h1><p>بيمنع البرامج الآلية اللي بتشتغل بحساب حقيقي وبتراقب التقارير، وبيوريك كل دخول اتعمل ومنين.</p></div></div>
 
 {% if stopped %}
 <div class="card" style="margin-top:14px;border-color:var(--bad, #c0392b)">
@@ -59,7 +58,7 @@
 </form>
 
 <div class="card" style="margin-top:14px;overflow-x:auto">
-  <h3>سجل الدخول</h3>
+  <h3 id="log">سجل الدخول</h3>
   {% if rows %}
   <table class="table stack">
     <thead><tr><th>الوقت</th><th>الحساب</th><th>إيه اللي حصل</th><th>الجهاز</th><th>العنوان</th><th>الدولة</th></tr></thead>

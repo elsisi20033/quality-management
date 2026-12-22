@@ -5,7 +5,6 @@
 {% with ed=perm.complaint_data.edit dl=perm.complaint_data.delete %}
 <div class="page-head">
   <div><h1>💬 إعدادات الشكاوى</h1><p>كل القوايم اللي في شاشة الشكوى. الشكاوى القديمة بتفضل بالاسم اللي اتحفظت بيه حتى لو غيّرته. أي اختيار اتستخدم في شكوى بيتوقف بدل ما يتمسح. الفروع بتيجي من «الفروع والبنود» (فروع البيع النشطة).</p></div>
-  <a class="btn ghost" href="{% url 'settings' %}#set-complaints">← الإعدادات</a>
 </div>
 <nav class="rtabs" aria-label="أقسام إعدادات الشكاوى">{% for k, icon, title in tabs %}<a class="{% if k == tab %}on{% endif %}" href="?tab={{ k }}">{{ icon }} {{ title }}</a>{% endfor %}</nav>
 

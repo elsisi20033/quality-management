@@ -1,0 +1,3 @@
+{# Who approves the corrective action from operations: not the report's author, nor its approvers (they review it after). #}
+<div class="set-row stacked"><b>مين بيعتمد</b><small>أي حد متعلّم ومعاه الفرع، والمدير اللي فوقهم لو «المدير اللي فوق يقدر يخلّص خطوة اللي تحته» شغال.</small>
+  <div class="chips">{% for code, name in audiences %}{% if code != "author" and code != "approvers" %}<label class="chip-chk"><input type="checkbox" name="ops_reviewers" value="{{ code }}" {% if code in ops_chosen %}checked{% endif %}> {{ name }}</label>{% endif %}{% endfor %}</div></div>

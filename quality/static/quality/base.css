@@ -65,6 +65,7 @@ main{max-width:1080px;margin:0 auto;padding:22px 16px 140px}
 }
 
 /* ===== Page header ===== */
+.set-back{display:inline-flex;align-items:center;min-height:36px;margin:-8px 0 6px;font-size:14px;font-weight:700}   /* back to «الإعدادات» */
 .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
 .page-head h1{font-size:24px;font-weight:800}
 .page-head p{margin:4px 0 0;color:var(--ink-2)}

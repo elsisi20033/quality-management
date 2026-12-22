@@ -1,0 +1,14 @@
+{# «التصعيد»: when the corrective action is late, rejected again and again, or never written. #}
+<details class="set-step" id="escalation"{% if form.sector_rejects.errors or form.habit_count.errors or form.habit_days.errors %} open{% endif %}>
+  <summary class="set-line"><span class="set-txt"><b>التصعيد</b><small>{% if escalations.saved %}بعد {% for st in escalations.saved %}<bdi class="num">{{ st.hours }}</bdi>{% if not forloop.last %} و{% endif %}{% endfor %} ساعة من غير إجراء تصحيحي{% else %}مفيش تصعيد بالوقت{% endif %}</small></span></summary>
+  <div class="set-body">
+    <p class="muted">من اعتماد الزيارة لحد ما الإجراء يتبعت. فضّي خانة الساعات عشان تشيل خطوة.</p>
+    {% for st in escalations.saved %}{% include "quality/approval/_esc_step.html" %}{% endfor %}
+    {% if escalations.empty %}<details class="set-more"><summary>+ خطوة تصعيد كمان</summary>
+      {% for st in escalations.empty %}{% include "quality/approval/_esc_step.html" %}{% endfor %}</details>{% endif %}
+    <div class="set-row"><label for="id_sector_rejects"><b>{{ form.sector_rejects.label }}</b><small>{{ form.sector_rejects.help_text }}</small></label><span class="set-num">{{ form.sector_rejects }}<small>مرة</small></span></div>
+    {% include "quality/settings/_people.html" with label="تصعيد الرفض يروح لمين" note="" names=escalations.rejects chosen=pol.rejects_to field="rejects_to" %}
+    <div class="set-row"><label for="id_habit_count"><b>{{ form.habit_count.label }}</b><small>0 = من غير تصعيد</small></label><span class="set-num">{{ form.habit_count }}<small>مرة</small></span></div>
+    <div class="set-row"><label for="id_habit_days"><b>{{ form.habit_days.label }}</b></label><span class="set-num">{{ form.habit_days }}<small>يوم</small></span></div>
+  </div>
+</details>

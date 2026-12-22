@@ -6,7 +6,7 @@
   <div><h1>لوحة المتابعة</h1>
     <p class="num">من {{ start|date:"j F Y" }} إلى {{ end|date:"j F Y" }}</p></div>
   <div class="head-acts">{% if perm.targets.view %}<a class="btn ghost" href="{% url 'targets' %}{% if report != 'quality' %}?report={{ report }}{% endif %}">🎯 الأهداف</a>{% endif %}{% if perm.analysis.view %}<a class="btn ghost" href="{% url 'analysis' %}{% if report != 'quality' %}?report={{ report }}{% endif %}">🔬 تحليل البنود</a>{% endif %}
-{% if perm.general.edit %}<a class="btn ghost" href="{% url 'general_settings' %}#gen-dashboard" title="ترتيب أجزاء اللوحة">↕️ ترتيب اللوحة</a>{% endif %}
+{% if perm.general.edit %}<a class="btn ghost" href="{% url 'general_settings' %}?s=dashboard" title="ترتيب أجزاء اللوحة">↕️ ترتيب اللوحة</a>{% endif %}
   <a class="btn ghost" href="{% url 'list' %}?from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}{% if branch %}&branch={{ branch }}{% endif %}{% if report != 'quality' %}&report={{ report }}{% endif %}">التقييمات والتقارير ←</a></div>
 </div>
 {% if server_alerts %}<a class="card srv-alert{% for a in server_alerts %}{% if a.level == 'bad' %} bad{% endif %}{% endfor %}" href="{% url 'server' %}">

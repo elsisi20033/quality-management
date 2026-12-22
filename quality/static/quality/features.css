@@ -29,12 +29,6 @@ html[data-theme="dark"] .st-pending{background:rgba(59,130,246,.14);color:#a9c4f
 .q-row:last-child{border-bottom:0}
 .q-row:hover{background:var(--surface-2)}
 .q-row .q-main{display:flex;flex-direction:column;gap:2px}
-.pol-sec{margin-top:14px}
-.pol-sec .field{margin-top:10px}
-.pol-sec .chk{display:flex;gap:10px;align-items:flex-start;margin-top:10px}
-.pol-sec .chk input{width:20px;height:20px;margin-top:3px;flex:none}
-.pol-sec .hrs{display:flex;align-items:center;gap:8px}
-.pol-sec .hrs input{max-width:110px}
 .capa-help{margin:0 0 4px;padding:10px 14px;border-radius:12px;background:#eef4ff;color:#1e3a8a;font-size:14px}
 .capa-help summary{cursor:pointer;font-weight:700}
 .capa-help p{margin:8px 0 0;line-height:1.8}
@@ -75,19 +69,6 @@ html[data-theme="dark"] .capa-help{background:rgba(59,130,246,.14);color:#a9c4ff
 .chip-chk{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;cursor:pointer;background:var(--surface)}
 .chip-chk:has(input:checked){background:var(--brand-soft,#e8f0ff);border-color:var(--brand);color:var(--brand);font-weight:700}
 .chip-chk input{margin:0}
-.route-row{display:grid;grid-template-columns:minmax(180px,240px) 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
-.route-row:first-of-type{border-top:0}
-.route-row .ev b{display:block;font-size:14px}
-.route-row .ev small{color:var(--muted)}
-@media(max-width:720px){.route-row{grid-template-columns:1fr}}
-.esc-row{display:grid;grid-template-columns:120px 1fr auto;gap:10px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
-.esc-row .hrs{display:flex;align-items:center;gap:6px}
-.esc-row .hrs .input{width:72px}
-@media(max-width:720px){.esc-row{grid-template-columns:1fr}}
-.flow-line{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13.5px}
-.flow-line .st{border:1px solid var(--line);border-radius:10px;padding:5px 10px;background:var(--surface)}
-.flow-line .st.off{opacity:.45;text-decoration:line-through}
-.flow-line .ar{color:var(--muted)}
 
 /* report types: checklist items (done / not done), more tabs, the «new report type» form */
 .seg.chk{grid-template-columns:repeat(2,1fr)}
@@ -210,9 +191,6 @@ html[data-theme="dark"] .night-check{background:rgba(99,102,241,.18);color:#c3c5
 .set-card:hover{border-color:var(--brand);transform:translateY(-1px)}
 .set-card b{display:block;font-size:16px;margin-bottom:2px}
 .set-ico{font-size:26px;line-height:1}
-.set-jump{display:flex;flex-wrap:wrap;gap:8px;margin:-6px 0 18px}
-.set-jump .chip{text-decoration:none}
-.set-group{margin-bottom:26px;scroll-margin-top:80px}
 .set-head{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:800;margin:0 0 12px}
 .set-head small{display:block;font-size:13px;font-weight:400}
 @media(max-width:760px){.sup-filters{grid-template-columns:1fr 1fr}.sup-filters .acts{grid-column:1/-1}.sup-tbl{display:block;overflow-x:auto}}

@@ -11,7 +11,8 @@ from ..models import (
     report_types,
     rtype,
 )
-from ..permissions import can, report_cap, require
+from ..permissions import can, require
+from . import settings_steps
 
 # ---------- settings ----------
 
@@ -27,11 +28,19 @@ class PolicyForm(forms.ModelForm):
         exclude = ["updated_by", "kind", *ROUTING_FIELDS]
         labels = {"visit_approval": "اعتماد التقرير (من المعتمد)",
                   "capa_review": "مراجعة الإجراء التصحيحي (من المعتمد)",
+                  "working_days": "الساعات أيام العمل بس (من غير أيام الإجازة)",
                   "require_photo": "صورة إجبارية على أي بند تقييمه «خطأ»",
                   "approve_hours": "مدة الاعتماد (المعتمد)",
                   "fix_hours": "مدة تعديل التقرير المرفوض (صاحبه)",
-                  "review_hours": "مدة مراجعة الإجراء (المعتمد)"}
-        help_texts = {"visit_approval": "لو اتقفل: التقرير بيروح لمدير الفرع على طول بعد الحفظ"}
+                  "review_hours": "مدة مراجعة الإجراء (المعتمد)",
+                  "capa_remind_hours": "تذكير قبل ما المدة تخلص بـ",
+                  "capa_close_hours": "قفل الزيارة لو مفيش إجراء بعد",
+                  "dept_hours": "مدة رد الإدارة على البند",
+                  "effect_days": "المشكلة تتحسب رجعت لو اتكررت خلال",
+                  "habit_count": "لو الفرع قفل من غير إجراء تصحيحي", "habit_days": "ده لو حصل في آخر",
+                  "sector_rejects": "لو الإجراء اترفض"}
+        help_texts = {"visit_approval": "لو اتقفل: التقرير بيروح لمدير الفرع على طول بعد الحفظ",
+                      "working_days": "أيام الإجازة بتتحدد من «الإعدادات › أيام الإجازة والزيارة الليلية»."}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -132,60 +141,12 @@ def approval_settings(request):
                 messages.success(request, f"اتحفظت إعدادات اعتماد {rtype(kind).name}. المدد الجديدة بتتطبق على "
                                           "الخطوات اللي هتبدأ من دلوقتي.")
                 return redirect(reverse("approval_settings") + ("" if kind == "quality" else f"?report={kind}"))
-    f = form
-    sections = [
-        ("الاعتماد لـ" + rtype(kind).name, "", [f["enabled"]]),
-        ("مراحل الإجراء", "شغّل أو اقفل كل مرحلة: المرحلة المقفولة بتتعدّى والطلب بيروح للي بعدها، "
-                          "والزيارة بتتقفل بعد آخر مرحلة شغالة.",
-         [f["visit_approval"], f["capa"], f["ops_review"], f["capa_review"], f["require_photo"], f["capa_photo"]]),
-        ("المرحلة 2: اعتماد الزيارة", "لو المدة خلصت: يا تتعمد تلقائي، يا يوصل تنبيه «المدة خلصت» (من «التنبيهات» تحت).",
-         [f["approve_hours"], f["auto_approve"], f["fix_hours"]]),
-        ("المرحلة 3 و4: الإجراء التصحيحي", "", [f["capa_hours"], f["capa_remind_hours"], f["capa_close_hours"], f["review_hours"],
-                                               f["auto_accept"], f["capa_fix_hours"]]),
-        ("اعتماد التشغيل للإجراء التصحيحي", "بيشتغل لو «اعتماد الإجراء التصحيحي من التشغيل» متعلّم فوق. "
-                                             "الرفض بيرجّع البنود لمدير الفرع وبيتحسب في عدد مرات الرفض.",
-         [f["ops_hours"], f["ops_auto_pass"]]),
-        ("الغياب", "البديل بيتحدد من صفحة المستخدم الغايب («البديل وقت الغياب»): بياخد خطواته وتنبيهاته في المدة دي.",
-         [f["step_in"]]),
-        ("صفحة الإجراء التصحيحي", "شكل الصفحة لمدير الفرع وهو بيكتب الإجراء.", [f["capa_steps"], f["capa_shared"]]),
-        ("نوع السبب والإدارة المسؤولة", "القائمة وإدارة كل نوع بتتظبط من «الإعدادات › أنواع الأسباب». البنود اللي "
-                                        "بتتبعت للإدارات بتظهر في «بنود الإدارات».",
-         [f["cause_types"], f["dept_routing"], f["dept_hours"]]),
-        ("بنود مسؤولية الإدارات", "البند بياخد «الإدارة المسؤولة» من «الفروع والبنود» (زي التوصيل والتغليف "
-                                  "للدليفري): مابيدخلش في نسبة الفرع وبيطلع نسبة للإدارة لوحدها. مدة رد الإدارة هي "
-                                  "اللي فوق، وبنودها في «بنود الإدارات».",
-         [f["owned_route"], f["owned_review"]]),
-        ("بعد الإجراء التصحيحي", "التأكد من التنفيذ بيظهر في صفحة الزيارة الجديدة للي عملها. «فعالية الإجراء» بتظهر "
-                                 "في اللوحة والتقرير الأسبوعي.",
-         [f["verify"], f["effect_days"], f["habit_count"], f["habit_days"]]),
-        ("حساب الساعات", "", [f["working_days"]]),
-    ]
-    audiences = _audiences()
-    routes = [{"code": code, "label": label, "always": always, "chosen": workflow.route(pol, code)}
-              for code, label, always, _ in workflow.EVENTS]
-    steps = [*pol.steps(), *([{}] * max(1, MAX_STEPS - len(pol.steps())))][:MAX_STEPS]
     return render(request, "quality/approval_settings.html", {
-        "form": form, "sections": sections, "pol": pol, "errors": errors, "kind": kind,
+        "form": form, "pol": pol, "errors": errors, "kind": kind, "kind_label": rtype(kind).name, "chain": chain,
         "kinds": [(k, t.label, ApprovalPolicy.get(k).enabled) for k, t in report_types().items()],
-        "kind_label": rtype(kind).name, "chain": chain,
-        "default_approver": (f"مديرين صاحب {'الزيارة' if kind == 'visit' else 'التقرير'} في الهيكل" if chain
-                             else "مدير الجودة"),
-        "approvers_label": _who(kind, "approve"), "capa_label": _who(kind, "capa"),
-        "jobs": _jobs(), "audiences": audiences, "routes": routes, "steps": steps,
-        "ops_chosen": pol.ops_reviewers or ["ops"],
-        "flow": [("التسجيل", True, "صاحب التقرير"),
-                 ("الاعتماد", pol.visit_approval, _who(kind, "approve")),
-                 ("الإجراء التصحيحي", pol.capa, _who(kind, "capa")),
-                 ("اعتماد التشغيل", pol.capa and pol.ops_review,
-                  "، ".join(workflow.audience_label(c) for c in pol.ops_reviewers or ["ops"])),
-                 ("مراجعة الإجراء", pol.capa and pol.capa_review, _who(kind, "approve")),
-                 ("قفل الزيارة", True, "")],
+        "steps": settings_steps.steps(form, pol, kind), "extras": settings_steps.extras(form),
+        "audiences": _audiences(), "routes": settings_steps.copies(pol),
+        "escalations": settings_steps.escalations(pol, MAX_STEPS), "ops_chosen": pol.ops_reviewers or ["ops"],
+        "days_off": settings_steps.days_off(), "can_edit": can(request.user, "approval_settings.edit"),
+        "approvers_label": settings_steps.who(kind, "approve"), "capa_label": settings_steps.who(kind, "capa"),
     })
-
-
-def _who(kind, action):
-    """The jobs with the report's «يعتمد» / «إجراء تصحيحي» box."""
-    from ..permissions import role_caps, roles
-    cap = report_cap(kind, action)
-    names = [r.name for code, r in roles().items() if code != "admin" and cap in role_caps(code)]
-    return "، ".join(names) or "محدش (مدير النظام)"

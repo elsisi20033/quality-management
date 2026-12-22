@@ -3,7 +3,6 @@
 {% block content %}
 <div class="page-head">
   <div><h1>{{ spec.icon }} {{ spec.title }}</h1><p>البيانات اللي بتظهر في تقييم الموردين. التقارير القديمة بتفضل بالاسم اللي اتحفظت بيه حتى لو غيّرته أو مسحته. اللي مش عايزه يظهر تاني من غير ما تمسحه: شيل علامة «نشط».</p></div>
-  <a class="btn ghost" href="{% url 'settings' %}">← الإعدادات</a>
 </div>
 <nav class="rtabs" aria-label="القايمة">{% for k, icon, title in tabs %}<a class="{% if k == tab %}on{% endif %}" href="?tab={{ k }}">{{ icon }} {{ title }}</a>{% endfor %}</nav>
 

@@ -69,7 +69,7 @@ class DashboardOrderTests(LoggedIn):
 
     def test_shortcut_only_for_who_can_change_the_settings(self):
         self.add_visit()
-        link = reverse("general_settings") + "#gen-dashboard"
+        link = reverse("general_settings") + "?s=dashboard"
         self.assertContains(self.client.get(reverse("dashboard")), link)
         qm = User.objects.create_user("qm", password="x")
         Profile.objects.create(user=qm, role="quality_manager")

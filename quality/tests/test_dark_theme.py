@@ -10,7 +10,8 @@ STATIC = APP / "static" / "quality"
 TEMPLATES = APP / "templates" / "quality"
 
 # white knobs and map pins: they hold no text, so they look the same in both themes
-NO_TEXT = {".switch .sw::after", ".theme-tgl .sw::after", ".push-sw span", ".lm-branch span", ".lm-ev span"}
+NO_TEXT = {".switch .sw::after", ".theme-tgl .sw::after", ".push-sw span", ".lm-branch span", ".lm-ev span",
+           ".set-row input[type=checkbox]:not(.chip-chk input)::after"}
 RULE = re.compile(r"([^{}]+)\{([^{}]*)\}")
 LIGHT_BG = re.compile(r"background(?:-color)?:\s*#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b")
 
