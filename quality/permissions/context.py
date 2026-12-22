@@ -1,10 +1,11 @@
 """What every template gets: `perm` (perm.<part>.<action>), the menu flags, and the app's name and logo."""
 from django.utils.functional import SimpleLazyObject
 
-from .. import brand
+from .. import account_menu, brand
 from .caps import AREAS, EXTRAS, REPORT_ACTIONS, _report_keys, report_cap
+from .pages import landing
 from .roles import can, can_mcp, caps_of, descendants, role_name, role_of
-from .scope import own_branches, report_choices, sees_team_map, sees_visits
+from .scope import kinds_seen, own_branches, report_choices, sees_team_map, sees_visits
 
 # besides branches / items / report types, the parts that have a card in «الإعدادات»
 SETTINGS_AREAS = ("supplier_data", "complaint_data", "approval_settings", "targets", "users", "jobs", "substitutes",
@@ -42,7 +43,7 @@ def context(request):
     """Template context: perm (see perm_map), role label, menu flags."""
     user = request.user
     role = role_of(user)
-    return {
+    ctx = {
         "perm": perm_map(user),
         "sees_visits": sees_visits(user) if user.is_authenticated else False,
         # the «+» link in the menu: named after what this person makes (several kinds: «تسجيل جديد»)
@@ -68,7 +69,23 @@ def context(request):
         "general": SimpleLazyObject(_general),
         # the app's name, color and logo (quality/brand.py)
         **brand.context(),
+        # the pages that light up the complaints' link in the main menu (or «التقييمات» for people without it)
+        "complaint_pages": ("complaints", "complaint_detail", "complaint_edit"),
+        "complaints_link": _complaints_link(user),
     }
+    # the menu under the person's name (account_menu.py), worked out only if a page shows it
+    ctx["menu_groups"] = SimpleLazyObject(lambda: account_menu.groups(ctx))
+    ctx["menu_branch"] = SimpleLazyObject(lambda: account_menu.only_branch(user))
+    return ctx
+
+
+def _complaints_link(user):
+    """Whether «الشكاوى» has its own link in the main menu: for people who see complaints and no reports, and for
+    people whose work is complaints: the page they open on (theirs or their job's, «يفتح على») is «شكاوى العملاء».
+    The others reach complaints from the tab in «التقييمات»."""
+    if not (can(user, "complaint.view") or can(user, "complaint.edit")):
+        return False
+    return not kinds_seen(user) or landing(user) == "complaints"
 
 
 def _is_copy(request):

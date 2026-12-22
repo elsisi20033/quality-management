@@ -10,11 +10,11 @@ from django.views.decorators.http import require_GET
 
 STATIC = Path(__file__).resolve().parent / "static" / "quality"
 # files the form needs, with the same ?v= the pages use (bump both together)
-ASSET_VERSIONS = {"base.css": "6", "pages.css": "8", "features.css": "17", "entry.js": "20", "entry-photos.js": "2", "photo-picker.js": "1",
+ASSET_VERSIONS = {"base.css": "6", "pages.css": "9", "features.css": "17", "entry.js": "20", "entry-photos.js": "2", "photo-picker.js": "1",
                   "entry-save.js": "2", "capa.css": "2", "capa.js": "3", "offline.js": "7", "offline-visits.js": "1", "geo.js": "5", "push.js": "1",
                   "contact-pick.js": "1", "exports.js": "2", "builder.js": "1",
                   "followup.css": "6", "order-list.js": "1", "verify.js": "2", "by-time.css": "1",
-                  "settings.css": "2", "settings.js": "2"}
+                  "settings.css": "2", "settings.js": "2", "account-menu.css": "1", "account-menu.js": "1"}
 SW_FILES = ["sw.js", "sw-visits.js"]   # the service worker's parts, joined in this order into /sw.js
 PRECACHE = [
     *(static(f"quality/{name}") + f"?v={v}" for name, v in ASSET_VERSIONS.items()),

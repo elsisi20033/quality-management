@@ -164,3 +164,33 @@ class MobileLayoutTests(StaticLiveServerTestCase):
                 page.evaluate(drop_first)
                 links -= 1
             browser.close()
+
+    def test_the_account_menu_fits_and_closes(self):
+        """The menu under the name on the narrowest phone: no wider than the screen, «تسجيل خروج» can be reached, and
+        it closes with a tap outside, the × and Escape."""
+        is_open = "() => document.getElementById('accountMenu').open"
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
+            context = browser.new_context(viewport=PHONES[0], is_mobile=True, has_touch=True)
+            context.add_cookies([{"name": "sessionid", "value": self.session, "url": self.live_server_url}])
+            page = context.new_page()
+            page.goto(self.live_server_url + reverse("help"))
+            name = page.locator("#accountMenu summary")
+            closers = {"outside": lambda: page.touchscreen.tap(160, 30),
+                       "x": lambda: page.locator("[data-menu-close]").click(),
+                       "escape": lambda: page.keyboard.press("Escape")}
+            for how, close in closers.items():
+                name.click()
+                self.assertTrue(page.evaluate(is_open), how)
+                close()
+                self.assertFalse(page.evaluate(is_open), how)
+            name.click()
+            page.wait_for_timeout(300)   # the sheet finishes rising
+            wide = page.evaluate("""() => [...document.querySelectorAll('.me-menu, .me-menu *')].filter(e => {
+                const r = e.getBoundingClientRect(); return r.width && (r.left < -1 || r.right > innerWidth + 1);
+            }).map(e => e.className || e.tagName)""")
+            self.assertEqual(wide, [])
+            page.locator(".me-out").scroll_into_view_if_needed()
+            self.assertTrue(page.evaluate("""() => { const r = document.querySelector('.me-out').getBoundingClientRect();
+                return r.bottom <= innerHeight && r.top >= 0; }"""))
+            browser.close()

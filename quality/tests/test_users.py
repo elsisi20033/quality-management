@@ -443,7 +443,7 @@ class CustomPermissionTests(LoggedIn):
         self.assertNotIn(reverse("users"), nav)
         self.assertIn(reverse("settings"), nav)
         # what «الإعدادات» holds is no longer repeated in the user menu
-        menu = r.content.decode().split('class="me-menu"')[1].split("</div>")[0]
+        menu = r.content.decode().split('class="me-menu"')[1].split("</details>")[0]
         for name in ("users", "trash", "api_docs", "digests"):
             self.assertNotIn(reverse(name), menu)
         self.assertContains(self.client.get(reverse("settings")), reverse("users"))
