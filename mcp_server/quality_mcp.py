@@ -164,7 +164,8 @@ def list_complaints(branch_id: int | None = None, date_from: str | None = None, 
     """Customer complaints (default: the last 30 days) with type, cause, responsible, action, compensation, review,
     feedback and the branch's corrective action; plus counts per stage / branch / type / cause / responsible and
     repeat customers; who pays the compensation (charged_to: dept / branch / care), whether it was verified, and
-    the food-safety follow-up. stage: 'safety', 'capa', 'feedback' or 'done'."""
+    the food-safety follow-up. stage: 'safety', 'capa', 'feedback',
+    'dept' (a department's action), 'root' (the root cause its type asks for) or 'done'."""
     return _get("complaints", {"branch": branch_id, "from": date_from, "to": date_to, "type": type, "stage": stage,
                                "department": department, "phone": phone, "q": search, "limit": limit,
                                "offset": offset})

@@ -103,6 +103,35 @@ def drive_alerts(now=None):
     return out
 
 
+def backup_alerts():
+    """For the dashboard: automatic backups that are late or never worked, or a folder the app can't open (then nobody
+    would know that they stopped). Outside Docker with no folder there is nothing to follow."""
+    seen = backups()
+    followed = bool(os.environ.get("MONITOR_BACKUPS_DIR") or os.path.exists("/.dockerenv"))
+    if not seen["readable"]:
+        text = "البرنامج مش قادر يفتح فولدر النسخ، فمش عارفين آخر نسخة نجحت ولا لأ"
+        return [{"level": "bad", "text": text}] if followed else []
+    if followed and not seen["auto"]:
+        return [{"level": "bad", "text": "مفيش ولا نسخة تلقائية اتعملت لسه"}]
+    out = []
+    for b in seen["auto"]:
+        if b["level"] in ("mid", "bad"):
+            text = f"آخر نسخة ({b['env']}) من" if b["when"] else f"{b['env']}: {b['text']}"
+            out.append({"level": b["level"], "text": text, "when": b["when"]})
+    return out
+
+
+def last_backups():
+    """`backups()`, for a part of the app that can't open their folder (the Claude link runs in its own container, on
+    purpose without it): then as the app's last reading saw them, with when that was (`read_at`)."""
+    from ..models import ResourceSample
+    seen = backups()
+    if seen["readable"]:
+        return seen
+    row = ResourceSample.objects.filter(backups__isnull=False).order_by("-at").first()
+    return {**row.backups, "read_at": row.at} if row else seen
+
+
 def backups():
     """The automatic backups (deploy/backup.sh): per environment its last good run; plus the newest manual dump."""
     root = backups_dir()

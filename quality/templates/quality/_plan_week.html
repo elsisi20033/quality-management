@@ -1,0 +1,18 @@
+{% comment %}«الخطة المقترحة للأسبوع» on the visit plan (plan_week.py): each proposed visit may be unticked, moved to another day or
+given to another supervisor before it is added.{% endcomment %}
+<details class="card fold plan-add" id="plan-week">
+  <summary class="fold-head"><span class="card-title">✨ خطة مقترحة للأسبوع <span class="muted" style="font-weight:600"><bdi class="num">{{ proposed|length }}</bdi> زيارة</span></span></summary>
+  <form method="post" class="fold-body">{% csrf_token %}<input type="hidden" name="week" value="{{ start|date:'Y-m-d' }}"><input type="hidden" name="kind" value="suggested">
+    <p class="muted" style="margin:0 0 8px">معمولة من «الفروع اللي محتاجة زيارة»: الأحوج الأول. شيل العلامة من اللي مش عايزه، وغيّر اليوم أو المشرف، وبعدين ضيفها. مفيش حاجة بتتحط في الخطة قبل ما تدوس.</p>
+    {% for r in proposed %}{% with n=forloop.counter0 %}
+    <div class="plan-week-row">
+      <label class="chk"><input type="checkbox" name="pick" value="{{ n }}" checked> <b>{{ r.branch.name }}</b></label>
+      <input type="hidden" name="branch_{{ n }}" value="{{ r.branch.pk }}">
+      <select class="input" name="day_{{ n }}" aria-label="اليوم">{% for i, name, d in proposed_days %}<option value="{{ i }}"{% if i == r.day %} selected{% endif %}>{{ name }} {{ d|date:"j" }}</option>{% endfor %}</select>
+      <select class="input" name="who_{{ n }}" aria-label="المشرف">{% for u in r.people %}<option value="{{ u.pk }}"{% if u.pk == r.who.pk %} selected{% endif %}>{{ u.first_name|default:u.username }}</option>{% endfor %}</select>
+      <div class="plan-need-why muted">{% for w in r.why %}<span>{{ w }}</span>{% endfor %}</div>
+    </div>
+    {% endwith %}{% endfor %}
+    <div class="acts" style="margin-top:12px"><button class="btn">إضافة المتعلّم عليه للخطة</button></div>
+  </form>
+</details>

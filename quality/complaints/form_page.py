@@ -227,6 +227,7 @@ def complaint_form(request, pk=None):
                 if is_new or type_changed:
                     obj.capa_required = t["capa"]
                     obj.safety = t["safety"]
+                    obj.root_required = t["root"]
                 obj.updated_by = request.user
                 obj.save()
                 for photo in obj.photos.filter(pk__in=remove):

@@ -47,6 +47,7 @@
   {% if has_last_week %}<form method="post" class="fold-body" style="padding-top:0">{% csrf_token %}<input type="hidden" name="week" value="{{ start|date:'Y-m-d' }}"><input type="hidden" name="kind" value="copy">
     <button class="btn ghost sm">⧉ انسخ خطة الأسبوع اللي فات</button> <small class="muted">نفس الفروع في نفس الأيام؛ اللي موجود بيفضل.</small></form>{% endif %}
 </details>
+{% if proposed %}{% include "quality/_plan_week.html" %}{% endif %}
 {% if people|length > 1 %}<nav class="rtabs" aria-label="المشرف">
   <a class="{% if not who %}on{% endif %}" href="?week={{ start|date:'Y-m-d' }}">الكل</a>
   {% for u in people %}<a class="{% if who == u.pk|stringformat:'s' %}on{% endif %}" href="?week={{ start|date:'Y-m-d' }}&who={{ u.pk }}">{{ u.first_name|default:u.username }}</a>{% endfor %}

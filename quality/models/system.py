@@ -2,6 +2,7 @@
 addresses)."""
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.serializers.json import DjangoJSONEncoder
 from django.db import models
 from django.utils import timezone
 
@@ -18,6 +19,8 @@ class ResourceSample(models.Model):
     db_bytes = models.BigIntegerField(null=True)
     media_bytes = models.BigIntegerField(null=True)
     backups_bytes = models.BigIntegerField(null=True)
+    # the backups as this reading saw them (monitor/services.py): for the Claude link, which can't open their folder
+    backups = models.JSONField(null=True, encoder=DjangoJSONEncoder)
     cpu_busy = models.BigIntegerField(null=True)  # /proc/stat counters, to work out the next reading's cpu
     cpu_total = models.BigIntegerField(null=True)
 

@@ -264,7 +264,7 @@ ROUTES = [
      "with their review, feedback and the branch's corrective action, plus counts per stage, branch, type, cause, "
      "responsible and department, compensation paid and repeat customers",
      [("branch", "integer", "branch id"), ("from", "date", ""), ("to", "date", ""), ("type", "string", "problem type"),
-      ("stage", "string", "safety | capa | feedback | done"), ("department", "string", "department name"),
+      ("stage", "string", "safety | capa | feedback | dept | root | done"), ("department", "string", "department name"),
       ("phone", "string", "customer phone (or part of it)"), ("q", "string", "search the details / name / notes"),
       ("limit", "integer", "max 500"), ("offset", "integer", "")]),
     ("complaints/<int:pk>", "api_complaint", complaint, "One complaint in full, with its WhatsApp message, photo "

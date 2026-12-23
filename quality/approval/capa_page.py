@@ -56,12 +56,16 @@ def capa(request, pk):
     for a in actions:
         prev = workflow.previous_action(e, a.line.item_id) if a.line.item_id else None
         recurring = bool(a.line.item_id and workflow.previous_problem(e, a.line.item_id))
+        failed = workflow.failed_actions(e, a, pol) if not a.settled else []
         tips = ready.get(a.line.item_id) or {}
         if tips and recurring and prev:
             # a recurring problem needs a different preventive action than last time: don't offer that one again
             last = " ".join(prev.preventive.split()).casefold()
             tips = {**tips, "preventive": [t for t in tips["preventive"] if t.casefold() != last]}
-        rows.append({"a": a, "line": a.line, "prev": prev, "recurring": recurring,
+        if tips and failed:
+            tried = {" ".join(p.preventive.split()).casefold() for p in failed}
+            tips = {**tips, "preventive": [t for t in tips["preventive"] if t.casefold() not in tried]}
+        rows.append({"a": a, "line": a.line, "prev": prev, "recurring": recurring, "failed": failed,
                      "tips": {f: tips.get(f, []) for f in workflow.SUGGEST_FIELDS},
                      "missing": missing_of(e, a, pol.asks_photo(a), pol),
                      "photo_can_wait": writer and pol.capa_photo and not pol.asks_photo(a),

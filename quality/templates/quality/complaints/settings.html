@@ -33,6 +33,7 @@
       <label class="chip-chk"><input type="checkbox" name="active" value="1" {% if cur.active %}checked{% endif %} {% if not ed %}disabled{% endif %}> نشط (بيظهر في شاشة الشكوى)</label>
       <label class="chip-chk"><input type="checkbox" name="opens_capa" value="1" {% if cur.opens_capa %}checked{% endif %} {% if not ed %}disabled{% endif %}> يطلب إجراء تصحيحي من الفرع</label>
       <label class="chip-chk"><input type="checkbox" name="safety_pool" value="1" {% if cur.safety_pool %}checked{% endif %} {% if not ed %}disabled{% endif %}> يروح لمشرفين الجودة (سلامة غذاء)</label>
+      <label class="chip-chk"><input type="checkbox" name="needs_root" value="1" {% if cur.needs_root %}checked{% endif %} {% if not ed %}disabled{% endif %}> السبب الجذري مطلوب (الشكوى الجديدة مش بتخلص من غيره)</label>
     </div>
     <div class="field mt-10"><label for="tsn">ملاحظة تظهر للكول سنتر مع النوع ده</label>
       <textarea class="input" id="tsn" name="staff_note" rows="2" {% if not ed %}disabled{% endif %}>{{ cur.staff_note }}</textarea>

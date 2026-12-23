@@ -111,7 +111,8 @@ def tree(c=None):
             name = resps[x.responsible_id].name if x.responsible_id in resps else usual.get((t.name, x.name), "")
             if name in allowed:
                 suggest[x.name] = name
-        out.append({"name": t.name, "capa": t.opens_capa, "safety": t.safety_pool, "note": t.staff_note, "causes": causes,
+        out.append({"name": t.name, "capa": t.opens_capa, "safety": t.safety_pool, "root": t.needs_root,
+                    "note": t.staff_note, "causes": causes,
                     "suggest": suggest, "max_causes": max(t.max_causes, 1), "max_resps": max(t.max_responsibles, 1),
                     "resps": [{"name": r.name, "dept": r.department.name if r.department else "",
                                "driver": r.asks_driver} for r in rs]})

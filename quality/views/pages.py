@@ -46,9 +46,10 @@ def dashboard_view(request):
     data["claims"] = claims.dashboard_card(request.user)   # faults waiting on maintenance, or on the branch
     data["early"] = early.dashboard_card(request.user)   # branches whose rating dropped or complaints rose
     if can(request.user, "server.view"):
-        from ..monitor import alerts, drive_alerts
+        from ..monitor import alerts, backup_alerts, drive_alerts
         data["server_alerts"] = alerts()
         data["drive_alerts"] = drive_alerts()
+        data["backup_alerts"] = backup_alerts()
     return render(request, "quality/dashboard.html", data)
 
 

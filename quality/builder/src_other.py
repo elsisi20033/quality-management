@@ -33,6 +33,8 @@ def _stage(row):
         return "مستنية إجراء الفرع"
     if not row.get("feedback"):
         return "مستنية الفيد باك"
+    if row.get("root_required") and row.get("verified") != "no" and not (row.get("root_cause") or row.get("root_note")):
+        return "مستنية السبب الجذري"
     return "خلصت"
 
 
@@ -74,7 +76,8 @@ COMPLAINTS = Source(
         Field("feedback", "الفيد باك", "pick"),
         Field("capa_required", "مطلوب إجراء تصحيحي", "bool", words=("مطلوب إجراء تصحيحي", "مش مطلوب")),
         Field("stage", "فين الشكوى", "text", compute=_stage,
-              needs=("safety", "safety_open", "capa_required", "capa_action", "feedback")),
+              needs=("safety", "safety_open", "capa_required", "capa_action", "feedback", "root_required", "root_cause",
+                     "root_note", "verified")),
         Field("by", "سجّلها", "pick", path="created_by__first_name", allowed=lambda u: can(u, "complaint_who.view")),
     ],
     rows=_complaints, may=_may_complaints, date="date", branch="branch")

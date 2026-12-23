@@ -105,6 +105,7 @@ ACTIONS = Source(
         Field("item", "البند", "text", path="line__item_name", default=True),
         Field("answer", "نوع الرد", "choice", choices=CorrectiveAction.ANSWERS),
         Field("cause", "السبب", "text", default=True),
+        Field("root_cause", "السبب الجذري", "text"),
         Field("immediate", "الإجراء الفوري", "text", default=True),
         Field("preventive", "الإجراء الوقائي", "text"),
         Field("picked_dept", "الإدارة المسؤولة", "pick", path="picked_dept__name"),

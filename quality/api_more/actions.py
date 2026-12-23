@@ -8,7 +8,7 @@ def action_json(a, photo_ref):
     """One corrective action (and the objection to the item's rating, if any)."""
     out = {
         "answer": a.mode or a.answer or "waiting",   # action | dept (put on another department) | dispute
-        "cause": a.cause, "immediate": a.immediate, "preventive": a.preventive, "owner": a.owner, "due": a.due,
+        "cause": a.cause, "root_cause": a.root_cause, "immediate": a.immediate, "preventive": a.preventive, "owner": a.owner, "due": a.due,
         "review": a.review or "waiting", "review_label": a.get_review_display() if a.review else "لسه",
         "review_note": a.review_note, "updated_by": _user(a.updated_by), "updated_at": a.updated_at,
         "photos_after_fix": [photo_ref(p) for p in a.fix_photos],

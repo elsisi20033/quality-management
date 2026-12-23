@@ -25,7 +25,9 @@
   {% if a.superseded %}<div class="capa-disp {% if a.superseded == "fixed" %}ok{% else %}no{% endif %}">{% if a.superseded == "fixed" %}✅{% else %}🔁{% endif %} {{ a.superseded_text }}{% if a.superseded_by %} · <a href="{% url 'detail' a.superseded_by_id %}">افتح الزيارة الجديدة</a>{% endif %}<div class="muted">البند ده اتقفل ومش مطلوب له إجراء تصحيحي هنا.</div></div>{% endif %}
   {% if a.unanswered %}<div class="capa-disp no">🔒 المدة النهائية خلصت والبند ده اتقفل من غير إجراء تصحيحي كامل.</div>{% endif %}
   {% if a.review == "rejected" and a.review_note and not a.settled %}<div class="capa-rej"><b>سبب الرفض:</b> {{ a.review_note }}</div>{% endif %}
-  {% if r.prev %}<div class="capa-prev">المرة اللي فاتت (<span class="num">{{ r.prev.evaluation.date|date:"Y-m-d" }}</span>) الإجراء الوقائي كان: <b>{{ r.prev.preventive }}</b>{% if writer and r.recurring %} · <span class="c-bad">اكتب إجراء مختلف</span>{% endif %}</div>{% endif %}
+  {% if r.failed %}<div class="capa-prev"><b class="c-bad">المشكلة رجعت بعد إجراءات اتبعتت قبل كده (<bdi class="num">{{ r.failed|length }}</bdi>)</b>{% if writer %}: اكتب السبب الجذري، وإجراء وقائي مختلف عن دول:{% else %}:{% endif %}
+    <ul class="mt-4">{% for p in r.failed %}<li><bdi class="num">{{ p.evaluation.date|date:"Y-m-d" }}</bdi>: {{ p.preventive }}</li>{% endfor %}</ul></div>
+  {% elif r.prev %}<div class="capa-prev">المرة اللي فاتت (<span class="num">{{ r.prev.evaluation.date|date:"Y-m-d" }}</span>) الإجراء الوقائي كان: <b>{{ r.prev.preventive }}</b>{% if writer and r.recurring %} · <span class="c-bad">اكتب إجراء مختلف</span>{% endif %}</div>{% endif %}
 
   {% if writer and not a.settled and not r.locked %}{% include "quality/capa/_item_form.html" %}{% else %}{% include "quality/capa/_item_read.html" %}{% endif %}
 </div>

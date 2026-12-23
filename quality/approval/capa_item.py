@@ -19,8 +19,10 @@ from ..images import InvalidImage, shrink
 from ..models import ActionPhoto, CauseType
 from .decide import _visit
 
-TEXT_FIELDS = ("cause", "immediate", "preventive", "owner")
+TEXT_FIELDS = ("cause", "immediate", "preventive", "owner", "root_cause")
 SAME_AS_LAST = "إجراء وقائي مختلف عن المرة اللي فاتت"
+ROOT_CAUSE = "السبب الجذري"
+SAME_AS_BEFORE = "إجراء وقائي مختلف عن المرات اللي فاتت"
 
 
 def _norm(text):
@@ -58,7 +60,7 @@ def save_dispute(post, a, wanted):
 
 def _values(a):
     return (a.answer, a.picked_dept_id, a.dept_reason, a.cause_type_id, a.cause, a.immediate, a.preventive, a.owner, a.due, a.dispute, a.dispute_reason,
-            a.dispute_rating)
+            a.dispute_rating, a.root_cause)
 
 
 def _cause_type(post, a):
@@ -164,6 +166,14 @@ def missing_of(e, a, need_photo, pol=None):
         return [PICK_ANSWER]
     need_type, to_dept = causes.types_on(pol), causes.goes_to(a, pol) is not None
     out = ([FIX_REJECTED] if rejected_unchanged(e, a) else []) + a.missing(need_photo, need_type, to_dept)
+    if mode == "action" and not to_dept:   # a problem that keeps coming back asks for more (workflow/repeats.py)
+        failed = workflow.failed_actions(e, a, pol)
+        if failed:
+            if not a.root_cause:
+                out.append(ROOT_CAUSE)
+            if a.preventive and _norm(a.preventive) in {_norm(p.preventive) for p in failed}:
+                out.append(SAME_AS_BEFORE)
+            return out
     prev = (workflow.previous_action(e, a.line.item_id) if a.line.item_id and a.preventive and mode == "action" and not to_dept
             else None)
     if prev and _norm(prev.preventive) == _norm(a.preventive):

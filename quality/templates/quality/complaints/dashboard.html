@@ -92,6 +92,8 @@
     {% for r in by_root %}<div class="sup-reason"><span>{{ r.name }}</span><b class="num">{{ r.n }}</b><div class="bar bad"><span style="--w:{{ r.width }}%"></span></div></div>{% endfor %}</div>{% endif %}
   <div class="card"><div class="card-title">حسب المسؤول</div>
     {% for r in by_resp %}<div class="sup-reason"><span>{{ r.name }}</span><b class="num">{{ r.n }}</b><div class="bar mid"><span style="--w:{{ r.width }}%"></span></div></div>{% endfor %}</div>
+  {% if drivers %}<div class="card" id="drivers"><div class="card-title">الطيارين <span class="muted" style="font-weight:600">الأكتر شكاوى أولاً، والتعويض بالجنيه</span></div>
+    {% for r in drivers %}<a class="sup-reason" href="{% url 'complaints' %}?{{ query }}&counted=1&driver={{ r.name|urlencode }}"><span>{{ r.name }}{% if r.cost %} <span class="muted">(<bdi class="num">{{ r.cost|floatformat:"-2" }}</bdi>)</span>{% endif %}</span><b class="num">{{ r.n }}</b><div class="bar bad"><span style="--w:{{ r.width }}%"></span></div></a>{% endfor %}</div>{% endif %}
   <div class="card"><div class="card-title">حسب الإدارة</div>
     {% for r in by_dept %}<a class="sup-reason" href="{% url 'complaints' %}?{{ query }}&dept={{ r.name|urlencode }}"><span>{{ r.name }}</span><b class="num">{{ r.n }}</b><div class="bar mid"><span style="--w:{{ r.width }}%"></span></div></a>{% endfor %}
     {% if by_charge %}<div class="card-title mt-16">التعويض اتحمّل على</div>

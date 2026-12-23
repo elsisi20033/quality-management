@@ -1,12 +1,13 @@
 {% comment %}On the complaint's page: whose responsibility it is and its root cause (set by the call-centre manager and
 supervisors), then each department asked with its corrective action (complaints/responsibility.py).{% endcomment %}
-{% if root_form or c.root_cause or c.root_note %}
+{% if root_form or c.root_cause or c.root_note or c.waiting_root %}
 <div class="card" id="cause">
-  <div class="card-title">المسؤولية والسبب الجذري</div>
+  <div class="card-title">المسؤولية والسبب الجذري{% if c.waiting_root %} <span class="badge g-bad">السبب الجذري مطلوب</span>{% endif %}</div>
   {% if root_form %}
   <form method="post">{% csrf_token %}<input type="hidden" name="step" value="cause">
     {% include "quality/complaints/_responsibility_fields.html" %}
     <button class="btn">حفظ المسؤولية والسبب</button></form>
+  {% elif c.waiting_root %}<p class="muted">مستني مدير أو مشرف الكول سنتر يحدد السبب الجذري.</p>
   {% else %}<dl class="cmp-kv"><dt>السبب الجذري</dt><dd>{% if c.root_cause %}<b>{{ c.root_cause }}</b>{% endif %}{% if c.root_note %}<div class="pre-line">{{ c.root_note }}</div>{% endif %}</dd></dl>{% endif %}
 </div>
 {% endif %}
