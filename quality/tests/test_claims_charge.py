@@ -160,7 +160,7 @@ class ChargeSettingsTests(ChargeSetup):
         for role in Role.objects.exclude(code="admin"):
             role.caps = [c for c in role.caps if c != "claim_charge.edit"]
             role.save()
-        import_module("quality.migrations.0101_quality_charges_claims").start(apps, None)
+        import_module("quality.migrations.0102_quality_charges_claims").start(apps, None)
         forget_roles()
         have = {r.code for r in Role.objects.exclude(code="admin") if "claim_charge.edit" in r.caps}
         self.assertEqual(have, {"quality_manager", "inspector"})

@@ -70,6 +70,7 @@ PAGES = {
     "department_edit": "في الهيكل التنظيمي",
     "invite": "بيفعّل حسابه",
     "password_change": "بيغيّر كلمة السر",
+    "menu_order": "بيرتب القايمة بتاعته",
     # settings
     "settings": "في الإعدادات",
     "setup": "في الفروع والبنود",

@@ -1,0 +1,31 @@
+/* The main menu's «المزيد» on a phone, and the page «ترتيب القايمة». The menu itself is in base.css and pages.css;
+   what it shows is in quality/main_menu.py. Loads after account-menu.css. */
+.nav-icons{display:none}
+.nav svg{flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* a wide screen has room for every link: the rest are links like the others, and there is no «المزيد» */
+.nav-rest{display:contents}
+.nav-more{display:none}
+
+@media(max-width:720px){
+  .nav-more:not([hidden]){flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 10px;border:0;border-radius:10px;background:none;color:var(--ink-2);font:inherit;font-weight:600;font-size:11.5px;cursor:pointer}
+  .nav-more.on,.nav-more[aria-expanded=true]{background:var(--brand-soft);color:var(--brand)}
+  .nav-more:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+  /* the box that opens above the menu */
+  .nav-rest{display:none;position:absolute;bottom:calc(100% + 8px);inset-inline-end:8px;min-width:200px;max-width:calc(100vw - 16px);max-height:60vh;overflow-y:auto;padding:6px;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:var(--shadow-lg)}
+  .nav-rest.open{display:block}
+  .topbar .nav .nav-rest.nav-rest a{flex-direction:row;justify-content:flex-start;gap:12px;min-height:46px;padding:0 12px;font-size:15px;line-height:1.4;text-align:start}
+  .nav-rest svg{width:20px;height:20px;color:var(--brand)}
+}
+/* the narrowest phones: the links and «المزيد» share the width */
+@media(max-width:380px){
+  .topbar .nav:has(> .nav-more:not([hidden])) > a,.nav-more:not([hidden]){flex:1 1 0;min-width:0;padding:6px 2px;font-size:11px}
+}
+
+/* «ترتيب القايمة»: from the marked row on, the links are in «المزيد» on a phone */
+.menu-order-form{max-width:520px}
+.menu-order-do{display:flex;flex-wrap:wrap;gap:10px}
+.menu-order-icon{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--brand)}
+.menu-order-form .rt-mv .it-btn{width:44px;height:44px;justify-content:center}
+.rt-row.in-more{flex-wrap:wrap}
+.rt-row.in-more::before{content:"من هنا بيظهر في «المزيد» على الموبايل";flex:0 0 100%;padding-bottom:6px;border-bottom:2px dashed var(--mid);color:var(--mid-ink);font-size:13px;font-weight:700;text-align:center}

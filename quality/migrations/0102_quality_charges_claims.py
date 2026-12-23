@@ -18,7 +18,7 @@ def start(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("quality", "0100_capa_follow_branches_only"),
+        ("quality", "0101_main_menu_order"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

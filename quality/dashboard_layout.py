@@ -4,6 +4,7 @@ The order is a setting: «الإعدادات العامة › ترتيب لوح�
 parts, puts the saved order in shape (a part added later still shows, at the end) and tells the dashboard which
 parts to show, in which order, and which of them take the whole width."""
 from .general import current
+from .order_list import put_in_shape
 
 # (key, name on the settings page, half width?). The template of each part is dashboard/_<key>.html.
 # The list is also the starting order (GeneralSettings.dash_order's default).
@@ -19,7 +20,6 @@ BLOCKS = [
     ("problems", "مشاكل متكررة", False),
     ("owned", "بنود الإدارات (زي الدليفري) في الفروع", False),
 ]
-NAMES = {key: name for key, name, _ in BLOCKS}
 HALF = {key for key, _, half in BLOCKS if half}
 
 # parts that only show when they have something (the others always show, with an «empty» line when needed)
@@ -33,11 +33,7 @@ def default_order():
 
 def clean_order(saved):
     """The saved order without unknown or repeated keys, then any part missing from it (added after the save)."""
-    order = []
-    for key in saved or []:
-        if key in NAMES and key not in order:
-            order.append(key)
-    return order + [key for key in default_order() if key not in order]
+    return put_in_shape(saved, default_order())
 
 
 def blocks(data):

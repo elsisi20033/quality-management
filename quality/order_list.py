@@ -3,6 +3,15 @@ in «الإعدادات العامة». The page sends the keys back in their ne
 from django import forms
 
 
+def put_in_shape(saved, keys):
+    """The saved order without unknown or repeated keys, then any of `keys` missing from it (added after the save)."""
+    order = []
+    for key in saved or []:
+        if key in keys and key not in order:
+            order.append(key)
+    return order + [key for key in keys if key not in order]
+
+
 class OrderListWidget(forms.Widget):
     """One row per choice, in the saved order, each with a hidden input carrying its key."""
     template_name = "quality/widgets/order_list.html"
@@ -25,8 +34,4 @@ class OrderListField(forms.MultipleChoiceField):
     widget = OrderListWidget
 
     def clean(self, value):
-        keys = []
-        for key in super().clean(value) or []:
-            if key not in keys:
-                keys.append(key)
-        return keys + [str(key) for key, _ in self.choices if str(key) not in keys]
+        return put_in_shape(super().clean(value), [str(key) for key, _ in self.choices])

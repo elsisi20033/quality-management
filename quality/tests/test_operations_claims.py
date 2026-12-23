@@ -207,7 +207,7 @@ class ClaimsLinkTests(OperationsSetup):
     def test_it_is_there_for_whoever_opens_approves_or_answers(self):
         for user in (self.bm, self.ops, self.maint, self.keeper):
             self.assertTrue(self.in_main_menu(user), user)
-        self.assertContains(self.client.get(reverse("claims")), f'<a href="{reverse("claims")}" class="on">')
+        self.assertContains(self.client.get(reverse("claims")), f'<a href="{reverse("claims")}" class="on"')
         self.assertFalse(self.in_main_menu(self.user("reader", "viewer")))   # only reads them
 
 
