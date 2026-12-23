@@ -5,7 +5,7 @@
 {% block head %}<link rel="stylesheet" href="{% asset 'claims.css' %}">{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>بلاغ جديد</h1><p>{% if kind == "operations" %}البلاغ بيروح لمديرك الأول، وهو بيوجّهه للإدارة المسؤولة. الدرجة بتتنقل لو اتوجّه قبل الزيارة.{% else %}بلّغ الصيانة بالعطل أول ما يحصل. البلاغ اللي يتفتح بعد ما الزيارة تبدأ مابينقلش درجة.{% endif %}</p></div>
+  <div><h1>بلاغ جديد</h1><p>{% if kind == "operations" %}البلاغ بيستنى الموافقة الأول، واللي بيوافق بيوجّهه للإدارة المسؤولة. الدرجة بتتنقل لو اتوجّه قبل الزيارة.{% else %}بلّغ الصيانة بالعطل أول ما يحصل. البلاغ اللي يتفتح بعد ما الزيارة تبدأ مابينقلش درجة.{% endif %}</p></div>
   <a class="btn ghost" href="{% url 'claims' %}">← رجوع</a>
 </div>
 {% if errors %}<div class="card note-box forced" role="alert" style="display:block">{% for e in errors %}<div>⚠️ {{ e }}</div>{% endfor %}{% if lost_photos %}<div>اختار الصور تاني.</div>{% endif %}</div>{% endif %}
@@ -30,7 +30,7 @@
     <div class="chips cmp-pick">{% for u in urgencies %}<label class="chip-chk"><input type="radio" name="urgency" value="{{ u.pk }}" required{% if d.urgency == u.pk|stringformat:"s" %} checked{% endif %}> <span>{{ u.name }} <small class="muted">(رد خلال <bdi class="num">{{ u.hours }}</bdi> ساعة)</small></span></label>{% endfor %}</div></div>{% endif %}
   {% if departments %}<div class="field"><span class="lbl-t">تفتكر تبع أنهي إدارة؟</span>
     <div class="chips cmp-pick">{% for x in departments %}<label class="chip-chk"><input type="radio" name="suggested" value="{{ x.pk }}"{% if d.suggested == x.pk|stringformat:"s" %} checked{% endif %}> <span>{{ x }}</span></label>{% endfor %}</div>
-    <small class="muted">اقتراح بس، ومديرك هو اللي بيحدد.</small></div>{% endif %}
+    <small class="muted">اقتراح بس، واللي بيوافق هو اللي بيحدد.</small></div>{% endif %}
   <div class="field"><label for="c-it">البند المتأثر في التقييم</label>
     <select class="input" id="c-it" name="item"><option value="">مش عارف / مش موجود</option>
       {% for title, items in groups %}<optgroup label="{{ title }}">{% for i in items %}<option value="{{ i.pk }}"{% if d.item == i.pk|stringformat:"s" %} selected{% endif %}>{{ i.name|truncatechars:90 }}</option>{% endfor %}</optgroup>{% endfor %}</select>
@@ -39,7 +39,7 @@
     <textarea class="input" id="c-in" name="interim" rows="2" {% if kind == "maintenance" %} placeholder="مثلاً: نقلنا الأكل للثلاجة التانية"{% endif %}>{{ d.interim }}</textarea></div>
   <div class="field"><span class="lbl-t">صور المشكلة{% if s.need_photo %} *{% endif %} (لحد <bdi class="num">{{ s.max_photos }}</bdi>)</span>
     <div class="thumbs">{% include "quality/_photo_picker.html" with name="photos" input_id="c-ph" max=s.max_photos %}</div></div>
-  <button class="btn clm-send">{% if kind == "operations" %}ابعت لمديري{% else %}ابعت للصيانة{% endif %}</button>
+  <button class="btn clm-send">{% if kind == "operations" %}ابعت للموافقة{% else %}ابعت للصيانة{% endif %}</button>
 </form>
 {% endif %}
 {% endblock %}

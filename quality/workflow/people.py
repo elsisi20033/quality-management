@@ -85,7 +85,7 @@ def capa_writers(branch, pol=None, e=None):
     return branch_managers(branch, pol) or approvers(branch, pol, e)
 
 
-def other_department(job, branch_job):
+def _other_department(job, branch_job):
     """True when both jobs are in a department and not the same one (a job with no department is never «other», and
     neither is one in a department under the same bigger one: الإنتاج under التشغيل)."""
     rs = roles()
@@ -107,7 +107,7 @@ def followers(branch, pol=None):
             if anc == "admin":
                 break
             # a job of another department (الجودة above مدير الفرع) isn't a follower: look past it
-            if other_department(anc, code):
+            if _other_department(anc, code):
                 continue
             # quality managers approve, they aren't followers: look past them
             here = [u for u in people if role_of(u) == anc and not can(u, report_cap(pol.kind, "approve"))

@@ -1,15 +1,44 @@
-"""Operations claims («البلاغات»): the opener's manager agrees and sends the claim to a department. When the company
+"""Operations claims («البلاغات»): whoever approves the claim sends it to a department. When the company
 already has the departments these claims are for (production, the warehouse, purchasing), they are chosen in the
-settings, and their jobs may answer the claims sent to them; both can be changed in the app."""
+settings, and their jobs may answer the claims sent to them. The managers above whoever opens claims start with the
+permission to agree («يعتمد»). All of it can be changed in the app."""
 import django.core.validators
 import django.db.models.deletion
 from django.db import migrations, models
 
 DEPARTMENTS = ["الإنتاج", "المخازن", "المشتريات"]
-CAPS = ["claim.view", "claim_work.edit"]
+
+
+def _give(apps, role, caps):
+    """Adds the permissions to a job, and to its people whose permissions were picked by hand."""
+    for row in [role, *apps.get_model("quality", "Profile").objects.filter(role=role.code).exclude(caps=None)]:
+        row.caps = [*row.caps, *(c for c in caps if c not in row.caps)]
+        row.save(update_fields=["caps"])
+
+
+def _above(role, by_pk):
+    """The jobs above `role` in the chart, without those of another department (الجودة above مدير الفرع)."""
+    family = lambda r: r.department and (r.department.parent_id or r.department_id)
+    above = by_pk.get(role.parent_id)
+    seen = set()
+    while above and above.pk not in seen:
+        seen.add(above.pk)
+        if not (family(role) and family(above) and family(role) != family(above)):
+            yield above
+        above = by_pk.get(above.parent_id)
+
+
+def start_approving(apps):
+    """«يعتمد» starts with the managers above whoever opens claims, when they already see the claims."""
+    by_pk = {r.pk: r for r in apps.get_model("quality", "Role").objects.select_related("department__parent")}
+    managers = {m.pk for r in by_pk.values() if "claim.edit" in r.caps for m in _above(r, by_pk)}
+    for pk in managers:
+        if "claim.view" in by_pk[pk].caps:
+            _give(apps, by_pk[pk], ["claim.approve"])
 
 
 def start(apps, schema_editor):
+    start_approving(apps)
     departments = apps.get_model("quality", "Department").objects.filter(name__in=DEPARTMENTS)
     if not departments:
         return
@@ -17,8 +46,7 @@ def start(apps, schema_editor):
     row = Settings.objects.order_by("pk").first() or Settings.objects.create()
     row.ops_departments.set(departments)
     for role in apps.get_model("quality", "Role").objects.filter(department__in=departments):
-        role.caps = [*role.caps, *(c for c in CAPS if c not in role.caps)]
-        role.save(update_fields=["caps"])
+        _give(apps, role, ["claim.view", "claim_work.edit"])
 
 
 class Migration(migrations.Migration):
@@ -77,7 +105,7 @@ class Migration(migrations.Migration):
                     django.core.validators.MinValueValidator(1),
                     django.core.validators.MaxValueValidator(2000),
                 ],
-                verbose_name="المدير يوافق خلال (ساعة)",
+                verbose_name="الموافقة خلال (ساعة)",
             ),
         ),
         migrations.AddField(
@@ -96,7 +124,7 @@ class Migration(migrations.Migration):
             name="ops_on",
             field=models.BooleanField(
                 default=True,
-                help_text="مدير صاحب البلاغ بيوافق ويوجّهه للإدارة المسؤولة.",
+                help_text="اللي معاه «البلاغات — يعتمد» بيوافق ويوجّهه للإدارة المسؤولة.",
                 verbose_name="بلاغات التشغيل شغالة",
             ),
         ),
@@ -105,7 +133,7 @@ class Migration(migrations.Migration):
             name="ops_score_on",
             field=models.BooleanField(
                 default=True,
-                help_text="لو المدير وجّه البلاغ قبل الزيارة، والمشرف أكّد إنها نفس المشكلة.",
+                help_text="لو البلاغ اتوجّه قبل الزيارة، والمشرف أكّد إنها نفس المشكلة.",
                 verbose_name="درجة مشكلة التشغيل تتنقل من الفرع للإدارة المسؤولة",
             ),
         ),
@@ -114,14 +142,14 @@ class Migration(migrations.Migration):
             name="state",
             field=models.CharField(
                 choices=[
-                    ("approve", "مستني موافقة المدير"),
+                    ("approve", "مستني الموافقة"),
                     ("info", "محتاج تفاصيل من صاحبه"),
                     ("new", "مستني رد الإدارة"),
                     ("working", "جاري التنفيذ"),
                     ("parts", "مستني قطعة غيار"),
                     ("fixed", "اتحل، مستني التأكيد"),
                     ("closed", "اتقفل"),
-                    ("rejected", "المدير رفضه"),
+                    ("rejected", "اترفض"),
                 ],
                 db_index=True,
                 default="new",

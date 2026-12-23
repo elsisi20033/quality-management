@@ -11,11 +11,11 @@
 </section>{% endif %}
 
 {% if "details" in may %}<section class="card clm-do">
-  <div class="card-title">مديرك محتاج تفاصيل</div>
+  <div class="card-title">البلاغ محتاج تفاصيل منك</div>
   <form method="post" action="{% url 'claim_act' c.pk %}" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="do" value="details">
     <div class="field"><label for="c-more">التفاصيل *</label><textarea class="input" id="c-more" name="reason" rows="3" required></textarea></div>
     <div class="field"><span class="lbl-t">صور</span><div class="thumbs">{% include "quality/_photo_picker.html" with name="photos" input_id="c-ph" max=max_photos %}</div></div>
-    <button class="btn">ابعته للمدير تاني</button></form>
+    <button class="btn">ابعته للموافقة تاني</button></form>
 </section>{% endif %}
 
 {% if "confirm" in may %}<section class="card clm-do">
@@ -35,5 +35,5 @@
     <div class="field"><label for="c-note">{% if c.is_ops %}الإجراء{% else %}ملاحظة{% endif %}</label><textarea class="input" id="c-note" name="note" rows="2" maxlength="400"></textarea></div>
     <div class="field"><span class="lbl-t">صور</span><div class="thumbs">{% include "quality/_photo_picker.html" with name="photos" input_id="c-ph" max=max_photos %}</div></div>
     <button class="btn">حفظ</button></form>
-  {% if "give_back" in may %}{% include "quality/claims/_reason.html" with do="give_back" title="مش تبع إدارتي" label="ليه، وتبع مين؟" send="رجّعه للمدير" %}{% endif %}
+  {% if "give_back" in may %}{% include "quality/claims/_reason.html" with do="give_back" title="مش تبع إدارتي" label="ليه، وتبع مين؟" send="رجّعه يتوجّه تاني" %}{% endif %}
 </section>{% endif %}

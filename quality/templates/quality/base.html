@@ -34,6 +34,8 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>التقييمات</a>{% endif %}
     {% if perm.approvals.view or perm.dept_items.view %}<a href="{% url 'approvals' %}" class="{% if u == 'approvals' or u == 'capa' %}on{% endif %}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/></svg>الاعتماد</a>{% endif %}
+    {% if claims_link %}<a href="{% url 'claims' %}" class="{% if u == 'claims' or u == 'claim_new' or u == 'claim_detail' %}on{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h3l9 5V5L7 10H4a1 1 0 0 0-1 1z"/><path d="M20 9a4 4 0 0 1 0 6"/></svg>البلاغات</a>{% endif %}
     {% if perm.supplier.view %}<a href="{% url 'suppliers' %}" class="{% if u == 'suppliers' or u == 'supplier_new' or u == 'supplier_detail' or u == 'supplier_edit' %}on{% endif %}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 5h14v11H1zM15 9h4l4 4v3h-8z"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="18.5" cy="18.5" r="2"/></svg>الموردين</a>{% endif %}
     {% if perm.settings %}<a href="{% url 'settings' %}" class="{% if u == 'settings' or back %}on{% endif %}">

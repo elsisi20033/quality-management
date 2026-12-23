@@ -2,7 +2,7 @@
 one), and moving the item's score from the branch to the department behind it.
 
 A claim counts when it was opened before the visit began and the branch hadn't confirmed the solution by then; an
-operations one also needs its manager to have sent it to a department before the visit. The score
+operations one also needs to have been approved and sent to a department before the visit. The score
 moves only when the supervisor says it is the same problem, so an old claim can't cover a new one."""
 import datetime
 

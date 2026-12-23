@@ -11,7 +11,7 @@ from ..permissions import can, require
 from . import approval, flow
 from .common import may_confirm, may_work, route_departments, visible
 from .form_page import read_photos
-from .managers import may_approve
+from .who_agrees import may_approve
 
 
 def actions(user, claim):

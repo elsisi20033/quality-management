@@ -1,4 +1,4 @@
-"""The steps of an operations claim before it reaches a department: the opener's manager agrees and sends it to one,
+"""The steps of an operations claim before it reaches a department: whoever approves it sends it to one,
 asks for more details, or refuses it; the department may give it back when it isn't theirs."""
 from django.db import transaction
 from django.utils import timezone
@@ -9,8 +9,8 @@ from .flow import add_photos, answer_by, log
 from .telling import tell
 
 
-def wait_for_manager(claim):
-    """The claim waits for the manager (not saved here): the hours of the settings, or of its urgency when shorter."""
+def wait_for_approval(claim):
+    """The claim waits for approval (not saved here): the hours of the settings, or of its urgency when shorter."""
     s = ClaimSettings.get()
     hours = min(s.approve_hours, claim.urgency.hours) if claim.urgency else s.approve_hours
     claim.state, claim.dept, claim.due, claim.late_step = "approve", None, None, 0
@@ -19,7 +19,7 @@ def wait_for_manager(claim):
 
 @transaction.atomic
 def route(claim, user, dept, note=""):
-    """The manager agrees and sends it to `dept`, whose time to answer starts now."""
+    """Approved: sends it to `dept`, whose time to answer starts now."""
     now = timezone.now()
     claim.state, claim.dept, claim.late_step = "new", dept, 0
     claim.routed_at = claim.routed_at or now
@@ -32,7 +32,7 @@ def route(claim, user, dept, note=""):
 
 @transaction.atomic
 def ask_details(claim, user, reason):
-    """The manager needs more from the opener; nobody is late meanwhile."""
+    """The approver needs more from the opener; nobody is late meanwhile."""
     claim.state, claim.deadline = "info", None
     claim.save()
     log(claim, user, f"رجّعه لصاحبه يكمّل التفاصيل: {reason}")
@@ -41,9 +41,9 @@ def ask_details(claim, user, reason):
 
 @transaction.atomic
 def add_details(claim, user, text, photos=()):
-    """The opener's answer, added to the problem; the claim is back with the manager."""
+    """The opener's answer, added to the problem; the claim is waiting for approval again."""
     claim.problem = f"{claim.problem}\n{text}"
-    wait_for_manager(claim)
+    wait_for_approval(claim)
     claim.save()
     add_photos(claim, photos)
     log(claim, user, f"كمّل التفاصيل: {text}")
@@ -52,7 +52,7 @@ def add_details(claim, user, text, photos=()):
 
 @transaction.atomic
 def refuse(claim, user, reason):
-    """The manager refuses it: it ends here and never moves a score."""
+    """Refused: it ends here and never moves a score."""
     claim.state, claim.closed_at, claim.deadline = "rejected", timezone.now(), None
     claim.save()
     log(claim, user, f"رفض البلاغ: {reason}")
@@ -61,9 +61,9 @@ def refuse(claim, user, reason):
 
 @transaction.atomic
 def give_back(claim, user, reason):
-    """The department says it isn't theirs: the manager sends it somewhere else."""
+    """The department says it isn't theirs: it waits to be sent somewhere else."""
     from_dept = claim.dept.name
-    wait_for_manager(claim)
+    wait_for_approval(claim)
     claim.save()
-    log(claim, user, f"{from_dept} رجّعته للمدير، مش تبعها: {reason}")
+    log(claim, user, f"{from_dept} رجّعته، مش تبعها: {reason}")
     tell(claim, "given_back", skip=user, السبب=reason[:150], الجهة=from_dept)

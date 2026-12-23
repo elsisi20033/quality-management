@@ -1,4 +1,4 @@
-"""The claims for the API: the problems the branches reported to maintenance or, through a manager, to another department («البلاغات»)."""
+"""The claims for the API: the problems the branches reported, to maintenance or to another department («البلاغات»)."""
 from ..api import ApiError, _as_int, _branch
 from ..permissions import can, scope_reports
 from .common import _need, _page

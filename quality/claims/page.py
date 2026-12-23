@@ -8,7 +8,7 @@ from ..models import Branch, Claim, ClaimSettings, Evaluation
 from ..permissions import allowed_branches, can, require, scope_reports
 from .buttons import actions
 from .common import may_confirm, may_work, ready_kinds, route_departments, visible, workable
-from .managers import approvers
+from .who_agrees import approvers
 from .others import open_items
 
 MOST_ROWS = 200
@@ -19,7 +19,7 @@ TABS = [("approve", "مستنية موافقة"), ("open", "عند الإدار�
 def _in_tab(claims, tab):
     if tab == "closed":
         return claims.filter(state__in=("closed", "rejected")).order_by("-closed_at")
-    if tab == "approve":   # with the manager, or back with the opener for details
+    if tab == "approve":   # waiting for approval, or back with the opener for details
         return claims.filter(state__in=("approve", "info")).order_by("opened_at")
     if tab == "fixed":
         return claims.filter(state="fixed").order_by("fixed_at")

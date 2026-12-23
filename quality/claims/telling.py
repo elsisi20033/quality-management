@@ -7,7 +7,7 @@ from .. import alerts, workflow
 from ..causes.inbox_page import own_department
 from ..permissions import branch_allowed, role_of
 from .common import may_work, visible
-from .managers import approvers
+from .who_agrees import approvers
 
 
 def _workers(claim):

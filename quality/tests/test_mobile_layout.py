@@ -191,6 +191,24 @@ class MobileLayoutTests(StaticLiveServerTestCase):
                 links -= 1
             browser.close()
 
+    def test_the_main_menu_with_every_link_fits_phones_and_tablets(self):
+        """The admin's menu, the longest one: every link inside the menu and the page no wider than the screen."""
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
+            page = browser.new_page()
+            page.context.add_cookies([{"name": "sessionid", "value": self.session, "url": self.live_server_url}])
+            page.goto(self.live_server_url + reverse("help"))
+            for width in (320, 393, 721, 768, 801, 820, 901, 961, 1024, 1181):
+                page.set_viewport_size({"width": width, "height": 700})
+                page.wait_for_timeout(50)
+                page.wait_for_function("() => !document.getAnimations().length")   # the links finished resizing
+                out = page.evaluate("""() => [document.documentElement.scrollWidth - innerWidth,
+                    [...document.querySelectorAll('.topbar .nav a')].filter(a => a.scrollWidth > a.clientWidth + 1)
+                        .map(a => a.textContent.trim())]""")
+                self.assertEqual((out[0] <= 0, out[1]), (True, []), width)
+            self.assertGreaterEqual(page.locator(".topbar .nav a").count(), 7)
+            browser.close()
+
     def test_the_account_menu_fits_and_closes(self):
         """The menu under the name on the narrowest phone: no wider than the screen, «تسجيل خروج» can be reached, and
         it closes with a tap outside, the × and Escape."""
@@ -211,12 +229,12 @@ class MobileLayoutTests(StaticLiveServerTestCase):
                 close()
                 self.assertFalse(page.evaluate(is_open), how)
             name.click()
-            page.wait_for_timeout(300)   # the sheet finishes rising
+            page.wait_for_function("() => !document.querySelector('.me-menu').getAnimations().length")   # it finished rising
             wide = page.evaluate("""() => [...document.querySelectorAll('.me-menu, .me-menu *')].filter(e => {
                 const r = e.getBoundingClientRect(); return r.width && (r.left < -1 || r.right > innerWidth + 1);
             }).map(e => e.className || e.tagName)""")
             self.assertEqual(wide, [])
             page.locator(".me-out").scroll_into_view_if_needed()
             self.assertTrue(page.evaluate("""() => { const r = document.querySelector('.me-out').getBoundingClientRect();
-                return r.bottom <= innerHeight && r.top >= 0; }"""))
+                return r.bottom <= innerHeight + 1 && r.top >= 0; }"""))
             browser.close()

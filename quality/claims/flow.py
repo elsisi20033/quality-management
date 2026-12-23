@@ -1,4 +1,4 @@
-"""A claim's steps: opened by the branch, answered by its department (approval.py: the manager's steps before that),
+"""A claim's steps: opened by the branch, answered by its department (approval.py: the steps before that),
 confirmed or sent back by the branch, and told about when it is late. Each step is written in the claim's log."""
 import datetime
 
@@ -34,11 +34,11 @@ def _end_of(day):
 @transaction.atomic
 def open_claim(user, branch, photos=(), **fields):
     """A new claim (`fields`: kind, equipment, problem, interim, item, urgency, suggested). A maintenance one goes
-    straight to maintenance, an operations one to the opener's manager."""
+    straight to maintenance, an operations one to whoever approves them."""
     claim = Claim(branch=branch, opened_by=user, **fields)
     claim.urgency_name = claim.urgency.name if claim.urgency else ""
     if claim.is_ops:
-        wait_for_manager(claim)
+        wait_for_approval(claim)
     else:
         claim.deadline = answer_by(claim, claim.opened_at)
     claim.save()
@@ -111,4 +111,4 @@ def sweep(now=None):
 
 
 # imported last: approval.py uses the steps above
-from .approval import wait_for_manager  # noqa: E402
+from .approval import wait_for_approval  # noqa: E402

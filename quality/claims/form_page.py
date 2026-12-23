@@ -81,7 +81,7 @@ def claim_new(request):
         if not errors and not same:
             claim = open_claim(request.user, branch, photos, kind=kind, suggested=suggested, equipment=d["equipment"][:120], problem=d["problem"],
                                interim=d["interim"], item=item, urgency=urgency)
-            messages.success(request, "البلاغ اتبعت لمديرك يوافق عليه." if claim.is_ops else "البلاغ اتبعت للصيانة.")
+            messages.success(request, "البلاغ اتبعت للموافقة." if claim.is_ops else "البلاغ اتبعت للصيانة.")
             return redirect("claim_detail", pk=claim.pk)
     known = sorted(set(Claim.objects.filter(branch=branch, kind=kind).values_list("equipment", flat=True))) if branch else []
     return render(request, "quality/claims/form.html", {

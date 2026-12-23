@@ -1,4 +1,4 @@
-"""Operations claims («البلاغات», quality/claims/): the opener's manager agrees and sends the claim to a department,
+"""Operations claims («البلاغات», quality/claims/): whoever approves the claim sends it to a department,
 the department answers or gives it back, and the score of the same problem in a visit counts on that department."""
 import datetime
 from importlib import import_module
@@ -25,13 +25,20 @@ class OperationsSetup(ClaimSetup):
         for code, dept in (("keeper", self.store), ("buyer", self.buying)):
             Role.objects.create(code=code, name=code, department=dept, caps=["claim.view", "claim.edit", "claim_work.edit"],
                                 parent=Role.objects.get(code="admin"))
+        self.allow("ops")
         forget_roles()
         self.keeper = self.user("keeper1", "keeper", [self.store_branch])
         self.buyer = self.user("buyer1", "buyer", [self.store_branch])
         ClaimSettings.get().ops_departments.set([self.store, self.buying])
 
+    def allow(self, job, box="claim.approve"):
+        role = Role.objects.get(code=job)
+        role.caps = [*role.caps, box]
+        role.save()
+        forget_roles()
+
     def make_ops(self, days_ago=3, **fields):
-        """An operations claim of the branch manager's, still waiting for the operations manager."""
+        """An operations claim of the branch manager's, still waiting for approval."""
         return self.make_claim(days_ago, kind="operations", equipment="نقص عيش", **fields)
 
     def make_routed(self, days_ago=2):
@@ -44,7 +51,7 @@ class OperationsSetup(ClaimSetup):
 
 
 class OperationsStepsTests(OperationsSetup):
-    def test_it_goes_to_the_openers_manager_not_to_a_department(self):
+    def test_it_goes_to_whoever_approves_not_to_a_department(self):
         self.post_claim(kind="operations", equipment="نقص عيش", suggested=self.store.pk, photos=_jpeg())
         c = Claim.objects.get()
         self.assertEqual((c.kind, c.state, c.dept, c.suggested), ("operations", "approve", None, self.store))
@@ -55,26 +62,50 @@ class OperationsStepsTests(OperationsSetup):
         self.assertContains(self.client.get(reverse("claim_detail", args=[c.pk])), "البلاغ مستني موافقتك")
         self.assertEqual(claims.dashboard_card(self.ops)["approve"], 1)
 
-    def test_the_operations_managers_own_goes_to_the_sector_manager(self):
-        role = Role.objects.get(code="ops")
-        role.caps = [*role.caps, "claim.edit"]
-        role.save()
+    def test_nobody_approves_their_own(self):
+        self.allow("ops", "claim.edit")
+        self.allow("sector")
         c = claims.open_claim(self.ops, self.branch, kind="operations", equipment="x", problem="y", urgency=self.urgent)
         self.assertEqual(claims.approvers(c), [self.sector])
         self.act(c, self.ops, do="route", dept=self.store.pk)
-        self.assertEqual(c.state, "approve")   # nobody agrees to their own
+        self.assertEqual(c.state, "approve")
         self.act(c, self.sector, do="route", dept=self.store.pk)
         self.assertEqual(c.state, "new")
 
-    def test_a_manager_of_another_department_is_left_out(self):
-        dept, sales = [Department.objects.get_or_create(name=name)[0] for name in ("الجودة", "التشغيل")]
-        Role.objects.filter(code="ops").update(department=dept)
-        Role.objects.filter(code__in=("branch_manager", "sector")).update(department=sales)
-        forget_roles()
-        self.assertEqual(claims.approvers(self.make_ops()), [self.sector])
+    def test_several_people_may_hold_the_permission(self):
+        self.allow("sector")
+        self.allow("quality_manager")
+        c = self.make_ops()
+        self.assertEqual({u.pk for u in claims.approvers(c)}, {self.ops.pk, self.sector.pk, self.qm.pk})
+        for one in (self.ops, self.sector, self.qm):
+            self.assertIn("مستني موافقتك", self.notes(one)[0])
+        self.act(c, self.qm, do="route", dept=self.store.pk)
+        self.assertEqual(c.state, "new")
+        self.act(c, self.ops, do="refuse", reason="لأ")   # the first one decided
+        self.assertEqual(c.state, "new")
 
-    def test_with_no_manager_it_goes_to_the_admin(self):
+    def test_the_permission_may_be_ticked_for_one_person_on_the_users_page(self):
+        c = self.make_ops()
+        self.act(c, self.sector, do="route", dept=self.store.pk)
+        self.assertEqual(c.state, "approve")   # above the opener in the chart, but without the permission
+        profile = self.sector.profile
+        profile.caps = [*Role.objects.get(code="sector").caps, "claim.approve"]
+        profile.save()
+        self.act(c, self.sector, do="route", dept=self.store.pk)
+        self.assertEqual(c.state, "new")
+
+    def test_it_is_only_for_the_branches_they_see(self):
+        far = self.user("bm9", "branch_manager", [self.store_branch])
+        far.profile.caps = ["claim.view", "claim.approve"]
+        far.profile.save()
+        self.assertEqual(claims.approvers(self.make_ops()), [self.ops])
+
+    def test_with_nobody_to_approve_it_goes_to_the_admin(self):
         admin = self.user("root", "admin")
+        role = Role.objects.get(code="ops")
+        role.caps = [c for c in role.caps if c != "claim.approve"]
+        role.save()
+        forget_roles()
         c = claims.open_claim(self.keeper, self.store_branch, kind="operations", equipment="x", problem="y",
                               urgency=self.urgent)
         self.assertEqual(claims.approvers(c), [admin])
@@ -163,6 +194,23 @@ class OperationsStepsTests(OperationsSetup):
         self.assertIn("🚨", self.notes(self.sector)[0])
 
 
+class ClaimsLinkTests(OperationsSetup):
+    """«البلاغات» in the main menu."""
+
+    def in_main_menu(self, user):
+        self.client.force_login(user)
+        page = self.client.get(reverse("claims"))
+        in_name_menu = [p["label"] for g in page.context["menu_groups"] for p in g["pages"]]
+        self.assertNotEqual(page.context["claims_link"], "البلاغات" in in_name_menu)   # in one of them, never both
+        return page.context["claims_link"]
+
+    def test_it_is_there_for_whoever_opens_approves_or_answers(self):
+        for user in (self.bm, self.ops, self.maint, self.keeper):
+            self.assertTrue(self.in_main_menu(user), user)
+        self.assertContains(self.client.get(reverse("claims")), f'<a href="{reverse("claims")}" class="on">')
+        self.assertFalse(self.in_main_menu(self.insp))   # only reads them
+
+
 class OperationsScoreTests(OperationsSetup):
     """Item a is rated 0 and the claim is about it."""
 
@@ -231,6 +279,13 @@ class OperationsSettingsTests(OperationsSetup):
         import_module("quality.migrations.0098_operations_claims").start(apps, None)
         self.assertEqual(set(ClaimSettings.get().ops_departments.all()), {self.store, self.buying})
         self.assertEqual(Role.objects.get(code="keeper").caps, ["supplier.view", "claim.view", "claim_work.edit"])
+
+    def test_the_update_gives_the_box_to_the_managers_of_whoever_opens(self):
+        for role in Role.objects.all():
+            role.caps = [c for c in role.caps if c != "claim.approve"]
+            role.save()
+        import_module("quality.migrations.0098_operations_claims").start(apps, None)
+        self.assertEqual({r.code for r in Role.objects.exclude(code="admin") if "claim.approve" in r.caps}, {"ops", "sector"})
 
     def test_the_api_gives_the_kind_and_the_department(self):
         from ..api_more import data_claims
