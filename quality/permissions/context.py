@@ -72,6 +72,7 @@ def context(request):
         # the pages that light up the complaints' link in the main menu (or «التقييمات» for people without it)
         "complaint_pages": ("complaints", "complaint_detail", "complaint_edit"),
         "complaints_link": _complaints_link(user),
+        "claims_link": _claims_link(user),
     }
     # the menu under the person's name (account_menu.py), worked out only if a page shows it
     ctx["menu_groups"] = SimpleLazyObject(lambda: account_menu.groups(ctx))
@@ -86,6 +87,12 @@ def _complaints_link(user):
     if not (can(user, "complaint.view") or can(user, "complaint.edit")):
         return False
     return not kinds_seen(user) or landing(user) == "complaints"
+
+
+def _claims_link(user):
+    """Whether «البلاغات» has its own link in the main menu: for whoever does something there (opens a claim, approves
+    or answers). Someone who only reads them finds it in the menu under their name."""
+    return can(user, "claim.view") and any(can(user, cap) for cap in ("claim.edit", "claim.approve", "claim_work.edit"))
 
 
 def _is_copy(request):

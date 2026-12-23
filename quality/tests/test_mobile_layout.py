@@ -110,6 +110,9 @@ class MobileLayoutTests(StaticLiveServerTestCase):
         Claim.objects.create(branch=branch, equipment="فرن", problem=name, opened_by=user, state="fixed")
         EvaluationLine.objects.create(evaluation=self.evaluation, item_name=name, max_score=3, rating=0, problem=True,
                                       department=dept, claim=claim, claimed_at=opened)
+        # an operations claim waiting for its manager (this admin): the form that sends it to a department
+        self.ops_claim = Claim.objects.create(branch=branch, kind="operations", equipment=name, problem=name * 2,
+                                              opened_by=user, state="approve", suggested=dept, deadline=opened)
         self.claim_item = Item.objects.create(name=name, section="الصيانة", order=1)
         ItemScope.objects.create(item=self.claim_item, location_type=branch.type, max_score=3)
         self.branch = branch
@@ -143,6 +146,8 @@ class MobileLayoutTests(StaticLiveServerTestCase):
         tomorrow = datetime.date.today() + datetime.timedelta(days=1)   # a new visit: nothing saved on it yet
         return (urls + [reverse(name) + query for name, query in WITH_QUERY]
                 + [reverse("entry") + f"?branch={self.branch.pk}&date={tomorrow}",   # with the claims of the branch
+                   reverse("claim_detail", args=[self.ops_claim.pk]), reverse("claims") + "?tab=approve",
+                   reverse("claim_new") + f"?kind=operations&branch={self.branch.pk}",
                    reverse("claim_new") + f"?branch={self.branch.pk}"])
 
     def test_no_page_is_wider_than_a_phone(self):
@@ -187,6 +192,24 @@ class MobileLayoutTests(StaticLiveServerTestCase):
                 links -= 1
             browser.close()
 
+    def test_the_main_menu_with_every_link_fits_phones_and_tablets(self):
+        """The admin's menu, the longest one: every link inside the menu and the page no wider than the screen."""
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
+            page = browser.new_page()
+            page.context.add_cookies([{"name": "sessionid", "value": self.session, "url": self.live_server_url}])
+            page.goto(self.live_server_url + reverse("help"))
+            for width in (320, 393, 721, 768, 801, 820, 901, 961, 1024, 1181):
+                page.set_viewport_size({"width": width, "height": 700})
+                page.wait_for_timeout(50)
+                page.wait_for_function("() => !document.getAnimations().length")   # the links finished resizing
+                out = page.evaluate("""() => [document.documentElement.scrollWidth - innerWidth,
+                    [...document.querySelectorAll('.topbar .nav a')].filter(a => a.scrollWidth > a.clientWidth + 1)
+                        .map(a => a.textContent.trim())]""")
+                self.assertEqual((out[0] <= 0, out[1]), (True, []), width)
+            self.assertGreaterEqual(page.locator(".topbar .nav a").count(), 7)
+            browser.close()
+
     def test_the_account_menu_fits_and_closes(self):
         """The menu under the name on the narrowest phone: no wider than the screen, «تسجيل خروج» can be reached, and
         it closes with a tap outside, the × and Escape."""
@@ -207,12 +230,12 @@ class MobileLayoutTests(StaticLiveServerTestCase):
                 close()
                 self.assertFalse(page.evaluate(is_open), how)
             name.click()
-            page.wait_for_timeout(300)   # the sheet finishes rising
+            page.wait_for_function("() => !document.querySelector('.me-menu').getAnimations().length")   # it finished rising
             wide = page.evaluate("""() => [...document.querySelectorAll('.me-menu, .me-menu *')].filter(e => {
                 const r = e.getBoundingClientRect(); return r.width && (r.left < -1 || r.right > innerWidth + 1);
             }).map(e => e.className || e.tagName)""")
             self.assertEqual(wide, [])
             page.locator(".me-out").scroll_into_view_if_needed()
             self.assertTrue(page.evaluate("""() => { const r = document.querySelector('.me-out').getBoundingClientRect();
-                return r.bottom <= innerHeight && r.top >= 0; }"""))
+                return r.bottom <= innerHeight + 1 && r.top >= 0; }"""))
             browser.close()

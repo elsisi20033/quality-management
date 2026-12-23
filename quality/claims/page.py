@@ -1,30 +1,31 @@
-"""«البلاغات»: the list, one claim's page with its buttons, deleting one, and the card on the dashboard."""
-import datetime
-
+"""«البلاغات»: the list, one claim's page (its buttons are in buttons.py), deleting one, and the card on the dashboard."""
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from ..models import Branch, Claim, ClaimSettings
+from ..models import Branch, Claim, ClaimSettings, Evaluation
 from ..permissions import allowed_branches, can, require, scope_reports
-from ..models import Evaluation
-from .common import is_ready, may_open, may_work, visible
-from .flow import confirm, reopen, work
-from .form_page import read_photos
+from .buttons import actions
+from .common import may_confirm, may_work, ready_kinds, route_departments, visible, workable
+from .who_agrees import approvers
 from .others import open_items
 
 MOST_ROWS = 200
-TABS = [("open", "عند الصيانة"), ("late", "متأخرة"), ("fixed", "مستنية تأكيد الفرع"), ("closed", "اتقفلت")]
+TABS = [("approve", "مستنية موافقة"), ("open", "عند الإدارات"), ("late", "متأخرة"), ("fixed", "مستنية التأكيد"),
+        ("closed", "اتقفلت")]
 
 
 def _in_tab(claims, tab):
     if tab == "closed":
-        return claims.filter(state="closed").order_by("-closed_at")
+        return claims.filter(state__in=("closed", "rejected")).order_by("-closed_at")
+    if tab == "approve":   # waiting for approval, or back with the opener for details
+        return claims.filter(state__in=("approve", "info")).order_by("opened_at")
     if tab == "fixed":
         return claims.filter(state="fixed").order_by("fixed_at")
-    claims = claims.filter(state__in=Claim.WITH_MAINTENANCE).order_by("deadline")
-    return claims.filter(deadline__lt=timezone.now()) if tab == "late" else claims
+    if tab == "late":
+        return claims.filter(state__in=Claim.TIMED, deadline__lt=timezone.now()).order_by("deadline")
+    return claims.filter(state__in=Claim.WITH_DEPT).order_by("deadline")
 
 
 @require("claim.view")
@@ -35,11 +36,16 @@ def claims_list(request):
     branch = branches.filter(pk=picked).first() if picked.isdigit() else None
     if branch:
         mine = mine.filter(branch=branch)
+    kind = request.GET.get("kind") if request.GET.get("kind") in dict(Claim.KINDS) else ""
+    if kind:
+        mine = mine.filter(kind=kind)
     tab = request.GET.get("tab") if request.GET.get("tab") in dict(TABS) else "open"
     return render(request, "quality/claims/list.html", {
-        "rows": _in_tab(mine, tab)[:MOST_ROWS], "tab": tab, "branch": branch, "branches": branches,
+        "rows": _in_tab(mine, tab)[:MOST_ROWS], "tab": tab, "branch": branch, "branches": branches, "kind": kind,
+        "kinds": Claim.KINDS,
         "tabs": [(key, label, _in_tab(mine, key).count()) for key, label in TABS],
-        "others": open_items(request.user, branch) if tab == "open" else [], "ready": is_ready()})
+        "others": open_items(request.user, branch) if tab == "open" and kind != "operations" else [],
+        "ready": ready_kinds()})
 
 
 @require("claim.view")
@@ -47,59 +53,16 @@ def claim_detail(request, pk):
     claim = get_object_or_404(visible(request.user), pk=pk)
     seen = scope_reports(request.user, Evaluation.objects.filter(lines__claim=claim)).distinct()
     photos = list(claim.photos.all())
+    may = actions(request.user, claim)
     return render(request, "quality/claims/detail.html", {
         "c": claim, "events": claim.events.select_related("user"),
         "before": [p for p in photos if not p.after], "after": [p for p in photos if p.after],
         "visits": seen.select_related("branch"),   # where the supervisor found the same problem
-        "can_work": may_work(request.user, claim) and claim.with_maintenance,
-        "can_confirm": may_open(request.user, claim.branch) and claim.state == "fixed",
+        "may": may, "departments": route_departments() if "route" in may else [],
+        "waits_for": approvers(claim) if claim.state == "approve" else [],
         "can_delete": can(request.user, "claim.delete"),
         "max_photos": ClaimSettings.get().max_photos, "today": timezone.localdate(),
-        "others": open_items(request.user, claim.branch) if may_work(request.user, claim) else []})
-
-
-def _work(request, claim):
-    """Maintenance's form: its errors, or [] once it is saved."""
-    state, note = request.POST.get("state"), request.POST.get("note", "").strip()
-    if state not in ("working", "parts", "fixed"):
-        return ["اختار الحالة."]
-    due = None
-    if state != "fixed":
-        try:
-            due = datetime.date.fromisoformat(request.POST.get("due", ""))
-        except ValueError:
-            return ["حدد ميعاد الإصلاح."]
-        if due < timezone.localdate() and due != claim.due:
-            return ["ميعاد الإصلاح لازم يكون النهارده أو بعده."]
-    photos, errors = read_photos(request.FILES.getlist("photos"), ClaimSettings.get())
-    if not errors:
-        work(claim, request.user, state, due, note, photos)
-    return errors
-
-
-@require_POST
-@require("claim.view")
-def claim_act(request, pk):
-    """The buttons of a claim's page: `do` = work (maintenance), confirm or reopen (the branch)."""
-    claim = get_object_or_404(visible(request.user), pk=pk)
-    do = request.POST.get("do")
-    if do == "work" and may_work(request.user, claim) and claim.with_maintenance:
-        errors = _work(request, claim)
-    elif do == "confirm" and may_open(request.user, claim.branch) and claim.state == "fixed":
-        confirm(claim, request.user)
-        errors = []
-    elif do == "reopen" and may_open(request.user, claim.branch) and claim.state == "fixed":
-        reason = request.POST.get("reason", "").strip()
-        errors = [] if reason else ["اكتب إيه اللي لسه مش شغال."]
-        if reason:
-            reopen(claim, request.user, reason)
-    else:
-        errors = ["البلاغ اتغيّر أو الخطوة دي مش من صلاحيتك. راجع حالته دلوقتي."]
-    for e in errors:
-        messages.error(request, e)
-    if not errors:
-        messages.success(request, "اتحفظ.")
-    return redirect("claim_detail", pk=pk)
+        "others": [] if claim.is_ops or not may_work(request.user, claim) else open_items(request.user, claim.branch)})
 
 
 @require_POST
@@ -111,13 +74,16 @@ def claim_delete(request, pk):
 
 
 def dashboard_card(user):
-    """What waits on this person: {"open", "late"} for maintenance, {"fixed"} for the branch. None when nothing."""
+    """What waits on this person, as {name: count}: "approve" (their agreement), "info" (details they have to add),
+    "open" and "late" (with their department), "fixed" (their confirmation). None when nothing does."""
     if not can(user, "claim.view"):
         return None
-    mine = visible(user)
-    card = {}
-    if can(user, "claim_work.edit"):
-        card = {"open": _in_tab(mine, "open").count(), "late": _in_tab(mine, "late").count()}
-    if can(user, "claim.edit"):
-        card["fixed"] = _in_tab(mine, "fixed").count()
+    mine, ours = visible(user), workable(user)
+    card = {
+        "approve": sum(1 for c in mine.filter(state="approve") if user in approvers(c)),
+        "info": mine.filter(state="info", opened_by=user).count(),
+        "open": _in_tab(ours, "open").count(),
+        "late": ours.filter(state__in=Claim.WITH_DEPT, deadline__lt=timezone.now()).count(),
+        "fixed": sum(1 for c in mine.filter(state="fixed") if may_confirm(user, c)) if can(user, "claim.edit") else 0,
+    }
     return card if any(card.values()) else None

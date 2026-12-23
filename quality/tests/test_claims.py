@@ -274,7 +274,7 @@ class ClaimScoreTests(ClaimSetup):
         url = reverse("entry") + f"?branch={self.branch.pk}&date={self.date}&night=0"
         self.client.force_login(self.insp)
         page = self.client.get(url)
-        self.assertContains(page, "مبلّغ الصيانة")
+        self.assertContains(page, "الفرع مبلّغ قبل الزيارة")
         self.assertContains(page, "data-must", count=1)
         self.save_visit(night_set="1", **{f"claim_{self.a.pk}": str(c.pk)})
         self.assertEqual(self.client.get(url).context["claim_answers"], {self.a.pk: str(c.pk)})
@@ -356,8 +356,9 @@ class ClaimSettingsTests(ClaimSetup):
         page = self.client.get(reverse("claim_settings"))
         form, urgencies = page.context["form"], page.context["urgencies"]
         data = {"enabled": "on", "department": self.dept.pk, "score_on": "on", "kinds": ["quality"],
-                "max_photos": 3, "evidence_days": 10, "escalate_hours": 5}
-        self.assertEqual(set(form.fields) - set(data), {"need_photo", "working_days", "evidence_item"})
+                "max_photos": 3, "approve_hours": 12, "evidence_days": 10, "escalate_hours": 5}
+        self.assertEqual(set(form.fields) - set(data), {"need_photo", "working_days", "evidence_item", "ops_on", "ops_score_on",
+                                                        "ops_departments"})
         data.update({"u-TOTAL_FORMS": urgencies.total_form_count(), "u-INITIAL_FORMS": urgencies.initial_form_count()})
         for i, u in enumerate(ClaimUrgency.objects.all()):
             data.update({f"u-{i}-id": u.pk, f"u-{i}-name": u.name, f"u-{i}-hours": 9, f"u-{i}-tone": u.tone,

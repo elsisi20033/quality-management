@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("quality", "0098_auto_use_wait"),
+        ("quality", "0099_operations_claims"),
     ]
 
     operations = [

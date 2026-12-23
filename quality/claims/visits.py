@@ -1,15 +1,17 @@
 """The claims in a report: the ones that count for it, the supervisor's answer («نفس المشكلة المبلّغ عنها» or another
-one), and moving the item's score from the branch to maintenance.
+one), and moving the item's score from the branch to the department behind it.
 
-A claim counts when it was opened before the visit began and the branch hadn't confirmed the repair by then. The score
+A claim counts when it was opened before the visit began and the branch hadn't confirmed the solution by then; an
+operations one also needs to have been approved and sent to a department before the visit. The score
 moves only when the supervisor says it is the same problem, so an old claim can't cover a new one."""
 import datetime
 
+from django.db.models import Q
 from django.utils import timezone
 
 from ..models import Claim, ClaimSettings
 from ..tracking import parse_point
-from .common import is_ready
+from .common import handler_id, ready_kinds
 
 CLAIM_FIELD = "claim_"   # the answer's name on the form: claim_<item id> = the claim's id, or 0 = another problem
 
@@ -38,18 +40,28 @@ def _opened_at(post):
     return at if now - datetime.timedelta(days=7) < at < now else now
 
 
+def _moving(s, start):
+    """The claims whose score may move for a visit that began at `start`, by the kinds switched on in the settings."""
+    ready = ready_kinds(s)
+    which = Q(pk__in=[])
+    if "maintenance" in ready and s.score_on:
+        which |= Q(kind="maintenance")
+    if "operations" in ready and s.ops_score_on:
+        which |= Q(kind="operations", dept__isnull=False, routed_at__lt=start)
+    return Claim.objects.filter(which, opened_at__lt=start).exclude(closed_at__lte=start).exclude(state="rejected")
+
+
 def covering(branch, kind, start, evaluation=None):
     """The claims that count for this report, oldest first, with the ones already confirmed on its lines."""
     if branch is None:
         return []
     s = ClaimSettings.get()
     ids = set()
-    if is_ready(s) and s.score_on and kind in (s.kinds or []):
-        ids |= set(Claim.objects.filter(branch=branch, opened_at__lt=start).exclude(closed_at__lte=start)
-                   .values_list("pk", flat=True))
+    if kind in (s.kinds or []):
+        ids |= set(_moving(s, start).filter(branch=branch).values_list("pk", flat=True))
     if evaluation is not None:
         ids |= set(evaluation.lines.filter(claim__isnull=False).values_list("claim_id", flat=True))
-    return list(Claim.objects.filter(pk__in=ids).select_related("urgency", "opened_by", "item", "branch")
+    return list(Claim.objects.filter(pk__in=ids).select_related("urgency", "opened_by", "item", "branch", "dept")
                 .prefetch_related("photos").order_by("opened_at", "pk"))
 
 
@@ -80,13 +92,13 @@ def read_answers(post, items, ratings, claims):
 
 
 def mark_line(line, item, claim):
-    """Who a report line counts on: maintenance when `claim` is confirmed as its problem, else the item's own
+    """Who a report line counts on: the claim's department when `claim` is confirmed as its problem, else the item's own
     department (empty = the branch). A line already moved keeps the department and the date it was moved with."""
     if line.problem and _may_move(item):
-        if claim is not None:
+        if claim is not None and (line.claim_id == claim.pk or handler_id(claim)):
             if line.claim_id != claim.pk or not line.claimed_at:
                 line.claim, line.claimed_at = claim, claim.opened_at
-                line.department_id = ClaimSettings.get().department_id
+                line.department_id = handler_id(claim)
             return
         if line.claimed_at and line.claim_id is None:   # its claim was deleted since: the report stays as it was
             return
@@ -108,7 +120,7 @@ def _saved_answers(evaluation, about):
 def _evidence(branch, date):
     """The branch's claims beside the item about documenting its requests: {"item", "count", "days"} or None."""
     s = ClaimSettings.get()
-    if branch is None or not is_ready(s) or not s.evidence_item_id:
+    if branch is None or not ready_kinds(s) or not s.evidence_item_id:
         return None
     since = date - datetime.timedelta(days=s.evidence_days)
     return {"item": s.evidence_item_id, "days": s.evidence_days,

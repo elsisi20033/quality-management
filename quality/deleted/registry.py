@@ -43,7 +43,7 @@ KEPT = {
     "quality.ComplaintResponsible": "مسؤول (شكاوى)",
     "quality.ComplaintType": "نوع مشكلة (شكاوى)",
     "quality.ComplaintCause": "سبب أولي (شكاوى)",
-    "quality.Claim": "بلاغ صيانة",
+    "quality.Claim": "بلاغ",
     "quality.ClaimPhoto": "صورة بلاغ",
     "quality.ClaimUrgency": "درجة استعجال (البلاغات)",
     "quality.SavedReport": "تقرير محفوظ (صانع التقارير)",
