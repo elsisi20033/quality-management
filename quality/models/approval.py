@@ -335,6 +335,13 @@ class ApprovalPolicy(models.Model):
     def steps(self):
         return sorted(self.escalations or [], key=lambda s: s["hours"])
 
+    def steps_after_close(self):
+        """The escalation steps that come too late: with no corrective action the report closes by itself first
+        (`capa_close_hours`; at the same hour the closing wins), so nobody would get them."""
+        if not self.capa or not self.capa_close_hours:
+            return []
+        return [st for st in self.steps() if st["hours"] >= self.capa_close_hours]
+
 
 class Delegation(models.Model):
     """«البديل»: someone stands in for an absent person in the approval steps between two dates (both included)."""

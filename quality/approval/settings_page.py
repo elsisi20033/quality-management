@@ -147,6 +147,9 @@ def approval_settings(request):
                 pol.save()
                 messages.success(request, f"اتحفظت إعدادات اعتماد {rtype(kind).name}. المدد الجديدة بتتطبق على "
                                           "الخطوات اللي هتبدأ من دلوقتي.")
+                warning = settings_steps.late_warning(pol)
+                if warning and pol.enabled:
+                    messages.warning(request, warning)
                 return redirect(reverse("approval_settings") + ("" if kind == "quality" else f"?report={kind}"))
     return render(request, "quality/approval_settings.html", {
         "form": form, "pol": pol, "errors": errors, "kind": kind, "kind_label": rtype(kind).name, "chain": chain,

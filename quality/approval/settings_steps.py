@@ -96,10 +96,21 @@ def _names(codes):
 
 def escalations(pol, most):
     """The escalation steps: the saved ones, then empty ones up to `most` (shown under «خطوة تصعيد كمان»)."""
-    saved = [{"n": n, "hours": step["hours"], "to": step["to"], "names": _names(step["to"])}
+    late = pol.steps_after_close()
+    saved = [{"n": n, "hours": step["hours"], "to": step["to"], "names": _names(step["to"]), "late": step in late}
              for n, step in enumerate(pol.steps()[:most])]
     empty = [{"n": n, "hours": "", "to": [], "names": ""} for n in range(len(saved), most)]
-    return {"saved": saved, "empty": empty}
+    return {"saved": saved, "empty": empty, "warning": late_warning(pol)}
+
+
+def late_warning(pol):
+    """The warning when escalation steps come after the report closes by itself; "" when none does."""
+    late = pol.steps_after_close()
+    if not late:
+        return ""
+    hours = " و".join(f"\u2068{step['hours']}\u2069" for step in late)
+    return (f"التصعيد بعد {hours} ساعة مش هيلحق يتبعت: الزيارة اللي مفيهاش إجراء بتتقفل لوحدها بعد "
+            f"{_number(pol.capa_close_hours, 'ساعة')}. خلّي ميعاد التصعيد أقل من كده، أو زوّد مدة القفل.")
 
 
 def days_off():
