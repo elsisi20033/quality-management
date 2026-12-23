@@ -54,7 +54,7 @@ class ClaimStepsTests(ClaimSetup):
     def test_branch_opens_one_and_maintenance_is_told(self):
         self.post_claim(interim="نقلنا الأكل", photos=_jpeg())
         c = Claim.objects.get()
-        self.assertEqual((c.state, c.item, c.photos.count(), c.interim), ("new", self.a, 1, "نقلنا الأكل"))
+        self.assertEqual((c.state, c.item, c.photos.count(), c.interim), ("new", None, 1, "نقلنا الأكل"))
         self.assertAlmostEqual((c.deadline - c.opened_at).total_seconds(), 4 * 3600, delta=5)
         self.assertIn("ثلاجة العرض", self.notes(self.maint)[0])
         self.assertEqual(self.maint.notifications.get().kind, "claims")
@@ -358,6 +358,7 @@ class ClaimSettingsTests(ClaimSetup):
         data = {"enabled": "on", "department": self.dept.pk, "score_on": "on", "kinds": ["quality"],
                 "max_photos": 3, "approve_hours": 12, "evidence_days": 10, "escalate_hours": 5}
         self.assertEqual(set(form.fields) - set(data), {"need_photo", "working_days", "evidence_item", "ops_on", "ops_score_on",
+                                                        "quality_decides",
                                                         "ops_departments"})
         data.update({"u-TOTAL_FORMS": urgencies.total_form_count(), "u-INITIAL_FORMS": urgencies.initial_form_count()})
         for i, u in enumerate(ClaimUrgency.objects.all()):

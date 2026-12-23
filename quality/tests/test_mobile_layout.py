@@ -146,7 +146,7 @@ class MobileLayoutTests(StaticLiveServerTestCase):
         tomorrow = datetime.date.today() + datetime.timedelta(days=1)   # a new visit: nothing saved on it yet
         return (urls + [reverse(name) + query for name, query in WITH_QUERY]
                 + [reverse("entry") + f"?branch={self.branch.pk}&date={tomorrow}",   # with the claims of the branch
-                   reverse("claim_detail", args=[self.ops_claim.pk]), reverse("claims") + "?tab=approve",
+                   reverse("claim_detail", args=[self.ops_claim.pk]), reverse("claims") + "?tab=approve", reverse("claims") + "?tab=charge",
                    reverse("claim_new") + f"?kind=operations&branch={self.branch.pk}",
                    reverse("claim_new") + f"?branch={self.branch.pk}"])
 

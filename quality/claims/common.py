@@ -36,8 +36,16 @@ def is_missing_department():
 
 
 def handler_id(claim, s=None):
-    """The id of the department that answers `claim`, and that its score counts on (None: not sent to one yet)."""
+    """The id of the department that answers `claim` (None: not sent to one yet)."""
     return claim.dept_id if claim.is_ops else (s or ClaimSettings.get()).department_id
+
+
+def charge_id(claim):
+    """The id of the department the claim's score counts on, or None for the branch: what the quality team decided,
+    or the department that answers it as long as they haven't."""
+    if claim.charge == "branch":
+        return None
+    return claim.charge_dept_id or handler_id(claim)
 
 
 def workable(user):
@@ -58,12 +66,13 @@ def workable(user):
 
 def visible(user):
     """The claims `user` may see: those of their branches, the ones they opened, and the ones sent to their
-    department."""
+    department or counting on it."""
     if not can(user, "claim.view"):
         return Claim.objects.none()
     return (Claim.objects.filter(Q(branch__in=allowed_branches(user)) | Q(opened_by=user)
-                                 | Q(kind="operations", dept__in=seen_departments(user)))
-            .select_related("branch", "urgency", "opened_by", "item", "dept", "suggested"))
+                                 | Q(kind="operations", dept__in=seen_departments(user))
+                                 | Q(charge="dept", charge_dept__in=seen_departments(user)))
+            .select_related("branch", "urgency", "opened_by", "item", "dept", "suggested", "charge_dept"))
 
 
 def may_open(user, branch):

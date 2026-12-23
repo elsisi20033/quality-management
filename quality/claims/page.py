@@ -7,13 +7,16 @@ from django.views.decorators.http import require_POST
 from ..models import Branch, Claim, ClaimSettings, Evaluation
 from ..permissions import allowed_branches, can, require, scope_reports
 from .buttons import actions
+from .charge import charge_departments, item_groups
 from .common import may_confirm, may_work, ready_kinds, route_departments, visible, workable
 from .who_agrees import approvers
+from .who_charges import chargeable, chargers, waits_for_quality
 from .others import open_items
 
 MOST_ROWS = 200
 TABS = [("approve", "مستنية موافقة"), ("open", "عند الإدارات"), ("late", "متأخرة"), ("fixed", "مستنية التأكيد"),
         ("closed", "اتقفلت")]
+QUALITY_TAB = ("charge", "مستنية تحديد الجودة")   # only for whoever decides
 
 
 def _in_tab(claims, tab):
@@ -21,6 +24,8 @@ def _in_tab(claims, tab):
         return claims.filter(state__in=("closed", "rejected")).order_by("-closed_at")
     if tab == "approve":   # waiting for approval, or back with the opener for details
         return claims.filter(state__in=("approve", "info")).order_by("opened_at")
+    if tab == "charge":
+        return claims.filter(pk__in=chargeable().filter(charge="").values("pk")).order_by("opened_at")
     if tab == "fixed":
         return claims.filter(state="fixed").order_by("fixed_at")
     if tab == "late":
@@ -39,11 +44,12 @@ def claims_list(request):
     kind = request.GET.get("kind") if request.GET.get("kind") in dict(Claim.KINDS) else ""
     if kind:
         mine = mine.filter(kind=kind)
-    tab = request.GET.get("tab") if request.GET.get("tab") in dict(TABS) else "open"
+    tabs = [*TABS, QUALITY_TAB] if can(request.user, "claim_charge.edit") else TABS
+    tab = request.GET.get("tab") if request.GET.get("tab") in dict(tabs) else "open"
     return render(request, "quality/claims/list.html", {
         "rows": _in_tab(mine, tab)[:MOST_ROWS], "tab": tab, "branch": branch, "branches": branches, "kind": kind,
         "kinds": Claim.KINDS,
-        "tabs": [(key, label, _in_tab(mine, key).count()) for key, label in TABS],
+        "tabs": [(key, label, _in_tab(mine, key).count()) for key, label in tabs],
         "others": open_items(request.user, branch) if tab == "open" and kind != "operations" else [],
         "ready": ready_kinds()})
 
@@ -60,6 +66,9 @@ def claim_detail(request, pk):
         "visits": seen.select_related("branch"),   # where the supervisor found the same problem
         "may": may, "departments": route_departments() if "route" in may else [],
         "waits_for": approvers(claim) if claim.state == "approve" else [],
+        "charge_groups": item_groups(claim.branch) if "charge" in may else [],
+        "charge_departments": charge_departments() if "charge" in may else [],
+        "quality": chargers(claim) if waits_for_quality(claim) else [],
         "can_delete": can(request.user, "claim.delete"),
         "max_photos": ClaimSettings.get().max_photos, "today": timezone.localdate(),
         "others": [] if claim.is_ops or not may_work(request.user, claim) else open_items(request.user, claim.branch)})
@@ -75,6 +84,7 @@ def claim_delete(request, pk):
 
 def dashboard_card(user):
     """What waits on this person, as {name: count}: "approve" (their agreement), "info" (details they have to add),
+    "charge" (the quality team's decision),
     "open" and "late" (with their department), "fixed" (their confirmation). None when nothing does."""
     if not can(user, "claim.view"):
         return None
@@ -82,6 +92,8 @@ def dashboard_card(user):
     card = {
         "approve": sum(1 for c in mine.filter(state="approve") if user in approvers(c)),
         "info": mine.filter(state="info", opened_by=user).count(),
+        "charge": (sum(1 for c in _in_tab(mine, "charge") if user in chargers(c))
+                   if can(user, "claim_charge.edit") else 0),
         "open": _in_tab(ours, "open").count(),
         "late": ours.filter(state__in=Claim.WITH_DEPT, deadline__lt=timezone.now()).count(),
         "fixed": sum(1 for c in mine.filter(state="fixed") if may_confirm(user, c)) if can(user, "claim.edit") else 0,

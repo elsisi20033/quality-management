@@ -31,10 +31,11 @@
   {% if departments %}<div class="field"><span class="lbl-t">تفتكر تبع أنهي إدارة؟</span>
     <div class="chips cmp-pick">{% for x in departments %}<label class="chip-chk"><input type="radio" name="suggested" value="{{ x.pk }}"{% if d.suggested == x.pk|stringformat:"s" %} checked{% endif %}> <span>{{ x }}</span></label>{% endfor %}</div>
     <small class="muted">اقتراح بس، واللي بيوافق هو اللي بيحدد.</small></div>{% endif %}
-  <div class="field"><label for="c-it">البند المتأثر في التقييم</label>
+  {% if not s.quality_decides %}<div class="field"><label for="c-it">البند المتأثر في التقييم</label>
     <select class="input" id="c-it" name="item"><option value="">مش عارف / مش موجود</option>
       {% for title, items in groups %}<optgroup label="{{ title }}">{% for i in items %}<option value="{{ i.pk }}"{% if d.item == i.pk|stringformat:"s" %} selected{% endif %}>{{ i.name|truncatechars:90 }}</option>{% endfor %}</optgroup>{% endfor %}</select>
     <small class="muted">لو حددته، المشرف هيشوف البلاغ جنب البند ده في الزيارة.</small></div>
+  {% else %}<p class="muted">البند المتأثر ويتحمّل على مين بيحددهم تيم الجودة بعد ما البلاغ يوصل للإدارة.</p>{% endif %}
   <div class="field"><label for="c-in">التصرف المؤقت لحد الحل</label>
     <textarea class="input" id="c-in" name="interim" rows="2" {% if kind == "maintenance" %} placeholder="مثلاً: نقلنا الأكل للثلاجة التانية"{% endif %}>{{ d.interim }}</textarea></div>
   <div class="field"><span class="lbl-t">صور المشكلة{% if s.need_photo %} *{% endif %} (لحد <bdi class="num">{{ s.max_photos }}</bdi>)</span>

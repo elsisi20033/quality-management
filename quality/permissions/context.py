@@ -89,9 +89,10 @@ def _complaints_link(user):
 
 
 def _claims_link(user):
-    """Whether «البلاغات» has its own link in the main menu: for whoever does something there (opens a claim, approves
-    or answers). Someone who only reads them finds it in the menu under their name."""
-    return can(user, "claim.view") and any(can(user, cap) for cap in ("claim.edit", "claim.approve", "claim_work.edit"))
+    """Whether «البلاغات» has its own link in the main menu: for whoever does something there (opens a claim, approves,
+    answers, or decides who it counts on). Someone who only reads them finds it in the menu under their name."""
+    return can(user, "claim.view") and any(can(user, cap) 
+                                             for cap in ("claim.edit", "claim.approve", "claim_work.edit", "claim_charge.edit"))
 
 
 def _is_copy(request):

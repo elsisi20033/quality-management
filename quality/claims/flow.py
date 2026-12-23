@@ -8,6 +8,7 @@ from django.utils import timezone
 from .. import workflow
 from ..models import Claim, ClaimPhoto, ClaimSettings
 from .telling import ltr, tell
+from .who_charges import waits_for_quality
 
 
 def log(claim, user, text):
@@ -45,7 +46,14 @@ def open_claim(user, branch, photos=(), **fields):
     add_photos(claim, photos)
     log(claim, user, "فتح البلاغ")
     tell(claim, "approve" if claim.is_ops else "new", skip=user)
+    ask_quality(claim, user)
     return claim
+
+
+def ask_quality(claim, user):
+    """A department has the claim now: the quality team is asked which item it affects and who it counts on."""
+    if waits_for_quality(claim):
+        tell(claim, "charge", skip=user)
 
 
 @transaction.atomic

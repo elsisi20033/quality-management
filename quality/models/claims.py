@@ -53,6 +53,10 @@ class ClaimSettings(models.Model):
                                    help_text="بعد ما المشرف يأكد في الزيارة إنها نفس المشكلة.")
     ops_score_on = models.BooleanField("درجة مشكلة التشغيل تتنقل من الفرع للإدارة المسؤولة", default=True,
                                        help_text="لو البلاغ اتوجّه قبل الزيارة، والمشرف أكّد إنها نفس المشكلة.")
+    quality_decides = models.BooleanField(
+        "الجودة هي اللي بتحدد البند والتحميل", default=True,
+        help_text="أول ما البلاغ يوصل للإدارة، تيم الجودة ومديرهم بيتبلّغوا يحددوا البند المتأثر ويتحمّل على مين. "
+                  "لو مقفول، اللي بيفتح البلاغ بيختار البند.")
     kinds = models.JSONField("في تقارير", default=_claim_kinds, blank=True)
     # being late
     working_days = models.BooleanField("أيام الإجازة مش بتتحسب في مهلة الرد", default=False)
@@ -100,9 +104,16 @@ class Claim(models.Model):
     equipment = models.CharField("المعدة أو المكان", max_length=120)
     problem = models.TextField("المشكلة")
     interim = models.TextField("التصرف المؤقت لحد الإصلاح", blank=True)
-    # the item of the report the fault affects (empty: the opener didn't know which)
+    # the item of the report the fault affects: chosen by the quality team (or the opener, see ClaimSettings)
     item = models.ForeignKey(Item, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
                              verbose_name="البند المتأثر")
+    # who its score counts on, as the quality team decided (claims/charge.py); empty: not decided yet
+    charge = models.CharField("يتحمّل على", max_length=6, choices=[("branch", "الفرع"), ("dept", "إدارة")], blank=True)
+    charge_dept = models.ForeignKey("Department", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+                                    verbose_name="الإدارة المتحمّلة")
+    charged_at = models.DateTimeField(null=True, blank=True)
+    charged_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="+")
     urgency = models.ForeignKey(ClaimUrgency, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
                                 verbose_name="الاستعجال")
     urgency_name = models.CharField(max_length=40, blank=True)   # kept if the choice is deleted later
@@ -138,6 +149,13 @@ class Claim(models.Model):
         if not self.is_ops:
             return "الصيانة"
         return self.dept.name if self.dept else "الموافقة"
+
+    @property
+    def charged_to(self):
+        """Who its score counts on, in words («الفرع», a department's name), or "" before the quality team decides."""
+        if self.charge == "dept":
+            return self.charge_dept.name if self.charge_dept else self.side
+        return "الفرع" if self.charge else ""
 
     @property
     def state_label(self):

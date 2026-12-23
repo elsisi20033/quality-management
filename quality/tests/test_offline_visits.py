@@ -116,8 +116,19 @@ class OfflineVisitsBrowserTests(StaticLiveServerTestCase):
         client.force_login(self.user)
         self.session = client.cookies["sessionid"].value
 
+    NO_COPIES = "async () => !(await caches.keys()).some((k) => k.startsWith('qa-visits-'))"
+
+    def wait_true(self, page, check):
+        """Asks again until the async `check` says true. (Playwright's wait_for_function doesn't wait for an async one:
+        the promise itself counts as true, so it returns at once.)"""
+        for _ in range(200):
+            if page.evaluate(*check):
+                return
+            page.wait_for_timeout(100)
+        self.fail(f"still not true after 20 seconds: {check[0]}")
+
     def wait_kept(self, page, count):
-        page.wait_for_function(self.KEPT, arg=count, timeout=20000)
+        self.wait_true(page, (self.KEPT, count))
 
     def test_a_visit_never_opened_opens_with_no_connection(self):
         set_general(offline_visits=2)
@@ -158,7 +169,7 @@ class OfflineVisitsBrowserTests(StaticLiveServerTestCase):
             page.wait_for_load_state("networkidle")
             set_general(offline_visits=0)
             page.goto(url + reverse("help"), wait_until="networkidle")
-            page.wait_for_function("async () => !(await caches.keys()).some((k) => k.startsWith('qa-visits-'))")
+            self.wait_true(page, (self.NO_COPIES,))
             browser.close()
 
     def test_the_copies_go_when_the_person_is_signed_out(self):
@@ -172,7 +183,7 @@ class OfflineVisitsBrowserTests(StaticLiveServerTestCase):
             self.wait_kept(page, 2)
             context.clear_cookies()   # as when the account is opened on another phone, or stopped
             page.goto(url + reverse("list"), wait_until="networkidle")
-            page.wait_for_function("async () => !(await caches.keys()).some((k) => k.startsWith('qa-visits-'))")
+            self.wait_true(page, (self.NO_COPIES,))
             context.set_offline(True)
             page.goto(url + reverse("detail", args=[self.visit.pk]))
             expect(page.locator("body")).to_contain_text("مفيش نت دلوقتي")

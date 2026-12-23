@@ -1,9 +1,11 @@
 """The claims in a report: the ones that count for it, the supervisor's answer («نفس المشكلة المبلّغ عنها» or another
-one), and moving the item's score from the branch to the department behind it.
+one), and moving the item's score from the branch to the department it counts on: the one the quality team chose
+(charge.py), or the one that answers the claim as long as they haven't chosen.
 
 A claim counts when it was opened before the visit began and the branch hadn't confirmed the solution by then; an
 operations one also needs to have been approved and sent to a department before the visit. The score
-moves only when the supervisor says it is the same problem, so an old claim can't cover a new one."""
+moves only when the supervisor says it is the same problem, so an old claim can't cover a new one, and never for a claim the quality team
+left on the branch."""
 import datetime
 
 from django.db.models import Q
@@ -11,7 +13,7 @@ from django.utils import timezone
 
 from ..models import Claim, ClaimSettings
 from ..tracking import parse_point
-from .common import handler_id, ready_kinds
+from .common import charge_id, ready_kinds
 
 CLAIM_FIELD = "claim_"   # the answer's name on the form: claim_<item id> = the claim's id, or 0 = another problem
 
@@ -40,8 +42,8 @@ def _opened_at(post):
     return at if now - datetime.timedelta(days=7) < at < now else now
 
 
-def _moving(s, start):
-    """The claims whose score may move for a visit that began at `start`, by the kinds switched on in the settings."""
+def _before(s, start):
+    """The claims that count for a visit that began at `start`, by the kinds switched on in the settings."""
     ready = ready_kinds(s)
     which = Q(pk__in=[])
     if "maintenance" in ready and s.score_on:
@@ -58,11 +60,19 @@ def covering(branch, kind, start, evaluation=None):
     s = ClaimSettings.get()
     ids = set()
     if kind in (s.kinds or []):
-        ids |= set(_moving(s, start).filter(branch=branch).values_list("pk", flat=True))
+        ids |= set(_before(s, start).filter(branch=branch).exclude(charge="branch").values_list("pk", flat=True))
     if evaluation is not None:
         ids |= set(evaluation.lines.filter(claim__isnull=False).values_list("claim_id", flat=True))
-    return list(Claim.objects.filter(pk__in=ids).select_related("urgency", "opened_by", "item", "branch", "dept")
+    return list(Claim.objects.filter(pk__in=ids).select_related("urgency", "opened_by", "item", "branch", "dept", "charge_dept")
                 .prefetch_related("photos").order_by("opened_at", "pk"))
+
+
+def left_on_branch(branch, kind, start):
+    """The claims the quality team left on the branch: shown to the supervisor, but they move nothing."""
+    s = ClaimSettings.get()
+    if branch is None or kind not in (s.kinds or []):
+        return []
+    return list(_before(s, start).filter(branch=branch, charge="branch").select_related("item").order_by("opened_at", "pk"))
 
 
 def _may_move(item):
@@ -92,13 +102,13 @@ def read_answers(post, items, ratings, claims):
 
 
 def mark_line(line, item, claim):
-    """Who a report line counts on: the claim's department when `claim` is confirmed as its problem, else the item's own
-    department (empty = the branch). A line already moved keeps the department and the date it was moved with."""
+    """Who a report line counts on: the department the claim counts on when `claim` is confirmed as its problem,
+    else the item's own department (empty = the branch). A line already moved keeps the department and the date it was moved with."""
     if line.problem and _may_move(item):
-        if claim is not None and (line.claim_id == claim.pk or handler_id(claim)):
+        if claim is not None and (line.claim_id == claim.pk or charge_id(claim)):
             if line.claim_id != claim.pk or not line.claimed_at:
                 line.claim, line.claimed_at = claim, claim.opened_at
-                line.department_id = handler_id(claim)
+                line.department_id = charge_id(claim)
             return
         if line.claimed_at and line.claim_id is None:   # its claim was deleted since: the report stays as it was
             return
@@ -129,10 +139,12 @@ def _evidence(branch, date):
 
 def visit_claims(branch, kind, date, evaluation=None, post=None, answers=None):
     """What the «new report» page shows: the claims that count, the items they are about and the answers so far."""
-    claims = covering(branch, kind, visit_start(evaluation, date, post), evaluation)
+    start = visit_start(evaluation, date, post)
+    claims = covering(branch, kind, start, evaluation)
     about = {c.item_id for c in claims} - {None}
     if answers is None:
         answers = _saved_answers(evaluation, about) if evaluation is not None else {}
     form_at = (post or {}).get("form_at") or int(timezone.now().timestamp())
-    return {"visit_claims": claims, "claim_items": about, "claim_answers": answers, "form_at": form_at,
+    return {"visit_claims": claims, "branch_claims": left_on_branch(branch, kind, start),
+            "claim_items": about, "claim_answers": answers, "form_at": form_at,
             "claim_evidence": _evidence(branch, date or timezone.localdate())}

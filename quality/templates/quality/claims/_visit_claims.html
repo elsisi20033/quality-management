@@ -1,9 +1,9 @@
 {% comment %}The problems the branch reported before this visit, on top of the new report page (claims/visits.py).{% endcomment %}
 <div class="card clm-visit">
-  <div class="card-title">🛠 الفرع مبلّغ قبل الزيارة عن <bdi class="num">{{ visit_claims|length }}</bdi></div>
-  <p class="muted">لو لقيت نفس المشكلة، علّم عليها في البند ودرجتها هتتحسب على الإدارة المسؤولة.</p>
+  {% if visit_claims %}<div class="card-title">🛠 الفرع مبلّغ قبل الزيارة عن <bdi class="num">{{ visit_claims|length }}</bdi></div>
+  <p class="muted">لو لقيت نفس المشكلة، علّم عليها في البند ودرجتها هتتحسب على الإدارة المكتوبة جنبه.</p>{% endif %}
   {% for c in visit_claims %}<details class="clm-one">
-    <summary><b>{{ c.equipment }}</b> <span class="badge">{{ c.side }}</span> <span class="muted">من <bdi class="num">{{ c.opened_at|date:"j/n" }}</bdi></span>{% if c.late %} <span class="badge g-bad">متأخر</span>{% endif %}</summary>
+    <summary><b>{{ c.equipment }}</b> <span class="badge">{{ c.charged_to|default:c.side }}</span> <span class="muted">من <bdi class="num">{{ c.opened_at|date:"j/n" }}</bdi></span>{% if c.late %} <span class="badge g-bad">متأخر</span>{% endif %}</summary>
     <div class="clm-text">{{ c.problem|linebreaksbr }}</div>
     {% if c.interim %}<div class="clm-text"><b>التصرف المؤقت:</b> {{ c.interim|linebreaksbr }}</div>{% endif %}
     {% if c.item %}<div class="muted clm-text">البند: {{ c.item.name }}</div>{% endif %}
@@ -11,4 +11,6 @@
     {% if c.photos.all %}{% include "quality/claims/_photos.html" with photos=c.photos.all alt="صورة المشكلة" %}{% endif %}
     {% if perm.claim.view %}<a href="{% url 'claim_detail' c.pk %}">افتح البلاغ</a>{% endif %}
   </details>{% endfor %}
+  {% if branch_claims %}<p class="muted clm-kept">بلاغات الجودة حمّلتها على الفرع، فدرجتها مش بتتنقل:</p>
+  {% for c in branch_claims %}<div class="clm-text"><b>{{ c.equipment }}</b>{% if c.item %} <span class="muted">البند: {{ c.item.name }}</span>{% endif %}</div>{% endfor %}{% endif %}
 </div>

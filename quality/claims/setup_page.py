@@ -10,7 +10,7 @@ from ..permissions import require
 SECTIONS = [
     ("🛠", "الأساسي", ["enabled", "department"], ["need_photo", "max_photos"]),
     ("⚙️", "بلاغات التشغيل", ["ops_on", "ops_departments"], ["approve_hours"]),
-    ("📋", "في الزيارة", ["score_on", "ops_score_on", "kinds"], ["evidence_item", "evidence_days"]),
+    ("📋", "في الزيارة", ["quality_decides", "score_on", "ops_score_on", "kinds"], ["evidence_item", "evidence_days"]),
     ("⏱", "التأخير", ["escalate_hours"], ["working_days"]),
 ]
 
