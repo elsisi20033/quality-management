@@ -1,41 +1,40 @@
-{# «متابعة الإجراءات التصحيحية» on the dashboard (capa_follow.py): how people answer the corrective actions of the period's reports, all together, per branch and per branch manager. #}
+{# «متابعة الإجراءات التصحيحية» on the dashboard (capa_follow.py): how the corrective actions of the period's reports are answered, all together and then per branch. Its look is in capa-follow.css. #}
+{% load quality_tags %}
+<link rel="stylesheet" href="{% asset 'capa-follow.css' %}">
 {% with t=capa.total %}
 <section class="card" id="capa-follow">
-  <div class="card-title">🛠 متابعة الإجراءات التصحيحية <span class="muted" style="font-weight:600">للزيارات اللي محتاجة إجراء في الفترة</span></div>
+  <div class="card-title cf-title">🛠 متابعة الإجراءات التصحيحية {% if not capa.empty %}<span class="muted"><bdi class="num">{{ t.total }}</bdi> زيارة محتاجة إجراء في الفترة</span>{% endif %}</div>
   {% if capa.empty %}<p class="muted">مفيش زيارات محتاجة إجراء تصحيحي في الفترة دي.</p>{% else %}
-  <div class="grid g4">
-    <div class="stat"><div class="lbl">التفاعل (اتبعت إجراء)</div>
-      <div class="val num">{% if t.answer_pct is not None %}{{ t.answer_pct }}%{% else %}—{% endif %}</div>
-      {% if t.answer_pct is not None %}<div class="bar {{ t.answer_grade }}" style="margin:8px 0 6px"><span style="--w:{{ t.answer_pct }}%"></span></div>{% endif %}
-      <div class="sub"><bdi class="num">{{ t.answered }}</bdi> من <bdi class="num">{{ t.due }}</bdi> زيارة · بنود اتكتبت <bdi class="num">{{ t.written }}</bdi> من <bdi class="num">{{ t.items }}</bdi></div></div>
-    <div class="stat"><div class="lbl">اتعمل في الميعاد</div>
-      <div class="val num">{% if t.on_time_pct is not None %}{{ t.on_time_pct }}%{% else %}—{% endif %}</div>
-      {% if t.on_time_pct is not None %}<div class="bar {{ t.on_time_grade }}" style="margin:8px 0 6px"><span style="--w:{{ t.on_time_pct }}%"></span></div>{% endif %}
-      <div class="sub"><bdi class="num">{{ t.on_time }}</bdi> في الميعاد · <bdi class="num">{{ t.late }}</bdi> اتأخر{% if t.partial %} · <bdi class="num">{{ t.partial }}</bdi> اتبعت جزء منه{% endif %} · المدة <bdi class="num">{{ capa.hours }}</bdi> ساعة</div></div>
-    <div class="stat"><div class="lbl">مفتوح دلوقتي</div>
-      <div class="val num">{{ t.open }}</div>
-      <div class="sub">{% if t.overdue %}<b style="color:var(--bad-ink)"><bdi class="num">{{ t.overdue }}</bdi> متأخر</b>{% else %}مفيش متأخر{% endif %} · <bdi class="num">{{ t.waiting }}</bdi> لسه في الميعاد</div></div>
-    <div class="stat"><div class="lbl">اتقفل من غير رد المدير</div>
-      <div class="val num" {% if t.closed_silent %}style="color:var(--bad-ink)"{% endif %}>{{ t.closed_silent }}</div>
-      <div class="sub"><bdi class="num">{{ t.superseded }}</bdi> بسبب زيارة أحدث · <bdi class="num">{{ t.missed }}</bdi> المدة خلصت{% if t.missed_started %} (<bdi class="num">{{ t.missed_started }}</bdi> كتبوا ومابعتوش){% endif %}{% if t.superseded_silent %} · <bdi class="num">{{ t.superseded_silent }}</bdi> بند{% endif %}</div></div>
-  </div>
-  <div class="stat" style="margin-top:12px"><div class="lbl">فعالية الإجراء <span class="muted">(المشكلة مارجعتش خلال <bdi class="num">{{ capa.effect_days }}</bdi> يوم)</span></div>
-    <div class="val num">{% if t.effect_pct is not None %}{{ t.effect_pct }}%{% else %}—{% endif %}</div>
-    {% if t.effect_pct is not None %}<div class="bar {{ t.effect_grade }}" style="margin:8px 0 6px"><span style="--w:{{ t.effect_pct }}%"></span></div>{% endif %}
-    <div class="sub">{% if t.effect_checked %}<bdi class="num">{{ t.effect_back }}</bdi> إجراء من <bdi class="num">{{ t.effect_checked }}</bdi> المشكلة رجعت بعده أو متنفذش{% else %}لسه مفيش زيارات بعد الإجراءات تبيّن{% endif %}</div></div>
-  <p class="muted" style="margin:10px 0 0">النسب من الزيارات اللي ميعاد إجرائها جه. البنود: <bdi class="num">{{ t.accepted }}</bdi> اتقبل · <bdi class="num">{{ t.disputed }}</bdi> عليه اعتراض على التقييم{% if t.photos_late %} · <bdi class="num">{{ t.photos_late }}</bdi> موعد تصليحه عدّى من غير صورة{% endif %}.</p>
+  {% include "quality/dashboard/_capa_bar.html" with parts=capa.bar %}
+  <ul class="cf-legend">{% for p in capa.bar %}<li><i class="cf-{{ p.css }}"></i>{{ p.label }} <b class="num">{{ p.count }}</b></li>{% endfor %}</ul>
 
-  <div class="grid g2" style="margin-top:12px">
-    <div>
-      <div class="card-title">كل فرع <span class="muted" style="font-weight:600">الأضعف الأول</span></div>
-      {% include "quality/dashboard/_capa_rows.html" with rows=capa.branches more=capa.branches_more by_branch=True %}
-    </div>
-    <div>
-      <div class="card-title">كل مدير فرع <span class="muted" style="font-weight:600">الأضعف الأول</span></div>
-      {% if capa.people %}{% include "quality/dashboard/_capa_rows.html" with rows=capa.people more=capa.people_more by_branch=False %}
-      {% else %}<p class="muted">مفيش مديرين فروع مسؤولين عن الفروع دي.</p>{% endif %}
-    </div>
+  <div class="cf-stats">
+    <div><span class="lbl">اتبعت إجراء</span>
+      <b class="val num">{% if t.answer_pct is not None %}{{ t.answer_pct }}%{% else %}—{% endif %}</b>
+      <span class="sub"><bdi class="num">{{ t.answered }}</bdi> من <bdi class="num">{{ t.due }}</bdi> زيارة ميعادها جه</span></div>
+    <div><span class="lbl">اتبعت في الميعاد</span>
+      <b class="val num">{% if t.on_time_pct is not None %}{{ t.on_time_pct }}%{% else %}—{% endif %}</b>
+      <span class="sub">المدة <bdi class="num">{{ capa.hours }}</bdi> ساعة</span></div>
+    <div><span class="lbl">مفتوح ومتأخر</span>
+      <b class="val num{% if t.overdue %} cf-red{% endif %}">{{ t.overdue }}</b>
+      <span class="sub">من <bdi class="num">{{ t.open }}</bdi> لسه مفتوح</span></div>
+    <div><span class="lbl">فعالية الإجراء</span>
+      <b class="val num">{% if t.effect_pct is not None %}{{ t.effect_pct }}%{% else %}—{% endif %}</b>
+      <span class="sub">{% if t.effect_checked %}المشكلة رجعت في <bdi class="num">{{ t.effect_back }}</bdi> من <bdi class="num">{{ t.effect_checked }}</bdi>{% else %}لسه مفيش زيارات بعدها{% endif %}</span></div>
   </div>
+
+  <details class="cf-more"><summary>تفاصيل أكتر</summary>
+    <ul>
+      <li>البنود: <bdi class="num">{{ t.written }}</bdi> اتكتب لها إجراء من <bdi class="num">{{ t.items }}</bdi> · <bdi class="num">{{ t.accepted }}</bdi> اتقبل · <bdi class="num">{{ t.disputed }}</bdi> عليه اعتراض على التقييم{% if t.photos_late %} · <bdi class="num">{{ t.photos_late }}</bdi> موعد تصليحه عدّى من غير صورة{% endif %}.</li>
+      {% if t.late or t.partial %}<li>اتبعت بعد الميعاد: <bdi class="num">{{ t.late }}</bdi> · اتبعت جزء منه: <bdi class="num">{{ t.partial }}</bdi>.</li>{% endif %}
+      {% if t.closed_silent %}<li>اتقفل من غير رد: <bdi class="num">{{ t.superseded }}</bdi> بسبب زيارة أحدث{% if t.superseded_silent %} (<bdi class="num">{{ t.superseded_silent }}</bdi> بند){% endif %} · <bdi class="num">{{ t.missed }}</bdi> المدة خلصت{% if t.missed_started %} (<bdi class="num">{{ t.missed_started }}</bdi> كتبوا ومابعتوش){% endif %}.</li>{% endif %}
+      <li>النسب من الزيارات اللي ميعاد إجرائها جه. «فعالية الإجراء»: المشكلة مارجعتش خلال <bdi class="num">{{ capa.effect_days }}</bdi> يوم ومحدش علّم إنها متنفذش.</li>
+    </ul>
+  </details>
+
+  <h3 class="cf-head">الفروع <span class="muted">الأضعف الأول</span></h3>
+  <div class="cf-branches">{% for r in capa.branches %}{% include "quality/dashboard/_capa_branch.html" %}{% endfor %}</div>
+  {% if capa.branches_more %}<p class="muted">و<bdi class="num">{{ capa.branches_more }}</bdi> فرع غيرهم. العدد بيتغير من «الإعدادات العامة».</p>{% endif %}
   {% endif %}
 </section>
 {% endwith %}

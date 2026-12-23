@@ -14,8 +14,9 @@ Each report that needed one is in one of these states (`report_state`):
 item wasn't a problem again in the branch's next visit that rated it within «effect_days» days (in «إعدادات
 الاعتماد»), and the supervisor didn't mark it «متنفذش» in a later visit (causes/verify.py).
 
-The numbers are given for all the branches together, per branch and per branch manager. Whether the part shows on
-the dashboard and how many rows its lists show are in «الإعدادات العامة» (`dash_capa`, `dash_capa_rows`)."""
+The numbers are given for all the branches together and per branch, and per branch manager when asked for (the API
+gives them, the dashboard shows the branches only). Whether the part shows on the dashboard and how many rows its
+lists show are in «الإعدادات العامة» (`dash_capa`, `dash_capa_rows`)."""
 import datetime
 
 from django.utils import timezone
@@ -27,6 +28,10 @@ from .models import Evaluation, EvaluationLine
 STATES = ("on_time", "late", "partial", "missed", "superseded", "overdue", "waiting")
 # what is counted on each item (each problem's corrective action)
 ITEM_KEYS = ("items", "written", "accepted", "disputed", "superseded_silent", "photos_late", "effect_checked", "effect_back")
+# the parts of a row's coloured bar on the dashboard: (its colour class in capa-follow.css, its text, the counts in it)
+BAR_PARTS = (("ok", "في الميعاد", ("on_time",)), ("late", "اتأخر أو جزء منه", ("late", "partial")),
+             ("silent", "اتقفل من غير رد", ("missed", "superseded")), ("overdue", "مفتوح ومتأخر", ("overdue",)),
+             ("waiting", "لسه في ميعاده", ("waiting",)))
 
 
 def _blank():
@@ -75,6 +80,12 @@ def _add(row, state, actions):
     # closed without an action although something was written in it: not the same as a branch that wrote nothing
     row["missed_started"] += state == "missed" and any(a.updated_at for a in actions)
     _count_items(row, actions)
+
+
+def _bar(row):
+    """The row's coloured bar: how many of its reports are in each part, without the empty parts."""
+    parts = [{"css": css, "label": label, "count": sum(row[s] for s in states)} for css, label, states in BAR_PARTS]
+    return [p for p in parts if p["count"]]
 
 
 def _rates(row):
@@ -153,9 +164,10 @@ def _add_effect(rows, e, a, later, days):
         row["effect_back"] += back
 
 
-def follow(branch_ids, start, end, kind, now=None):
+def follow(branch_ids, start, end, kind, now=None, with_people=False):
     """The numbers of the dashboard's part, or None when this report has no corrective action (its approval or its
-    «الإجراء التصحيحي» stage is switched off in «إعدادات الاعتماد»)."""
+    «الإجراء التصحيحي» stage is switched off in «إعدادات الاعتماد»). `with_people` adds the numbers per branch
+    manager."""
     if not workflow.active(kind):
         return None
     pol = workflow.policy(kind)
@@ -175,7 +187,7 @@ def follow(branch_ids, start, end, kind, now=None):
         _add(b, state, actions)
         rows_of_e = [total, b]
         if e.branch_id not in managers_of:
-            managers_of[e.branch_id] = workflow.branch_managers(e.branch, pol)
+            managers_of[e.branch_id] = workflow.branch_managers(e.branch, pol) if with_people else []
         for u in managers_of[e.branch_id]:
             p = people.setdefault(u.pk, {**_blank(), "name": workflow.user_label(u), "branches": []})
             if e.branch.name not in p["branches"]:
@@ -191,8 +203,11 @@ def follow(branch_ids, start, end, kind, now=None):
     rows = general_settings().dash_capa_rows
     branch_rows = sorted((_rates(r) for r in branches.values()), key=_worst_first)
     people_rows = sorted((_rates(r) for r in people.values()), key=_worst_first)
+    for row in branch_rows:
+        row["bar"] = _bar(row)
     return {
-        "empty": False, "total": _rates(total), "hours": pol.capa_hours, "effect_days": pol.effect_days,
+        "empty": False, "total": _rates(total), "bar": _bar(total), "hours": pol.capa_hours,
+        "effect_days": pol.effect_days,
         "branches": branch_rows[:rows], "branches_more": max(len(branch_rows) - rows, 0),
         "people": people_rows[:rows], "people_more": max(len(people_rows) - rows, 0),
     }

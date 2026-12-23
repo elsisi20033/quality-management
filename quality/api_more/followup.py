@@ -31,8 +31,8 @@ def data_approvals(bqs, user=None):
 
 
 def _follow_row(row):
-    """A row of the follow-up without the page's colours, and its branch as in the other answers."""
-    out = {k: v for k, v in row.items() if not k.endswith("_grade")}
+    """A row of the follow-up without the page's colours and bar, and its branch as in the other answers."""
+    out = {k: v for k, v in row.items() if not k.endswith("_grade") and k != "bar"}
     if "branch" in out:
         out["branch"] = _branch(out["branch"])
     return out
@@ -51,7 +51,7 @@ def data_action_followup(bqs, date_from=None, date_to=None, report=None, user=No
     today = timezone.localdate()
     start, end = _range(date_from or today.replace(day=1), date_to or today)
     ids = list(allowed_branches(user).filter(active=True).values_list("pk", flat=True))
-    data = capa_follow.follow(ids, start, end, kind)
+    data = capa_follow.follow(ids, start, end, kind, with_people=True)
     out = {"from": start, "to": end, "report": kind, "enabled": data is not None}
     if not data or data["empty"]:
         return {**out, "total": None, "branches": [], "people": []}

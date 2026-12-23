@@ -1,0 +1,2 @@
+{# The coloured bar of «متابعة الإجراءات التصحيحية» (`parts`: capa_follow.py `_bar`): each part is as wide as its number of reports. #}
+<span class="cf-bar" role="img" aria-label="{% for p in parts %}{{ p.label }}: {{ p.count }}{% if not forloop.last %}، {% endif %}{% endfor %}">{% for p in parts %}<i class="cf-{{ p.css }}" style="flex-grow:{{ p.count }}" title="{{ p.label }}: {{ p.count }}"></i>{% endfor %}</span>

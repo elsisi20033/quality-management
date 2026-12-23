@@ -1,0 +1,11 @@
+{# One branch (`r`) of «متابعة الإجراءات التصحيحية»: it opens the dashboard on this branch, as in «ترتيب الفروع». #}
+<a class="cf-branch" href="?{% if report != 'quality' %}report={{ report }}&{% endif %}p={{ preset }}{% if preset == 'custom' %}&from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}{% endif %}&branch={{ r.branch.pk }}">
+  <span class="cf-top"><b class="cf-name">{{ r.branch.name }}</b>
+    {% if r.on_time_pct is not None %}<span class="badge g-{{ r.on_time_grade }}">في الميعاد <bdi class="num" dir="ltr">{{ r.on_time_pct }}%</bdi></span>{% else %}<span class="badge cf-wait">لسه في ميعاده</span>{% endif %}</span>
+  {% include "quality/dashboard/_capa_bar.html" with parts=r.bar %}
+  <span class="cf-sub"><span><bdi class="num">{{ r.total }}</bdi> زيارة · <bdi class="num">{{ r.items }}</bdi> بند</span>
+    {% if r.answer_pct is not None %}<span>اتبعت <bdi class="num" dir="ltr">{{ r.answer_pct }}%</bdi></span>{% endif %}
+    {% if r.effect_pct is not None %}<span>الفعالية <bdi class="num" dir="ltr">{{ r.effect_pct }}%</bdi></span>{% endif %}
+    {% if r.overdue %}<b class="cf-red"><bdi class="num">{{ r.overdue }}</bdi> متأخر</b>{% endif %}
+    {% if r.closed_silent %}<b class="cf-red"><bdi class="num">{{ r.closed_silent }}</bdi> اتقفل من غير رد</b>{% endif %}</span>
+</a>
