@@ -130,6 +130,7 @@ def data_logins(bqs, kind=None, username=None, limit=100, user=None):
                         for b in BlockedIP.objects.filter(until__gt=timezone.now())],
         "settings": {"allowed_countries": s.allowed_countries, "blocked_networks": s.blocked_networks, "one_device_per_account": s.single_session,
                      "alert_new_device": s.alert_new_device, "bot_guard": s.bot_guard,
+                     "slow_wait_seconds": s.slow_wait_seconds,
                      "forgiving_login": s.forgiving_login},
     }
 

@@ -67,7 +67,7 @@
       <tr>
         <td class="num nowrap"><span class="ltr" dir="ltr">{{ e.at|date:"Y-m-d H:i:s" }}</span></td>
         <td><b>{{ e.user.get_full_name|default:e.username|default:"—" }}</b></td>
-        <td class="wrap-any"><span class="badge {% if e.kind == 'ok' %}{% if e.new_device %}g-mid{% else %}g-good{% endif %}{% elif e.kind == 'kicked' %}g-mid{% else %}g-bad{% endif %}">{{ e.get_kind_display }}</span>
+        <td class="wrap-any"><span class="badge {% if e.kind == 'ok' %}{% if e.new_device %}g-mid{% else %}g-good{% endif %}{% elif e.kind == 'kicked' or e.kind == 'wait' %}g-mid{% else %}g-bad{% endif %}">{{ e.get_kind_display }}</span>
           {% if e.new_device %}<span class="chip">جهاز جديد</span>{% endif %}
           {% if e.note %}<div class="muted">{{ e.note }}</div>{% endif %}</td>
         <td class="nowrap" title="{{ e.agent }}" data-label="الجهاز">{{ e.device }}</td>
