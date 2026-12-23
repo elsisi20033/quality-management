@@ -50,7 +50,7 @@ def _complaint_json(c, photo_ref=None, who=True, show_phone=True):
            "charge_reason": c.charge_reason, "charge_asked_by": c.charge_asked_by, "food_safety": c.safety,
            "food_safety_by": _user(c.safety_by), "food_safety_action": c.safety_action,
            "food_safety_problem_open": c.safety_open, "food_safety_note": c.safety_note,
-           "root_cause": c.root_cause, "root_cause_note": c.root_note, "root_cause_at": c.root_at,
+           "root_cause_required": c.root_required, "root_cause": c.root_cause, "root_cause_note": c.root_note, "root_cause_at": c.root_at,
            # the departments the call centre put it on, and what each wrote (action "" = still waiting)
            "department_actions": [{"department": a.department.name, "asked_at": a.asked_at, "note": a.note,
                                    "cause": a.cause, "action": a.action, "written_at": a.written_at}
@@ -71,7 +71,7 @@ def data_complaints(bqs, branch=None, date_from=None, date_to=None, type=None, s
     cause and responsible, the compensation paid and the customers who complained more than once."""
     from django.db.models import Count, Sum
 
-    from ..complaints import STAGES, _count_names, _count_rows, _stage_q
+    from ..complaints import STAGES, _count_names, _count_rows, _stage_q, driver_rows
     from ..complaints import phone as phones
     show_phone = _sees_phone(user)
     qs = _complaints(user).prefetch_related("photos")
@@ -109,6 +109,7 @@ def data_complaints(bqs, branch=None, date_from=None, date_to=None, type=None, s
         "by_responsible": names("responsible", "extra_responsibles"), "by_department": count("department"),
         "by_root_cause": [{"name": r["name"], "count": r["n"], "compensation": r["cost"]}
                           for r in _count_rows(qs.exclude(root_cause=""), "root_cause")],
+        "by_driver": [{"name": r["name"], "count": r["n"], "compensation": r["cost"]} for r in driver_rows(qs, 50)],
         "repeat_customers": [{"phone": r["phone"], "complaints": r["n"], "last_complaint_id": r["ref"]}
                              for r in phones.repeat_customers(qs, 20, show_phone)],
         "results": [_complaint_json(c, who=_who(user), show_phone=show_phone) for c in page],
@@ -160,7 +161,7 @@ def data_complaint_lists(bqs, user=None):
     jobs = dict(job_choices())
     return {
         "types": [{"id": t.pk, "name": t.name, "active": t.active, "asks_branch_corrective_action": t.opens_capa,
-                   "goes_to_quality_supervisors": t.safety_pool, "note_for_call_centre": t.staff_note, "max_causes": t.max_causes,
+                   "goes_to_quality_supervisors": t.safety_pool, "root_cause_required": t.needs_root, "note_for_call_centre": t.staff_note, "max_causes": t.max_causes,
                    "max_responsibles": t.max_responsibles, "linked_items": [i.label for i in t.items.all()],
                    "causes": [{"id": x.pk, "name": x.name, "active": x.active} for x in t.causes.all()],
                    "responsibles": [r.name for r in t.responsibles.all()]}

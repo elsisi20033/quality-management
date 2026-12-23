@@ -32,12 +32,14 @@ def data_approval_settings(bqs, user=None):
             "hours": {f: getattr(pol, f) for f in ApprovalPolicy.HOURS}, "working_days_only": pol.working_days,
             "automatic": {"approve": pol.auto_approve, "accept_action": pol.auto_accept,
                           "ops_passes_on": pol.ops_auto_pass},
-            "reminders": {"remind_before_hours": pol.capa_remind_hours, "close_after_hours": pol.capa_close_hours},
+            "reminders": {"remind_before_hours": pol.capa_remind_hours, "close_after_hours": pol.capa_close_hours,
+                          "written_not_sent_hours": pol.capa_unsent_hours},
             "cause_types": pol.cause_types, "send_to_department": pol.dept_routing,
             "branch_picks_department": {"on": pol.dept_choice, "sent_after_review": pol.dept_after_review,
                                         "departments": pol.choice_depts or "all"},
             "department_items": {"sent_to_department": pol.owned_route, "answer_reviewed": pol.owned_review},
             "finished_items_sent_alone": pol.send_ready, "check_done_next_visit": pol.verify, "effect_days": pol.effect_days,
+            "root_cause_after_actions": pol.root_after,
             "repeat_silence": {"visits": pol.habit_count, "in_days": pol.habit_days},
             "ops_reviewers": names(pol.ops_reviewers),
             "told": {a.name: names((pol.routes or {}).get(a.code, everywhere[a.code])) for a in copied},
@@ -143,7 +145,7 @@ def data_server(bqs, hours=24, user=None):
     hours = _as_int(hours, "hours") or 24
     if hours not in (6, 24, 72):
         raise ApiError(400, "'hours' must be 6, 24 or 72")
-    snap = monitor.snapshot()
+    snap = {**monitor.snapshot(), "backups": monitor.last_backups()}
     hist = monitor.history(hours)
     for c in hist["charts"]:
         c.pop("chart", None)

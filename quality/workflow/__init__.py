@@ -34,6 +34,8 @@ The files:
 - capa_items.py: the corrective-action items: problems, suggestions, objections to a rating and their review
 - steps.py: each step of the cycle (save, approve, reject, write the action, review, accept, close)
 - ready_items.py: sending the corrective action item by item, and the after-fix photo that comes on its fix date
+- repeats.py: a problem that came back after its actions: when the root cause is asked for
+- unsent.py: «كتبت ومابعتش»: the reminder to whoever wrote in the action and didn't send it
 - critical.py: the immediate alert when a critical item gets 0
 - newer_visit.py: a newer visit of the branch closes the old visit's corrective actions on the same items
   («اتكررت في زيارة يوم …» / «اتحلت في زيارة يوم …»)
@@ -62,4 +64,6 @@ from .steps import (
 from .critical import critical_people, sees_critical, critical_alert
 from .newer_visit import CAPA_STAGES, settle_with, settle_older, settle_from_newer
 from .ready_items import mark_sent, split, send_ready, finish_with_ready, ask_owed_photos
+from .repeats import past_actions, failed_actions
+from .unsent import unsent_items, tell_unsent
 from .sweep import sweep, _sweep_one, close_due, _close_missed, _remind, _escalate, _last, sweep_soon

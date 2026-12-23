@@ -82,6 +82,8 @@ class CorrectiveAction(models.Model):
     superseded = models.CharField("اتقفل بزيارة أحدث", max_length=10, choices=SUPERSEDED, blank=True, default="")
     superseded_by = models.ForeignKey(Evaluation, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
                                       verbose_name="الزيارة الأحدث")
+    # asked for when the problem keeps coming back after its actions (workflow/repeats.py)
+    root_cause = models.TextField("السبب الجذري", blank=True)
     # sending item by item (workflow/ready_items.py): when the branch sent this item; the last deadline passed with
     # nothing (or not everything) written in it; its after-fix photo is still to come, and was asked for on its day
     sent_at = models.DateTimeField("اتبعت في", null=True, blank=True)
@@ -150,6 +152,7 @@ class CorrectiveAction(models.Model):
         """Empties what was written under an answer the branch didn't send in the end (called on sending)."""
         if self.mode == "dept":
             self.cause, self.immediate, self.preventive, self.cause_type = "", "", "", None
+            self.root_cause = ""
         elif self.mode == "action":
             self.picked_dept, self.dept_reason = None, ""
 
@@ -295,6 +298,15 @@ class ApprovalPolicy(models.Model):
     effect_days = models.PositiveSmallIntegerField(
         "فعالية الإجراء: المشكلة رجعت خلال (يوم)", default=60,
         help_text="لو البند بقى خطأ تاني في زيارة خلال المدة دي بعد ما الإجراء اتقبل، يتحسب إن الإجراء مانفعش.")
+    # written and never sent (workflow/unsent.py)
+    capa_unsent_hours = models.PositiveSmallIntegerField(
+        "تنبيه «كتبت ومابعتش» بعد", default=2,
+        help_text="لو مدير الفرع كتب في الإجراء ووقف من غير ما يبعت. بيتكرر بس لو كتب حاجة جديدة ووقف تاني. 0 = من غير تنبيه.")
+    # a problem that keeps coming back (workflow/repeats.py)
+    root_after = models.PositiveSmallIntegerField(
+        "السبب الجذري مطلوب لو المشكلة رجعت بعد", default=2,
+        help_text="عدد الإجراءات اللي اتبعتت قبل كده على نفس البند في الفرع ومانفعتش (في خلال مدة «المشكلة تتحسب رجعت»). "
+                  "وساعتها الإجراء الوقائي لازم يختلف عنهم كلهم. 0 = مش مطلوب.")
     # a branch that keeps not answering (causes/habit.py)
     habit_count = models.PositiveSmallIntegerField(
         "تصعيد لو الفرع قفل من غير إجراء (مرة)", default=3,
@@ -334,6 +346,13 @@ class ApprovalPolicy(models.Model):
 
     def steps(self):
         return sorted(self.escalations or [], key=lambda s: s["hours"])
+
+    def steps_after_close(self):
+        """The escalation steps that come too late: with no corrective action the report closes by itself first
+        (`capa_close_hours`; at the same hour the closing wins), so nobody would get them."""
+        if not self.capa or not self.capa_close_hours:
+            return []
+        return [st for st in self.steps() if st["hours"] >= self.capa_close_hours]
 
 
 class Delegation(models.Model):

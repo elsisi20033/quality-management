@@ -101,6 +101,8 @@ class Evaluation(models.Model):
     overdue_sent = models.BooleanField(default=False)           # "past the deadline" already told
     capa_reminded = models.BooleanField(default=False)          # "N hours left" sent for the current CAPA deadline
 
+    capa_unsent_at = models.DateTimeField(null=True, blank=True)   # last told «كتبت ومابعتش» (workflow/unsent.py)
+
     objects = LiveEvaluations()
     all_objects = models.Manager()
 

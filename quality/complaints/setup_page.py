@@ -194,6 +194,7 @@ def _settings_post(request, what, action):
             return ""
         t.name, t.active, t.opens_capa = _name(request), _active(request), bool(P.get("opens_capa"))
         was_safety, t.safety_pool = t.safety_pool, bool(P.get("safety_pool"))
+        t.needs_root = bool(P.get("needs_root"))
         t.staff_note = P.get("staff_note", t.staff_note).strip()
         if t.safety_pool and not was_safety and not t.staff_note:   # a new food-safety type starts with the usual note
             t.staff_note = SAFETY_STAFF_NOTE

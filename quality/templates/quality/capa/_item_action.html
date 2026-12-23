@@ -9,6 +9,8 @@
     <div class="field"><label for="cause_{{ a.pk }}">١. إيه السبب؟ <span class="muted">ليه حصل الخطأ</span></label>
       <textarea class="input" id="cause_{{ a.pk }}" name="cause_{{ a.pk }}" rows="2" placeholder="مثلاً: لا يوجد جدول تنظيف للثلاجة">{{ a.cause }}</textarea>
       {% if r.tips.cause %}<div class="tips" data-for="cause_{{ a.pk }}"><span class="muted">اختار:</span>{% for t in r.tips.cause %}<button type="button" class="tip">{{ t }}</button>{% endfor %}</div>{% endif %}</div>
+    {% if r.failed and not r.to_dept or a.root_cause %}<div class="field"><label for="root_cause_{{ a.pk }}">السبب الجذري <span class="muted">أصل المشكلة اللي بيخليها ترجع كل مرة</span></label>
+      <textarea class="input" id="root_cause_{{ a.pk }}" name="root_cause_{{ a.pk }}" rows="2" placeholder="مثلاً: مفيش موظف مسؤول عن التنظيف في الوردية المسائية">{{ a.root_cause }}</textarea></div>{% endif %}
     <div class="field"><label for="immediate_{{ a.pk }}">٢. عملت إيه دلوقتي؟ <span class="muted">الإجراء الفوري</span></label>
       <textarea class="input" id="immediate_{{ a.pk }}" name="immediate_{{ a.pk }}" rows="2" placeholder="مثلاً: تم تنظيف الثلاجة بالكامل">{{ a.immediate }}</textarea>
       {% if r.tips.immediate %}<div class="tips" data-for="immediate_{{ a.pk }}"><span class="muted">اختار:</span>{% for t in r.tips.immediate %}<button type="button" class="tip">{{ t }}</button>{% endfor %}</div>{% endif %}</div>

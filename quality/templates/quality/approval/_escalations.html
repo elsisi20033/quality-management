@@ -1,8 +1,9 @@
 {# «التصعيد»: when the corrective action is late, rejected again and again, or never written. #}
 <details class="set-step" id="escalation"{% if form.sector_rejects.errors or form.habit_count.errors or form.habit_days.errors %} open{% endif %}>
-  <summary class="set-line"><span class="set-txt"><b>التصعيد</b><small>{% if escalations.saved %}بعد {% for st in escalations.saved %}<bdi class="num">{{ st.hours }}</bdi>{% if not forloop.last %} و{% endif %}{% endfor %} ساعة من غير إجراء تصحيحي{% else %}مفيش تصعيد بالوقت{% endif %}</small></span></summary>
+  <summary class="set-line"><span class="set-txt"><b>التصعيد</b><small>{% if escalations.saved %}بعد {% for st in escalations.saved %}<bdi class="num">{{ st.hours }}</bdi>{% if not forloop.last %} و{% endif %}{% endfor %} ساعة من غير إجراء تصحيحي{% else %}مفيش تصعيد بالوقت{% endif %}</small>{% if escalations.warning %}<small><span class="g-txt-bad">⚠️ فيه تصعيد مش هيلحق يتبعت</span></small>{% endif %}</span></summary>
   <div class="set-body">
     <p class="muted">من اعتماد الزيارة لحد ما الإجراء يتبعت. فضّي خانة الساعات عشان تشيل خطوة.</p>
+    {% if escalations.warning %}<div class="note-box forced">⚠️ {{ escalations.warning }}</div>{% endif %}
     {% for st in escalations.saved %}{% include "quality/approval/_esc_step.html" %}{% endfor %}
     {% if escalations.empty %}<details class="set-more"><summary>+ خطوة تصعيد كمان</summary>
       {% for st in escalations.empty %}{% include "quality/approval/_esc_step.html" %}{% endfor %}</details>{% endif %}

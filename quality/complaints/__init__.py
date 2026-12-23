@@ -20,6 +20,7 @@ Permissions: «complaint.view / edit / delete / approve (told of the branch's co
 - tabs.py: the «💬 الشكاوى» tab beside the report tabs (dashboard, reports list, new report)
 - list_page.py: the complaints list, its filters and the Excel export (the tab of «التقييمات والتقارير»)
 - dashboard_page.py: the complaints dashboard (the tab of «اللوحة»)
+- drivers.py: «الطيارين»: the complaints of each driver, however the name was spelled
 - by_time.py: «تحليل الوقت والتاريخ» on the dashboard: each branch by part of the day, weekday and date
 - hours.py: the hours' names, the parts of the day, and the list's filters by hour and weekday
 - time_setup.py: saving «إعدادات الشكاوى › تحليل الوقت»
@@ -58,6 +59,7 @@ from .responsibility import save as save_responsibility, write_action, actions_f
 from .replies import save as save_reply, may_reply_for
 from .tabs import PAGES, PAGE_CAPS, report_tabs, tabs_context, complaints_instead
 from .list_page import STAGES, _stage_q, _filtered, _count_rows, _count_names, complaint_list, _export
+from .drivers import driver_rows, of_driver
 from .hours import hour_name, bands, band_index, list_filter
 from .by_time import analysis as time_analysis
 from .dashboard_page import complaint_dashboard

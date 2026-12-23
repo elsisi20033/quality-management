@@ -93,3 +93,9 @@
 .needs-net,.needs-net:hover{opacity:.5;cursor:not-allowed;box-shadow:none;transform:none}
 .needs-net-note{flex-basis:100%;margin:0}
 .photo-later{display:inline-block;padding:10px 12px;border:1.5px dashed var(--line);border-radius:12px;color:var(--ink-2);font-size:13px}
+/* «الخطة المقترحة للأسبوع» (_plan_week.html): on a phone the branch, then the day beside the supervisor */
+.plan-week-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:6px 8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.plan-week-row > *{min-width:0;overflow-wrap:anywhere}
+.plan-week-row > .input{padding-inline-start:10px}
+.plan-week-row > .chk,.plan-week-row > .plan-need-why{grid-column:1/-1}
+@media(min-width:720px){.plan-week-row{grid-template-columns:minmax(0,1.2fr) repeat(2,minmax(0,1fr))}.plan-week-row > .chk{grid-column:auto}}

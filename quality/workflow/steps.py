@@ -124,7 +124,8 @@ def submit_capa(e, user, pol=None, on_time_out=False):
         if a.review == "rejected":
             a.review = ""
         a.drop_unused()
-        a.save(update_fields=["review", "cause", "immediate", "preventive", "cause_type", "picked_dept", "dept_reason"])
+        a.save(update_fields=["review", "cause", "immediate", "preventive", "root_cause", "cause_type", "picked_dept",
+                              "dept_reason"])
         if not a.settled:
             mark_sent(a, pol, now)
     actions = list(e.actions.select_related("line", "picked_dept"))
