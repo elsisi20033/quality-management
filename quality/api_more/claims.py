@@ -8,6 +8,7 @@ def _claim(c, seen):
     return {"id": c.pk, "kind": c.kind, "department": c.side if c.dept or not c.is_ops else None,
             "sent_to_department_at": c.routed_at, "branch": _branch(c.branch), "equipment": c.equipment, "problem": c.problem,
             "interim": c.interim, "item": c.item.name if c.item else None, "urgency": c.urgency_name,
+            "counts_on": c.charged_to or None, "counts_on_decided_at": c.charged_at,   # the quality team's decision
             "state": c.state, "state_label": c.state_label, "opened_by": c.opener, "opened_at": c.opened_at,
             "repair_by": c.due, "deadline": c.deadline, "late": c.late, "fixed_at": c.fixed_at,
             "closed_at": c.closed_at, "times_sent_back": c.reopened, "photos": c.photos.count(),
@@ -50,7 +51,7 @@ def data_claims(bqs, branch=None, state=None, kind=None, limit=100, offset=0, us
         qs = qs.filter(branch_id=b)
     if state:
         qs = qs.filter(state=state)
-    limit, offset, rows = _page(qs.select_related("branch", "item", "urgency", "opened_by", "dept")
+    limit, offset, rows = _page(qs.select_related("branch", "item", "urgency", "opened_by", "dept", "charge_dept")
                                 .prefetch_related("events__user", "lines", "photos"), limit, offset)
     reports = Evaluation.objects.filter(lines__claim__in=[c.pk for c in rows])
     seen = set((reports if user is None else scope_reports(user, reports)).values_list("pk", flat=True))

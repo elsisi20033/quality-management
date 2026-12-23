@@ -8,10 +8,11 @@ from django.views.decorators.http import require_POST
 
 from ..models import ClaimSettings
 from ..permissions import can, require
-from . import approval, flow
+from . import approval, charge, flow
 from .common import may_confirm, may_work, route_departments, visible
 from .form_page import read_photos
 from .who_agrees import may_approve
+from .who_charges import may_charge
 
 
 def actions(user, claim):
@@ -23,6 +24,8 @@ def actions(user, claim):
         out.add("details")
     if claim.with_dept and may_work(user, claim):
         out |= {"work", "give_back"} if claim.is_ops else {"work"}
+    if may_charge(user, claim):
+        out.add("charge")
     if claim.state == "fixed" and may_confirm(user, claim):
         out |= {"confirm", "reopen"}
     return out
@@ -79,6 +82,21 @@ def _work(request, claim):
     return errors
 
 
+def _charge(request, claim):
+    """The quality team's decision: `item` («none» when no item is affected) and `charge` («branch» or a department)."""
+    picked, on = request.POST.get("item", ""), request.POST.get("charge", "")
+    item = charge.find_item(charge.item_groups(claim.branch), picked)
+    dept = next((d for d in charge.charge_departments() if str(d.pk) == on), None)
+    errors = []
+    if item is None and picked != "none":
+        errors.append("اختار البند المتأثر، أو «مفيش بند متأثر».")
+    if dept is None and on != "branch":
+        errors.append("اختار البلاغ يتحمّل على مين.")
+    if not errors:
+        charge.decide(claim, request.user, item, dept, request.POST.get("note", "").strip())
+    return errors
+
+
 def _confirm(request, claim):
     flow.confirm(claim, request.user)
     return []
@@ -91,6 +109,7 @@ STEPS = {   # the button's name: what it does, returning its errors
     "details": _details,
     "work": _work,
     "give_back": _with_reason(approval.give_back, "اكتب ليه البلاغ مش تبع إدارتك."),
+    "charge": _charge,
     "confirm": _confirm,
     "reopen": _with_reason(flow.reopen, "اكتب إيه اللي لسه متحلش."),
 }

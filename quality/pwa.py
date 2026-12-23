@@ -13,7 +13,7 @@ STATIC = Path(__file__).resolve().parent / "static" / "quality"
 ASSET_VERSIONS = {"base.css": "7", "pages.css": "10", "features.css": "17", "entry.js": "21", "entry-photos.js": "2", "photo-picker.js": "1",
                   "entry-save.js": "3", "capa.css": "3", "capa.js": "5", "offline.js": "7", "offline-visits.js": "1", "geo.js": "5", "push.js": "1",
                   "contact-pick.js": "1", "exports.js": "2", "builder.js": "1",
-                  "followup.css": "6", "order-list.js": "1", "verify.js": "2", "by-time.css": "1", "claims.css": "2", "capa-follow.css": "1",
+                  "followup.css": "6", "order-list.js": "1", "verify.js": "2", "by-time.css": "1", "claims.css": "3", "capa-follow.css": "1",
                   "settings.css": "3", "settings.js": "2", "account-menu.css": "1", "account-menu.js": "1"}
 SW_FILES = ["sw.js", "sw-visits.js"]   # the service worker's parts, joined in this order into /sw.js
 PRECACHE = [

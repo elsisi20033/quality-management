@@ -319,7 +319,8 @@ def list_claims(branch: int | None = None, state: str | None = None, kind: str |
     info = the opener has to add details, rejected, new = waiting for the department, working, parts = waiting for a
     spare part, fixed = waiting for the branch to confirm, closed. Also urgency, `repair_by`, `late`, the log, and
     `moved_in_evaluations`: reports where the supervisor confirmed the same problem, so its score counts on the
-    department and not on the branch."""
+    department and not on the branch. `counts_on`: the branch or the department the quality team put it on (null: not
+    decided yet)."""
     return _get("claims", {"branch": branch, "state": state, "kind": kind, "limit": limit, "offset": offset})
 
 

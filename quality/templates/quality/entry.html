@@ -102,7 +102,7 @@
     {% if perm.items.edit %}<a class="btn" href="{% url 'setup' %}{% if report != 'quality' %}?report={{ report }}{% endif %}#paste">إضافة بنود</a>{% endif %}
   </div>
   {% else %}
-  {% if visit_claims %}{% include "quality/claims/_visit_claims.html" %}{% endif %}
+  {% if visit_claims or branch_claims %}{% include "quality/claims/_visit_claims.html" %}{% endif %}
   {% if branch_complaints %}{% include "quality/complaints/_visit_complaints.html" %}{% endif %}
   <div class="fold-bar">
     <span class="muted">{{ sections|length }} مجموعات — افتح المجموعة علشان {% if rt.checklist %}تعلّم على{% else %}تقيّم{% endif %} بنودها</span>

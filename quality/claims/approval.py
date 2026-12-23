@@ -5,7 +5,7 @@ from django.utils import timezone
 
 from .. import workflow
 from ..models import ClaimSettings
-from .flow import add_photos, answer_by, log
+from .flow import add_photos, answer_by, ask_quality, log
 from .telling import tell
 
 
@@ -28,6 +28,7 @@ def route(claim, user, dept, note=""):
     log(claim, user, f"وافق ووجّهه لإدارة {dept.name}" + (f" · {note}" if note else ""))
     tell(claim, "new", skip=user)
     tell(claim, "accepted", skip=user)
+    ask_quality(claim, user)
 
 
 @transaction.atomic
@@ -63,6 +64,8 @@ def refuse(claim, user, reason):
 def give_back(claim, user, reason):
     """The department says it isn't theirs: it waits to be sent somewhere else."""
     from_dept = claim.dept.name
+    if claim.charge_dept_id == claim.dept_id:   # counted on a department it isn't about: the quality team decides again
+        claim.charge, claim.charge_dept, claim.charged_at, claim.charged_by = "", None, None, None
     wait_for_approval(claim)
     claim.save()
     log(claim, user, f"{from_dept} رجّعته، مش تبعها: {reason}")

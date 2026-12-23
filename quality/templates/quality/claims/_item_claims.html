@@ -9,5 +9,5 @@ rated with a problem (entry.js). `data-must`: a claim was opened about this very
   {% for c in visit_claims %}{% if c.item_id != item.pk %}<label class="chip-chk"><input type="radio" name="claim_{{ item.pk }}" value="{{ c.pk }}"{% if answer == c.pk|stringformat:"s" %} checked{% endif %}>
     <span>{{ c.equipment }} (<bdi class="num">{{ c.opened_at|date:"j/n" }}</bdi>)</span></label>{% endif %}{% endfor %}
   <label class="chip-chk"><input type="radio" name="claim_{{ item.pk }}" value="0"{% if answer == "0" %} checked{% endif %}> <span>{% if item.pk in claim_items %}مشكلة تانية، أو إهمال من الفرع{% else %}لأ{% endif %}</span></label>
-  <small class="muted" data-claim-says hidden>درجة البند هتتحسب على الإدارة المسؤولة عن البلاغ، مش على الفرع.</small>
+  <small class="muted" data-claim-says hidden>درجة البند هتتحسب على الإدارة المتحمّلة البلاغ، مش على الفرع.</small>
 </fieldset>{% endwith %}

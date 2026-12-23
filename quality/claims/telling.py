@@ -4,10 +4,11 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .. import alerts, workflow
-from ..causes.inbox_page import own_department
-from ..permissions import branch_allowed, role_of
+from ..causes.inbox_page import answers_for, own_department
+from ..permissions import branch_allowed, can, role_of
 from .common import may_work, visible
 from .who_agrees import approvers
+from .who_charges import chargers
 
 
 def _workers(claim):
@@ -22,6 +23,15 @@ def _workers(claim):
     return [u for u in users if role_of(u) != "admin"] or users
 
 
+def _charged(claim):
+    """The people of the department the score counts on: those who have the branch, or all of them when none has."""
+    if not claim.charge_dept_id:
+        return []
+    users = [u for u in get_user_model().objects.filter(is_active=True).select_related("profile")
+             if can(u, "claim.view") and claim.charge_dept_id in answers_for(u)]
+    return [u for u in users if branch_allowed(u, claim.branch)] or users
+
+
 def people(claim, codes):
     """The people behind the «who» codes (alert_list.WHO, jobs and departments) who may see `claim`, each once."""
     pol = workflow.policy("quality")
@@ -30,6 +40,10 @@ def people(claim, codes):
         found += _workers(claim)
     if "approver" in codes and claim.is_ops:
         found += approvers(claim)
+    if "quality" in codes:
+        found += chargers(claim)
+    if "charged" in codes:
+        found += _charged(claim)
     if "opener" in codes and claim.opened_by and claim.opened_by.is_active:
         found.append(claim.opened_by)
     if "branch" in codes:

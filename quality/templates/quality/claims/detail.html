@@ -14,11 +14,14 @@
   <p class="clm-text">{{ c.problem|linebreaksbr }}</p>
   {% if c.interim %}<p class="clm-text"><b>التصرف المؤقت:</b> {{ c.interim|linebreaksbr }}</p>{% endif %}
   {% if c.item %}<p class="muted clm-text">البند المتأثر: {{ c.item.name }}</p>{% endif %}
+  {% if c.charge %}<p class="clm-text">⚖️ يتحمّل على <b>{{ c.charged_to }}</b> <span class="muted">(حددها {{ c.charged_by.first_name|default:c.charged_by.username|default:"الجودة" }} · <bdi class="num">{{ c.charged_at|date:"j/n H:i" }}</bdi>)</span></p>
+  {% elif quality %}<p class="muted">⚖️ مستني الجودة تحدد البند ويتحمّل على مين: {% for u in quality %}{{ u.first_name|default:u.username }}{% if not forloop.last %}، {% endif %}{% endfor %}</p>{% endif %}
   {% if c.suggested and not c.dept %}<p class="muted clm-text">صاحب البلاغ بيقترح: {{ c.suggested.name }}</p>{% endif %}
   {% if before %}{% include "quality/claims/_photos.html" with photos=before alt="صورة المشكلة" %}{% endif %}
   {% if after %}<div class="card-title">صور بعد الحل</div>{% include "quality/claims/_photos.html" with photos=after alt="صورة بعد الحل" %}{% endif %}
 </section>
 
+{% if "charge" in may %}{% include "quality/claims/_charge.html" %}{% endif %}
 {% include "quality/claims/_steps.html" %}
 
 {% if visits %}<section class="card"><div class="card-title">زيارات المشرف أكّد فيها نفس المشكلة</div>

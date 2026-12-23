@@ -3,8 +3,9 @@ from django.contrib import messages
 from django.shortcuts import redirect, render
 
 from ..images import InvalidImage, shrink
-from ..models import Branch, Claim, ClaimSettings, ClaimUrgency, items_for_type, rtype
+from ..models import Branch, Claim, ClaimSettings, ClaimUrgency
 from ..permissions import allowed_branches, require
+from .charge import find_item, item_groups
 from .common import ready_kinds, route_departments
 from .flow import open_claim
 
@@ -22,17 +23,6 @@ def read_photos(files, s):
         except InvalidImage as e:
             errors.append(f"«{f.name}»: {e}")
     return photos, errors
-
-
-def _item_groups(branch, s):
-    """The branch's items to choose from, by report and section: [(title, [items])]. Another department's are left
-    out: their score isn't the branch's."""
-    groups = {}
-    for kind in s.kinds or []:
-        for item in items_for_type(branch.type, kind):
-            if not item.department_id:
-                groups.setdefault(f"{rtype(kind).name} — {item.section or 'بدون قسم'}", []).append(item)
-    return list(groups.items())
 
 
 def _same_open(branch, kind, equipment, item):
@@ -59,11 +49,11 @@ def claim_new(request):
     if not picked and len(branches) == 1:   # someone of one branch isn't asked for it
         branch = branches[0]
     urgencies = list(ClaimUrgency.objects.filter(active=True))
-    groups = _item_groups(branch, s) if branch else []
+    groups = item_groups(branch, s) if branch and not s.quality_decides else []   # else the quality team picks it
     d, errors, same = {}, [], []
     if request.method == "POST" and branch:
         d = {name: request.POST.get(name, "").strip() for name in (*TEXTS, "item", "urgency", "suggested")}
-        item = next((i for _, items in groups for i in items if str(i.pk) == d["item"]), None)
+        item = find_item(groups, d["item"])
         urgency = next((u for u in urgencies if str(u.pk) == d["urgency"]), None)
         suggested = next((x for x in departments if str(x.pk) == d["suggested"]), None)
         if not d["equipment"]:
