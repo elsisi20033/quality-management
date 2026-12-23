@@ -38,8 +38,8 @@ body.auth{min-height:100vh;display:grid;place-items:center;background:radial-gra
 }
 @media(min-width:721px) and (max-width:800px){.nav svg{display:none}}
 /* 7 links or more: words only, a bit further, and tighter on the narrowest tablets */
-@media(min-width:721px) and (max-width:960px){.nav:has(> a:nth-child(7)) svg{display:none}}
-@media(min-width:721px) and (max-width:800px){.nav:has(> a:nth-child(7)) a{padding:6px 4px;font-size:12px}}
+@media(min-width:721px) and (max-width:960px){.nav:has(> .nav-rest.many) svg{display:none}}
+@media(min-width:721px) and (max-width:800px){.nav:has(> .nav-rest.many) a{padding:6px 4px;font-size:12px}}
 
 /* ===== Users ===== */
 .role-list{display:grid;gap:8px}

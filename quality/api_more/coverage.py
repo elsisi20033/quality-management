@@ -35,6 +35,7 @@ NOT_IN_API = {
     "claim_new": FORM, "complaint_new": FORM, "complaint_edit": FORM, "supplier_new": FORM, "supplier_edit": FORM, "user_new": FORM,
     "user_edit": FORM, "job_new": FORM, "job_edit": FORM, "department_new": FORM, "department_edit": FORM,
     "user_share": "sends someone their sign-in details", "invite": OWN, "password_change": OWN,
+    "menu_order": OWN,
     "monthly_summaries": "Claude's own tools for it: monthly_summary_task and save_monthly_summary",
     "exports": "files the person asked for: their numbers are in the reports", "export_file": "same as exports",
     "settings": "only links to the settings pages", "notifications": OWN, "notification_kinds": OWN,

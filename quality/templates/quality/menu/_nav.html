@@ -1,0 +1,8 @@
+{% comment %} The main menu: at the top on a wide screen, at the bottom on a phone (main_menu.py says which links, in which order).
+   The links in .nav-rest are ordinary links on a wide screen; on a phone they open from «المزيد» (main-menu.js). {% endcomment %}
+{% load menu_tags %}{% main_menu back as menu %}{% include "quality/menu/_icons.html" %}
+<nav class="nav">
+  {% for l in menu.first %}{% include "quality/menu/_link.html" %}
+  {% endfor %}<span class="nav-rest{% if menu.many %} many{% endif %}" id="navRest"{% if menu.own %} data-own="1"{% endif %}>{% for l in menu.rest %}{% include "quality/menu/_link.html" %}{% endfor %}</span>
+  <button type="button" class="nav-more{% if menu.rest_on %} on{% endif %}" id="navMore" aria-expanded="false" aria-controls="navRest"{% if not menu.rest %} hidden{% endif %}><svg><use href="#nav-more"/></svg>المزيد</button>
+</nav>

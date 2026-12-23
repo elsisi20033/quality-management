@@ -97,6 +97,8 @@ class Profile(models.Model):
     home = models.CharField("الصفحة الأساسية", max_length=20, blank=True)   # blank = the job's
     # the kinds of notification this person turned off on the phone (push_kinds.KINDS); empty = all on
     push_off = models.JSONField("إشعارات مقفولة على الموبايل", default=list, blank=True)
+    # this person's own order of the main menu (main_menu.py); empty = the company's order
+    menu_order = models.JSONField("ترتيب القايمة بتاعته", default=list, blank=True)
     mcp_access = models.BooleanField(
         "يقدر يربط Claude (MCP)", default=False,
         help_text="يقدر يضيف لينك الـMCP في Claude ويدخل بحسابه؛ بيشوف نفس الفروع المسموحة له، وللقراية بس.")
