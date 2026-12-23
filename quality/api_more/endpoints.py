@@ -215,8 +215,8 @@ def early_warnings(request):
 @endpoint
 def claims(request):
     g = request.GET
-    return _json(data_claims(_b(request), g.get("branch"), g.get("state"), g.get("limit", 100), g.get("offset", 0),
-                             user=_u(request)))
+    return _json(data_claims(_b(request), g.get("branch"), g.get("state"), g.get("kind"), g.get("limit", 100),
+                             g.get("offset", 0), user=_u(request)))
 
 
 @endpoint
@@ -316,9 +316,10 @@ ROUTES = [
     ("early-warnings", "api_early_warnings", early_warnings, "Branches whose rating dropped (kind score: before / now "
      "in %, span = visits) or whose complaints rose (kind complaints: usual / now, span = days), open and ended lately",
      []),
-    ("claims", "api_claims", claims, "Faults the branches reported to maintenance («البلاغات»), newest first: state, "
-     "urgency, dates, whether it is late, its log and the reports whose score moved to maintenance because of it",
-     [("branch", "integer", "branch id"), ("state", "string", "new | working | parts | fixed | closed"),
+    ("claims", "api_claims", claims, "Problems the branches reported («البلاغات»), newest first: kind, department, "
+     "state, urgency, dates, whether it is late, its log and the reports whose score moved off the branch because of it",
+     [("branch", "integer", "branch id"), ("state", "string", "approve | info | new | working | parts | fixed | closed | rejected"),
+      ("kind", "string", "maintenance | operations"),
       ("limit", "integer", "max 500"), ("offset", "integer", "")]),
     ("settings", "api_settings", settings, "The settings as they are now: general, report types, cause types and "
      "alerts (the parts the user may open)", []),

@@ -5,7 +5,7 @@ from django.shortcuts import redirect, render
 from ..images import InvalidImage, shrink
 from ..models import Branch, Claim, ClaimSettings, ClaimUrgency, items_for_type, rtype
 from ..permissions import allowed_branches, require
-from .common import is_ready
+from .common import ready_kinds, route_departments
 from .flow import open_claim
 
 TEXTS = ("equipment", "problem", "interim")
@@ -35,10 +35,10 @@ def _item_groups(branch, s):
     return list(groups.items())
 
 
-def _same_open(branch, equipment, item):
-    """The branch's claims that aren't closed about the same equipment or the same item."""
+def _same_open(branch, kind, equipment, item):
+    """The branch's claims of this kind that aren't over yet about the same equipment or the same item."""
     name = " ".join(equipment.split()).casefold()
-    still_open = Claim.objects.filter(branch=branch).exclude(state="closed").select_related("item")
+    still_open = Claim.objects.filter(branch=branch, kind=kind).exclude(state__in=("closed", "rejected")).select_related("item")
     return [c for c in still_open
             if " ".join(c.equipment.split()).casefold() == name or (item and c.item_id == item.pk)]
 
@@ -46,9 +46,13 @@ def _same_open(branch, equipment, item):
 @require("claim.edit")
 def claim_new(request):
     s = ClaimSettings.get()
-    if not is_ready(s):
-        messages.error(request, "البلاغات لسه متظبطتش: لازم تتحدد إدارة الصيانة من الإعدادات الأول.")
+    ready = ready_kinds(s)
+    kind = (request.POST.get("kind", "maintenance") if request.method == "POST"
+            else request.GET.get("kind") or next(iter(ready), ""))
+    if kind not in ready:
+        messages.error(request, "النوع ده من البلاغات مقفول، أو لسه إدارة الصيانة متحددتش في الإعدادات.")
         return redirect("claims")
+    departments = route_departments(s) if kind == "operations" else []
     branches = list(allowed_branches(request.user, Branch.objects.filter(active=True)))
     picked = request.POST.get("branch") or request.GET.get("branch")
     branch = next((b for b in branches if str(b.pk) == picked), None)
@@ -58,27 +62,29 @@ def claim_new(request):
     groups = _item_groups(branch, s) if branch else []
     d, errors, same = {}, [], []
     if request.method == "POST" and branch:
-        d = {name: request.POST.get(name, "").strip() for name in (*TEXTS, "item", "urgency")}
+        d = {name: request.POST.get(name, "").strip() for name in (*TEXTS, "item", "urgency", "suggested")}
         item = next((i for _, items in groups for i in items if str(i.pk) == d["item"]), None)
         urgency = next((u for u in urgencies if str(u.pk) == d["urgency"]), None)
+        suggested = next((x for x in departments if str(x.pk) == d["suggested"]), None)
         if not d["equipment"]:
-            errors.append("اكتب المعدة أو المكان اللي فيه العطل.")
+            errors.append("اكتب المعدة أو المكان اللي فيه العطل." if kind == "maintenance" else "اكتب الموضوع أو الصنف.")
         if not d["problem"]:
             errors.append("اكتب المشكلة.")
         if urgencies and urgency is None:
             errors.append("اختار درجة الاستعجال.")
         files = request.FILES.getlist("photos")
         if s.need_photo and not files:
-            errors.append("صوّر العطل: الصورة مطلوبة.")
-        same = _same_open(branch, d["equipment"], item) if not errors and not request.POST.get("same_ok") else []
+            errors.append("صوّر المشكلة: الصورة مطلوبة.")
+        same = _same_open(branch, kind, d["equipment"], item) if not errors and not request.POST.get("same_ok") else []
         if not errors and not same:
             photos, errors = read_photos(files, s)
         if not errors and not same:
-            claim = open_claim(request.user, branch, photos, equipment=d["equipment"][:120], problem=d["problem"],
+            claim = open_claim(request.user, branch, photos, kind=kind, suggested=suggested, equipment=d["equipment"][:120], problem=d["problem"],
                                interim=d["interim"], item=item, urgency=urgency)
-            messages.success(request, "البلاغ اتبعت للصيانة.")
+            messages.success(request, "البلاغ اتبعت للموافقة." if claim.is_ops else "البلاغ اتبعت للصيانة.")
             return redirect("claim_detail", pk=claim.pk)
-    known = sorted(set(Claim.objects.filter(branch=branch).values_list("equipment", flat=True))) if branch else []
+    known = sorted(set(Claim.objects.filter(branch=branch, kind=kind).values_list("equipment", flat=True))) if branch else []
     return render(request, "quality/claims/form.html", {
+        "kind": kind, "kinds": [k for k in Claim.KINDS if k[0] in ready], "departments": departments,
         "s": s, "branches": branches, "branch": branch, "urgencies": urgencies, "groups": groups, "known": known,
         "d": d, "errors": errors, "same": same, "lost_photos": bool(request.FILES)})

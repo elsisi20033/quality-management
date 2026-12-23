@@ -1,4 +1,4 @@
-"""«الإعدادات › البلاغات»: the maintenance department, the visit, the hours of each urgency and the alerts."""
+"""«الإعدادات › البلاغات»: the maintenance department, the operations claims, the visit, the hours of each urgency and the alerts."""
 from django import forms
 from django.contrib import messages
 from django.shortcuts import redirect, render
@@ -9,7 +9,8 @@ from ..permissions import require
 # (icon, title, the fields people change, the ones under «اختيارات أكتر»)
 SECTIONS = [
     ("🛠", "الأساسي", ["enabled", "department"], ["need_photo", "max_photos"]),
-    ("📋", "في الزيارة", ["score_on", "kinds"], ["evidence_item", "evidence_days"]),
+    ("⚙️", "بلاغات التشغيل", ["ops_on", "ops_departments"], ["approve_hours"]),
+    ("📋", "في الزيارة", ["score_on", "ops_score_on", "kinds"], ["evidence_item", "evidence_days"]),
     ("⏱", "التأخير", ["escalate_hours"], ["working_days"]),
 ]
 
@@ -19,6 +20,7 @@ class ClaimForm(forms.ModelForm):
 
     class Meta:
         model = ClaimSettings
+        widgets = {"ops_departments": forms.CheckboxSelectMultiple}
         fields = [name for _, _, basic, more in SECTIONS for name in (*basic, *more)]
 
     def __init__(self, *args, **kwargs):
@@ -26,16 +28,17 @@ class ClaimForm(forms.ModelForm):
         self.fields["kinds"].choices = [(k, t.label) for k, t in report_types().items() if not t.by_chain]
         self.fields["department"].queryset = Department.working()
         self.fields["department"].label_from_instance = lambda d: d.full_name   # «الصيانة (تحت التشغيل)»
+        self.fields["ops_departments"].queryset = Department.working()
         self.fields["evidence_item"].queryset = Item.objects.filter(active=True).order_by("kind", "order")
         for field in self.fields.values():
             if isinstance(field, forms.IntegerField):
                 field.widget.attrs.update({"class": "input num", "inputmode": "numeric"})
-            elif isinstance(field, forms.ModelChoiceField):
+            elif isinstance(field, forms.ModelChoiceField) and not isinstance(field, forms.ModelMultipleChoiceField):
                 field.widget.attrs["class"] = "input"
 
     def clean(self):
         data = super().clean()
-        if data.get("score_on") and not data.get("kinds"):
+        if (data.get("score_on") or data.get("ops_score_on")) and not data.get("kinds"):
             self.add_error("kinds", "اختار تقرير واحد على الأقل، أو اقفل نقل الدرجة.")
         return data
 

@@ -43,6 +43,8 @@ main{max-width:1080px;margin:0 auto;padding:22px 16px 140px}
   .nav a{flex-direction:column;gap:2px;font-size:11.5px;padding:6px 10px}
   /* 6 links or more: share the width so none is pushed off the screen */
   .topbar .nav:has(> a:nth-child(6)) a{flex:1 1 0;min-width:0;padding:6px 2px;font-size:11px;text-align:center}
+  /* 7 or more: a label of two words takes two lines */
+  .topbar .nav:has(> a:nth-child(7)) a{white-space:normal;font-size:10px;line-height:1.3;justify-content:flex-start}
   .nav a.on{box-shadow:none;background:var(--brand-soft)}
   main{padding-bottom:calc(126px + var(--nav-h,64px))}
   html.kb-open .topbar .nav{display:none}

@@ -1,33 +1,84 @@
 """Whether the claims are ready to use, which claims a person sees, and what they may do with one."""
-from ..models import Claim, ClaimSettings
-from ..permissions import allowed_branches, branch_allowed, can
+from django.db.models import Q
+
+from ..causes.inbox_page import answers_for, own_department, seen_departments
+from ..models import Claim, ClaimSettings, Department
+from ..permissions import allowed_branches, branch_allowed, can, role_of
 
 
-def is_ready(s=None):
-    """Switched on, and the maintenance department is chosen (without it a claim has nobody to count on)."""
+def _maintenance_ready(s):
+    """The maintenance department is chosen (without it a claim has nobody to count on)."""
+    return bool(s.department and s.department.active)
+
+
+def route_departments(s=None):
+    """The departments an operations claim may be sent to: the ones chosen in the settings, or every working one but
+    maintenance."""
     s = s or ClaimSettings.get()
-    return bool(s.enabled and s.department and s.department.active)
+    working = Department.working()
+    chosen = working.filter(pk__in=s.ops_departments.values("pk"))
+    return list(chosen or working.exclude(pk=s.department_id))
+
+
+def ready_kinds(s=None):
+    """The kinds of claim that can be opened now: «maintenance», «operations», both or none."""
+    s = s or ClaimSettings.get()
+    if not s.enabled:
+        return []
+    ready = {"maintenance": _maintenance_ready(s), "operations": s.ops_on and bool(route_departments(s))}
+    return [kind for kind, ok in ready.items() if ok]
 
 
 def is_missing_department():
-    """Switched on, but it can't work yet because the maintenance department isn't chosen."""
+    """Switched on, but maintenance claims can't work yet because their department isn't chosen."""
     s = ClaimSettings.get()
-    return s.enabled and not is_ready(s)
+    return s.enabled and not _maintenance_ready(s)
+
+
+def handler_id(claim, s=None):
+    """The id of the department that answers `claim`, and that its score counts on (None: not sent to one yet)."""
+    return claim.dept_id if claim.is_ops else (s or ClaimSettings.get()).department_id
+
+
+def workable(user):
+    """The claims `user` may answer: those of their own department. Someone whose job is in no department (above
+    them all) answers any. A maintenance claim also needs its branch to be one of theirs; an operations claim doesn't,
+    because the warehouse or purchasing work for every branch without having them."""
+    if not can(user, "claim_work.edit"):
+        return Claim.objects.none()
+    mine = Q(kind="maintenance", branch__in=allowed_branches(user)) | Q(kind="operations", dept__isnull=False)
+    if own_department(user):
+        depts = answers_for(user)
+        ours = Q(kind="operations", dept__in=depts)
+        if ClaimSettings.get().department_id in depts:
+            ours |= Q(kind="maintenance")
+        mine &= ours
+    return Claim.objects.filter(mine)
 
 
 def visible(user):
-    """The claims `user` may see: those of their branches."""
+    """The claims `user` may see: those of their branches, the ones they opened, and the ones sent to their
+    department."""
     if not can(user, "claim.view"):
         return Claim.objects.none()
-    return (Claim.objects.filter(branch__in=allowed_branches(user))
-            .select_related("branch", "urgency", "opened_by", "item"))
+    return (Claim.objects.filter(Q(branch__in=allowed_branches(user)) | Q(opened_by=user)
+                                 | Q(kind="operations", dept__in=seen_departments(user)))
+            .select_related("branch", "urgency", "opened_by", "item", "dept", "suggested"))
 
 
 def may_open(user, branch):
-    """May open a claim for `branch`, and confirm that one is fixed or not."""
+    """May open a claim for `branch`."""
     return can(user, "claim.edit") and branch_allowed(user, branch)
 
 
 def may_work(user, claim):
-    """May answer the claim for maintenance (its date and state)."""
-    return can(user, "claim_work.edit") and branch_allowed(user, claim.branch)
+    """May answer the claim for its department (its date and state)."""
+    return workable(user).filter(pk=claim.pk).exists()
+
+
+def may_confirm(user, claim):
+    """May say it is really solved or not: whoever opened it, or may open one for the branch; never the people who
+    answer it (they would confirm their own work), except the system admin."""
+    if user.pk == claim.opened_by_id:
+        return can(user, "claim.edit")
+    return may_open(user, claim.branch) and (role_of(user) == "admin" or not may_work(user, claim))

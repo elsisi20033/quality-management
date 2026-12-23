@@ -1,5 +1,6 @@
-"""«البلاغات»: a branch reports a fault to maintenance before the visit: the claims, their photos and log, and their
-settings (quality/claims/ opens them, follows them and moves the score)."""
+"""«البلاغات»: a branch reports a problem before the visit, to maintenance or (once it is approved) to the
+department behind an operations problem: the claims, their photos and log, and their settings (quality/claims/
+opens them, follows them and moves the score)."""
 from django.conf import settings
 from django.db import models
 from django.db.models.signals import post_delete
@@ -15,7 +16,7 @@ def _claim_kinds():
 
 
 class ClaimUrgency(models.Model):
-    """One choice of «الاستعجال»: how many hours maintenance has to answer."""
+    """One choice of «الاستعجال»: how many hours the department has to answer."""
 
     TONES = [("bad", "أحمر"), ("mid", "أصفر"), ("good", "أخضر")]
 
@@ -34,15 +35,24 @@ class ClaimUrgency(models.Model):
 
 
 class ClaimSettings(models.Model):
-    """How the claims work (one row). Nothing can be opened before the department is chosen."""
+    """How the claims work (one row). No maintenance claim can be opened before its department is chosen."""
 
     enabled = models.BooleanField("البلاغات شغالة", default=True)
     department = models.ForeignKey("Department", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
                                    verbose_name="إدارة الصيانة",
                                    help_text="الدرجة بتتنقل عليها، وبنودها المفتوحة بتظهر جنب البلاغات.")
+    # operations claims: whoever approves them picks the department
+    ops_on = models.BooleanField("بلاغات التشغيل شغالة", default=True,
+                                 help_text="اللي معاه «البلاغات — يعتمد» بيوافق ويوجّهه للإدارة المسؤولة.")
+    ops_departments = models.ManyToManyField("Department", blank=True, related_name="+",
+                                             verbose_name="بلاغ التشغيل يتوجّه لـ",
+                                             help_text="لو مااخترتش، كل الإدارات تظهر للمدير.")
+    approve_hours = _num("الموافقة خلال (ساعة)", 24, 1, 2000, "البلاغ العاجل بياخد مدته الأقصر.")
     # the visit
     score_on = models.BooleanField("درجة العطل المبلّغ عنه تتنقل من الفرع للصيانة", default=True,
                                    help_text="بعد ما المشرف يأكد في الزيارة إنها نفس المشكلة.")
+    ops_score_on = models.BooleanField("درجة مشكلة التشغيل تتنقل من الفرع للإدارة المسؤولة", default=True,
+                                       help_text="لو البلاغ اتوجّه قبل الزيارة، والمشرف أكّد إنها نفس المشكلة.")
     kinds = models.JSONField("في تقارير", default=_claim_kinds, blank=True)
     # being late
     working_days = models.BooleanField("أيام الإجازة مش بتتحسب في مهلة الرد", default=False)
@@ -69,13 +79,24 @@ class ClaimSettings(models.Model):
 
 
 class Claim(models.Model):
-    """One fault a branch reported to maintenance, until the branch confirms it is fixed."""
+    """One problem a branch reported, until the branch confirms it is solved. A maintenance claim goes straight to
+    maintenance; an operations one waits for approval, and whoever approves sends it to a department."""
 
-    STATES = [("new", "مستني رد الصيانة"), ("working", "جاري التنفيذ"), ("parts", "مستني قطعة غيار"),
-              ("fixed", "اتصلح، مستني تأكيد الفرع"), ("closed", "اتقفل")]
-    WITH_MAINTENANCE = ("new", "working", "parts")   # maintenance still has to do something
+    KINDS = [("maintenance", "صيانة"), ("operations", "تشغيل")]
+    STATES = [("approve", "مستني الموافقة"), ("info", "محتاج تفاصيل من صاحبه"),
+              ("new", "مستني رد الإدارة"), ("working", "جاري التنفيذ"), ("parts", "مستني قطعة غيار"),
+              ("fixed", "اتحل، مستني التأكيد"), ("closed", "اتقفل"), ("rejected", "اترفض")]
+    WITH_DEPT = ("new", "working", "parts")   # the department still has to do something
+    TIMED = ("approve", *WITH_DEPT)           # somebody has to answer before `deadline`
 
     branch = models.ForeignKey(Branch, on_delete=models.CASCADE, related_name="claims", verbose_name="الفرع")
+    kind = models.CharField("النوع", max_length=12, choices=KINDS, default="maintenance")
+    # operations only: the department it was sent to (empty until then), and the one the opener suggested
+    dept = models.ForeignKey("Department", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+                             verbose_name="الإدارة المسؤولة")
+    suggested = models.ForeignKey("Department", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+                                  verbose_name="الجهة المقترحة")
+    routed_at = models.DateTimeField(null=True, blank=True)   # when it was first approved
     equipment = models.CharField("المعدة أو المكان", max_length=120)
     problem = models.TextField("المشكلة")
     interim = models.TextField("التصرف المؤقت لحد الإصلاح", blank=True)
@@ -104,12 +125,27 @@ class Claim(models.Model):
         return f"بلاغ {self.branch} — {self.equipment}"
 
     @property
-    def with_maintenance(self):
-        return self.state in self.WITH_MAINTENANCE
+    def is_ops(self):
+        return self.kind == "operations"
+
+    @property
+    def with_dept(self):
+        return self.state in self.WITH_DEPT
+
+    @property
+    def side(self):
+        """Who it waits on or counts on, in words: «الصيانة», the department's name, or the approval."""
+        if not self.is_ops:
+            return "الصيانة"
+        return self.dept.name if self.dept else "الموافقة"
+
+    @property
+    def state_label(self):
+        return f"مستني رد {self.side}" if self.state == "new" else self.get_state_display()
 
     @property
     def late(self):
-        return bool(self.with_maintenance and self.deadline and self.deadline < timezone.now())
+        return bool(self.state in self.TIMED and self.deadline and self.deadline < timezone.now())
 
     @property
     def tone(self):

@@ -16,5 +16,5 @@ def warnings(user):
                         "help": "مدير الفرع مش هيتطلب منه نوع السبب لحد ما تضيفها."})
     if can(user, "claim_settings.edit") and claims.is_missing_department():
         out.append({"title": "البلاغات مستنية تختار إدارة الصيانة", "url": reverse("claim_settings"),
-                    "help": "الفروع مش هتقدر تفتح بلاغ لحد ما تختارها، وتعلّم «شغل الصيانة على البلاغات» لوظيفة الصيانة."})
+                    "help": "الفروع مش هتقدر تفتح بلاغ صيانة لحد ما تختارها، وتعلّم «الرد على البلاغات» لوظيفة الصيانة."})
     return out
