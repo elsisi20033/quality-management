@@ -1,8 +1,8 @@
 {% extends "quality/base.html" %}
-{% block title %}تقاريري — إدارة الجودة{% endblock %}
+{% block title %}تقاريري | إدارة الجودة{% endblock %}
 {% block content %}
 <div class="page-head" id="exportsPage"{% if busy %} data-busy="1"{% endif %}>
-  <div><h1>📄 تقاريري</h1><p>تقارير الـPDF والإكسيل اللي طلبتها. بتتجهز في الخلفية، وأول ما التقرير يجهز يوصلك تنبيه.<br>
+  <div><h1>تقاريري</h1><p>تقارير الـPDF والإكسيل اللي طلبتها. بتتجهز في الخلفية، وأول ما التقرير يجهز يوصلك تنبيه.<br>
     <span class="muted">التقرير الجاهز بيفضل هنا <bdi>{{ keep_days }}</bdi> يوم وبعدها بيتمسح.</span></p></div>
   <a class="btn ghost" href="{% url 'list' %}">← التقييمات</a>
 </div>

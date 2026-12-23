@@ -6,10 +6,10 @@
   <div class="g-table-wrap"><table class="table weak">
     <thead><tr><th>البند</th><th>مرات المشكلة</th><th>درجات ضايعة</th><th class="hide-sm">الفروع</th></tr></thead>
     <tbody>{% for it in weak %}<tr>
-      <td><b title="{{ it.full }}">{{ it.label }}</b><div class="muted" style="font-size:12.5px">{{ it.section }}<span class="show-sm"> · {{ it.branch_names|length }} فرع</span></div></td>
+      <td><b title="{{ it.full }}">{{ it.label }}</b><div class="muted fs-13">{{ it.section }}<span class="show-sm"> · {{ it.branch_names|length }} فرع</span></div></td>
       <td class="num">{{ it.bad }} من {{ it.seen }}{% if it.zeros %} <span class="chip g-bad" title="مرات اتقيّم فيها صفر">{{ it.zeros }} صفر</span>{% endif %}</td>
       <td class="num">{{ it.lost|floatformat:"-1" }}</td>
-      <td class="hide-sm" style="font-size:13px">{{ it.branch_names|join:"، " }}</td>
+      <td class="hide-sm fs-13">{{ it.branch_names|join:"، " }}</td>
     </tr>{% endfor %}</tbody>
   </table></div>
   {% else %}<p class="muted">مفيش أي بند اتقيّم أقل من 2 في الفترة دي 👏</p>{% endif %}

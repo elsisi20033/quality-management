@@ -1,6 +1,6 @@
 {# «لوحة المتابعة»: problems found in many branches at once (insights.company_problems). Its place on the page is a setting (dashboard_layout.py). #}
 {% load quality_tags %}
 <section class="card">
-  <div class="card-title">🏢 مشاكل على مستوى الشركة <span class="muted" style="font-weight:600">نفس البند فيه مشكلة في فروع كتير</span></div>
+  <div class="card-title">مشاكل على مستوى الشركة <span class="muted fw-600">نفس البند فيه مشكلة في فروع كتير</span></div>
   {% include "quality/_company_problems.html" with rows=company %}
 </section>

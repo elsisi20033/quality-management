@@ -193,7 +193,8 @@ def cap_matrix(ticked, mine):
         if mine_rows:
             groups.append({"key": key, "icon": icon, "title": title, "actions": acts,
                            "rows": [{"code": code, "label": label, "help": help_,
-                                     "cells": [cell(f"{code}.{a}") if a in r_acts else None for a, _ in acts]}
+                                     "cells": [{**cell(f"{code}.{a}"), "action": name} if a in r_acts else None
+                                               for a, name in acts]}
                                     for code, label, help_, r_acts in mine_rows]})
     return {"groups": groups,
             "extras": [{"label": label, "help": help_, **cell(c)} for c, label, help_ in EXTRAS]}

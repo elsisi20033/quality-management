@@ -96,7 +96,7 @@
   if (!bar) return;
   const where = document.getElementById('shiftWhere');
   const say = (text, warn) => { if (where) { where.textContent = text; where.classList.toggle('warn', !!warn); } };
-  const NO_GEO = { denied: '⚠️ إذن الموقع مقفول — افتحه من إعدادات المتصفح', unavailable: '⚠️ الـGPS مقفول أو مش لاقي إشارة',
+  const NO_GEO = { denied: '⚠️ إذن الموقع مقفول، افتحه من إعدادات المتصفح', unavailable: '⚠️ الـGPS مقفول أو مش لاقي إشارة',
                    timeout: '⚠️ الموقع اتأخر، هنجرب تاني', unsupported: '⚠️ المتصفح ده مش بيدي الموقع' };
 
   bar.querySelectorAll('form[data-geo-form]').forEach((form) => form.addEventListener('submit', async (e) => {

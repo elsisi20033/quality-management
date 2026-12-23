@@ -1,10 +1,10 @@
 {% extends "quality/base.html" %}
 {% load quality_tags %}
-{% block title %}صانع التقارير — إدارة الجودة{% endblock %}
+{% block title %}صانع التقارير | إدارة الجودة{% endblock %}
 {% block content %}
 {# «صانع التقارير»: choose the data, then columns, period, filters and grouping; the result shows under the form #}
 <div class="page-head">
-  <div><h1>📐 صانع التقارير</h1>
+  <div><h1>صانع التقارير</h1>
     <p class="muted">اعمل التقرير اللي محتاجه بنفسك من أي بيانات مسموحلك تشوفها، واحفظه ترجعله أو تشاركه.</p></div>
   {% if src %}<a class="btn ghost" href="{% url 'builder' %}">← كل البيانات</a>{% endif %}
 </div>

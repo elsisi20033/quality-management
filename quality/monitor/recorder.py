@@ -1,6 +1,5 @@
 """Taking a sample every few minutes in a background thread and keeping it for a few days."""
 import datetime
-import fcntl
 import os
 import random
 import tempfile
@@ -24,6 +23,11 @@ from .machine import (
     temperature,
 )
 from .storage import disks, sizes
+
+try:
+    import fcntl
+except ImportError:  # Windows (a developer's machine): it has no fcntl
+    fcntl = None
 
 # ---------------------------------------------------------------- the readings
 
@@ -72,7 +76,9 @@ def latest_sizes():
 def _lock():
     f = open(os.path.join(tempfile.gettempdir(), "quality-monitor.lock"), "w")
     try:
-        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        # shortcut: no lock on Windows, where the app runs as one process; needed if it ever runs several there
+        if fcntl:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
         return f
     except OSError:
         f.close()

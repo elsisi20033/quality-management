@@ -1,13 +1,14 @@
 {% extends "quality/base.html" %}
-{% block title %}{% if c %}تعديل شكوى {{ c.pk }}{% else %}شكوى جديدة{% endif %} — إدارة الجودة{% endblock %}
+{% load quality_tags %}
+{% block title %}{% if c %}تعديل شكوى {{ c.pk }}{% else %}شكوى جديدة{% endif %} | إدارة الجودة{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>💬 {% if c %}تعديل الشكوى رقم {{ c.pk }}{% else %}شكوى جديدة{% endif %}</h1>
+  <div><h1>{% if c %}تعديل الشكوى رقم {{ c.pk }}{% else %}شكوى جديدة{% endif %}</h1>
     <p>{% if c %}التاريخ: {{ c.date|date:"d/m/Y" }}{% else %}التاريخ بيتسجل لوحده: <b class="num">{{ today|date:"d/m/Y" }}</b>{% endif %}</p></div>
   <a class="btn ghost" href="{% if c %}{% url 'complaint_detail' c.pk %}{% else %}{% url 'complaints' %}{% endif %}">← رجوع</a>
 </div>
 {% if not c %}{% include "quality/_report_tabs.html" with base="" %}{% endif %}
-{% if errors %}<div class="card note-box forced" role="alert" style="display:block">{% for e in errors %}<div>⚠️ {{ e }}</div>{% endfor %}</div>{% endif %}
+{% if errors %}<div class="card note-box forced err-list" id="cmpErrors" role="alert">{% for e in errors %}<div>{{ e.text }}</div>{% endfor %}</div>{% endif %}
 {% if not types or not branches %}
 <div class="card note-box">لازم يبقى فيه {% if not branches %}فروع بيع نشطة{% endif %}{% if not types and not branches %} و{% endif %}{% if not types %}أنواع مشاكل{% endif %} الأول.
   {% if perm.complaint_data.view %}<a href="{% url 'complaint_settings' %}">إعدادات الشكاوى</a>.{% endif %}</div>
@@ -88,19 +89,21 @@
         <label class="chip-chk"><input type="radio" name="charge" value="dept" {% if d.charge != "care" %}checked{% endif %}> تحميل على مركز تكلفة <span id="chargeDept">{{ c.department|default:"الإدارة المسؤولة" }}</span></label>
         <label class="chip-chk"><input type="radio" name="charge" value="care" {% if d.charge == "care" %}checked{% endif %}> إرضاء العملاء (مش قادرين نتأكد منها)</label>
       </div>
-      <label class="chip-chk" style="margin-top:8px"><input type="checkbox" name="warning" value="1" {% if d.warning %}checked{% endif %}> الشكوى تنبيه</label>
-      {% else %}<p style="margin:0"><b>{{ c.charge_label }}</b>{% if c.warning %} · الشكوى تنبيه{% endif %} <span class="muted">(بيتغيّر من مدير الكول سنتر أو المشرفين{% if c.charge_to == "branch" %} من صفحة الشكوى{% endif %})</span></p>{% endif %}
+      <label class="chip-chk mt-8"><input type="checkbox" name="warning" value="1" {% if d.warning %}checked{% endif %}> الشكوى تنبيه</label>
+      {% else %}<p class="m-0"><b>{{ c.charge_label }}</b>{% if c.warning %} · الشكوى تنبيه{% endif %} <span class="muted">(بيتغيّر من مدير الكول سنتر أو المشرفين{% if c.charge_to == "branch" %} من صفحة الشكوى{% endif %})</span></p>{% endif %}
     </div>
-    <p class="muted" style="margin:0 0 12px;font-size:13px">📎 الشكوى بتبقى «موثقة» لوحدها لما يكون فيها صور.</p>
+    <p class="muted m-0 mb-12 fs-13">📎 الشكوى بتبقى «موثقة» لوحدها لما يكون فيها صور.</p>
     <div class="field"><label for="f-notes">ملاحظات إضافية</label><textarea class="input" id="f-notes" name="notes" rows="2">{{ d.notes|default:'' }}</textarea></div>
   </div>
   {% if root_form %}<div class="card">
     <div class="card-title"><span class="cmp-n">5</span> المسؤولية والسبب الجذري <small class="muted">(اختياري، وممكن بعد الحفظ من صفحة الشكوى)</small></div>
     {% include "quality/complaints/_responsibility_fields.html" %}
   </div>{% endif %}
-  <div class="sup-save"><button class="btn" {% if not types or not branches %}disabled{% endif %}>💾 {% if c %}حفظ التعديل{% else %}حفظ الشكوى{% endif %}</button></div>
+  <div class="sup-save"><button class="btn" {% if not types or not branches %}disabled{% endif %}>{% if c %}حفظ التعديل{% else %}حفظ الشكوى{% endif %}</button></div>
 </form>
 {{ types|json_script:"cmpTypes" }}{{ d.extra_causes|default_if_none:""|json_script:"cmpExtraCauses" }}{{ d.extra_responsibles|default_if_none:""|json_script:"cmpExtraResps" }}{{ needs_comp|json_script:"cmpNeedsComp" }}{{ has_cost|json_script:"cmpHasCost" }}
+{% if errors %}{{ errors|json_script:"cmpWrong" }}{% endif %}
+<script src="{% asset 'field-errors.js' %}"></script>
 <script>
 (function(){
   const touched={};   // what the person chose by hand: an earlier complaint doesn't change it
@@ -190,6 +193,7 @@
     if(n==='compensated'||n==='comp_type'||n==='reply') fillComp();
   });
   fillType(true); fillComp();
+  {% if errors %}QAFieldErrors(form, JSON.parse(document.getElementById('cmpWrong').textContent));{% endif %}
 
   // the customer's earlier complaints
   const phone=document.getElementById('f-phone'), name=document.getElementById('f-customer'), box=document.getElementById('history');
@@ -242,12 +246,6 @@
   }
   form.addEventListener('change',saveSoon); form.addEventListener('input',saveSoon);
 
-  function showErrors(list){
-    let box=document.getElementById('cmpErrors');
-    if(!box){ box=document.createElement('div'); box.id='cmpErrors'; box.className='card note-box forced'; box.setAttribute('role','alert'); box.style.display='block'; form.before(box); }
-    box.replaceChildren(...list.map(x=>{ const d=document.createElement('div'); d.textContent='⚠️ '+x; return d; }));
-    box.scrollIntoView({behavior:'smooth',block:'center'});
-  }
   async function restore(){
     const d=await Q.getDraft(key);
     if(!d || !d.entries) return;
@@ -274,7 +272,7 @@
     box.id='cmpDraft'; box.className='card draft-box'+(d.errors&&d.errors.length?' warn':'');
     const head=document.createElement('div'), b=document.createElement('b'), m=document.createElement('span');
     b.textContent=d.errors&&d.errors.length?'⚠️ الشكوى دي ماتحفظتش، صلّحها واحفظ تاني':'📝 رجّعنا اللي كنت كاتبه';
-    m.className='muted'; m.textContent=' — محفوظ على الموبايل الساعة '+when;
+    m.className='muted'; m.textContent='، محفوظ على الموبايل الساعة '+when;
     head.append(b,m);
     if(d.errors&&d.errors.length){ const ul=document.createElement('ul'); d.errors.forEach(x=>{ const li=document.createElement('li'); li.textContent=x; ul.append(li); }); head.append(ul); }
     const drop=document.createElement('button'); drop.type='button'; drop.className='btn ghost sm'; drop.textContent='تجاهل المسودة';
@@ -289,7 +287,7 @@
     try{
       const r=navigator.onLine?await Q.send(payload,{url:'{% url "complaint_new" %}'}):{retry:true};
       if(r.ok){ await Q.deleteDraft(key); await Q.render(); location.href=r.data.url; return; }
-      if(r.invalid){ showErrors(r.errors); return; }
+      if(r.invalid){ QAFieldErrors(form, r.fields.length?r.fields:r.errors.map(text=>({text,field:''}))); return; }
       // no connection (or the session ended): keep it on the phone, it goes up on its own
       const item={kind:'complaint',url:'{% url "complaint_new" %}',draftKey:'complaint|'+clientId,clientId,
                   branchName:branchName(),date:today(),entries:[...payload,['date',today()]]};
@@ -299,10 +297,10 @@
       form.replaceChildren();
       ['cmpDraft','cmpErrors'].forEach(id=>{ const x=document.getElementById(id); if(x) x.remove(); });
       const card=document.createElement('div'); card.className='card empty queued';
-      card.innerHTML='<div class="ico">📤</div><h3>الشكوى اتحفظت على الموبايل</h3>'
+      card.innerHTML='<div class="ico">📤</div><h2>الشكوى اتحفظت على الموبايل</h2>'
         +'<p class="muted">مفيش نت دلوقتي. الشكوى هتترفع لوحدها أول ما النت يرجع وتفتح التطبيق، وبعدها إشعارها هيوصل للإدارة. رسالة الواتساب هتلاقيها في صفحة الشكوى بعد ما تترفع.</p>'
         +'<a class="btn" href="{% url "complaint_new" %}">شكوى تانية</a>';
-      form.append(card); card.scrollIntoView({behavior:'smooth',block:'center'});
+      form.append(card); card.scrollIntoView({block:'center'});
     }finally{ saveBtn.disabled=false; saveBtn.innerHTML=label; }
   });
   restore();

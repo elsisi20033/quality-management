@@ -333,8 +333,8 @@ def evaluation_place(evaluation):
 
 def context(request):
     """For the shift bar on every page."""
-    user = request.user
-    if not user.is_authenticated or not can(user, "shift"):
+    user = getattr(request, "user", None)   # empty on an address refused before the sign-in is read (404 page)
+    if not user or not user.is_authenticated or not can(user, "shift"):
         return {}
     return {"shift": open_shift(user), "can_shift": True, "ping_seconds": settings.LOCATION_EVERY_SECONDS}
 

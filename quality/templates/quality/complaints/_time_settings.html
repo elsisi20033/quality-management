@@ -1,7 +1,7 @@
 {# «إعدادات الشكاوى › تحليل الوقت» (time: ComplaintTimeSettings, ed: may edit) #}
 <div class="card">
   <div class="card-title">تحليل الوقت والتاريخ في لوحة الشكاوى</div>
-  <p class="muted" style="margin:0 0 10px">إزاي اليوم بيتقسّم في «تحليل الوقت والتاريخ» في <a href="{% url 'complaint_dashboard' %}">لوحة الشكاوى</a>. أي تغيير بيظهر على طول.</p>
+  <p class="muted m-0 mb-10">إزاي اليوم بيتقسّم في «تحليل الوقت والتاريخ» في <a href="{% url 'complaint_dashboard' %}">لوحة الشكاوى</a>. أي تغيير بيظهر على طول.</p>
   <form method="post">{% csrf_token %}
     <input type="hidden" name="tab" value="time"><input type="hidden" name="what" value="time"><input type="hidden" name="action" value="save">
     <div class="grid g2">
@@ -10,7 +10,7 @@
       <div class="field"><label for="tl">طول كل فترة في اليوم</label><select class="input" id="tl" name="band_hours" {% if not ed %}disabled{% endif %}>{% for n, label in band_choices %}<option value="{{ n }}" {% if n == time.band_hours %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
       <div class="field"><label for="td">التاريخ يوم بيوم لحد (يوم)</label><input class="input num" type="number" min="1" max="100" id="td" name="daily_up_to" value="{{ time.daily_up_to }}" required {% if not ed %}disabled{% endif %}></div>
     </div>
-    <p class="muted" style="margin:6px 0 0;font-size:13px">لو الفترة المختارة في اللوحة أطول من كده، التاريخ بيتجمّع كل أسبوع أو كل شهر.</p>
-    {% if ed %}<div style="margin-top:12px"><button class="btn">💾 حفظ</button></div>{% endif %}
+    <p class="muted m-0 mt-6 fs-13">لو الفترة المختارة في اللوحة أطول من كده، التاريخ بيتجمّع كل أسبوع أو كل شهر.</p>
+    {% if ed %}<div class="mt-12"><button class="btn">حفظ</button></div>{% endif %}
   </form>
 </div>

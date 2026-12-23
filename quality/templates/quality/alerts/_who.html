@@ -1,17 +1,17 @@
 {# Who gets one alert: whoever always does, the choice for everyone else, and a report's own choice. `r`: a row of alerts/page.py. #}
-<div class="field" style="margin-top:10px"><label>{% if r.a.to is not None and r.a.who %}مين كمان ياخد نسخة{% else %}مين يوصله{% endif %}</label>
-  {% if r.a.who %}<p class="muted" style="margin:0 0 6px">{% if r.a.to is not None %}بيوصل دايماً لـ: {% endif %}{{ r.a.who }}</p>{% endif %}
-  {% if r.a.set_in %}<p style="margin:0"><a href="{% url r.a.set_in.0 %}{{ r.a.set_in.1 }}">اختارهم من «{{ r.a.set_in.2 }}»</a></p>{% endif %}
+<div class="field mt-10"><span class="lbl-t">{% if r.a.to is not None and r.a.who %}مين كمان ياخد نسخة{% else %}مين يوصله{% endif %}</span>
+  {% if r.a.who %}<p class="muted m-0 mb-6">{% if r.a.to is not None %}بيوصل دايماً لـ: {% endif %}{{ r.a.who }}</p>{% endif %}
+  {% if r.a.set_in %}<p class="m-0"><a href="{% url r.a.set_in.0 %}{{ r.a.set_in.1 }}">اختارهم من «{{ r.a.set_in.2 }}»</a></p>{% endif %}
   {% if r.a.to is not None %}
   {% include "quality/alerts/_people.html" with field="to" chosen=r.to %}
   {% if r.on and not r.to and not r.a.who %}<div class="note-box forced">⚠️ مفيش حد مختار: التنبيه ده مش هيوصل لحد.</div>{% endif %}
   {% endif %}
 </div>
 {% for x in r.reports %}
-<div class="field alert-own"><label>في «{{ x.label }}» بس</label>
+<div class="field alert-own"><span class="lbl-t">في «{{ x.label }}» بس</span>
   <input type="hidden" name="has_{{ x.kind }}" value="1">
   {% with field="to_"|add:x.kind %}{% include "quality/alerts/_people.html" with chosen=x.to %}{% endwith %}
-  {% if edit %}<label class="chip-chk" style="margin-top:8px"><input type="checkbox" name="same_{{ x.kind }}" value="1"> ↩ رجّعه زي باقي التقارير</label>{% endif %}
+  {% if edit %}<label class="chip-chk mt-8"><input type="checkbox" name="same_{{ x.kind }}" value="1"> ↩ رجّعه زي باقي التقارير</label>{% endif %}
 </div>
 {% endfor %}
 {% if edit and r.other_reports %}

@@ -95,6 +95,7 @@ def complaint_form(request, pk=None):
              (("channel", "channel"), ("action", "action"), ("reply", "reply"), ("comp", "comp_type"))}
     needs_comp, has_cost = flagged("reply"), flagged("comp")
     errors, d = [], _initial(c)
+    wrong = lambda field, text: errors.append({"text": text, "field": field})   # `field`: the input it is about
     # editing someone else's complaint without «complaint_phone.view»: the number stays as it is and shows as stars
     keep_phone = c is not None and not sees_phone(request.user)
     # «يتحمّل على» and «تنبيه»: set when recording; changed later only by the call-centre manager and supervisors.
@@ -138,66 +139,66 @@ def complaint_form(request, pk=None):
         remove_videos = {int(x) for x in P.getlist("remove_video") if x.isdigit()}
         kept_videos = c.videos.exclude(pk__in=remove_videos).count() if c else 0
         if not keep_phone and not PHONE_RE.match(d["phone"]):
-            errors.append("رقم العميل مش صح: موبايل 11 رقم يبدأ بـ 01، أو أرضي بكود المحافظة (زي 050).")
+            wrong("phone", "رقم العميل مش صح: موبايل 11 رقم يبدأ بـ 01، أو أرضي بكود المحافظة (زي 050).")
         if c is None and not d["customer"]:   # old (imported) complaints may have none
-            errors.append("اكتب اسم العميل.")
+            wrong("customer", "اكتب اسم العميل.")
         if not branch:
-            errors.append("اختار الفرع.")
+            wrong("branch", "اختار الفرع.")
         if d["channel"] not in lists["channel"]:
-            errors.append("اختار طريقة الطلب.")
+            wrong("channel", "اختار طريقة الطلب.")
         if not date or date > timezone.localdate():
-            errors.append("التاريخ مش صح.")
+            wrong("date", "التاريخ مش صح.")
         if order_time is False or complaint_time is False:
-            errors.append("الوقت مش صح.")
+            wrong("order_time" if order_time is False else "complaint_time", "الوقت مش صح.")
         if not t:
-            errors.append("اختار نوع المشكلة.")
+            wrong("type", "اختار نوع المشكلة.")
         else:
             if d["cause"] not in t["causes"]:
-                errors.append("اختار السبب الأولي.")
+                wrong("cause", "اختار السبب الأولي.")
             if not resp:
-                errors.append("اختار المسؤول.")
+                wrong("responsible", "اختار المسؤول.")
             too_many = _too_many(t, d["extra_causes"], d["extra_responsibles"])
             if too_many:
-                errors.append(too_many)
+                wrong("cause", too_many)
         if not d["details"]:
-            errors.append("اكتب تفاصيل الشكوى.")
+            wrong("details", "اكتب تفاصيل الشكوى.")
         if d["action"] not in lists["action"]:
-            errors.append("اختار الإجراء المتخذ.")
+            wrong("action", "اختار الإجراء المتخذ.")
         if d["reply"] not in lists["reply"]:
-            errors.append("اختار رد العميل.")
+            wrong("reply", "اختار رد العميل.")
         if d["compensated"] not in ("0", "1"):
-            errors.append("حدد تم تعويض العميل ولا لأ.")
+            wrong("compensated", "حدد تم تعويض العميل ولا لأ.")
         elif d["reply"] in needs_comp and not comp:
-            errors.append(f"رد العميل «{d['reply']}» معناه إنه اتعوّض: علّم «تم التعويض = نعم».")
+            wrong("compensated", f"رد العميل «{d['reply']}» معناه إنه اتعوّض: علّم «تم التعويض = نعم».")
         if comp:
             if d["comp_type"] not in lists["comp"]:
-                errors.append("اختار نوع التعويض.")
+                wrong("comp_type", "اختار نوع التعويض.")
             elif d["comp_type"] in has_cost and not (cost and cost > 0):
-                errors.append("اكتب تكلفة التعويض بالجنيه (أكبر من صفر).")
+                wrong("comp_cost", "اكتب تكلفة التعويض بالجنيه (أكبر من صفر).")
             if cost is None:
-                errors.append("تكلفة التعويض لازم تكون رقم.")
+                wrong("comp_cost", "تكلفة التعويض لازم تكون رقم.")
         if may_charge and d["charge"] not in ("dept", "care"):
-            errors.append("اختار التعويض يتحمّل على مين.")
+            wrong("charge", "اختار التعويض يتحمّل على مين.")
         most = general().photos_complaint
         if kept + len(uploads) > most:
-            errors.append(f"أقصى عدد صور {most}.")
+            wrong("photos", f"أقصى عدد صور {most}.")
         most_videos = general().videos_complaint
         if videos and kept_videos + len(videos) > most_videos:
-            errors.append(f"أقصى عدد فيديوهات {most_videos}." if most_videos else "رفع الفيديو مقفول من الإعدادات.")
+            wrong("videos", f"أقصى عدد فيديوهات {most_videos}." if most_videos else "رفع الفيديو مقفول من الإعدادات.")
         video_kinds = []   # the kind of each video (mp4 / mov …), in the same order
         if not errors:
             for f in videos:
                 try:
                     video_kinds.append(check_video(f))
                 except InvalidVideo as e:
-                    errors.append(f"«{f.name}»: {e}")
+                    wrong("videos", f"«{f.name}»: {e}")
         shrunk = []
         if not errors:
             for f in uploads:
                 try:
                     shrunk.append(shrink(f))
                 except InvalidImage as e:
-                    errors.append(f"«{f.name}»: {e}")
+                    wrong("photos", f"«{f.name}»: {e}")
         if not errors:
             dept = ComplaintResponsible.objects.filter(name=resp["name"]).select_related("department").first()
             dept = dept.department if dept else None
@@ -254,7 +255,7 @@ def complaint_form(request, pk=None):
             messages.success(request, "اتعدّلت الشكوى.")
             return redirect("complaint_detail", pk=obj.pk)
     if as_json and errors:
-        return JsonResponse({"errors": errors}, status=422)
+        return JsonResponse({"errors": [e["text"] for e in errors], "fields": errors}, status=422)
     if keep_phone:
         d["phone"] = HIDDEN
     return render(request, "quality/complaints/form.html", {

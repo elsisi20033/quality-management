@@ -1,9 +1,9 @@
 {% extends "quality/base.html" %}
 {% load alert_tags %}
-{% block title %}التقرير الأسبوعي — إدارة الجودة{% endblock %}
+{% block title %}التقرير الأسبوعي | إدارة الجودة{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>📊 التقرير الأسبوعي للإدارة</h1>
+  <div><h1>التقرير الأسبوعي للإدارة</h1>
     <p>PDF لكل أسبوع (من السبت للجمعة) فيه التقارير اللي تختارها: النسب وترتيب الفروع والفروع اللي متعملهاش تقرير وأكتر البنود اللي فيها مشاكل، والتقارير اللي اتأخرت عن معادها، وخطة الزيارات، والاعتمادات المفتوحة.
     {% if ds.enabled %}بيتعمل لوحده يوم <b>{% for d, name in days %}{% if d == ds.weekday %}{{ name }}{% endif %}{% endfor %}</b> الساعة <b class="num">{{ ds.send_time|time:"H:i" }}</b> عن الأسبوع اللي خلص، وبيوصل تنبيه بيه.{% else %}الإرسال التلقائي مقفول.{% endif %}</p></div>
 </div>
@@ -12,31 +12,31 @@
 <div class="grid g2">
 <form method="post" class="card">{% csrf_token %}<input type="hidden" name="kind" value="make">
   <div class="card-title">اعمل تقرير دلوقتي</div>
-  <div class="field"><label>الأسبوع</label><select class="input" name="week">
+  <div class="field"><label for="f-week">الأسبوع</label><select id="f-week" class="input" name="week">
     {% for w in weeks %}<option value="{{ w|date:'Y-m-d' }}" {% if w == last %}selected{% endif %}>{{ w|date:"j/n" }}{% if forloop.first %} (الأسبوع ده لحد دلوقتي){% elif w == last %} (اللي فات){% endif %}</option>{% endfor %}
   </select></div>
   <p class="muted">بيتعمل بالإعدادات اللي تحت، ويتبعت تنبيه للي بيستلموه. لو الأسبوع ده اتعمله تقرير قبل كده، بيتعمل من جديد.</p>
-  <div class="acts"><button class="btn">📄 اعمل التقرير</button></div>
+  <div class="acts"><button class="btn">اعمل التقرير</button></div>
 </form>
 
 <form method="post" class="card">{% csrf_token %}<input type="hidden" name="kind" value="settings">
-  <div class="card-title">⚙️ الإعدادات</div>
+  <div class="card-title">الإعدادات</div>
   <label class="check"><input type="checkbox" name="enabled" {% if ds.enabled %}checked{% endif %}> يتعمل ويتبعت لوحده كل أسبوع</label>
   <div class="grid g2">
-    <div class="field"><label>يوم</label><select class="input" name="weekday">{% for d, name in days %}<option value="{{ d }}" {% if d == ds.weekday %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
-    <div class="field"><label>الساعة</label><input class="input" type="time" name="send_time" value="{{ ds.send_time|time:'H:i' }}"></div>
+    <div class="field"><label for="f-weekday">يوم</label><select id="f-weekday" class="input" name="weekday">{% for d, name in days %}<option value="{{ d }}" {% if d == ds.weekday %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="f-send_time">الساعة</label><input id="f-send_time" class="input" type="time" name="send_time" value="{{ ds.send_time|time:'H:i' }}"></div>
   </div>
-  <div class="field"><label>التقارير اللي فيه <small class="muted">(من غير اختيار = كلها)</small></label><div class="pick">
+  <div class="field"><span class="lbl-t">التقارير اللي فيه <small class="muted">(من غير اختيار = كلها)</small></span><div class="pick" role="group" aria-label="التقارير اللي فيه (من غير اختيار = كلها)">
     {% for t in types %}<label><input type="checkbox" name="kinds" value="{{ t.key }}" {% if t.key in chosen %}checked{% endif %}> {{ t.icon }} {{ t.name }}</label>{% endfor %}
   </div><small class="muted">زيارات الفروع مش فيه: بتتشاف لصاحبها ومديرينه بس.</small></div>
-  <div class="field"><label>وكمان</label><div class="pick">
+  <div class="field"><span class="lbl-t">وكمان</span><div class="pick" role="group" aria-label="وكمان">
     <label><input type="checkbox" name="include_due" {% if ds.include_due %}checked{% endif %}> التقارير اللي متعملتش في معادها</label>
     <label><input type="checkbox" name="include_plan" {% if ds.include_plan %}checked{% endif %}> خطة الزيارات</label>
     <label><input type="checkbox" name="include_approval" {% if ds.include_approval %}checked{% endif %}> الاعتمادات والإجراءات المفتوحة</label>
     <label><input type="checkbox" name="include_departments" {% if ds.include_departments %}checked{% endif %}> الإدارات (تقارير كل إدارة قدام أهدافها وشكاويها)</label>
     <label><input type="checkbox" name="include_capa" {% if ds.include_capa %}checked{% endif %}> ترتيب الفروع في الرد على الإجراءات التصحيحية وفعاليتها</label>
   </div></div>
-  <div class="field"><label>مين يستلمه</label><div class="pick">
+  <div class="field"><span class="lbl-t">مين يستلمه</span><div class="pick" role="group" aria-label="مين يستلمه">
     {% for code, name in jobs %}<label><input type="checkbox" name="roles" value="{{ code }}" {% if code in ds.roles %}checked{% endif %}> {{ name }}</label>{% endfor %}
   </div><small class="muted">بيوصلهم تنبيه فيه لينك الـPDF، ويقدروا يفتحوا الأرشيف ده. التقرير فيه كل الفروع.</small></div>
   <div class="acts"><button class="btn">حفظ</button></div>
@@ -53,7 +53,7 @@
       <td class="num"><b>{{ d.week_start|date:"j/n/Y" }}</b></td>
       <td class="muted"><span class="num">{{ d.created_at|date:"j/n H:i" }}</span> · {% if d.created_by %}{{ d.created_by.first_name|default:d.created_by.username }}{% else %}تلقائي{% endif %}</td>
       <td class="num">{% for k, s in d.summary.reports.items %}{% if not forloop.first %} · {% endif %}{{ s.icon }} {{ s.n }}{% if s.avg %} ({{ s.avg }}%){% endif %}{% endfor %}</td>
-      <td><a class="btn ghost sm" href="{% url 'digest_file' d.pk %}" target="_blank" rel="noopener">📄 فتح</a></td>
+      <td><a class="btn ghost sm" href="{% url 'digest_file' d.pk %}" target="_blank" rel="noopener">فتح</a></td>
     </tr>{% endfor %}</tbody>
   </table></div>
   {% else %}<p class="muted">لسه مفيش تقارير أسبوعية.</p>{% endif %}

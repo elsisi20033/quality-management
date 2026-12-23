@@ -4,6 +4,7 @@
 (function () {
   const E = window.QAEntry = { pendingPhotos: 0 };   // shared with entry-photos.js and entry-save.js
   const $ = (id) => document.getElementById(id);
+  const toast = window.QAToast;   // toasts.js
   // each item has its own rating scale: a rating is worth value / the item's top value (data-top);
   // options marked data-problem need a note (and on a quality visit a photo)
   const topOf = (el) => parseInt(el.dataset.top || '2', 10) || 2;
@@ -69,6 +70,12 @@
     items.forEach((it) => it.classList.toggle('need-note', needsNote(it)));
   }
 
+  // open or close a section; its name tells a screen reader which it is
+  function fold(sec, closed) {
+    sec.classList.toggle('closed', closed);
+    sec.querySelector('.sec-btn').setAttribute('aria-expanded', String(!closed));
+  }
+
   function setGrade(el, g) {
     el.classList.remove('good', 'mid', 'bad', 'g-good', 'g-mid', 'g-bad');
     if (g) el.classList.add(g);
@@ -107,7 +114,7 @@
       bar.style.setProperty('--w', (s.count ? (s.done / s.count) * 100 : 0) + '%');
       setGrade(bar.parentElement, s.done ? grade(sp) : null);
       const badge = sec.querySelector('[data-spct]');
-      badge.textContent = s.done ? Math.round(sp) + '%' : '—';
+      badge.textContent = s.done ? Math.round(sp) + '%' : '-';
       setGrade(badge, s.done ? 'g-' + grade(sp) : null);
       sec.classList.toggle('complete', s.done === s.count);
     });
@@ -181,7 +188,7 @@
   });
 
   // groups start closed; open the ones that still have unrated items flagged by the server
-  sections.forEach((sec) => { if (sec.querySelector('.item.missing')) sec.classList.remove('closed'); });
+  sections.forEach((sec) => { if (sec.querySelector('.item.missing')) fold(sec, false); });
   items.forEach((it) => { if (it.classList.contains('missing') && needsNote(it)) openNote(it, false); });
   const foldAll = $('foldAll');
   function syncFoldAll() {
@@ -191,28 +198,27 @@
   }
   if (foldAll) foldAll.addEventListener('click', () => {
     const anyClosed = sections.some((s) => s.classList.contains('closed'));
-    sections.forEach((s) => s.classList.toggle('closed', !anyClosed));
+    sections.forEach((s) => fold(s, !anyClosed));
     syncFoldAll();
   });
 
   sections.forEach((sec) => {
     const head = sec.querySelector('[data-toggle]');
-    head.setAttribute('role', 'button');
-    head.setAttribute('aria-expanded', String(!sec.classList.contains('closed')));
-    head.addEventListener('click', (e) => {
+    head.addEventListener('click', (e) => {   // the whole line, and the name's button from the keyboard
       if (e.target.closest('[data-allgood]')) return;
-      sec.classList.toggle('closed');
-      head.setAttribute('aria-expanded', String(!sec.classList.contains('closed')));
+      fold(sec, !sec.classList.contains('closed'));
       syncFoldAll();
     });
     sec.querySelector('[data-allgood]').addEventListener('click', () => {
-      sec.querySelectorAll('.item:not([data-measured])').forEach((it) => {   // a reading has to be typed
-        const r = it.querySelector('.seg input[value="' + topOf(it) + '"]');
-        r.checked = true;
+      // only what isn't rated yet: a problem already marked stays (and a reading has to be typed)
+      const left = [...sec.querySelectorAll('.item:not([data-measured])')].filter((it) => !ratingOf(it));
+      left.forEach((it) => {
+        it.querySelector('.seg input[value="' + topOf(it) + '"]').checked = true;
         it.classList.remove('missing');
       });
-      sec.classList.remove('closed');
-      update();
+      fold(sec, false);
+      if (left.length) sec.dispatchEvent(new Event('change', { bubbles: true }));   // updates the score, keeps the draft
+      else toast('بنود القسم ده متقيّمة خلاص', 'info');
     });
   });
 
@@ -232,26 +238,17 @@
     noClaim.forEach((el) => el.classList.add('need-claim'));
     const missing = items.filter((el) => noClaim.includes(el) || unrated.includes(el) || noNote.includes(el) || noPhoto.includes(el));
     e.preventDefault();
+    document.querySelectorAll('.toast.error').forEach((t) => t.remove());   // the last try's mistakes
     if (!problems.length) { E.save(); return; }
     noNote.forEach((el, i) => openNote(el, i === 0 && !unrated.length && $('branch').value));
     missing.forEach((el) => {
       el.classList.remove('missing'); void el.offsetWidth; el.classList.add('missing');
-      el.closest('[data-section]').classList.remove('closed');
+      fold(el.closest('[data-section]'), false);
     });
     toast(problems.join(' • '), 'error');
     const target = !$('branch').value ? $('branch') : missing[0];
-    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (target) target.scrollIntoView({ block: 'center' });
   });
 
-  function toast(text, kind) {
-    let box = document.querySelector('.toasts');
-    if (!box) { box = document.createElement('div'); box.className = 'toasts'; document.body.appendChild(box); }
-    const t = document.createElement('div');
-    t.className = 'toast ' + (kind || 'info');
-    t.textContent = text;
-    box.appendChild(t);
-    setTimeout(() => t.remove(), 5200);
-  }
-
-  Object.assign(E, { $, items, needsNote, openNote, syncFoldAll, toast, update });
+  Object.assign(E, { $, fold, items, needsNote, openNote, syncFoldAll, toast, update });
 })();

@@ -1,6 +1,6 @@
 {# A claim's badges: its kind, its urgency, its state, and when it is due (`c`). #}
 <span class="badge">{% if c.is_ops %}⚙️ تشغيل{% else %}🛠 صيانة{% endif %}</span>
-<span class="badge g-{{ c.tone }}">{{ c.urgency_name|default:"—" }}</span>
+<span class="badge g-{{ c.tone }}">{{ c.urgency_name|default:"-" }}</span>
 <span class="badge{% if c.state == 'fixed' or c.state == 'closed' %} g-good{% elif c.state == 'rejected' or c.state == 'info' %} g-bad{% endif %}">{{ c.state_label }}</span>
 {% if c.late %}<span class="badge g-bad">متأخر</span>{% endif %}
 {% if c.is_ops and c.dept and c.state != 'new' %}<span class="badge">{{ c.dept.name }}</span>{% endif %}

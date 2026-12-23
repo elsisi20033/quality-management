@@ -1,5 +1,5 @@
 {% extends "quality/base.html" %}
-{% block title %}API و MCP — إدارة الجودة{% endblock %}
+{% block title %}API و MCP | إدارة الجودة{% endblock %}
 {% block content %}
 <div class="page-head">
   {% if mcp_only %}<div><h1>ربط Claude (MCP) والـAPI</h1><p>اربط Claude أو أي برنامج تاني بحسابك عشان يقرا بيانات الجودة اللي مسموح لك تشوفها.</p></div>
@@ -14,7 +14,7 @@
 <div class="guide">
 
 <section class="card" id="mcp">
-  <h2><span class="g-ico">🤖</span>MCP — ربط Claude بالنظام</h2>
+  <h2>MCP: ربط Claude بالنظام</h2>
   <p>Claude يقدر يقرا بيانات الجودة ويحللها ويطلع تقارير بالكلام العادي (مثلاً: «إيه أكتر المشاكل المتكررة في فروع البيع الشهر ده؟»). <b>للقراية بس</b>.</p>
 
   <h3>الطريقة السهلة: لينك + تسجيل دخول</h3>
@@ -35,9 +35,9 @@
   <div class="g-table-wrap"><table class="g-table keys">
     <thead><tr><th>المستخدم</th><th>التطبيق</th><th>اتربط</th><th>آخر استخدام</th><th></th></tr></thead>
     <tbody>{% for c in connections %}<tr>
-      <th>{{ c.user.first_name|default:c.user.username }}</th><td>{{ c.client.name|default:"—" }}</td>
+      <th>{{ c.user.first_name|default:c.user.username }}</th><td>{{ c.client.name|default:"-" }}</td>
       <td class="num" dir="ltr">{{ c.created_at|date:"Y-m-d H:i" }}</td>
-      <td class="num" dir="ltr">{{ c.last_used_at|date:"Y-m-d H:i"|default:"—" }}</td>
+      <td class="num" dir="ltr">{{ c.last_used_at|date:"Y-m-d H:i"|default:"-" }}</td>
       <td>{% if perm.api.delete or c.user_id == user.pk %}<form method="post" onsubmit="return confirm('فصل ربط Claude ده؟ هيحتاج يربط تاني.')">{% csrf_token %}
         <input type="hidden" name="action" value="disconnect"><input type="hidden" name="id" value="{{ c.pk }}">
         <button class="it-btn danger">فصل</button></form>{% endif %}</td></tr>{% endfor %}</tbody>
@@ -84,13 +84,13 @@
 </section>
 
 <section class="card" id="keys">
-  <h2><span class="g-ico">🔑</span>مفاتيح الـAPI</h2>
+  <h2>مفاتيح الـAPI</h2>
   <p>كل برنامج أو جهاز ياخد مفتاح لوحده باسم واضح، علشان لو حاجة اتسربت تقفل مفتاحها بس. المفتاح <b>بيقرا بس</b> (مش بيعدّل ولا بيمسح حاجة).</p>
   <p>زي ربط Claude بالظبط: <b>كل مفتاح ليه صاحب، وبيشوف اللي صاحبه بيشوفه في البرنامج بس</b> (فروعه وتقاريره والأجزاء اللي صلاحياته بتفتحها). المفتاح بيقف لوحده لو الحساب اتوقف أو اتشالت منه صلاحية «يقدر يربط Claude (MCP)».</p>
 
   {% if new_key %}
   <div class="key-new">
-    <b>المفتاح الجديد — انسخه دلوقتي، مش هيظهر تاني:</b>
+    <b>المفتاح الجديد: انسخه دلوقتي، مش هيظهر تاني:</b>
     <div class="key-row"><code dir="ltr" id="newKey">{{ new_key.key }}</code>
       <button type="button" class="btn ghost" id="copyKey">نسخ</button></div>
   </div>
@@ -98,7 +98,7 @@
 
   {% if can_make %}<form method="post" class="key-form">{% csrf_token %}
     <input type="hidden" name="action" value="create">
-    <input class="input" name="name" maxlength="80" placeholder="اسم المفتاح، مثلاً: Claude Desktop — لابتوب محمود" required>
+    <input class="input" name="name" aria-label="اسم المفتاح" maxlength="80" placeholder="اسم المفتاح، مثلاً: Claude Desktop، لابتوب محمود" required>
     {% if pick_owner %}<select class="input" name="user" aria-label="بيشوف بصلاحيات مين">
       {% for u in mcp_users %}<option value="{{ u.pk }}"{% if u.pk == user.pk %} selected{% endif %}>بصلاحيات: {{ u.first_name|default:u.username }}</option>{% endfor %}
     </select>{% endif %}
@@ -114,7 +114,7 @@
         {% if not mcp_only %}<td>{% if t.user %}{{ t.user.first_name|default:t.user.username }}{% else %}<span class="badge g-bad">من غير صاحب: مش شغال</span>{% endif %}</td>{% endif %}
         <td><code dir="ltr">{{ t.prefix }}…</code></td>
         <td class="num" dir="ltr">{{ t.created_at|date:"Y-m-d" }}</td>
-        <td class="num" dir="ltr">{{ t.last_used_at|date:"Y-m-d H:i"|default:"—" }}</td>
+        <td class="num" dir="ltr">{{ t.last_used_at|date:"Y-m-d H:i"|default:"-" }}</td>
         <td class="num">{{ t.uses }}</td>
         <td>{% if t.active %}<span class="badge g-good">شغال</span>{% else %}<span class="badge g-bad">موقوف</span>{% endif %}</td>
         <td class="key-acts">
@@ -130,7 +130,7 @@
 </section>
 
 <section class="card" id="auth">
-  <h2><span class="g-ico">🔌</span>طريقة الاتصال</h2>
+  <h2>طريقة الاتصال</h2>
   <ul>
     <li><b>العنوان الأساسي (من أي مكان عبر الإنترنت):</b> <code dir="ltr">{{ base }}</code></li>
     <li><b>من الشبكة الداخلية:</b> <code dir="ltr">{{ lan_base }}</code></li>
@@ -142,7 +142,7 @@
 </section>
 
 <section class="card" id="endpoints">
-  <h2><span class="g-ico">📚</span>الـEndpoints</h2>
+  <h2>الـEndpoints</h2>
   {% for path, ops in spec.paths.items %}{% with op=ops.get %}
   <div class="ep">
     <div class="ep-head" dir="ltr"><span class="ep-m">GET</span><code>{{ path }}</code></div>
@@ -167,7 +167,7 @@
 </section>
 
 <section class="card" id="examples">
-  <h2><span class="g-ico">🧪</span>أمثلة</h2>
+  <h2>أمثلة</h2>
   <p>curl:</p>
   <pre dir="ltr" class="code">KEY=qa_...
 curl -H "Authorization: Bearer $KEY" "{{ base }}/branches"
@@ -191,7 +191,7 @@ for v in visits["results"]:
 </section>
 
 <section class="card" id="security">
-  <h2><span class="g-ico">🛡️</span>الأمان</h2>
+  <h2>الأمان</h2>
   <ul>
     <li>المفتاح زي كلمة السر: متبعتوش في جروب ولا تحطه في ملف بيتشارك. لو اتسرب، <b>أوقفه</b> أو امسحه من فوق وهيقف فوراً.</li>
     <li>النظام بيحفظ بصمة المفتاح بس (hash) مش المفتاح نفسه، علشان كده بيظهر مرة واحدة.</li>

@@ -147,12 +147,12 @@ class JobForm(forms.Form):
         from ..permissions import descendants
         blocked = {instance.code, *descendants(instance.code)} if instance else set()
         self.fields["caps"].choices = [(c, c) for c in all_caps()]
-        self.fields["parent"].choices = [("", "— أعلى الهيكل —")] + [
+        self.fields["parent"].choices = [("", "أعلى الهيكل")] + [
             (str(r.pk), r.name) for code, r in roles().items() if code not in blocked]
         from ..models import Department
         # a switched-off department stays in the list for the job already in it
         current = instance.department_id if instance else None
-        self.fields["department"].choices = [("", "— من غير إدارة —")] + [
+        self.fields["department"].choices = [("", "من غير إدارة")] + [
             (str(d.pk), d.full_name) for d in Department.in_order()
             if (d.active and not d.cost_only) or d.pk == current]
 

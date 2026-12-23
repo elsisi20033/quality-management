@@ -2,8 +2,8 @@
 `extras` from permissions.cap_matrix;
 `user_mode` marks locked boxes for the page's script.{% endcomment %}
 {% for g in groups %}
-<section class="cm-sec" id="cm-{{ g.key }}">
-  <h3 class="cm-head"><span aria-hidden="true">{{ g.icon }}</span> {{ g.title }}</h3>
+<details class="cm-sec" id="cm-{{ g.key }}">
+  <summary class="cm-head"><span aria-hidden="true">{{ g.icon }}</span> {{ g.title }} <small class="muted" data-cm-count></small></summary>
   <div class="cap-matrix-wrap">
   <table class="cap-matrix">
     <thead><tr><th></th>{% for a, label in g.actions %}<th class="c">{{ label }}</th>{% endfor %}</tr></thead>
@@ -11,15 +11,15 @@
     {% for r in g.rows %}
     <tr>
       <th class="cm-label">{{ r.label }}{% if r.help %}<small>{{ r.help }}</small>{% endif %}</th>
-      {% for c in r.cells %}<td class="c">{% if c %}<input type="checkbox" name="caps" value="{{ c.code }}" aria-label="{{ r.label }}" {% if c.on %}checked{% endif %}{% if c.locked %}{% if user_mode %} data-locked="1"{% endif %} disabled title="مش عندك الصلاحية دي، فمتقدرش تغيّرها"{% endif %}>{% else %}<span class="muted">—</span>{% endif %}</td>{% endfor %}
+      {% for c in r.cells %}<td class="c{% if not c %} none{% endif %}"{% if c %} data-label="{{ c.action }}"{% endif %}>{% if c %}<input type="checkbox" name="caps" value="{{ c.code }}" aria-label="{{ r.label }}: {{ c.action }}" {% if c.on %}checked{% endif %}{% if c.locked %}{% if user_mode %} data-locked="1"{% endif %} disabled title="مش عندك الصلاحية دي، فمتقدرش تغيّرها"{% endif %}>{% else %}<span class="muted">-</span>{% endif %}</td>{% endfor %}
     </tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
-</section>
+</details>
 {% endfor %}
-<h3 class="cm-head"><span aria-hidden="true">⚙️</span> عام</h3>
+<h2 class="cm-head"><span aria-hidden="true">⚙️</span> عام</h2>
 <div class="branch-checks cap-checks">
   {% for c in extras %}
   <label class="bcheck{% if c.locked %} locked{% endif %}"{% if c.locked %} title="مش عندك الصلاحية دي، فمتقدرش تغيّرها"{% endif %}>
@@ -27,7 +27,7 @@
     <span>{{ c.label }}{% if c.help %}<small>{{ c.help }}</small>{% endif %}</span></label>
   {% endfor %}
 </div>
-<p class="muted" style="margin:8px 0 0">«يعدّل» و«يمسح» محتاجين «يشوف» معاهم: بيتعلّم لوحده.</p>
+<p class="muted m-0 mt-8">«يعدّل» و«يمسح» محتاجين «يشوف» معاهم: بيتعلّم لوحده.</p>
 <style>
 .cap-matrix-wrap{overflow-x:auto}
 .cap-matrix{width:100%;border-collapse:collapse;font-size:14px}
@@ -35,8 +35,20 @@
 .cap-matrix .c{text-align:center;width:72px}
 .cap-matrix .cm-label small{display:block;font-weight:400;color:var(--muted)}
 .cm-sec{margin-bottom:14px}
-.cm-head{margin:4px 0 6px;font-size:15px;font-weight:800;background:var(--soft,#f6f7f9);border-radius:10px;padding:6px 10px}
+summary.cm-head{cursor:pointer;line-height:32px}
+.cm-head{margin:4px 0 6px;font-size:15px;font-weight:800;background:var(--surface-2);border-radius:8px;padding:6px 10px}
 .cap-matrix input{width:18px;height:18px}
+@media(max-width:560px){   /* a phone: each part on its own lines with its boxes under it, nothing hides to the side */
+  .cap-matrix thead{display:none}
+  .cap-matrix,.cap-matrix tbody{display:block}
+  .cap-matrix tr{display:flex;flex-wrap:wrap;gap:4px 14px;padding:10px 4px;border-bottom:1px solid var(--line)}
+  .cap-matrix th,.cap-matrix td{border:0;padding:0}
+  .cap-matrix .cm-label{flex:1 0 100%}
+  .cap-matrix .c{width:auto;display:flex;align-items:center;gap:6px;min-height:44px}
+  .cap-matrix .c.none{display:none}
+  .cap-matrix .c::after{content:attr(data-label);font-size:13px;color:var(--ink-2)}
+  .cap-matrix input{width:24px;height:24px}
+}
 </style>
 <script>
 (function(){   // ticking «يعدّل» / «يمسح» / «يعتمد» / «إجراء تصحيحي» ticks «يشوف» of the same row; unticking «يشوف» unticks the rest
@@ -49,5 +61,14 @@
       else if(b.checked && !view.disabled) view.checked=true;
     }));
   });
+  // how many boxes are ticked in each group, as the groups start closed
+  function count(){
+    document.querySelectorAll('.cm-sec').forEach(sec=>{
+      const boxes=[...sec.querySelectorAll('input[name=caps]')];
+      sec.querySelector('[data-cm-count]').textContent='(متعلّم \u2068'+boxes.filter(b=>b.checked).length+' من '+boxes.length+'\u2069)';
+    });
+  }
+  document.addEventListener('change',()=>setTimeout(count));   // after the page's own script (a job ticks its boxes)
+  addEventListener('load',count);
 })();
 </script>

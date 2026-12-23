@@ -21,7 +21,7 @@ class DepartmentForm(forms.ModelForm):
         # one level only: a department is put under one that isn't itself under another
         tops = Department.objects.filter(parent__isnull=True, cost_only=False).exclude(pk=self.instance.pk)
         self.fields["parent"].queryset = tops
-        self.fields["parent"].empty_label = "— إدارة لوحدها —"
+        self.fields["parent"].empty_label = "إدارة لوحدها"
         self.fields["parent"].widget.attrs["class"] = "input"
 
     def clean_name(self):

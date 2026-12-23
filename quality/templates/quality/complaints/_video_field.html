@@ -6,7 +6,7 @@
     <label class="vid-row"><video src="{{ v.file.url }}" preload="metadata" muted playsinline></video>
       <span class="chk-mini"><input type="checkbox" name="remove_video" value="{{ v.pk }}"> امسحه</span></label>
   {% endfor %}</div>{% endif %}
-  <label class="btn ghost sm vid-add">🎬 صوّر أو اختار فيديو
+  <label class="btn ghost sm vid-add">صوّر أو اختار فيديو
     <input type="file" id="f-videos" name="videos" accept="video/*" {% if max_videos > 1 %}multiple{% endif %} hidden></label>
   <div class="vid-picked muted" aria-live="polite"></div>
 </div>

@@ -2,10 +2,10 @@
   <div class="capa-grid">
     {% if cause_types %}<div class="field"><label for="cause_type_{{ a.pk }}">نوع السبب <span class="muted">السبب ده تبع مين</span></label>
       <select class="input" id="cause_type_{{ a.pk }}" name="cause_type_{{ a.pk }}">
-        <option value="">— اختار —</option>
-        {% for t in cause_types %}<option value="{{ t.pk }}" {% if a.cause_type_id == t.pk %}selected{% endif %}>{{ t.name }}{% if pol.dept_routing and t.department and t.department.active %} — يتبعت لـ{{ t.department.name }}{% endif %}</option>{% endfor %}
+        <option value="">اختار…</option>
+        {% for t in cause_types %}<option value="{{ t.pk }}" {% if a.cause_type_id == t.pk %}selected{% endif %}>{{ t.name }}{% if pol.dept_routing and t.department and t.department.active %}: يتبعت لـ{{ t.department.name }}{% endif %}</option>{% endfor %}
       </select>
-      {% if r.to_dept %}<p class="muted" style="margin:4px 0 0">📥 البند ده هيتبعت لـ<b>{{ r.to_dept.name }}</b> ترد عليه بعد ما تبعت الإجراء، ومش مطلوب منك إجراء وقائي فيه.</p>{% endif %}</div>{% endif %}
+      {% if r.to_dept %}<p class="muted m-0 mt-4">📥 البند ده هيتبعت لـ<b>{{ r.to_dept.name }}</b> ترد عليه بعد ما تبعت الإجراء، ومش مطلوب منك إجراء وقائي فيه.</p>{% endif %}</div>{% endif %}
     <div class="field"><label for="cause_{{ a.pk }}">١. إيه السبب؟ <span class="muted">ليه حصل الخطأ</span></label>
       <textarea class="input" id="cause_{{ a.pk }}" name="cause_{{ a.pk }}" rows="2" placeholder="مثلاً: لا يوجد جدول تنظيف للثلاجة">{{ a.cause }}</textarea>
       {% if r.tips.cause %}<div class="tips" data-for="cause_{{ a.pk }}"><span class="muted">اختار:</span>{% for t in r.tips.cause %}<button type="button" class="tip">{{ t }}</button>{% endfor %}</div>{% endif %}</div>
@@ -16,13 +16,13 @@
       <textarea class="input" id="preventive_{{ a.pk }}" name="preventive_{{ a.pk }}" rows="2" placeholder="مثلاً: جدول تنظيف يومي موقّع من الوردية">{{ a.preventive }}</textarea>
       {% if r.tips.preventive %}<div class="tips" data-for="preventive_{{ a.pk }}"><span class="muted">اختار:</span>{% for t in r.tips.preventive %}<button type="button" class="tip">{{ t }}</button>{% endfor %}</div>{% endif %}</div>
     <div class="field"><label>٤. صورة بعد التصحيح{% if not pol.capa_photo %} <span class="muted">(اختياري)</span>{% endif %}</label>
-      {% if pol.capa_photo and pol.photo_later_days %}<p class="muted" style="margin:0 0 6px">{% if r.photo_can_wait %}الموعد لسه جاي: ابعت البند من غيرها، وهنطلبها منك يوم الموعد.{% else %}لو التصليح لسه جاي، اكتب موعده تحت وابعت من غير صورة.{% endif %}</p>{% endif %}
+      {% if pol.capa_photo and pol.photo_later_days %}<p class="muted m-0 mb-6">{% if r.photo_can_wait %}الموعد لسه جاي: ابعت البند من غيرها، وهنطلبها منك يوم الموعد.{% else %}لو التصليح لسه جاي، اكتب موعده تحت وابعت من غير صورة.{% endif %}</p>{% endif %}
       <div class="thumbs">
         {% for p in a.fix_photos %}<label class="thumb" title="اضغط علشان تشيلها"><img src="{{ p.image.url }}" alt="بعد التصحيح" loading="lazy"><input type="checkbox" name="del_aphoto_{{ a.pk }}" value="{{ p.pk }}"><span class="x">شيل</span></label>{% endfor %}
         {% with pk_s=a.pk|stringformat:"d" %}{% with key="aphoto_"|add:pk_s %}{% include "quality/_photo_picker.html" with name=key max=max_photos have=a.fix_photos|length %}{% endwith %}{% endwith %}
       </div></div>
     {% if pol.capa_shared %}<details class="capa-own"{% if not a.owner or not a.due %} open{% endif %}>
-      <summary>المسؤول والموعد: <b>{{ a.owner|default:"—" }}</b> · <bdi class="num">{{ a.due|date:"Y-m-d"|default:"—" }}</bdi> <span class="muted">تغيير للبند ده</span></summary>
+      <summary>المسؤول والموعد: <b>{{ a.owner|default:"-" }}</b> · <bdi class="num">{{ a.due|date:"Y-m-d"|default:"-" }}</bdi> <span class="muted">تغيير للبند ده</span></summary>
       <div class="capa-own-fields">{% include "quality/capa/_item_owner.html" %}</div>
     </details>{% else %}{% include "quality/capa/_item_owner.html" %}{% endif %}
   </div>

@@ -1,4 +1,4 @@
-{% load static %}<!doctype html>
+{% load quality_tags %}<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -9,15 +9,18 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<title>الدخول مقفول مؤقتاً — إدارة الجودة</title>
-<link rel="stylesheet" href="{% static 'quality/base.css' %}?v=1"><link rel="stylesheet" href="{% static 'quality/pages.css' %}?v=1"><link rel="stylesheet" href="{% static 'quality/features.css' %}?v=1">
+<title>الدخول مقفول مؤقتاً | إدارة الجودة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% asset 'base.css' %}"><link rel="stylesheet" href="{% asset 'pages.css' %}"><link rel="stylesheet" href="{% asset 'features.css' %}"><link rel="stylesheet" href="{% asset 'util.css' %}">
 </head>
 <body class="auth">
 <main class="auth-wrap">
-  <div class="card auth-card" style="text-align:center">
+  <div class="card auth-card center">
     <div class="empty" style="padding:10px 0 0">
-      <div class="ico" style="background:var(--bad-soft);color:var(--bad)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
-      <h3>الدخول مقفول مؤقتاً</h3>
+      <div class="ico" style="background:var(--bad-soft);color:var(--bad-ink)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+      <h1>الدخول مقفول مؤقتاً</h1>
       <p class="muted">اتكتبت كلمة سر غلط كذا مرة. استنى 15 دقيقة وجرّب تاني، أو كلّم مدير النظام.</p>
       <a class="btn" href="{% url 'login' %}">رجوع لتسجيل الدخول</a>
     </div>

@@ -1,4 +1,5 @@
 """What every template gets: `perm` (perm.<part>.<action>), the menu flags, and the app's name and logo."""
+from django.contrib.auth.models import AnonymousUser
 from django.utils.functional import SimpleLazyObject
 
 from .. import account_menu, brand
@@ -41,7 +42,8 @@ def perm_map(user):
 
 def context(request):
     """Template context: perm (see perm_map), role label, menu flags."""
-    user = request.user
+    # an address refused before the sign-in is read (the hidden /admin/) still shows the 404 page: nobody's menu
+    user = getattr(request, "user", None) or AnonymousUser()
     role = role_of(user)
     ctx = {
         "perm": perm_map(user),

@@ -1,16 +1,16 @@
 {% extends "quality/base.html" %}
-{% block title %}{% if obj %}إدارة «{{ obj.name }}»{% else %}إدارة جديدة{% endif %} — إدارة الجودة{% endblock %}
+{% block title %}{% if obj %}إدارة «{{ obj.name }}»{% else %}إدارة جديدة{% endif %} | إدارة الجودة{% endblock %}
 {% block content %}
 <div class="page-head">
   <div><h1>{% if obj %}إدارة «{{ obj.name }}»{% else %}إدارة جديدة{% endif %}</h1>
     <p>اسم الإدارة ووصفها. الوظايف بتتحط فيها من صفحة كل وظيفة.</p></div>
   <a class="btn ghost" href="{% url 'org' %}">رجوع</a>
 </div>
-<form method="post" class="grid g2" style="align-items:start" novalidate>{% csrf_token %}
+<form data-warn-unsaved method="post" class="grid g2 a-start" novalidate>{% csrf_token %}
   <div class="card">
-    <div class="card-title">🏢 الإدارة</div>
+    <div class="card-title">الإدارة</div>
     {% for f in form %}
-    <div class="field" style="margin-bottom:12px">
+    <div class="field mb-12">
       {% if f.name == "active" or f.name == "takes_complaints" or f.name == "cost_only" %}<label>{{ f }} {{ f.label }}</label>{% if f.name == "takes_complaints" and perm.complaint_data.view %}<small class="muted" style="display:block">مين يوصله شكاويها: من <a href="{% url 'complaint_settings' %}?tab=resp">إعدادات الشكاوى</a>.</small>{% endif %}
 {% if f.name == "cost_only" %}<small class="muted" style="display:block">زي «إرضاء العملاء»: بيتحسب عليها تكلفة شكاوى، ومش بتظهر في اختيار الإدارة المسؤولة ولا الوظايف.</small>{% endif %}
       {% elif f.name == "parent" %}<label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}<small class="muted" style="display:block">زي الصيانة تحت التشغيل: مدير الإدارة الكبيرة يفضل يتابع، وبنودها تروح لناسها هي.</small>
@@ -21,21 +21,21 @@
     {% endfor %}
   </div>
   {% if obj %}<div class="card">
-    <div class="card-title">💼 الوظايف اللي فيها (<bdi>{{ jobs|length }}</bdi>)</div>
+    <div class="card-title">الوظايف اللي فيها (<bdi>{{ jobs|length }}</bdi>)</div>
     <div class="org-caps">{% for j in jobs %}<a class="cap" href="{% url 'job_edit' j.pk %}">{{ j.name }}</a>{% empty %}<span class="muted">مفيش وظايف فيها لسه.</span>{% endfor %}</div>
-    {% if perm.jobs.edit %}<a class="btn ghost sm" style="margin-top:10px" href="{% url 'job_new' %}?department={{ obj.pk }}">+ وظيفة جديدة في الإدارة دي</a>{% endif %}
+    {% if perm.jobs.edit %}<a class="btn ghost sm mt-10" href="{% url 'job_new' %}?department={{ obj.pk }}">+ وظيفة جديدة في الإدارة دي</a>{% endif %}
   </div>{% endif %}
-  <div class="card" style="grid-column:1/-1">
-    <div class="card-title">✅ صلاحيات البداية للوظايف الجديدة</div>
-    <p class="muted" style="margin:0 0 10px">أي وظيفة جديدة تتعمل من الإدارة دي («+ وظيفة جديدة في الإدارة دي») بتبدأ بالصلاحيات دي متعلّمة، وبعدين تعدّلها من صفحة الوظيفة. تغييرها هنا مش بيغيّر الوظايف اللي موجودة.</p>
+  <div class="card span-all">
+    <div class="card-title">صلاحيات البداية للوظايف الجديدة</div>
+    <p class="muted m-0 mb-10">أي وظيفة جديدة تتعمل من الإدارة دي («+ وظيفة جديدة في الإدارة دي») بتبدأ بالصلاحيات دي متعلّمة، وبعدين تعدّلها من صفحة الوظيفة. تغييرها هنا مش بيغيّر الوظايف اللي موجودة.</p>
     {% include "quality/_cap_matrix.html" %}
   </div>
   <div class="form-actions">{% if can_save %}<button class="btn">حفظ</button>{% endif %} <a class="btn ghost" href="{% url 'org' %}">إلغاء</a></div>
 </form>
 {% if obj and perm.jobs.delete %}
 <div class="card danger-zone">
-  <div class="card-title">🗑 مسح الإدارة</div>
-  <p class="muted" style="margin:0 0 12px">الوظايف اللي فيها مش هتتمسح، هتبقى من غير إدارة.</p>
+  <div class="card-title">مسح الإدارة</div>
+  <p class="muted m-0 mb-12">الوظايف اللي فيها مش هتتمسح، هتبقى من غير إدارة.</p>
   <form method="post" action="{% url 'department_delete' obj.pk %}" onsubmit="return confirm('مسح إدارة «{{ obj.name|escapejs }}»؟')">{% csrf_token %}
     <button class="btn danger-solid">مسح الإدارة</button></form>
 </div>

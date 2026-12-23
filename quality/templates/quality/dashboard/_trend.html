@@ -2,7 +2,7 @@
 {% load quality_tags %}
 <section class="card">
   <div class="card-title">اتجاه النسبة {% if trend.unit == "week" %}أسبوعياً{% else %}شهرياً{% endif %}
-    <span class="muted" style="font-weight:600">متوسط الزيارات</span></div>
+    <span class="muted fw-600">متوسط الزيارات</span></div>
   {% with c=trend.chart %}{% if c %}
   <svg class="trend" viewBox="0 0 {{ c.w }} {{ c.h }}" role="img" aria-label="اتجاه متوسط نسبة الزيارات">
     {% for t in c.yticks %}<line class="grid-l" x1="{{ c.left }}" x2="{{ c.right }}" y1="{{ t.y }}" y2="{{ t.y }}"/>
@@ -17,7 +17,7 @@
   </svg>
   <details class="tbl-view"><summary>عرض كجدول</summary>
     <table class="table"><thead><tr><th>{% if trend.unit == "week" %}الأسبوع (يبدأ){% else %}الشهر{% endif %}</th><th>الزيارات</th><th>المتوسط</th></tr></thead><tbody>
-    {% for b in trend.buckets %}<tr><td class="num">{{ b.label }}</td><td class="num">{{ b.n }}</td><td class="num">{% if b.avg is not None %}{{ b.avg }}%{% else %}—{% endif %}</td></tr>{% endfor %}
+    {% for b in trend.buckets %}<tr><td class="num">{{ b.label }}</td><td class="num">{{ b.n }}</td><td class="num">{% if b.avg is not None %}{{ b.avg }}%{% else %}-{% endif %}</td></tr>{% endfor %}
     </tbody></table></details>
   {% endif %}{% endwith %}
 </section>

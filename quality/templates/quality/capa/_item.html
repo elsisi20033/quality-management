@@ -15,7 +15,7 @@
       <div class="muted">{% if l.section %}{{ l.section }}{% endif %}
         {% if r.recurring %} · <span class="badge g-bad">🔁 متكررة من الزيارة اللي فاتت</span>{% endif %}
         {% if a.review == "accepted" %} · <span class="badge g-good">مقبول</span>{% elif a.review == "rejected" %} · <span class="badge g-bad">مرفوض</span>{% endif %}</div>
-      {% if l.note %}<div class="note" style="margin-top:6px">{{ l.note|linebreaksbr }}</div>{% endif %}
+      {% if l.note %}<div class="note mt-6">{{ l.note|linebreaksbr }}</div>{% endif %}
       {% if l.photos.all %}<div class="thumbs">{% for p in l.photos.all %}<a href="{{ p.image.url }}" data-lightbox><img src="{{ p.image.url }}" alt="صورة الخطأ" loading="lazy"></a>{% endfor %}</div>{% endif %}
     </div>
   </div>
@@ -25,7 +25,7 @@
   {% if a.superseded %}<div class="capa-disp {% if a.superseded == "fixed" %}ok{% else %}no{% endif %}">{% if a.superseded == "fixed" %}✅{% else %}🔁{% endif %} {{ a.superseded_text }}{% if a.superseded_by %} · <a href="{% url 'detail' a.superseded_by_id %}">افتح الزيارة الجديدة</a>{% endif %}<div class="muted">البند ده اتقفل ومش مطلوب له إجراء تصحيحي هنا.</div></div>{% endif %}
   {% if a.unanswered %}<div class="capa-disp no">🔒 المدة النهائية خلصت والبند ده اتقفل من غير إجراء تصحيحي كامل.</div>{% endif %}
   {% if a.review == "rejected" and a.review_note and not a.settled %}<div class="capa-rej"><b>سبب الرفض:</b> {{ a.review_note }}</div>{% endif %}
-  {% if r.prev %}<div class="capa-prev">المرة اللي فاتت (<span class="num">{{ r.prev.evaluation.date|date:"Y-m-d" }}</span>) الإجراء الوقائي كان: <b>{{ r.prev.preventive }}</b>{% if writer and r.recurring %} — <span style="color:var(--bad-ink)">اكتب إجراء مختلف</span>{% endif %}</div>{% endif %}
+  {% if r.prev %}<div class="capa-prev">المرة اللي فاتت (<span class="num">{{ r.prev.evaluation.date|date:"Y-m-d" }}</span>) الإجراء الوقائي كان: <b>{{ r.prev.preventive }}</b>{% if writer and r.recurring %} · <span class="c-bad">اكتب إجراء مختلف</span>{% endif %}</div>{% endif %}
 
   {% if writer and not a.settled and not r.locked %}{% include "quality/capa/_item_form.html" %}{% else %}{% include "quality/capa/_item_read.html" %}{% endif %}
 </div>

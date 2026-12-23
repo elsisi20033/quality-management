@@ -45,6 +45,7 @@
     a.textContent = job.status === 'done' ? 'افتحه' : 'تقاريري';
     if (job.status === 'done' && job.fmt === 'PDF') a.target = '_blank';
     el.appendChild(a);
+    el.setAttribute('role', 'status');
     const x = document.createElement('button');
     x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', 'اقفل');
     x.addEventListener('click', () => { el.remove(); closed.add(job.check); forget(job.check); });

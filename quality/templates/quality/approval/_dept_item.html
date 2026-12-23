@@ -21,14 +21,14 @@
         <dt>الإجراء الفوري</dt><dd>{{ a.immediate|linebreaksbr }}</dd>
         <dt>الإجراء الوقائي</dt><dd>{{ a.preventive|linebreaksbr }}</dd>
         {% if a.owner %}<dt>المسؤول والميعاد</dt><dd>{{ a.owner }}{% if a.due %} · <bdi class="num">{{ a.due|date:"Y-m-d" }}</bdi>{% endif %}</dd>{% endif %}
-        <dt>بعته</dt><dd>{{ a.sent_by.get_full_name|default:a.sent_by.username|default:"—" }} <bdi class="num">{{ a.sent_at|date:"Y-m-d H:i" }}</bdi></dd>
+        <dt>بعته</dt><dd>{{ a.sent_by.get_full_name|default:a.sent_by.username|default:"-" }} <bdi class="num">{{ a.sent_at|date:"Y-m-d H:i" }}</bdi></dd>
         {% endif %}
       {% else %}
         {% if a.cause_type %}<dt>نوع السبب</dt><dd>{{ a.cause_type.name }}</dd>{% endif %}
-        {% if a.mode == "dept" %}<dt>ليه المشكلة تبعكم (من الفرع)</dt><dd>{{ a.dept_reason|default:"—"|linebreaksbr }}</dd>
-        {% else %}<dt>السبب زي ما كتبه الفرع</dt><dd>{{ a.cause|default:"—"|linebreaksbr }}</dd>
-        <dt>الفرع عمل إيه</dt><dd>{{ a.immediate|default:"—"|linebreaksbr }}</dd>{% endif %}
-        {% if a.dept_done_at %}<dt>رد الإدارة</dt><dd>{{ a.dept_reply|linebreaksbr }} <span class="muted">— {{ a.dept_by.get_full_name|default:a.dept_by.username|default:"" }} <bdi class="num">{{ a.dept_done_at|date:"Y-m-d" }}</bdi></span></dd>{% endif %}
+        {% if a.mode == "dept" %}<dt>ليه المشكلة تبعكم (من الفرع)</dt><dd>{{ a.dept_reason|default:"-"|linebreaksbr }}</dd>
+        {% else %}<dt>السبب زي ما كتبه الفرع</dt><dd>{{ a.cause|default:"-"|linebreaksbr }}</dd>
+        <dt>الفرع عمل إيه</dt><dd>{{ a.immediate|default:"-"|linebreaksbr }}</dd>{% endif %}
+        {% if a.dept_done_at %}<dt>رد الإدارة</dt><dd>{{ a.dept_reply|linebreaksbr }} <span class="muted">- {{ a.dept_by.get_full_name|default:a.dept_by.username|default:"" }} <bdi class="num">{{ a.dept_done_at|date:"Y-m-d" }}</bdi></span></dd>{% endif %}
       {% endif %}
     </dl>
     {% if r.can_open %}<a class="btn sm ghost" href="{% url 'detail' a.evaluation_id %}">فتح التقرير</a>{% endif %}

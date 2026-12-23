@@ -3,23 +3,23 @@ the compensation (the call-centre manager and supervisors), who did / edited wha
 «complaint_who.view») and the complaint's log. Included by complaints/detail.html.{% endcomment %}
 {% if c.safety %}
 <div class="card" id="safety">
-  <div class="card-title">🧪 متابعة سلامة الغذاء (مشرفين الجودة)</div>
+  <div class="card-title">متابعة سلامة الغذاء (مشرفين الجودة)</div>
   {% if c.safety_by %}
     <dl class="cmp-kv"><dt>مع</dt><dd><b>{% firstof c.safety_by.get_full_name c.safety_by.username %}</b> <span class="muted num">{{ c.safety_taken_at|date:"d/m H:i" }}</span></dd>
     {% if c.safety_open is not None %}
       <dt>الإجراء</dt><dd>{{ c.safety_action }}</dd>
       <dt>المشكلة</dt><dd><span class="badge {% if c.safety_open %}g-bad{% else %}g-good{% endif %}">{% if c.safety_open %}قائمة{% else %}مش قائمة{% endif %}</span></dd>
-      {% if c.safety_note %}<dt>ملاحظات</dt><dd style="white-space:pre-line">{{ c.safety_note }}</dd>{% endif %}
+      {% if c.safety_note %}<dt>ملاحظات</dt><dd class="pre-line">{{ c.safety_note }}</dd>{% endif %}
     {% endif %}</dl>
   {% else %}
     <p class="muted">الشكوى دي راحت لكل مشرفين الجودة. أول واحد ياخدها بتبقى معاه، والباقيين بيشوفوا مين خدها.</p>
   {% endif %}
   {% if may.safety %}
     {% if not c.safety_by %}
-    <form method="post" style="margin-top:10px">{% csrf_token %}<input type="hidden" name="step" value="take">
-      <button class="btn">✋ أنا هاخدها</button></form>
+    <form class="mt-10" method="post">{% csrf_token %}<input type="hidden" name="step" value="take">
+      <button class="btn">أنا هاخدها</button></form>
     {% elif c.safety_by_id == request.user.pk %}
-    <form method="post" style="margin-top:10px">{% csrf_token %}<input type="hidden" name="step" value="safety">
+    <form class="mt-10" method="post">{% csrf_token %}<input type="hidden" name="step" value="safety">
       <div class="field"><span class="lbl-t">عملت إيه؟</span>
         <div class="chips cmp-pick">{% for n in safety_actions %}<label class="chip-chk"><input type="radio" name="safety_action" value="{{ n }}" {% if c.safety_action == n %}checked{% endif %} required> {{ n }}</label>{% endfor %}</div></div>
       <div class="field"><span class="lbl-t">المشكلة لسه قائمة؟</span>
@@ -27,9 +27,9 @@ the compensation (the call-centre manager and supervisors), who did / edited wha
           <label class="chip-chk"><input type="radio" name="safety_open" value="1" {% if c.safety_open %}checked{% endif %} required> قائمة</label>
           <label class="chip-chk"><input type="radio" name="safety_open" value="0" {% if c.safety_open is False %}checked{% endif %}> مش قائمة</label>
         </div>
-        <p class="muted" style="margin:6px 0 0;font-size:13px">لو قائمة: بيتطلب إجراء تصحيحي من مدير الفرع.</p></div>
+        <p class="muted m-0 mt-6 fs-13">لو قائمة: بيتطلب إجراء تصحيحي من مدير الفرع.</p></div>
       <div class="field"><label for="sn">ملاحظات</label><textarea class="input" id="sn" name="safety_note" rows="2" placeholder="لقيت إيه؟">{{ c.safety_note }}</textarea></div>
-      <button class="btn">💾 حفظ المتابعة</button></form>
+      <button class="btn">حفظ المتابعة</button></form>
     {% endif %}
   {% endif %}
 </div>
@@ -37,14 +37,14 @@ the compensation (the call-centre manager and supervisors), who did / edited wha
 
 {% if may.charge or c.charge_by %}
 <div class="card" id="charge">
-  <div class="card-title">💸 تحميل التعويض</div>
-  <p class="muted" style="margin:0 0 8px">بيتحدد وقت تسجيل الشكوى. بعد كده مدير الكول سنتر والمشرفين بس هما اللي يغيّروه، ويقدروا يحمّلوه على فرع.</p>
+  <div class="card-title">تحميل التعويض</div>
+  <p class="muted m-0 mb-8">بيتحدد وقت تسجيل الشكوى. بعد كده مدير الكول سنتر والمشرفين بس هما اللي يغيّروه، ويقدروا يحمّلوه على فرع.</p>
   {% if c.charge_by %}<dl class="cmp-kv">
     <dt>يتحمّل على</dt><dd><b>{{ c.charge_label }}</b>{% if c.charge_to == "branch" %}<br><span class="muted">السبب: {{ c.charge_reason }} · بطلب من: {{ c.charge_asked_by }}</span>{% endif %}</dd>
     <dt>آخر تغيير</dt><dd><span class="muted num">{{ c.charge_at|date:"d/m H:i" }}</span></dd>
   </dl>{% endif %}
   {% if may.charge %}
-  <form method="post" style="margin-top:10px" id="chargeForm">{% csrf_token %}<input type="hidden" name="step" value="charge">
+  <form class="mt-10" method="post" id="chargeForm">{% csrf_token %}<input type="hidden" name="step" value="charge">
     <div class="field"><span class="lbl-t">التعويض يتحمّل على</span>
       <div class="chips cmp-pick">{% for k, label in charges %}<label class="chip-chk"><input type="radio" name="charge_to" value="{{ k }}" {% if c.charge_to == k %}checked{% endif %}> {% if k == "dept" %}تحميل على مركز تكلفة {{ c.department|default:"الإدارة المسؤولة" }}{% elif k == "care" %}إرضاء العملاء (مش قادرين نتأكد منها){% else %}{{ label }}{% endif %}</label>{% endfor %}</div></div>
     <div class="cmp-comp" id="chargeEmp" {% if c.charge_to != "branch" %}hidden{% endif %}>
@@ -54,17 +54,17 @@ the compensation (the call-centre manager and supervisors), who did / edited wha
         <div class="field"><label for="ca2">مين طلب كده؟</label><select class="input" id="ca2" name="charge_asked_by"><option value="">اختار الاسم</option>{% for title, names in charge_askers %}<optgroup label="{{ title }}">{% for n in names %}<option {% if c.charge_asked_by == n %}selected{% endif %}>{{ n }}</option>{% endfor %}</optgroup>{% endfor %}</select></div>
       </div>
     </div>
-    <label class="chip-chk" style="margin:0 0 12px"><input type="checkbox" name="warning" value="1" {% if c.warning %}checked{% endif %}> الشكوى تنبيه</label>
-    <div><button class="btn">💾 حفظ التحميل</button></div></form>
+    <label class="chip-chk m-0 mb-12"><input type="checkbox" name="warning" value="1" {% if c.warning %}checked{% endif %}> الشكوى تنبيه</label>
+    <div><button class="btn">حفظ التحميل</button></div></form>
   {% endif %}
 </div>
 {% endif %}
 
 {% if may.who %}
 <div class="card" id="who">
-  <div class="card-title">👤 مين عمل ومين عدّل</div>
+  <div class="card-title">مين عمل ومين عدّل</div>
   <dl class="cmp-kv">
-    <dt>سجّلها</dt><dd>{% firstof c.created_by.get_full_name c.created_by.username "—" %} <span class="muted num">{{ c.created_at|date:"d/m H:i" }}</span></dd>
+    <dt>سجّلها</dt><dd>{% firstof c.created_by.get_full_name c.created_by.username "-" %} <span class="muted num">{{ c.created_at|date:"d/m H:i" }}</span></dd>
     {% if c.updated_by and c.updated_at|date:"d/m H:i" != c.created_at|date:"d/m H:i" %}<dt>آخر تعديل</dt><dd>{{ c.updated_by.get_full_name|default:c.updated_by.username }} <span class="muted num">{{ c.updated_at|date:"d/m H:i" }}</span></dd>{% endif %}
     {% if c.feedback_by %}<dt>عمل الفيد باك</dt><dd>{{ c.feedback_by.get_full_name|default:c.feedback_by.username }} <span class="muted num">{{ c.feedback_at|date:"d/m H:i" }}</span></dd>{% endif %}
     {% if c.charge_by %}<dt>غيّر التحميل</dt><dd>{{ c.charge_by.get_full_name|default:c.charge_by.username }} <span class="muted num">{{ c.charge_at|date:"d/m H:i" }}</span></dd>{% endif %}
@@ -74,8 +74,8 @@ the compensation (the call-centre manager and supervisors), who did / edited wha
 
 {% if events %}
 <div class="card">
-  <div class="card-title">📜 سجل الشكوى</div>
-  {% for e in events %}<div class="cmp-row"><span class="num muted">{{ e.at|date:"d/m H:i" }}</span><span>{{ e.text }}</span>{% if may.who %}<span class="muted">{% firstof e.user.get_full_name e.user.username "—" %}</span>{% endif %}</div>{% endfor %}
+  <div class="card-title">سجل الشكوى</div>
+  {% for e in events %}<div class="cmp-row"><span class="num muted">{{ e.at|date:"d/m H:i" }}</span><span>{{ e.text }}</span>{% if may.who %}<span class="muted">{% firstof e.user.get_full_name e.user.username "-" %}</span>{% endif %}</div>{% endfor %}
 </div>
 {% endif %}
 <script>

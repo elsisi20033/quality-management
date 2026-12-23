@@ -123,7 +123,7 @@ class PresenceTests(LoggedIn):
         Profile.objects.create(user=other, role="inspector").branches.set([self.branch])
         self.client.post(reverse("presence"), {"page": "/dashboard/"})
         page = self.client.get(reverse("users"))
-        self.assertContains(page, "متصل دلوقتي — <b>على اللوحة</b>")
+        self.assertContains(page, "متصل دلوقتي · <b>على اللوحة</b>")
         online = self.client.get(reverse("users") + "?online=1")
         self.assertNotContains(online, "@sara")
         by_role = self.client.get(reverse("users") + "?role=inspector")

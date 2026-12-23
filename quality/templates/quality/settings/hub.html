@@ -1,6 +1,6 @@
 {% extends "quality/base.html" %}
 {% load quality_tags %}
-{% block title %}الإعدادات — إدارة الجودة{% endblock %}
+{% block title %}الإعدادات | إدارة الجودة{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% asset 'settings.css' %}">{% endblock %}
 {% block content %}
 {% if group and not only %}<a class="set-back" href="{% url 'settings' %}">→ الإعدادات</a>{% endif %}

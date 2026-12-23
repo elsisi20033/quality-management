@@ -1,5 +1,5 @@
 {% extends "quality/base.html" %}
-{% block title %}خريطة الفريق — إدارة الجودة{% endblock %}
+{% block title %}خريطة الفريق | إدارة الجودة{% endblock %}
 {% block head %}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 {% endblock %}
@@ -143,7 +143,7 @@
     const p = data.people.find((x) => x.id === id);
     if (p && p.trail.length) map.fitBounds(L.latLngBounds(p.trail).pad(0.25), { maxZoom: 17 });
     else if (p && p.last) map.setView([p.last.lat, p.last.lng], 16);
-    if (p && window.innerWidth < 900) $('lmMap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (p && window.innerWidth < 900) $('lmMap').scrollIntoView({ block: 'start' });
   }
 
   function fitAll() {

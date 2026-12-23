@@ -101,7 +101,7 @@
     if (res.status === 403) return { login: true };   // session or security token expired
     if (res.status === 422) {
       const data = await res.json().catch(() => ({}));
-      return { invalid: true, errors: data.errors || [], missing: data.missing || [] };
+      return { invalid: true, errors: data.errors || [], fields: data.fields || [], missing: data.missing || [] };
     }
     if (res.ok && (res.headers.get('Content-Type') || '').includes('json')) return { ok: true, data: await res.json() };
     return { retry: true };
@@ -160,7 +160,7 @@
     } else if (waiting) {
       const she = out.every((x) => x.kind === 'complaint');   // «شكوى محفوظة … هتترفع»
       html = '<span>📤 ' + what(out) + (she ? ' محفوظة على الموبايل' : ' محفوظ على الموبايل')
-        + (navigator.onLine ? (she ? ' — بتترفع دلوقتي…' : ' — بيترفع دلوقتي…') : (she ? ' — هتترفع لوحدها لما النت يرجع.' : ' — هيترفع لوحده لما النت يرجع.')) + '</span>'
+        + (navigator.onLine ? (she ? '، بتترفع دلوقتي…' : '، بيترفع دلوقتي…') : (she ? '، هتترفع لوحدها لما النت يرجع.' : '، هيترفع لوحده لما النت يرجع.')) + '</span>'
         + (navigator.onLine ? '' : '<button type="button" class="btn ghost sm" data-sync-now>جرّب دلوقتي</button>');
     }
     review.forEach((d) => {
@@ -188,15 +188,7 @@
   }
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  function note(text, kind) {
-    let box = document.querySelector('.toasts');
-    if (!box) { box = document.createElement('div'); box.className = 'toasts'; document.body.appendChild(box); }
-    const t = document.createElement('div');
-    t.className = 'toast ' + (kind || 'info');
-    t.textContent = text;
-    box.appendChild(t);
-    setTimeout(() => t.remove(), 5200);
-  }
+  const note = window.QAToast;   // toasts.js
 
   /* ---------- service worker (https only: the public link; plain-http LAN still gets drafts + outbox) ---------- */
   if ('serviceWorker' in navigator && window.isSecureContext && USER) {

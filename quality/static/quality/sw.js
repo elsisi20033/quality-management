@@ -47,7 +47,7 @@ self.addEventListener('message', (event) => {
 });
 
 const OFFLINE_PAGE = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>مفيش نت — إدارة الجودة</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>مفيش نت | إدارة الجودة</title>
 <style>body{font-family:system-ui,sans-serif;background:#f3f5f9;color:#0f1b2d;display:grid;place-items:center;min-height:100vh;margin:0}
 .c{background:#fff;border-radius:18px;padding:28px;max-width:340px;text-align:center;box-shadow:0 4px 16px rgba(16,24,40,.08)}
 a{display:inline-block;margin-top:14px;background:#0d7f63;color:#fff;padding:10px 18px;border-radius:12px;text-decoration:none;font-weight:700}</style>
