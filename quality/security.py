@@ -5,8 +5,8 @@ evaluations list and sending alerts) out of the app.
 - One device per account: a new login signs the previous device out (system admins are left alone).
 - New device / network alert: the system admins get a notification when an account logs in from a device or
   network it never used before.
-- Automatic-use check: every page a signed-in user opens is kept 14 days (PageHit). Many pages in a few seconds,
-  or the same kind of visit at a fixed interval for hours, stops the account (is_active off) and alerts the admins.
+- Automatic-use check (auto_use.py): pages opened too fast make the person wait a little; the same kind of visit
+  at a fixed interval for hours stops the account.
 - Scanners: an address that gets many "not found" answers in a minute is blocked for a day (BlockedIP); nginx
   already drops the usual secret-file paths (.env, .git, .php ...) before Django.
 - Countries: the system's allowed countries, or the account's own rule (any country / its own list); checked at login
@@ -17,7 +17,6 @@ evaluations list and sending alerts) out of the app.
 """
 import datetime
 import ipaddress
-import statistics
 import time
 
 from django import forms
@@ -41,9 +40,6 @@ from .login_name import tidy
 from .models import BlockedIP, LoginEvent, PageHit, SecuritySettings
 from .permissions import require, role_of
 
-# no page view: files, background calls, the machine-to-machine doors
-NOT_PAGES = ("/static/", "/media/", "/sw.js", "/presence/", "/favicon", "/manifest", "/brand/", "/api/", "/mcp", "/oauth/",
-             "/.well-known/", "/shift/", "/team/map/data/", "/push/", "/notifications/count")
 # the limits of the automatic-use rules and the scanner block are in SecuritySettings (its page, «متقدم»):
 # N pages within S seconds (twice), the same address N times within S seconds, N visits in a row each the same
 # time apart (within a slack), N "not found" answers within S seconds from one address → blocked for H hours
@@ -264,65 +260,6 @@ def _login_failed(sender, credentials, request=None, **kwargs):
 
 # ── every request ───────────────────────────────────────────────────────────────────────────────────────────────
 
-def _is_page(request):
-    if request.method != "GET" or request.path.startswith(NOT_PAGES):
-        return False
-    if request.headers.get("X-Requested-With"):
-        return False
-    if "prefetch" in (request.headers.get("Sec-Purpose", "") + request.headers.get("Purpose", "")).lower():
-        return False   # the browser loading a link ahead of a click
-    if request.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site"):
-        return False   # opened by another site (a link or a popup there): not this person's own browsing
-    dest = request.headers.get("Sec-Fetch-Dest")
-    if dest == "empty" and request.headers.get("Sec-Fetch-Mode") == "navigate":
-        return True    # a page the service worker (sw.js) passes on: it arrives as "empty", but it's still a page
-    return dest in (None, "document", "iframe")   # programs that send no Sec-Fetch header count too
-
-
-def looks_automatic(user, now=None):
-    """Why this account's recent page views look like a program, or ""."""
-    now = now or timezone.now()
-    hits = list(PageHit.objects.filter(user=user, at__gte=now - datetime.timedelta(hours=8))
-                .order_by("at").values_list("at", "path"))
-    if not hits:
-        return ""
-    s = current()
-    times = [t for t, _ in hits]
-    for n, secs in ((s.burst_pages, s.burst_seconds), (s.burst2_pages, s.burst2_seconds)):
-        for i in range(len(times) - n + 1):
-            if (times[i + n - 1] - times[i]).total_seconds() <= secs:
-                return f"فتح {n} صفحات في {secs} ثانية"
-    n, secs = s.same_page_count, s.same_page_seconds
-    by_path = {}
-    for t, p in hits:
-        by_path.setdefault(p, []).append(t)
-    for p, ts in by_path.items():
-        for i in range(len(ts) - n + 1):
-            if (ts[i + n - 1] - ts[i]).total_seconds() <= secs:
-                return f"فتح نفس الصفحة {n} مرات في {secs} ثانية ({p})"
-    starts = [times[0]] + [b for a, b in zip(times, times[1:]) if (b - a).total_seconds() >= s.idle_gap]
-    visits = s.periodic_visits
-    gaps = [(b - a).total_seconds() for a, b in zip(starts, starts[1:])][-(visits - 1):]
-    if len(gaps) == visits - 1 and all(s.periodic_min * 60 <= g <= s.periodic_max * 60 for g in gaps):
-        mid = statistics.median(gaps)
-        slack = max(s.periodic_slack, mid * s.periodic_slack_pct / 100)
-        if all(abs(g - mid) <= slack for g in gaps):
-            return f"بيفتح البرنامج كل {round(mid / 60)} دقيقة بالظبط ({visits} مرات ورا بعض)"
-    return ""
-
-
-def stop(user, reason, request=None):
-    """Stop the account (it can't log in until a system admin turns it on again) and tell the admins."""
-    User = get_user_model()
-    User.objects.filter(pk=user.pk).update(is_active=False)   # signed out everywhere: inactive users have no session
-    from . import audit
-    audit.note("users", "مستخدم", user.username, f"اتوقف تلقائي: {reason}")
-    _event("bot", request, user, note=reason[:300])
-    ip = client_ip(request) if request else ""
-    _alert("security.stopped", الاسم=_name(user), السبب=reason,
-           المكان=f" — من {ip} {geo.label(ip)}".rstrip() if ip else "")
-
-
 class SecurityGuard:
     """Blocked networks, one device per account, page views + automatic-use check (after authentication)."""
 
@@ -355,16 +292,23 @@ class SecurityGuard:
                 logout(request)
                 messages.warning(request, "خرجت من الجهاز ده علشان حسابك اتفتح من جهاز تاني.")
                 return redirect("login")
-            if _is_page(request):
+            if auto_use.is_page(request):
+                left = auto_use.seconds_left(user) if s.bot_guard else 0
+                if left:
+                    return auto_use.wait_page(request, left)
                 # with the query: picking another branch or date on /evaluate/ reloads it, that's not "the same page"
                 PageHit.objects.create(user=user, path=request.get_full_path()[:300], ip=ip[:64])
                 if s.bot_guard:
-                    reason = looks_automatic(user)
+                    reason = auto_use.looks_automatic(user)
                     if reason:
-                        stop(user, reason, request)
+                        auto_use.stop(user, reason, request)
                         logout(request)
                         return HttpResponseForbidden("الحساب اتوقف: الصفحات بتتفتح بشكل آلي. كلّم مدير النظام.",
                                                      content_type="text/plain; charset=utf-8")
+                    reason = auto_use.too_fast(user)
+                    if reason:
+                        auto_use.start_wait(user, reason, request)
+                        return auto_use.wait_page(request, s.slow_wait_seconds)
         response = self.get_response(request)
         if response.status_code == 404 and ip and not (user is not None and user.is_authenticated and exempt(user)):
             count_not_found(ip, request.path)
@@ -398,7 +342,7 @@ class SecurityForm(forms.ModelForm):
     BASIC = ["forgiving_login", "single_session", "alert_new_device", "bot_guard", "allowed_countries",
              "blocked_networks"]
     # the limits of the checks, shown folded under «متقدم»
-    ADVANCED = ["burst_pages", "burst_seconds", "burst2_pages", "burst2_seconds", "same_page_count",
+    ADVANCED = ["slow_wait_seconds", "burst_pages", "burst_seconds", "burst2_pages", "burst2_seconds", "same_page_count",
                 "same_page_seconds", "idle_gap", "periodic_visits", "periodic_min", "periodic_max", "periodic_slack",
                 "periodic_slack_pct", "scan_404_count", "scan_404_seconds", "scan_block_hours", "keep_hits_days"]
 
@@ -406,7 +350,8 @@ class SecurityForm(forms.ModelForm):
         model = SecuritySettings
         fields = ["forgiving_login", "single_session", "alert_new_device", "bot_guard", "allowed_countries",
                   "blocked_networks",
-                  "burst_pages", "burst_seconds", "burst2_pages", "burst2_seconds", "same_page_count",
+                  "slow_wait_seconds", "burst_pages", "burst_seconds", "burst2_pages", "burst2_seconds",
+                  "same_page_count",
                   "same_page_seconds", "idle_gap", "periodic_visits", "periodic_min", "periodic_max",
                   "periodic_slack", "periodic_slack_pct", "scan_404_count", "scan_404_seconds", "scan_block_hours",
                   "keep_hits_days"]
@@ -495,3 +440,7 @@ def security_page(request):
         "country_exceptions": exceptions, "allowed_now": countries_text(_codes(s.allowed_countries)),
         "can_edit": role_of(request.user) == "admin",
     })
+
+
+# imported last: auto_use.py needs the names above
+from . import auto_use  # noqa: E402

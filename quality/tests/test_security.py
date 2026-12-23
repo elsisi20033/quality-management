@@ -102,31 +102,20 @@ class SecurityTests(TestCase):
         self.assertIn("جهاز أو شبكة جديدة", n.text)
         self.assertIn("41.33.1.2", n.text)
 
-    def test_burst_of_pages_stops_the_account(self):
-        from ..models import LoginEvent, Notification
-        self._login(self.client, "41.33.1.2", self.chrome)
-        codes = [self.client.get(reverse("notifications"), HTTP_X_FORWARDED_FOR="41.33.1.2").status_code
-                 for _ in range(6)]
-        self.assertIn(403, codes)
-        self.bm.refresh_from_db()
-        self.assertFalse(self.bm.is_active)
-        self.assertTrue(LoginEvent.objects.filter(kind="bot", user=self.bm).exists())
-        self.assertTrue(Notification.objects.filter(user=self.admin, text__contains="اتوقف حساب").exists())
-
     def test_pages_opened_by_another_site_dont_stop_the_account(self):
         """Another site can't get someone's account stopped by sending their browser to app pages."""
         self._login(self.client, "41.33.1.2", self.chrome)
         codes = [self.client.get(reverse("notifications"), {"n": i}, HTTP_X_FORWARDED_FOR="41.33.1.2",
                                  HTTP_SEC_FETCH_SITE="cross-site", HTTP_SEC_FETCH_MODE="navigate",
                                  HTTP_SEC_FETCH_DEST="document", HTTP_REFERER="https://attacker.example/x").status_code
-                 for i in range(6)]
-        self.assertEqual(codes, [200] * 6)
+                 for i in range(12)]
+        self.assertEqual(codes, [200] * 12)
         self.bm.refresh_from_db()
         self.assertTrue(self.bm.is_active)
 
     def test_hourly_polling_is_caught_and_a_person_is_not(self):
         from ..models import PageHit
-        from ..security import looks_automatic
+        from ..auto_use import looks_automatic
         now = timezone.now()
         for i in range(6):   # every 60 minutes (+/- 40 s), like the tool found on 2026-12-08
             at = now - datetime.timedelta(minutes=60 * (5 - i), seconds=(i % 3) * 20)
@@ -145,7 +134,7 @@ class SecurityTests(TestCase):
         from django.db.models import F
 
         from ..models import PageHit
-        from ..security import looks_automatic
+        from ..auto_use import too_fast
         self._login(self.client, "41.33.1.2", self.chrome)
         for i in range(8):
             self.assertEqual(self.client.get(reverse("entry"), {"branch": i, "date": "2026-12-09"},
@@ -153,29 +142,27 @@ class SecurityTests(TestCase):
             PageHit.objects.update(at=F("at") - datetime.timedelta(seconds=5))   # a person's pace, no burst
         self.bm.refresh_from_db()
         self.assertTrue(self.bm.is_active)
-        for k in range(6):   # the very same address 6 times in a minute is still caught
+        for k in range(15):   # the very same address 15 times in a minute is still caught
             PageHit.objects.create(user=self.bm, path="/evaluate/?branch=1&date=2026-12-09",
-                                   at=timezone.now() - datetime.timedelta(seconds=8 * k))
-        self.assertIn("نفس الصفحة", looks_automatic(self.bm))
+                                   at=timezone.now() - datetime.timedelta(seconds=3 * k))
+        self.assertIn("نفس الصفحة", too_fast(self.bm))
 
     def test_pages_through_the_service_worker_are_counted(self):
         """Chrome sends pages the service worker passes on as Sec-Fetch-Dest: empty + Mode: navigate."""
         self._login(self.client, "41.33.1.2", self.chrome)
         codes = [self.client.get(reverse("notifications"), HTTP_X_FORWARDED_FOR="41.33.1.2", HTTP_SEC_FETCH_SITE="same-origin",
                                  HTTP_SEC_FETCH_MODE="navigate", HTTP_SEC_FETCH_DEST="empty").status_code
-                 for _ in range(6)]
-        self.assertIn(403, codes)
-        self.bm.refresh_from_db()
-        self.assertFalse(self.bm.is_active)
+                 for _ in range(10)]
+        self.assertEqual(codes[-1], 429)
 
     def test_fetch_calls_and_admins_are_not_counted(self):
         from ..models import PageHit
         self._login(self.client, "41.33.1.2", self.chrome)
-        for _ in range(8):
+        for _ in range(12):
             self.client.get(reverse("notifications"), HTTP_SEC_FETCH_DEST="empty", HTTP_SEC_FETCH_MODE="cors")
         self.assertFalse(PageHit.objects.exists())
         self.client.force_login(self.admin)
-        for _ in range(8):
+        for _ in range(12):
             self.assertEqual(self.client.get(reverse("notifications")).status_code, 200)
         self.assertTrue(User.objects.get(pk=self.admin.pk).is_active)
 
