@@ -276,7 +276,7 @@ class OperationsSettingsTests(OperationsSetup):
     def test_the_update_prepares_the_departments_that_are_there(self):
         Role.objects.filter(code="keeper").update(caps=["supplier.view"])
         ClaimSettings.get().ops_departments.clear()
-        import_module("quality.migrations.0098_operations_claims").start(apps, None)
+        import_module("quality.migrations.0099_operations_claims").start(apps, None)
         self.assertEqual(set(ClaimSettings.get().ops_departments.all()), {self.store, self.buying})
         self.assertEqual(Role.objects.get(code="keeper").caps, ["supplier.view", "claim.view", "claim_work.edit"])
 
@@ -284,7 +284,7 @@ class OperationsSettingsTests(OperationsSetup):
         for role in Role.objects.all():
             role.caps = [c for c in role.caps if c != "claim.approve"]
             role.save()
-        import_module("quality.migrations.0098_operations_claims").start(apps, None)
+        import_module("quality.migrations.0099_operations_claims").start(apps, None)
         self.assertEqual({r.code for r in Role.objects.exclude(code="admin") if "claim.approve" in r.caps}, {"ops", "sector"})
 
     def test_the_api_gives_the_kind_and_the_department(self):

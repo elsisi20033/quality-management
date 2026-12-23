@@ -52,7 +52,7 @@ def start(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("quality", "0097_capa_item_by_item"),
+        ("quality", "0098_auto_use_wait"),
     ]
 
     operations = [

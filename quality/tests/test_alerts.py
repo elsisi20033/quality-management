@@ -82,7 +82,7 @@ class AlertListTests(LoggedIn):
                          .status_code, 403)
 
     def test_security_alert_to_a_job(self):
-        from ..security import stop
+        from ..auto_use import stop
         qm = User.objects.create_user("qm", password="x")
         Profile.objects.create(user=qm, role="quality_manager")
         victim = User.objects.create_user("v", password="x")
