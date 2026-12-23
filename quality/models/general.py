@@ -30,6 +30,12 @@ def _dash_order():
     return default_order()
 
 
+def _menu_order():
+    """The main menu: its links in their starting order (quality/main_menu.py: LINKS)."""
+    from ..main_menu import default_order
+    return default_order()
+
+
 def _num(label, default, low, high, help_text=""):
     return models.PositiveIntegerField(label, default=default, help_text=help_text,
                                        validators=[MinValueValidator(low), MaxValueValidator(high)])
@@ -93,6 +99,13 @@ class GeneralSettings(models.Model):
                                     help_text="جزء في لوحة المتابعة بيبيّن مين بيرد على الإجراءات وفي ميعادها ولا لأ.")
     dash_capa_rows = _num("عدد الفروع والمديرين في متابعة الإجراءات", 10, 3, 100, "الأضعف الأول.")
     dash_order = models.JSONField("ترتيب أجزاء لوحة المتابعة", default=_dash_order, blank=True)
+    # the main menu (main_menu.py)
+    menu_order = models.JSONField("ترتيب أيقونات القايمة", default=_menu_order, blank=True)
+    MENU_PHONE = [(3, "3"), (4, "4"), (5, "5"), (6, "6"), (0, "كل الأيقونات")]
+    menu_phone = models.PositiveSmallIntegerField("عدد الأيقونات تحت على الموبايل", default=4, choices=MENU_PHONE,
+                                                  help_text="الباقي بيدخل في «المزيد». على الكمبيوتر كلهم بيظهروا.")
+    menu_own = models.BooleanField("كل واحد يقدر يرتب القايمة لنفسه", default=True,
+                                   help_text="من القايمة اللي تحت اسمه. لو مقفولة: ترتيب الشركة ماشي على الكل.")
     capa_suggestions = _num("اقتراحات الإجراء التصحيحي", 6, 0, 20, "عدد الاقتراحات من إجراءات اتقبلت قبل كده.")
     # complaints next to the quality visits (complaints/visits.py)
     complaint_days = _num("شكاوى الفرع اللي تظهر في الزيارة: آخر (يوم)", 30, 0, 365,

@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from . import alerts, audit, brand, builder, causes, claims, exports, complaints, general_page, hub, insights, monitor, monthly, monthly_summary, offline_visits, owned, push, pwa, suppliers, accounts, analysis, api, api_more, approval, department_board, digest, early, readings, oauth, plans, presence, security, tracking, views
+from . import alerts, audit, brand, builder, causes, claims, exports, complaints, general_page, hub, insights, main_menu_page, monitor, monthly, monthly_summary, offline_visits, owned, push, pwa, suppliers, accounts, analysis, api, api_more, approval, department_board, digest, early, readings, oauth, plans, presence, security, tracking, views
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -149,5 +149,6 @@ urlpatterns = [
          name="login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("privacy/", views.privacy, name="privacy"),
+    path("menu/order/", main_menu_page.menu_order, name="menu_order"),
     path("password/", accounts.PasswordChange.as_view(), name="password_change"),
 ]

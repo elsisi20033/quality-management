@@ -69,8 +69,7 @@ def context(request):
         "general": SimpleLazyObject(_general),
         # the app's name, color and logo (quality/brand.py)
         **brand.context(),
-        # the pages that light up the complaints' link in the main menu (or «التقييمات» for people without it)
-        "complaint_pages": ("complaints", "complaint_detail", "complaint_edit"),
+        # which of these two have a link in the main menu (main_menu.py)
         "complaints_link": _complaints_link(user),
         "claims_link": _claims_link(user),
     }

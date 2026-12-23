@@ -79,6 +79,8 @@ def _all_groups(p, sees_alerts):
                   "general_settings", general, "?s=week"),
             _page("لوحة المتابعة والتحليل", "الفترة وترتيب الأجزاء وأيام الخطة", "general_settings", general,
                   "?s=analysis,dashboard"),
+            _page("ترتيب القايمة الرئيسية", "أنهي أيقونة الأول، وعددهم على الموبايل", "general_settings", general,
+                  "?s=menu", "أيقونات الواجهة المنيو الشريط المزيد"),
             _page("الصور والفيديو", "العدد والحجم في التقارير والشكاوى", "general_settings", general, "?s=photos"),
             _page("الفتح من غير نت", "الزيارات اللي بتتحفظ على الموبايل وتتجدد كل قد إيه", "general_settings", general,
                   "?s=offline", "أوفلاين النت فاصل زيارات محفوظة"),

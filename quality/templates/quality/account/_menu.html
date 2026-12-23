@@ -17,6 +17,7 @@
       <h2>حسابي</h2>
       <div class="me-rows">
         <button type="button" class="theme-tgl" id="themeTgl" role="switch" aria-checked="false"><svg><use href="#mi-moon"/></svg><span>الوضع الليلي</span><span class="sw"></span></button>
+        {% if general.menu_own %}<a href="{% url 'menu_order' %}"><svg><use href="#mi-order"/></svg><span>ترتيب القايمة</span></a>{% endif %}
         <a href="{% url 'notifications' %}#pushCard"><svg><use href="#mi-phone"/></svg><span>إشعارات الموبايل</span></a>
         <a href="{% url 'password_change' %}"><svg><use href="#mi-lock"/></svg><span>تغيير كلمة السر</span></a>
         <a href="{% url 'help' %}"><svg><use href="#mi-help"/></svg><span>شرح النظام</span></a>

@@ -28,6 +28,7 @@ SECTIONS = [
     ("analysis", "📊", "الخطة واللوحة والتحليل", ["dashboard_period", "analysis_period", "plan_days"],
      ["analysis_top", "problem_branches", "procedure_rate", "capa_suggestions", "dash_capa", "dash_capa_rows"]),
     ("dashboard", "🧩", "ترتيب لوحة المتابعة", ["dash_order"], []),
+    ("menu", "☰", "ترتيب القايمة الرئيسية", ["menu_order", "menu_phone", "menu_own"], []),
     ("followup", "🧭", "الشكاوى في الزيارات واقتراحات الخطة", ["complaint_days", "plan_suggest"],
      ["plan_w_recurring", "plan_w_complaint", "plan_w_grade", "plan_w_days"]),
     ("builder", "📐", "صانع التقارير", ["builder_sources"],
@@ -75,6 +76,7 @@ class GeneralForm(forms.ModelForm):
         from .builder import SOURCES
         from .dashboard_layout import BLOCKS
         from .dashboard import PRESETS as DASHBOARD
+        from .main_menu import LINKS
         super().__init__(*args, **kwargs)
         self.fields["dashboard_period"] = forms.ChoiceField(label="فترة اللوحة لما تتفتح", choices=_periods(DASHBOARD))
         self.fields["analysis_period"] = forms.ChoiceField(label="فترة التحليل لما يتفتح", choices=_periods(ANALYSIS))
@@ -86,6 +88,10 @@ class GeneralForm(forms.ModelForm):
             label="ترتيب أجزاء لوحة المتابعة", required=False, choices=[(key, name) for key, name, _ in BLOCKS],
             help_text="اسحب الجزء أو استخدم الأسهم، وبعدين احفظ. الأجزاء اللي جنب بعض في الشاشة الكبيرة: "
                       "اتجاه النسبة وترتيب الفروع والبنود والأقسام، لو اتنين منهم ورا بعض.")
+        self.fields["menu_order"] = OrderListField(
+            label="ترتيب أيقونات القايمة", required=False, choices=LINKS,
+            help_text="ده الترتيب اللي بيبدأ بيه كل الناس. كل واحد بيشوف الأيقونات اللي صلاحياته تسمح بيها بس، "
+                      "فلو ناقصه أيقونة اللي بعدها بتاخد مكانها.")
         for name, field in self.fields.items():
             if isinstance(field, forms.IntegerField):
                 field.widget.attrs.update({"class": "input num", "inputmode": "numeric"})

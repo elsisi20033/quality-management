@@ -25,6 +25,6 @@
   {% endfor %}
   {% if can_edit %}<div class="capa-bar"><button class="btn">💾 حفظ الإعدادات</button></div>{% endif %}
 </form>
-<script src="{% asset 'order-list.js' %}"></script><script src="{% asset 'settings.js' %}"></script>
+<script src="{% asset 'order-list.js' %}"></script><script src="{% asset 'settings.js' %}"></script><script src="{% asset 'menu-order.js' %}"></script>
 {% if not only or "exports" in only %}{% part_alerts "exports" %}{% endif %}
 {% endblock %}

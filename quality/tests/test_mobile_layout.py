@@ -14,7 +14,7 @@ from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import Client
 from django.urls import NoReverseMatch, reverse
 
-from ..models import Branch, Evaluation, Item, ItemScope
+from ..models import Branch, Evaluation, GeneralSettings, Item, ItemScope
 from ..presence_labels import PAGES
 from .helpers import setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
 
@@ -30,7 +30,7 @@ NOT_SCREENS = {"login", "report_pdf", "report_xlsx", "builder_pdf", "builder_xls
 WITH_QUERY = [("builder", "?data=complaints&run=1&c=date&c=branch&c=type&c=details&fk=type&fo=eq&fv=x"),
               ("builder", "?data=evaluations&run=1&g1=branch&g2=date&p2=week&m=avg:pct&m=min:pct"),
               ("complaint_settings", "?tab=time"), ("settings", "?g=system"),
-              ("general_settings", "?s=analysis,dashboard"), ("approval_settings", "?report=maintenance")]
+              ("general_settings", "?s=analysis,dashboard"), ("general_settings", "?s=menu"), ("approval_settings", "?report=maintenance")]
 
 # The narrowest phones in use are 320 px wide (iPhone SE); 393 px is a common Android phone.
 PHONES = [{"width": 320, "height": 640}, {"width": 393, "height": 851}]
@@ -175,7 +175,11 @@ class MobileLayoutTests(StaticLiveServerTestCase):
         self.assertEqual(wide, [], "these pages scroll sideways on a phone")
 
     def test_a_menu_of_any_length_fits(self):
-        """People see 2 to 7 links in the bottom menu, by their permissions: every length fits the narrowest phone."""
+        """People see 2 to 7 links in the bottom menu, by their permissions: every length fits the narrowest phone.
+        (With «كل الأيقونات» in the settings, so none of them is in «المزيد».)"""
+        general = GeneralSettings.get()
+        general.menu_phone = 0
+        general.save()
         drop_first = "() => document.querySelector('.topbar .nav a').remove()"
         with sync_playwright() as pw:
             browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
@@ -207,6 +211,35 @@ class MobileLayoutTests(StaticLiveServerTestCase):
                         .map(a => a.textContent.trim())]""")
                 self.assertEqual((out[0] <= 0, out[1]), (True, []), width)
             self.assertGreaterEqual(page.locator(".topbar .nav a").count(), 7)
+            browser.close()
+
+    def test_more_opens_and_the_order_page_changes_the_menu(self):
+        """«المزيد» on the narrowest phone: its links are hidden, a tap shows them inside the screen, Escape closes
+        it. On «ترتيب القايمة» moving a row moves the link in the menu at once, and saving keeps it."""
+        inside = """() => [...document.querySelectorAll('#navRest a')].every(a => {
+            const r = a.getBoundingClientRect();
+            return r.width > 100 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; })"""
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
+            context = browser.new_context(viewport=PHONES[0], is_mobile=True, has_touch=True)
+            context.add_cookies([{"name": "sessionid", "value": self.session, "url": self.live_server_url}])
+            page = context.new_page()
+            page.goto(self.live_server_url + reverse("menu_order"))
+            self.assertEqual(page.evaluate(FIND_WIDE), [])
+            self.assertFalse(page.locator("#navRest a").first.is_visible())
+            page.tap("#navMore")
+            self.assertTrue(page.evaluate(inside))
+            page.keyboard.press("Escape")
+            self.assertFalse(page.locator("#navRest a").first.is_visible())
+            # the fifth row goes up: it takes the fourth's place in the menu, which goes to «المزيد»
+            fifth = page.locator("[data-rt-order] input").nth(4).get_attribute("value")
+            page.locator("[data-rt-up]").nth(4).tap()
+            fourth = page.locator(".topbar .nav > a").nth(3)
+            page.wait_for_function("k => document.querySelectorAll('.topbar .nav > a')[3].dataset.key === k", arg=fifth)
+            self.assertEqual(page.locator(".rt-row.in-more").count(), 1)
+            page.click("text=حفظ الترتيب")
+            page.wait_for_selector(".toast")
+            self.assertEqual(fourth.get_attribute("data-key"), fifth)
             browser.close()
 
     def test_the_account_menu_fits_and_closes(self):

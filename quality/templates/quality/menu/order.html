@@ -1,0 +1,15 @@
+{% extends "quality/base.html" %}
+{% load quality_tags %}
+{% block title %}ترتيب القايمة{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>ترتيب القايمة</h1>
+  <p>اسحب الأيقونة أو استخدم الأسهم، والقايمة بتتغير قدامك. الترتيب ده ليك إنت بس.</p></div></div>
+<form method="post" class="card menu-order-form">{% csrf_token %}
+  {{ form.menu_order }}
+  {% for e in form.menu_order.errors %}<div class="field-err">{{ e }}</div>{% endfor %}
+  <input type="hidden" id="menuPhone" value="{{ general.menu_phone|stringformat:"d" }}">
+  <div class="menu-order-do"><button class="btn">حفظ الترتيب</button>
+    {% if has_own %}<button class="btn ghost" name="reset" value="1">رجّع ترتيب الشركة</button>{% endif %}</div>
+</form>
+<script src="{% asset 'order-list.js' %}"></script><script src="{% asset 'menu-order.js' %}"></script>
+{% endblock %}
