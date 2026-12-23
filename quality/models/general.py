@@ -96,8 +96,8 @@ class GeneralSettings(models.Model):
     analysis_top = _num("عدد البنود في قوايم التحليل", 10, 3, 50)
     # «متابعة الإجراءات التصحيحية» on the dashboard (capa_follow.py)
     dash_capa = models.BooleanField("متابعة الإجراءات التصحيحية في اللوحة", default=True,
-                                    help_text="جزء في لوحة المتابعة بيبيّن مين بيرد على الإجراءات وفي ميعادها ولا لأ.")
-    dash_capa_rows = _num("عدد الفروع والمديرين في متابعة الإجراءات", 10, 3, 100, "الأضعف الأول.")
+                                    help_text="جزء في لوحة المتابعة بيبيّن كل فرع بيرد على الإجراءات وفي ميعادها ولا لأ.")
+    dash_capa_rows = _num("عدد الفروع في متابعة الإجراءات", 10, 3, 100, "الأضعف الأول.")
     dash_order = models.JSONField("ترتيب أجزاء لوحة المتابعة", default=_dash_order, blank=True)
     # the main menu (main_menu.py)
     menu_order = models.JSONField("ترتيب أيقونات القايمة", default=_menu_order, blank=True)

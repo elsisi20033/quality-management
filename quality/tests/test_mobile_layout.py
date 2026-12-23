@@ -80,7 +80,8 @@ class MobileLayoutTests(StaticLiveServerTestCase):
         kind = CauseType.objects.create(name="عطل في المعدات أو الصيانة", department=dept)
         name = "نظافة الثلاجة الكبيرة من جوه ومن بره والرفوف والجوانات وتاريخ الصلاحية"
         older = Evaluation.objects.create(branch=branch, date=datetime.date.today() - datetime.timedelta(days=5),
-                                          created_by=user, status="closed")
+                                          created_by=user, status="closed", approved_at=timezone.now(),
+                                          capa_submitted_at=timezone.now())   # in «متابعة الإجراءات التصحيحية» too
         for e in (older, self.evaluation):
             line = EvaluationLine.objects.create(evaluation=e, item_name=name, max_score=2, rating=0, problem=True)
             CorrectiveAction.objects.create(
@@ -215,7 +216,7 @@ class MobileLayoutTests(StaticLiveServerTestCase):
 
     def test_more_opens_and_the_order_page_changes_the_menu(self):
         """«المزيد» on the narrowest phone: its links are hidden, a tap shows them inside the screen, Escape closes
-        it. On «ترتيب القايمة» moving a row moves the link in the menu at once, and saving keeps it."""
+        it. On «ترتيب القايمة» moving a row moves the link in the menu at once (saving it: test_main_menu.py)."""
         inside = """() => [...document.querySelectorAll('#navRest a')].every(a => {
             const r = a.getBoundingClientRect();
             return r.width > 100 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; })"""
@@ -234,12 +235,8 @@ class MobileLayoutTests(StaticLiveServerTestCase):
             # the fifth row goes up: it takes the fourth's place in the menu, which goes to «المزيد»
             fifth = page.locator("[data-rt-order] input").nth(4).get_attribute("value")
             page.locator("[data-rt-up]").nth(4).tap()
-            fourth = page.locator(".topbar .nav > a").nth(3)
             page.wait_for_function("k => document.querySelectorAll('.topbar .nav > a')[3].dataset.key === k", arg=fifth)
             self.assertEqual(page.locator(".rt-row.in-more").count(), 1)
-            page.click("text=حفظ الترتيب")
-            page.wait_for_selector(".toast")
-            self.assertEqual(fourth.get_attribute("data-key"), fifth)
             browser.close()
 
     def test_the_account_menu_fits_and_closes(self):

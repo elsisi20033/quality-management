@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("quality", "0099_operations_claims"),
+        ("quality", "0100_capa_follow_branches_only"),
     ]
 
     operations = [
