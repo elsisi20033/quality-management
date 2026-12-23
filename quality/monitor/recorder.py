@@ -23,6 +23,7 @@ from .machine import (
     meminfo,
     temperature,
 )
+from .services import backups
 from .storage import disks, sizes
 
 # ---------------------------------------------------------------- the readings
@@ -51,6 +52,8 @@ def record(now=None):
                          mem=mem["pct"] if mem else None, swap=mem["swap_pct"] if mem else None,
                          disk=max((d["pct"] for d in ds), default=None), temp=temperature(),
                          cpu_busy=busy, cpu_total=total)
+    seen = backups()
+    row.backups = seen if seen["readable"] else None
     since = now - datetime.timedelta(seconds=SIZES_EVERY - 60)
     if not ResourceSample.objects.filter(SIZED, at__gte=since).exists():
         for k, v in sizes().items():

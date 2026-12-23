@@ -17,6 +17,7 @@ from .insights import plan_compliance
 from .models import WEEKDAYS, Branch, Evaluation, Notification, PlannedVisit, report_types, week_start
 from .permissions import allowed_branches, can, can_fill, descendants, own_branches, role_of
 from .plan_priority import needs_visit
+from . import plan_week
 
 
 STATES = {
@@ -148,6 +149,9 @@ def plan(request):
                      "c": counts(mine),
                      "branches": list(own_branches(u, Branch.objects.filter(active=True))) if people else [],
                      "kinds": [t for t in types.values() if can_fill(u, t)] if people else []})
+    # «الفروع اللي محتاجة زيارة» (plan_priority.py), for whoever plans, and a week made from them (plan_week.py)
+    needs = needs_visit(allowed_branches(request.user, Branch.objects.filter(active=True)), today) if people else []
+    proposed = plan_week.suggest(people, needs, start, today) if can(request.user, "plan.edit") else []
     return render(request, "quality/plan.html", {
         "start": start, "end": end, "days": [{"date": d, "name": WEEKDAYS[d.weekday()], "today": d == today}
                                              for d in days],
@@ -159,9 +163,7 @@ def plan(request):
         # «الالتزام بالخطة»: the last «plan_days» of «الإعدادات العامة» (4 weeks at first)
         "compliance": plan_compliance(today - datetime.timedelta(days=general().plan_days - 1), today, today, shown),
         "compliance_days": general().plan_days,
-        # «الفروع اللي محتاجة زيارة» (plan_priority.py), for whoever plans
-        "needs_visit": needs_visit(allowed_branches(request.user, Branch.objects.filter(active=True)), today)
-                       if people else [],
+        "needs_visit": needs, "proposed": proposed, "proposed_days": plan_week.day_choices(start, today),
         "has_last_week": bool(people) and PlannedVisit.objects.filter(
             date__range=(start - datetime.timedelta(days=7), start - datetime.timedelta(days=1)),
             assignee__in=people).exists(),
@@ -179,6 +181,8 @@ def _post(request, people, start):
         return
     if action == "copy":
         return _copy(request, people, start)
+    if action == "suggested":
+        return plan_week.save(request, people, start, timezone.localdate())
     who = by_pk.get(int(request.POST["who"])) if request.POST.get("who", "").isdigit() else None
     t = report_types().get(request.POST.get("report") or "quality")
     if who is None or t is None or not can_fill(who, t):

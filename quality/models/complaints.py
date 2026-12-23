@@ -95,6 +95,7 @@ class ComplaintType(models.Model):
     # the quality items a complaint of this type is about: the branch's next visit marks them (complaints/visits.py)
     items = models.ManyToManyField("quality.Item", blank=True, related_name="complaint_types",
                                    verbose_name="بنود الجودة المرتبطة")
+    needs_root = models.BooleanField("السبب الجذري مطلوب", default=False)
     active = models.BooleanField("نشط", default=True)
     order = models.PositiveIntegerField("الترتيب", default=0)
 
@@ -181,6 +182,7 @@ class Complaint(models.Model):
                                 related_name="+")
     capa_at = models.DateTimeField(null=True, blank=True)
     # the root cause, found after looking into it («complaint_cause.edit»: complaints/responsibility.py)
+    root_required = models.BooleanField("السبب الجذري مطلوب", default=False)   # from its type, when recorded
     root_cause = models.CharField("السبب الجذري", max_length=100, blank=True)
     root_note = models.TextField("شرح السبب الجذري", blank=True)
     root_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
@@ -233,12 +235,19 @@ class Complaint(models.Model):
             return "feedback", "مستنية الفيد باك"
         if self.waiting_departments:   # last: the customer's call doesn't wait for the departments
             return "dept", "مستنية إجراء الإدارة"
+        if self.waiting_root:
+            return "root", "مستنية السبب الجذري"
         return "done", "خلصت"
 
     @property
     def waiting_departments(self):
         """The departments that were asked about it and haven't written their corrective action."""
         return [a.department for a in self.dept_actions.all() if not a.action]
+
+    @property
+    def waiting_root(self):
+        """Its type asks for the root cause and nobody wrote it (not asked for a complaint nobody could verify)."""
+        return self.root_required and not self.unverified and not (self.root_cause or self.root_note)
 
     @property
     def all_causes(self):

@@ -30,7 +30,7 @@ SECTIONS = [
     ("dashboard", "🧩", "ترتيب لوحة المتابعة", ["dash_order"], []),
     ("menu", "☰", "ترتيب القايمة الرئيسية", ["menu_order", "menu_phone", "menu_own"], []),
     ("followup", "🧭", "الشكاوى في الزيارات واقتراحات الخطة", ["complaint_days", "plan_suggest"],
-     ["plan_w_recurring", "plan_w_complaint", "plan_w_grade", "plan_w_days"]),
+     ["plan_per_branch", "plan_per_day", "plan_w_recurring", "plan_w_complaint", "plan_w_grade", "plan_w_days"]),
     ("builder", "📐", "صانع التقارير", ["builder_sources"],
      ["builder_days", "builder_rows", "builder_screen", "builder_chart"]),
     ("offline", "📴", "الفتح من غير نت", ["offline_visits", "offline_hours"], []),

@@ -9,7 +9,8 @@ from ..permissions import report_cap
 STEPS = [
     ("visit_approval", "اعتماد التقرير", "approve", ["approve_hours", "auto_approve"], ["fix_hours", "require_photo"]),
     ("capa", "الإجراء التصحيحي", "capa", ["capa_hours", "capa_photo"],
-     ["send_ready", "photo_later_days", "capa_remind_hours", "capa_close_hours", "capa_fix_hours", "cause_types", "capa_steps", "capa_shared"]),
+     ["send_ready", "photo_later_days", "capa_remind_hours", "capa_unsent_hours", "capa_close_hours", "capa_fix_hours", "cause_types", "root_after",
+      "capa_steps", "capa_shared"]),
     ("ops_review", "اعتماد التشغيل", None, ["ops_hours", "ops_auto_pass"], []),
     ("capa_review", "مراجعة الإجراء", "approve", ["review_hours", "auto_accept"], []),
     ("verify", "التأكد في الزيارة اللي بعدها", None, ["effect_days"], []),
@@ -18,7 +19,7 @@ STEPS = [
 AFTER_CAPA = ("ops_review", "capa_review", "verify")
 
 # the word after a number's box (every other number is hours)
-UNITS = {"photo_later_days": "يوم", "effect_days": "يوم", "habit_days": "يوم", "habit_count": "مرة"}
+UNITS = {"photo_later_days": "يوم", "effect_days": "يوم", "habit_days": "يوم", "habit_count": "مرة", "root_after": "إجراء"}
 
 # (key, title, help, fields) of the parts under the steps
 EXTRAS = [

@@ -11,6 +11,7 @@ from .people import approvers, capa_writers, ops_reviewers
 from .ready_items import ask_owed_photos, finish_with_ready
 from .steps import accept_capa, approve, close, to_review
 from .telling import _log, alert, capa_url, name, notify, resolve, tell, url, what
+from .unsent import tell_unsent
 
 # ---------- deadlines ----------
 
@@ -77,7 +78,8 @@ def _sweep_one(e, pol, now):
         if _close_missed(e, pol, now):
             return True
         reminded = _remind(e, pol, now)
-        return (bool(e.approved_at) and _escalate(e, pol, now)) or reminded
+        unsent = tell_unsent(e, pol, now)
+        return (bool(e.approved_at) and _escalate(e, pol, now)) or reminded or unsent
     return False
 
 

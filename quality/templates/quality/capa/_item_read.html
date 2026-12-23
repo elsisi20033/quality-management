@@ -8,6 +8,7 @@
     {% else %}
     {% if a.cause_type %}<dt>نوع السبب</dt><dd>{{ a.cause_type.name }}</dd>{% endif %}
     <dt>السبب</dt><dd>{{ a.cause|default:"—"|linebreaksbr }}</dd>
+    {% if a.root_cause %}<dt>السبب الجذري</dt><dd>{{ a.root_cause|linebreaksbr }}</dd>{% endif %}
     <dt>الإجراء الفوري</dt><dd>{{ a.immediate|default:"—"|linebreaksbr }}</dd>
     <dt>الإجراء الوقائي</dt><dd>{{ a.preventive|default:"—"|linebreaksbr }}</dd>
     <dt>المسؤول · موعد التنفيذ</dt><dd>{{ a.owner|default:"—" }} · <span class="num">{{ a.due|date:"Y-m-d"|default:"—" }}</span></dd>

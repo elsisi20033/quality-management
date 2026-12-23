@@ -104,6 +104,8 @@ deploy/restore.sh prod    backups/auto/prod/db/db-<time>.dump --yes-prod     # p
 - الإعدادات (في `.env.<env>`، اختياري): `MONITOR_INTERVAL=300`، `MONITOR_KEEP_HOURS=72`، `MONITOR_OFF=1` يوقف القراءات،
   `MONITOR_SERVICES=host:port=اسم,…` الخدمات اللي تتشيك.
 - لو «النسخ الاحتياطية: مش متاحة»: الفولدر `backups/` مقفول على يوزر تاني غير uid 1000 اللي التطبيق شغّال بيه.
+- لوحة المتابعة بتنبّه مدير النظام لو فولدر النسخ مش بيتفتح، أو مفيش ولا نسخة، أو آخر نسخة قديمة (الحدود من «الإعدادات العامة › حدود الجهاز»).
+- `mcp` شغّال في container لوحده ومش شايف فولدر `backups/` (عن قصد): بيجيب حالة النسخ من آخر قراءة سجّلها الـ web (`read_at`).
 
 ## CI (GitHub Actions)
 `.github/workflows/ci.yml` بيشتغل مع كل push على `main` ومع كل Pull Request:

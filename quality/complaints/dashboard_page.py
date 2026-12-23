@@ -4,7 +4,7 @@ For a period (the same choices as the dashboard: this month, last 30 days …) a
 how many complaints and how that compares with the period before, the compensation paid, what is still open,
 the branches ranked by complaints, the complaints week by week, and what they were about (type, cause,
 responsible, department, order channel), the compensation of each department, who paid the compensation (each department's cost centre, branches,
-customer satisfaction) and the customers who complained more than once, and when they happen (by_time.py). A complaint that couldn't be verified
+customer satisfaction), the drivers with the most complaints (drivers.py) and the customers who complained more than once, and when they happen (by_time.py). A complaint that couldn't be verified
 («ترضية عميل — شكوى غير مؤكدة») is left out of the branches' ranking.
 Every number links to the complaints list with the same filter."""
 import datetime
@@ -20,6 +20,7 @@ from ..permissions import allowed_branches, require
 from .common import scoped
 from . import by_time
 from . import phone as phones
+from .drivers import driver_rows
 from .list_page import STAGES, _count_names, _count_rows, _dept_cost_rows, _stage_q
 from .tabs import tabs_context
 
@@ -125,6 +126,7 @@ def complaint_dashboard(request):
         "by_type": _count_rows(qs, "type"), "by_cause": _count_names(qs, "cause", "extra_causes")[:10],
         "by_root": _count_rows(qs.exclude(root_cause=""), "root_cause")[:10],
         "by_resp": _count_names(qs, "responsible", "extra_responsibles"), "by_dept": _count_rows(qs, "department"),
+        "drivers": driver_rows(qs.exclude(verified="no"), 10),
         "by_channel": _count_rows(qs, "channel"), "by_charge": _charge_rows(qs),
         "dept_cost": _dept_cost_rows(qs),
         "repeat": phones.repeat_customers(qs, 8, phones.sees_phone(request.user)),

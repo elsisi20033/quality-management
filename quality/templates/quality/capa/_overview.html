@@ -13,6 +13,7 @@
     <span><i></i> لسه <bdi class="num" data-count="todo">{{ counts.todo }}</bdi></span>
     <span{% if not counts.disp %} hidden{% endif %}><i class="disp"></i> معترض <bdi class="num" data-count="disp">{{ counts.disp }}</bdi></span>
   </div>
+  <p class="note-box forced" style="margin:0" data-unsent="{% if pol.send_ready %}ready{% else %}all{% endif %}"{% if not to_send or not pol.send_ready and left %} hidden{% endif %}><span>📤 <b><bdi class="num" data-count="ready">{{ to_send }}</bdi> بند جاهز ولسه مااتبعتش.</b> الكتابة لوحدها مش كفاية: دوس «إرسال» تحت.</span></p>
 </section>
 
 {% if pol.capa_shared %}

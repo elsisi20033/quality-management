@@ -83,6 +83,8 @@
     document.querySelectorAll('[data-meter]').forEach((el) => { el.style.width = pct(el.dataset.meter); });
     const disp = document.querySelector('[data-count="disp"]');
     if (disp) disp.parentElement.hidden = !n.disp;
+    // «جاهز ولسه مااتبعتش»: when every item must be finished first ("all"), only once nothing is left
+    document.querySelectorAll('[data-unsent]').forEach((el) => { el.hidden = !n.ready || (el.dataset.unsent === 'all' && n.left > 0); });
     document.querySelectorAll('[data-left-label]').forEach((el) => { el.hidden = !n.left; });
   }
 

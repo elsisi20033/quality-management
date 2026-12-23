@@ -9,24 +9,28 @@ from ..models import Branch, ComplaintDeptAction, ComplaintType, Department
 from ..permissions import allowed_branches, can, require
 from .common import _date, scoped
 from . import phone as phones
+from .drivers import of_driver
 from .hours import list_filter
 from .tabs import tabs_context
 
 # ── list ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
 STAGES = [("safety", "مستنية مشرف الجودة"), ("capa", "مستنية إجراء الفرع"), ("feedback", "مستنية الفيد باك"),
-          ("dept", "مستنية إجراء الإدارة"),
+          ("dept", "مستنية إجراء الإدارة"), ("root", "مستنية السبب الجذري"),
           ("done", "خلصت")]
 
 
 def _stage_q(stage):
-    """The complaints in `stage`; 'open' = every one not done yet. «dept» also holds the ones that wait for something
-    else at the same time: a department works on its action while the customer is called."""
+    """The complaints in `stage`; 'open' = every one not done yet. «dept» and «root» also hold the ones that wait for
+    something else at the same time: a department works on its action while the customer is called."""
     if stage == "open":
         return ~_stage_q("done")
     dept_open = Q(Exists(ComplaintDeptAction.objects.filter(complaint=OuterRef("pk"), action="")))
     if stage == "dept":
         return dept_open
+    root_open = Q(root_required=True, root_cause="", root_note="") & ~Q(verified="no")   # Complaint.waiting_root
+    if stage == "root":
+        return root_open
     # the same order as Complaint.stage: the quality supervisor first, then the branch's corrective action …
     safety_open = Q(safety=True, safety_open__isnull=True)
     if stage == "safety":
@@ -38,7 +42,7 @@ def _stage_q(stage):
     if stage == "feedback":
         return ~waiting & Q(feedback="")
     if stage == "done":
-        return ~waiting & ~Q(feedback="") & ~dept_open
+        return ~waiting & ~Q(feedback="") & ~dept_open & ~root_open
     return Q()
 
 
@@ -46,7 +50,7 @@ def _filtered(request):
     today = timezone.localdate()
     start = _date(request.GET.get("from")) or today.replace(day=1)
     end = _date(request.GET.get("to")) or today
-    f = {k: request.GET.get(k, "").strip() for k in ("branch", "type", "stage", "dept", "q", "same")}
+    f = {k: request.GET.get(k, "").strip() for k in ("branch", "type", "stage", "dept", "q", "same", "driver")}
     qs = scoped(request.user).filter(date__gte=start, date__lte=end)
     if f["branch"].isdigit():
         qs = qs.filter(branch_id=f["branch"])
@@ -58,6 +62,8 @@ def _filtered(request):
         qs = qs.filter(_stage_q(f["stage"]))
     if f["same"]:   # «customers who complained more than once»: all of this customer's complaints
         qs = phones.same_customer(qs, f["same"])
+    if f["driver"]:   # from the dashboard's «الطيارين»
+        qs = of_driver(qs, f["driver"])
     if f["q"]:
         q = Q(customer__icontains=f["q"]) | Q(details__icontains=f["q"]) | Q(order_no=f["q"])
         by_phone = phones.search_q(f["q"], phones.sees_phone(request.user))
@@ -68,6 +74,9 @@ def _filtered(request):
         qs = qs.filter(q)
     # from the dashboard's «تحليل الوقت والتاريخ»: hours, a day of the week
     q, f["time_words"], f["time_keep"] = list_filter(request.GET)
+    if f["driver"]:
+        f["time_words"].append(f"الطيار: {f['driver']}")
+        f["time_keep"]["driver"] = f["driver"]
     return qs.filter(q), start, end, f
 
 

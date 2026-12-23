@@ -14,6 +14,6 @@ from .machine import (
     cpu_between, cpu_now, cores, loadavg, meminfo, uptime, temperature, power, container_memory,
 )
 from .storage import backups_dir, disk, disks, folder_size, db_size, sizes
-from .services import _services, services, _drive_status, drive_alerts, backups
+from .services import _services, services, _drive_status, drive_alerts, backup_alerts, last_backups, backups
 from .recorder import SIZED, record, latest_sizes, _lock, _loop, _started, start
 from .page import snapshot, alerts, SERIES, RANGES, history, line_chart, server

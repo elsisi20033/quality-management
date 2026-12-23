@@ -112,6 +112,9 @@ class GeneralSettings(models.Model):
                           "بتظهر في صفحة الزيارة وفي التقييم الجديد، والبنود المرتبطة بيها بتتعلّم. 0 = مقفولة.")
     # «الفروع اللي محتاجة زيارة» on the visit plan (plan_priority.py): how much each reason weighs
     plan_suggest = _num("عدد الفروع المقترحة في خطة الزيارات", 5, 0, 50, "الأحوج الأول. 0 = من غير اقتراحات.")
+    # «الخطة المقترحة للأسبوع» (plan_week.py)
+    plan_per_branch = _num("الخطة المقترحة: زيارات لكل فرع في الأسبوع", 2, 1, 7)
+    plan_per_day = _num("الخطة المقترحة: زيارات لكل مشرف في اليوم", 1, 1, 10)
     plan_w_recurring = _num("وزن كل مشكلة متكررة", 3, 0, 20)
     plan_w_complaint = _num("وزن كل شكوى", 2, 0, 20)
     plan_w_grade = _num("وزن كل 10% ناقصين من آخر درجة", 2, 0, 20)
