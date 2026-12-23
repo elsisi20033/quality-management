@@ -1,5 +1,5 @@
 """«متابعة الإجراءات التصحيحية» on the dashboard (capa_follow.py): answered on time / late, still open or overdue,
-closed without the branch manager's answer, per branch and per branch manager, and its settings."""
+closed without an answer, per branch (and per branch manager for the API), and its settings."""
 import datetime
 
 from django.urls import reverse
@@ -22,9 +22,10 @@ class _Visits(ApprovalSetup):
         e.refresh_from_db()
         return e
 
-    def numbers(self, now=None):
+    def numbers(self, now=None, **extra):
         today = timezone.localdate()
-        return capa_follow.follow([self.branch.pk], today - datetime.timedelta(days=30), today, "quality", now=now)
+        return capa_follow.follow([self.branch.pk], today - datetime.timedelta(days=30), today, "quality", now=now,
+                                  **extra)
 
 
 class CapaFollowTests(_Visits):
@@ -61,9 +62,17 @@ class CapaFollowTests(_Visits):
     def test_per_branch_and_per_branch_manager(self):
         e = self.approved_visit()
         self.write_capa(e)
-        data = self.numbers()
+        data = self.numbers(with_people=True)
         self.assertEqual([r["branch"] for r in data["branches"]], [self.branch])
         self.assertEqual([(p["name"], p["on_time"]) for p in data["people"]], [("bm", 1)])
+        self.assertEqual(self.numbers()["people"], [])   # the dashboard doesn't ask for the managers
+
+    def test_the_bar_counts_each_state_without_the_empty_ones(self):
+        self.approved_visit(days_ago=3)
+        self.approved_visit(days_ago=1)   # closes the first one with no answer, and waits for its own
+        data = self.numbers()
+        self.assertEqual([(p["css"], p["count"]) for p in data["bar"]], [("silent", 1), ("waiting", 1)])
+        self.assertEqual(data["branches"][0]["bar"], data["bar"])
 
     def test_nothing_to_follow(self):
         self.assertTrue(self.numbers()["empty"])
@@ -89,6 +98,14 @@ class CapaFollowPageTests(_Visits):
         self.approved_visit()
         self.assertContains(self.page(self.qm), "متابعة الإجراءات التصحيحية")
         self.assertNotContains(self.page(self.insp), "متابعة الإجراءات التصحيحية")
+
+    def test_the_card_shows_the_branches_and_no_managers(self):
+        self.approved_visit()
+        page = self.page(self.qm)
+        card = page.content.decode().split('id="capa-follow"')[1].split("</section>")[0]
+        self.assertIn(self.branch.name, card)
+        self.assertIn(f"branch={self.branch.pk}", card)   # the branch's name opens the dashboard on it
+        self.assertNotIn("مدير", card)
 
     def test_switched_off_from_the_settings(self):
         self.approved_visit()

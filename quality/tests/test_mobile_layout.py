@@ -80,7 +80,8 @@ class MobileLayoutTests(StaticLiveServerTestCase):
         kind = CauseType.objects.create(name="عطل في المعدات أو الصيانة", department=dept)
         name = "نظافة الثلاجة الكبيرة من جوه ومن بره والرفوف والجوانات وتاريخ الصلاحية"
         older = Evaluation.objects.create(branch=branch, date=datetime.date.today() - datetime.timedelta(days=5),
-                                          created_by=user, status="closed")
+                                          created_by=user, status="closed", approved_at=timezone.now(),
+                                          capa_submitted_at=timezone.now())   # in «متابعة الإجراءات التصحيحية» too
         for e in (older, self.evaluation):
             line = EvaluationLine.objects.create(evaluation=e, item_name=name, max_score=2, rating=0, problem=True)
             CorrectiveAction.objects.create(
