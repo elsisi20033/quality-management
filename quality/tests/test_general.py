@@ -101,21 +101,21 @@ class GeneralSettingsTests(LoggedIn):
 
 class SecurityLimitTests(LoggedIn):
     def test_burst_limit_from_settings(self):
-        from ..security import looks_automatic
+        from ..auto_use import too_fast
         u = User.objects.create_user("p", password="x")
-        at = timezone.now() - datetime.timedelta(minutes=5)
+        at = timezone.now() - datetime.timedelta(seconds=6)
         for k in range(4):
             PageHit.objects.create(user=u, at=at + datetime.timedelta(seconds=k * 2), path=f"/p{k}/")
-        self.assertEqual(looks_automatic(u), "")
+        self.assertEqual(too_fast(u, at + datetime.timedelta(seconds=6)), "")
         s = SecuritySettings.get()
         s.burst_pages, s.burst_seconds = 3, 5
         s.save()
-        self.assertIn("فتح 3 صفحات في 5 ثانية", looks_automatic(u))
+        self.assertIn("فتح 3 صفحات في 5 ثانية", too_fast(u, at + datetime.timedelta(seconds=6)))
 
     def test_advanced_limits_left_out_keep_their_value(self):
         self.client.post(reverse("security"), {"bot_guard": "on", "burst_pages": "8"})
         s = SecuritySettings.get()
-        self.assertEqual((s.burst_pages, s.same_page_count), (8, 6))
+        self.assertEqual((s.burst_pages, s.same_page_count), (8, 15))
 
 
 class ComplaintChannelTests(LoggedIn):

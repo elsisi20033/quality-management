@@ -73,18 +73,20 @@ class SecuritySettings(models.Model):
     alert_new_device = models.BooleanField(
         "تنبيه لما حساب يدخل من جهاز أو شبكة جديدة", default=True)
     bot_guard = models.BooleanField(
-        "إيقاف الحساب لو بيفتح الصفحات بشكل آلي", default=True,
-        help_text="فتح صفحات كتير في ثواني، أو نفس الصفحة كل فترة ثابتة لساعات. الحساب بيتوقف ومدير النظام بيوصله تنبيه.")
+        "الحماية من الفتح الآلي", default=True,
+        help_text="فتح صفحات كتير في ثواني: صاحب الحساب بيستنى شوية ويكمّل لوحده. "
+                  "الدخول كل فترة ثابتة بالظبط لساعات: الحساب بيتوقف. مدير النظام بيوصله تنبيه في الحالتين.")
     allowed_countries = models.CharField(
         "الدول المسموح الدخول منها", max_length=200, blank=True,
         help_text="كود الدولة بالإنجليزي، وبينهم فاصلة: EG = مصر، SA = السعودية، AE = الإمارات. فاضية = من أي دولة. "
                   "المستخدم اللي ليه استثناء في صفحته بيمشي على استثناؤه، ومدير النظام مستثنى دايماً.")
-    # the limits of the checks above (security.py): a person doesn't do these
-    burst_pages = _num("فتح آلي: عدد صفحات", 5, 2, 100)
-    burst_seconds = _num("في عدد ثواني", 3, 1, 600)
-    burst2_pages = _num("أو عدد صفحات", 10, 2, 200)
-    burst2_seconds = _num("في عدد ثواني", 20, 1, 3600)
-    same_page_count = _num("نفس الصفحة: عدد مرات", 6, 2, 100)
+    # the limits of the checks above (auto_use.py, security.py)
+    slow_wait_seconds = _num("فتح بسرعة: يستنى كام ثانية", 30, 5, 3600)
+    burst_pages = _num("فتح بسرعة: عدد صفحات", 10, 2, 100)
+    burst_seconds = _num("في عدد ثواني", 5, 1, 600)
+    burst2_pages = _num("أو عدد صفحات", 30, 2, 200)
+    burst2_seconds = _num("في عدد ثواني", 30, 1, 3600)
+    same_page_count = _num("نفس الصفحة: عدد مرات", 15, 2, 100)
     same_page_seconds = _num("في عدد ثواني", 60, 1, 3600)
     idle_gap = _num("ثواني من غير صفحات تقفل «الزيارة»", 180, 30, 3600)
     periodic_visits = _num("زيارات ورا بعض بنفس الفترة بالظبط", 6, 3, 50)
@@ -112,6 +114,7 @@ class LoginEvent(models.Model):
 
     KINDS = [("ok", "دخول"), ("failed", "باسورد غلط"), ("kicked", "خرج: دخل من جهاز تاني"),
              ("blocked", "اترفض: شبكة ممنوعة"), ("bot", "اتوقف: فتح آلي"),
+             ("wait", "استنى: فتح بسرعة"),
              ("country", "اترفض: من بره الدول المسموحة")]
 
     at = models.DateTimeField(default=timezone.now, db_index=True)
