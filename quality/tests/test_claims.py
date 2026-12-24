@@ -224,24 +224,37 @@ class ClaimScoreTests(ClaimSetup):
         self.assertIsNone(self.lines()[self.a.pk].department)
         self.assertEqual(self.visit().totals()[2], 50)
 
-    def test_the_supervisor_has_to_answer(self):
-        self.make_claim()
-        r = self.save_visit()
-        self.assertContains(r, "نفس المشكلة ولا مشكلة تانية")
-        self.assertFalse(EvaluationLine.objects.exists())
-        # filled in with no connection, before the claim could be seen: saved, and on the branch
-        self.save_visit(offline="1")
-        self.assertIsNone(self.lines()[self.a.pk].claim)
+    def test_without_an_answer_it_is_the_reported_problem(self):
+        c = self.make_claim()
+        self.make_claim(days_ago=2)
+        self.save_visit()
+        self.assertEqual(self.lines()[self.a.pk].claim, c)
+        self.assertEqual(self.visit().totals()[2], 100)
 
     def test_a_good_rating_needs_no_answer_and_moves_nothing(self):
         c = self.make_claim()
         self.save_visit(ra=2, **{f"claim_{self.a.pk}": str(c.pk)})
         self.assertIsNone(self.lines()[self.a.pk].claim)
 
-    def test_a_claim_may_be_chosen_on_another_item(self):
+    def test_a_claim_counts_on_its_own_item_only(self):
         c = self.make_claim()
         self.save_visit(ra=2, rb=0, **{f"claim_{self.b.pk}": str(c.pk)})
-        self.assertEqual(self.lines()[self.b.pk].claim, c)
+        self.assertIsNone(self.lines()[self.b.pk].claim)
+
+    def test_a_claim_shows_only_in_the_report_of_its_item(self):
+        c = self.make_claim()
+        no_item = self.make_claim(equipment="فرن")
+        Claim.objects.filter(pk=no_item.pk).update(item=None)
+        now = timezone.now()
+        self.assertEqual(claims.covering(self.branch, "quality", now), [c])
+        self.assertEqual(claims.covering(self.branch, "maintenance", now), [])
+
+    def test_a_saved_line_keeps_its_claim_when_the_claims_item_changes(self):
+        c = self.make_claim()
+        self.save_visit()
+        Claim.objects.filter(pk=c.pk).update(item=self.b)
+        self.save_visit(photo=False, **{f"claim_{self.a.pk}": str(c.pk)})
+        self.assertEqual(self.lines()[self.a.pk].claim, c)
 
     def test_one_opened_after_the_visit_began_doesnt_count(self):
         c = self.make_claim(days_ago=0)
@@ -263,11 +276,14 @@ class ClaimScoreTests(ClaimSetup):
         self.save_visit(**{f"claim_{self.a.pk}": str(c.pk)})
         self.assertIsNone(self.lines()[self.a.pk].claim)
 
-    def test_fixed_but_not_confirmed_yet_still_counts(self):
+    def test_it_counts_until_its_department_says_it_is_fixed(self):
         c = self.make_claim()
-        claims.work(c, self.maint, "fixed")
-        self.save_visit(**{f"claim_{self.a.pk}": str(c.pk)})
-        self.assertEqual(self.lines()[self.a.pk].claim, c)
+        now = timezone.now
+        self.assertEqual(claims.covering(self.branch, "quality", now()), [c])
+        claims.work(c, self.maint, "fixed")   # the branch hasn't confirmed yet
+        self.assertEqual(claims.covering(self.branch, "quality", now()), [])
+        claims.reopen(c, self.bm, "لسه")
+        self.assertEqual(claims.covering(self.branch, "quality", now()), [c])
 
     def test_the_form_asks_and_keeps_the_answer(self):
         c = self.make_claim()
@@ -275,7 +291,8 @@ class ClaimScoreTests(ClaimSetup):
         self.client.force_login(self.insp)
         page = self.client.get(url)
         self.assertContains(page, "الفرع مبلّغ قبل الزيارة")
-        self.assertContains(page, "data-must", count=1)
+        self.assertContains(page, 'class="clm-ask"', count=1)
+        self.assertContains(page, f'name="claim_{self.a.pk}" value="{c.pk}" checked')
         self.save_visit(night_set="1", **{f"claim_{self.a.pk}": str(c.pk)})
         self.assertEqual(self.client.get(url).context["claim_answers"], {self.a.pk: str(c.pk)})
 

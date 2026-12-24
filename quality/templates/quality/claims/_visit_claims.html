@@ -1,7 +1,7 @@
 {% comment %}The problems the branch reported before this visit, on top of the new report page (claims/visits.py).{% endcomment %}
 <div class="card clm-visit">
   {% if visit_claims %}<div class="card-title">الفرع مبلّغ قبل الزيارة عن <bdi class="num">{{ visit_claims|length }}</bdi></div>
-  <p class="muted">لو لقيت نفس المشكلة، علّم عليها في البند ودرجتها هتتحسب على الإدارة المكتوبة جنبه.</p>{% endif %}
+  <p class="muted">لو البند المبلّغ عنه فيه مشكلة، درجته بتتحسب على الإدارة المكتوبة جنبه لحد ما تحلّها. لو لقيت مشكلة تانية، علّم عليها في البند.</p>{% endif %}
   {% for c in visit_claims %}<details class="clm-one">
     <summary><b>{{ c.equipment }}</b> <span class="badge">{{ c.charged_to|default:c.side }}</span> <span class="muted">من <bdi class="num">{{ c.opened_at|date:"j/n" }}</bdi></span>{% if c.late %} <span class="badge g-bad">متأخر</span>{% endif %}</summary>
     {% if c.item %}<div class="muted clm-text">البند: {{ c.item.name }}</div>{% endif %}

@@ -159,7 +159,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
             صورة<span class="cnt" data-photo-count>{% if photos %}{{ photos|length }}{% endif %}</span></button>
         </div>
-        {% if visit_claims and not item.department_id %}{% include "quality/claims/_item_claims.html" %}{% endif %}
+        {% if not item.department_id %}{% with item_claims=claim_items|get:item.pk %}{% if item_claims %}{% include "quality/claims/_item_claims.html" %}{% endif %}{% endwith %}{% endif %}
         <div class="xpanel" data-panel="note" hidden>
           <textarea class="input" name="note_{{ item.pk }}" rows="2" placeholder="اكتب ملاحظتك على البند ده…{% if not rt.checklist %} (لازم لو التقييم {% for o in item.rating.choices %}{% if o.problem %}{{ o.value }} {% endif %}{% endfor %}){% endif %}">{{ note|default:"" }}</textarea>
         </div>

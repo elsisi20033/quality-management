@@ -2,10 +2,10 @@
 one), and moving the item's score from the branch to the department it counts on: the one the quality team chose
 (charge.py), or the one that answers the claim as long as they haven't chosen.
 
-A claim counts when it was opened before the visit began and the branch hadn't confirmed the solution by then; an
-operations one also needs to have been approved and sent to a department before the visit. The score
-moves only when the supervisor says it is the same problem, so an old claim can't cover a new one, and never for a claim the quality team
-left on the branch."""
+A claim counts only on the item it is about, in that item's report, from when it was opened until its department says
+it is fixed (after that the item is rated as usual); an operations one also needs to have been approved and sent to a
+department before the visit. The item's problem counts as the reported one unless the supervisor says it is another
+problem, and never for a claim the quality team left on the branch."""
 import datetime
 
 from django.db.models import Q
@@ -42,15 +42,17 @@ def _opened_at(post):
     return at if now - datetime.timedelta(days=7) < at < now else now
 
 
-def _before(s, start):
-    """The claims that count for a visit that began at `start`, by the kinds switched on in the settings."""
+def _before(s, branch, kind, start):
+    """The branch's claims about an item of this report (`kind`) that weren't fixed when the visit began at `start`, by
+    the kinds of claim switched on in the settings."""
     ready = ready_kinds(s)
     which = Q(pk__in=[])
     if "maintenance" in ready and s.score_on:
         which |= Q(kind="maintenance")
     if "operations" in ready and s.ops_score_on:
         which |= Q(kind="operations", dept__isnull=False, routed_at__lt=start)
-    return Claim.objects.filter(which, opened_at__lt=start).exclude(closed_at__lte=start).exclude(state="rejected")
+    return (Claim.objects.filter(which, branch=branch, item__kind=kind, opened_at__lt=start)
+            .exclude(fixed_at__lte=start).exclude(closed_at__lte=start).exclude(state="rejected"))
 
 
 def covering(branch, kind, start, evaluation=None):
@@ -60,7 +62,7 @@ def covering(branch, kind, start, evaluation=None):
     s = ClaimSettings.get()
     ids = set()
     if kind in (s.kinds or []):
-        ids |= set(_before(s, start).filter(branch=branch).exclude(charge="branch").values_list("pk", flat=True))
+        ids |= set(_before(s, branch, kind, start).exclude(charge="branch").values_list("pk", flat=True))
     if evaluation is not None:
         ids |= set(evaluation.lines.filter(claim__isnull=False).values_list("claim_id", flat=True))
     return list(Claim.objects.filter(pk__in=ids).select_related("urgency", "opened_by", "item", "branch", "dept", "charge_dept")
@@ -72,7 +74,21 @@ def left_on_branch(branch, kind, start):
     s = ClaimSettings.get()
     if branch is None or kind not in (s.kinds or []):
         return []
-    return list(_before(s, start).filter(branch=branch, charge="branch").select_related("item").order_by("opened_at", "pk"))
+    return list(_before(s, branch, kind, start).filter(charge="branch").select_related("item").order_by("opened_at", "pk"))
+
+
+def by_item(claims, evaluation=None):
+    """The claims to show on each item: {item id: [claims]}. A saved line keeps the claim it was saved with, even when
+    the quality team chose another item for it since."""
+    on = {(c.item_id, c.pk) for c in claims if c.item_id}
+    if evaluation is not None:
+        on |= set(evaluation.lines.filter(claim__isnull=False, item__isnull=False).values_list("item_id", "claim_id"))
+    found = {}
+    for claim in claims:
+        for item_id, pk in on:
+            if pk == claim.pk:
+                found.setdefault(item_id, []).append(claim)
+    return found
 
 
 def _may_move(item):
@@ -80,25 +96,23 @@ def _may_move(item):
     return not item.department_id
 
 
-def read_answers(post, items, ratings, claims):
-    """What the supervisor answered: ({item id: "0" or the claim's id}, {item id: Claim} for the same problem, the
-    items still without an answer). Only items rated with a problem are asked, and an answer is needed only when a
-    claim was opened about that very item."""
-    by_id = {str(c.pk): c for c in claims}
-    about = {c.item_id for c in claims}
-    answers, same, unanswered = {}, {}, []
+def read_answers(post, items, ratings, item_claims):
+    """What the supervisor answered: ({item id: "0" or the claim's id}, {item id: Claim} for the same problem).
+    Only items rated with a problem and with a claim about them (`item_claims`, from by_item) are asked. Without an
+    answer it is the same problem as the oldest claim, as the page marks it."""
+    answers, same = {}, {}
     for item in items:
         problem = item.pk in ratings and item.rating.is_problem(ratings[item.pk])
+        claims = item_claims.get(item.pk)
         if not claims or not problem or not _may_move(item):
             continue
         answer = post.get(f"{CLAIM_FIELD}{item.pk}", "")
-        if answer in by_id:
-            answers[item.pk], same[item.pk] = answer, by_id[answer]
-        elif answer == "0":
+        if answer == "0":
             answers[item.pk] = "0"
-        elif item.pk in about:
-            unanswered.append(item)
-    return answers, same, unanswered
+            continue
+        same[item.pk] = next((c for c in claims if str(c.pk) == answer), claims[0])
+        answers[item.pk] = str(same[item.pk].pk)
+    return answers, same
 
 
 def mark_line(line, item, claim):
@@ -138,13 +152,13 @@ def _evidence(branch, date):
 
 
 def visit_claims(branch, kind, date, evaluation=None, post=None, answers=None):
-    """What the «new report» page shows: the claims that count, the items they are about and the answers so far."""
+    """What the «new report» page shows: the claims that count, the ones on each item and the answers so far."""
     start = visit_start(evaluation, date, post)
     claims = covering(branch, kind, start, evaluation)
-    about = {c.item_id for c in claims} - {None}
+    item_claims = by_item(claims, evaluation)
     if answers is None:
-        answers = _saved_answers(evaluation, about) if evaluation is not None else {}
+        answers = _saved_answers(evaluation, item_claims) if evaluation is not None else {}
     form_at = (post or {}).get("form_at") or int(timezone.now().timestamp())
     return {"visit_claims": claims, "branch_claims": left_on_branch(branch, kind, start),
-            "claim_items": about, "claim_answers": answers, "form_at": form_at,
+            "claim_items": item_claims, "claim_answers": answers, "form_at": form_at,
             "claim_evidence": _evidence(branch, date or timezone.localdate())}

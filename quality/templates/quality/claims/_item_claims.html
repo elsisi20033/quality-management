@@ -1,13 +1,10 @@
-{% load quality_tags %}{% comment %}On an item of the new report page: is this problem one the branch already reported? Shown only when the item is
-rated with a problem (entry.js). `data-must`: a claim was opened about this very item, so it needs an answer.{% endcomment %}
+{% load quality_tags %}{% comment %}On the item a claim is about (`item_claims`), in the new report page: is it the reported problem? Shown only when the
+item is rated with a problem (entry.js). It is, unless the supervisor says otherwise: the oldest claim starts marked.{% endcomment %}
 {% with answer=claim_answers|get:item.pk %}
-<fieldset class="clm-ask" data-claim{% if item.pk in claim_items %} data-must{% endif %} hidden>
-  <legend>{% if item.pk in claim_items %}الفرع مبلّغ عن البند ده. نفس المشكلة؟{% else %}دي مشكلة الفرع مبلّغ عنها؟{% endif %}</legend>
-  {# the claims about this very item come first #}
-  {% for c in visit_claims %}{% if c.item_id == item.pk %}<label class="chip-chk"><input type="radio" name="claim_{{ item.pk }}" value="{{ c.pk }}"{% if answer == c.pk|stringformat:"s" %} checked{% endif %}>
-    <span>نفس المشكلة المبلّغ عنها: {{ c.equipment }} (<bdi class="num">{{ c.opened_at|date:"j/n" }}</bdi>)</span></label>{% endif %}{% endfor %}
-  {% for c in visit_claims %}{% if c.item_id != item.pk %}<label class="chip-chk"><input type="radio" name="claim_{{ item.pk }}" value="{{ c.pk }}"{% if answer == c.pk|stringformat:"s" %} checked{% endif %}>
-    <span>{{ c.equipment }} (<bdi class="num">{{ c.opened_at|date:"j/n" }}</bdi>)</span></label>{% endif %}{% endfor %}
-  <label class="chip-chk"><input type="radio" name="claim_{{ item.pk }}" value="0"{% if answer == "0" %} checked{% endif %}> <span>{% if item.pk in claim_items %}مشكلة تانية، أو إهمال من الفرع{% else %}لأ{% endif %}</span></label>
+<fieldset class="clm-ask" data-claim hidden>
+  <legend>الفرع مبلّغ عن البند ده</legend>
+  {% for c in item_claims %}<label class="chip-chk"><input type="radio" name="claim_{{ item.pk }}" value="{{ c.pk }}"{% if answer == c.pk|stringformat:"s" or not answer and forloop.first %} checked{% endif %}>
+    <span>نفس المشكلة المبلّغ عنها: {{ c.equipment }} (<bdi class="num">{{ c.opened_at|date:"j/n" }}</bdi>)</span></label>{% endfor %}
+  <label class="chip-chk"><input type="radio" name="claim_{{ item.pk }}" value="0"{% if answer == "0" %} checked{% endif %}> <span>مشكلة تانية، أو إهمال من الفرع</span></label>
   <small class="muted" data-claim-says hidden>درجة البند هتتحسب على الإدارة المتحمّلة البلاغ، مش على الفرع.</small>
 </fieldset>{% endwith %}
