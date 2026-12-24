@@ -107,7 +107,8 @@ class ExportTests(LoggedIn):
             exports.work_now()
         job.refresh_from_db()
         self.assertEqual(job.status, "failed")
-        self.assertIn("محصلش", Notification.objects.get(user=self.admin_user).text)
+        # (the system admin also gets «خطأ جديد»: quality/errors/)
+        self.assertEqual(Notification.objects.filter(user=self.admin_user, text__contains="محصلش").count(), 1)
 
     def test_ready_alert_can_be_switched_off(self):
         from .. import alerts
