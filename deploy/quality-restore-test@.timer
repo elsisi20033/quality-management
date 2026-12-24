@@ -1,0 +1,10 @@
+[Unit]
+Description=تجربة استرجاع النسخة الاحتياطية كل شهر (%i)
+
+[Timer]
+# the 1st of each month at 05:00 (machine time), after the night's backup
+OnCalendar=*-*-01 05:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

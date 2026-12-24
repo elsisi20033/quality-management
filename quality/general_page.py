@@ -51,7 +51,8 @@ UPLOAD_LIMIT_MB = 290
 # the readings of «موارد الجهاز» and their names, for the server section
 SERVER_READINGS = [("cpu", "المعالج (%)"), ("load", "الحمل لكل نواة"), ("mem", "الذاكرة (%)"), ("swap", "الـSwap (%)"),
                    ("disk", "المساحة (%)"), ("temp", "الحرارة (°)"), ("db_ms", "رد قاعدة البيانات (ملّي ثانية)"),
-                   ("backup", "عمر آخر نسخة احتياطية (ساعة)")]
+                   ("backup", "عمر آخر نسخة احتياطية (ساعة)"),
+                   ("restore_test", "آخر تجربة استرجاع للنسخة (يوم)")]
 
 
 def _periods(presets):

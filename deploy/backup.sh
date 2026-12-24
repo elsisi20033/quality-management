@@ -1,18 +1,19 @@
 #!/usr/bin/env bash
 # Backs up one Docker environment: the PostgreSQL database and the photos (media volume), then deletes old copies.
-#   deploy/backup.sh prod        <- the systemd timer runs this every night (deploy/install-backup-timer.sh)
+#   deploy/backup.sh prod        <- the systemd timer runs this every 6 hours (deploy/install-backup-timer.sh)
 #   deploy/backup.sh staging
 #   deploy/backup.sh prod --drive-only   <- upload the newest backup to Google Drive again, without taking a new one
 #
 # Writes, under backups/auto/<env>/:
 #   db/db-YYYYmmdd-HHMMSS.dump   pg_dump custom format, checked with pg_restore -l before it is kept
 #   media/YYYYmmdd-HHMMSS/       the whole photo folder. Photos that did not change are hard links to the
-#                                previous copy, so each night only costs the disk space of the new photos.
+#                                previous copy, so each copy only costs the disk space of the new photos.
 #   LAST_OK                      time and size of the last good backup;  backup.log  one line per run
 # Restore with deploy/restore.sh.
 #
 # Settings (environment, or lines in .env.<env>):
-#   BACKUP_KEEP_DAILY=14      keep every backup from the last 14 days
+#   BACKUP_KEEP_ALL=3         keep every backup from the last 3 days
+#   BACKUP_KEEP_DAILY=14      then the first backup of each day, up to 14 days back
 #   BACKUP_KEEP_MONTHLY=6     and the first backup of each of the last 6 months
 #   BACKUP_COPY_TO=           optional off-machine copy after each run, e.g. user@host:/backups/quality-prod
 #                             (rsync over ssh; the remote side gets the same folders, deletions included)
@@ -34,6 +35,7 @@ cfg() {  # value from the environment, else from .env.<env>, else the default
   [ -n "$v" ] || v="$(grep -E "^$1=" "$FILE" | tail -1 | cut -d= -f2- || true)"
   echo "${v:-$2}"
 }
+KEEP_ALL="$(cfg BACKUP_KEEP_ALL 3)"
 KEEP_DAILY="$(cfg BACKUP_KEEP_DAILY 14)"
 KEEP_MONTHLY="$(cfg BACKUP_KEEP_MONTHLY 6)"
 COPY_TO="$(cfg BACKUP_COPY_TO "")"
@@ -122,17 +124,22 @@ mv "$TMP_MEDIA" "$ROOT/media/$STAMP"; TMP_MEDIA=""
 PHOTOS="$(wc -l < "$LIST_SRC" | tr -d ' ')"
 
 # ---------- retention ----------
-# keep: the last KEEP_DAILY days, the first backup of each of the last KEEP_MONTHLY months, and always the newest
+# keep: every backup of the last KEEP_ALL days, the first of each of the last KEEP_DAILY days, of each of the last KEEP_MONTHLY months, and always the newest
 prune() {  # $1 = folder, $2 = regex with the YYYYmmdd-HHMMSS stamp as group 1
-  local dir="$1" re="$2" cutoff months newest name stamp day month
+  local dir="$1" re="$2" cutoff recent months newest name stamp day month last_day=""
   cutoff="$(date -d "-$KEEP_DAILY days" +%Y%m%d)"
+  recent="$(date -d "-$KEEP_ALL days" +%Y%m%d)"
   months="$(ls -1 "$dir" | sed -nE "s/$re/\1/p" | cut -c1-6 | LC_ALL=C sort -u | tail -n "$KEEP_MONTHLY")"
   newest="$(ls -1 "$dir" | grep -E "$re" | LC_ALL=C sort | tail -1 || true)"
   declare -A first=()
   for name in $(ls -1 "$dir" | grep -E "$re" | LC_ALL=C sort); do
     stamp="$(sed -nE "s/$re/\1/p" <<<"$name")"; day="${stamp:0:8}"; month="${stamp:0:6}"
-    if [ -z "${first[$month]:-}" ]; then first[$month]=1; grep -qx "$month" <<<"$months" && continue; fi
-    [ "$day" -ge "$cutoff" ] && continue
+    if [ -z "${first[$month]:-}" ]; then
+      first[$month]=1
+      if grep -qx "$month" <<<"$months"; then last_day="$day"; continue; fi
+    fi
+    [ "$day" -ge "$recent" ] && continue
+    if [ "$day" -ge "$cutoff" ] && [ "$day" != "$last_day" ]; then last_day="$day"; continue; fi   # the day's first
     [ "$name" = "$newest" ] && continue
     rm -rf -- "${dir:?}/$name"; log "deleted old $dir/$name"
   done

@@ -1,0 +1,10 @@
+[Unit]
+Description=تجربة استرجاع النسخة الاحتياطية (%i) في قاعدة بيانات مؤقتة
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/quality-app
+ExecStart=%h/quality-app/deploy/restore-test.sh %i
+Nice=10
+IOSchedulingClass=idle

@@ -16,7 +16,8 @@ def _video_kinds():
 def _server_limits():
     """(warning, danger) of each reading of «موارد الجهاز»: at or above them the number turns yellow / red."""
     return {"cpu": [70, 90], "load": [1.0, 2.0], "mem": [85, 95], "swap": [25, 60], "disk": [80, 90],
-            "temp": [80, 92], "db_ms": [200, 1000], "backup": [26, 50]}
+            "temp": [80, 92], "db_ms": [200, 1000], "backup": [26, 50],
+            "restore_test": [40, 70]}
 
 
 def _builder_sources():

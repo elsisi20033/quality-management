@@ -63,6 +63,20 @@ def services():
     return out
 
 
+def _restore_test(d, now):
+    """The last monthly try of restoring a backup (RESTORE_OK / RESTORE_FAILED written by deploy/restore-test.sh), or
+    None if there was none yet."""
+    for name, failed in (("RESTORE_FAILED", True), ("RESTORE_OK", False)):   # a good try removes the failed one
+        path = d / name
+        if path.exists():
+            at = path.stat().st_mtime
+            lines = (_read(path, "") or "").splitlines()
+            return {"level": "bad" if failed else level("restore_test", (now - at) / 86400), "failed": failed,
+                    "when": datetime.datetime.fromtimestamp(at, datetime.timezone.utc),
+                    "text": (lines[1] if len(lines) > 1 else "")[:160]}
+    return None
+
+
 def _drive_status(d, now):
     """The Google Drive copy of one environment (DRIVE_OK / DRIVE_FAILED written by deploy/backup.sh), or None if it is off."""
     def mtime(p):
@@ -130,6 +144,10 @@ def backup_alerts():
         if b["level"] in ("mid", "bad"):
             text = f"آخر نسخة ({b['env']}) من" if b["when"] else f"{b['env']}: {b['text']}"
             out.append({"level": b["level"], "text": text, "when": b["when"]})
+        tried = b.get("restore")
+        if tried and tried["level"] in ("mid", "bad"):
+            text = "تجربة استرجاع النسخة فشلت" if tried["failed"] else "آخر تجربة استرجاع للنسخة"
+            out.append({"level": tried["level"], "text": f"{text} ({b['env']}) من", "when": tried["when"]})
     return out
 
 
@@ -160,7 +178,7 @@ def backups():
                      "when": datetime.datetime.fromtimestamp(ok.stat().st_mtime, datetime.timezone.utc),
                      "level": level("backup", age / 3600),
                      "text": (_read(ok, "") or "").splitlines()[0][:120] if _read(ok) else "",
-                     "drive": _drive_status(Path(d), now)})
+                     "drive": _drive_status(Path(d), now), "restore": _restore_test(Path(d), now)})
     dumps = sorted(glob.glob(str(root / "*.dump")), key=os.path.getmtime)
     last_dump = None
     if dumps:
