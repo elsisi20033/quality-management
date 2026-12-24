@@ -85,10 +85,8 @@ class PresenceMiddleware:
                 text = text.replace("بيقيّم", "بيرفع تقييم", 1)
             if text:
                 save(user, text)
-            from .reminders import run_soon
-            run_soon()
-            from .workflow import sweep_soon
-            sweep_soon()
+            from . import clock
+            clock.from_a_page()
         return response
 
 

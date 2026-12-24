@@ -36,7 +36,8 @@ def _job_tree(people=True, under=None):
     members = {}
     if people:
         now = timezone.now()
-        for u in User.objects.filter(is_active=True).select_related("profile").order_by("first_name"):
+        for u in User.objects.filter(is_active=True).select_related("profile").prefetch_related(
+                "profile__branches").order_by("first_name"):
             p = getattr(u, "profile", None)
             if p:
                 members.setdefault(p.role, []).append({"u": u, "p": p, "online": is_online(p, now),

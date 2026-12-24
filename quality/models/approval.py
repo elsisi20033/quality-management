@@ -328,7 +328,8 @@ class ApprovalPolicy(models.Model):
     @classmethod
     def get(cls, kind="quality"):
         # quality visits go through approval by default; maintenance reports and branch visits once switched on
-        return cls.objects.filter(kind=kind).first() or cls.objects.create(kind=kind, enabled=kind == "quality")
+        # (get_or_create: of two people asking at the first moment, one makes the row and the other reads it)
+        return cls.objects.get_or_create(kind=kind, defaults={"enabled": kind == "quality"})[0]
 
     def save(self, *args, **kwargs):
         if self._state.adding and not self.escalations:

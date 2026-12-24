@@ -24,6 +24,9 @@ class ApiToken(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     last_used_at = models.DateTimeField(null=True, blank=True)
     uses = models.PositiveIntegerField(default=0)
+    # its requests in the current minute (api/limit.py)
+    minute = models.DateTimeField(null=True, blank=True, editable=False)
+    minute_uses = models.PositiveIntegerField(default=0, editable=False)
     active = models.BooleanField(default=True)
 
     class Meta:

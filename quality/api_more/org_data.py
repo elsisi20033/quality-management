@@ -138,10 +138,11 @@ def data_jobs(bqs, user=None):
     """The organisation chart: every job (parents first, with depth), its permissions and the people in it.
     Needs «الوظائف والهيكل التنظيمي: يشوف»."""
     from ..accounts import _job_tree
-    from ..permissions import LANDING_LABELS
+    from ..permissions import LANDING_LABELS, roles
     _need(user, "jobs.view")
+    codes = {r.pk: r.code for r in roles().values()}
     return {"results": [{
         "code": r["role"].code, "name": r["role"].name, "description": r["role"].help, "depth": r["depth"],
-        "parent": r["role"].parent.code if r["role"].parent_id else None,
+        "parent": codes.get(r["role"].parent_id),
         "home_page": LANDING_LABELS.get(r["home"], "") if r["home"] else "",
         "permissions": r["caps"], "people": [_user(m["u"]) for m in r["people"]]} for r in _job_tree()]}

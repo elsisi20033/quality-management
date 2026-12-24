@@ -16,7 +16,8 @@ def _video_kinds():
 def _server_limits():
     """(warning, danger) of each reading of «موارد الجهاز»: at or above them the number turns yellow / red."""
     return {"cpu": [70, 90], "load": [1.0, 2.0], "mem": [85, 95], "swap": [25, 60], "disk": [80, 90],
-            "temp": [80, 92], "db_ms": [200, 1000], "backup": [26, 50]}
+            "temp": [80, 92], "db_ms": [200, 1000], "backup": [26, 50],
+            "restore_test": [40, 70]}
 
 
 def _builder_sources():
@@ -148,6 +149,8 @@ class GeneralSettings(models.Model):
                          "وكمان الزيارة اللي بتتفتح والنت شغال نسختها بتتجدد على طول.")
     offline_days = _num("المحفوظ على الموبايل يتمسح بعد (يوم)", 14, 1, 90,
                         "نسخ الزيارات اللي متجددتش، والمسودات اللي محدش كمّلها. اللي مستني يترفع مش بيتمسح.")
+    # «الأخطاء» (quality/errors/)
+    errors_keep_days = _num("الخطأ اللي محصلش تاني يتمسح بعد (يوم)", 90, 7, 730)
     # the server's limits (warning, danger) per reading
     server_limits = models.JSONField("حدود موارد الجهاز", default=_server_limits, blank=True)
     updated_at = models.DateTimeField(auto_now=True)

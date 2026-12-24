@@ -16,7 +16,7 @@ OPENED_FROM = {"monthly_summaries": "monthly", "user_edit": "users", "user_new":
 CARDS = {"setup", "general_settings", "targets", "approval_settings", "cause_types", "substitutes",
          "complaint_settings", "supplier_data", "users", "org", "alert_settings", "digests", "monthly", "early_settings",
          "claim_settings", "security",
-         "api_docs", "trash", "syslog", "server"}
+         "api_docs", "trash", "syslog", "server", "errors"}
 
 
 def settings_hub(request):

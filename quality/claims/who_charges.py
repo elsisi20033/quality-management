@@ -15,7 +15,8 @@ def _charges(user, claim):
 
 def chargers(claim):
     """The quality team of the claim's branch; the system admins only when there is nobody else."""
-    people = list(get_user_model().objects.filter(is_active=True).select_related("profile"))
+    people = list(get_user_model().objects.filter(is_active=True).select_related("profile")
+                  .prefetch_related("profile__branches"))
     admins = [u for u in people if role_of(u) == "admin"]
     return [u for u in people if u not in admins and _charges(u, claim)] or admins
 

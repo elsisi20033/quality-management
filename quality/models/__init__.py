@@ -15,6 +15,7 @@
 - complaints.py: customer complaints and the lists of the complaint screen
 - complaint_depts.py: the corrective action a department owes on a complaint put on it, and its replies
 - system.py: the server, the system log and protection against attacks
+- errors.py: «الأخطاء»: what broke in the app
 - exports.py: the PDF and Excel reports people asked for, made in the background
 - general.py: «الإعدادات العامة»: grades, weekend, night visits, photos, location, plan, server limits
 - early.py: the early warnings (a branch's rating dropped, its complaints rose) and their settings
@@ -67,6 +68,7 @@ from .complaints import (
 from .complaint_depts import ComplaintDeptAction, ComplaintReply
 from .general import GeneralSettings
 from .exports import EXPORT_FORMATS, EXPORT_STATUSES, export_path, ReportExport, _delete_export_file
-from .system import ResourceSample, AuditEntry, SecuritySettings, LoginEvent, PageHit, BlockedIP
+from .system import ResourceSample, ClockBeat, AuditEntry, SecuritySettings, LoginEvent, PageHit, BlockedIP
+from .errors import AppError
 from .builder import SavedReport
 from .deleted import DeletedRecord

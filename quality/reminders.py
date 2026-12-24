@@ -243,6 +243,11 @@ def run_soon():
     except Exception:
         logging.getLogger(__name__).exception("late claims failed")
     try:
+        from .errors import tidy as tidy_errors
+        tidy_errors()
+    except Exception:
+        logging.getLogger(__name__).exception("old errors: tidy failed")
+    try:
         from .exports import tidy
         tidy()
     except Exception:

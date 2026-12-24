@@ -2,6 +2,7 @@
 One file per part:
 
 - core.py: checking the key, answering in JSON, and reading the query string
+- limit.py: how many requests a key may make in a minute
 - shapes.py: how a branch, a person and a report look in the answers
 - data.py: the data each endpoint gives (also used by the Claude (MCP) connection)
 - endpoints.py: the URLs themselves

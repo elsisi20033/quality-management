@@ -64,6 +64,8 @@
       <small class="g-txt-{{ b.drive.level }}"{% if b.drive.failed %} title="{{ b.drive.text }}"{% endif %}>{% if b.drive.failed %}الرفع فشل من {{ b.drive.when|timesince }}{% else %}آخر رفع من {{ b.drive.when|timesince }}{% endif %}</small></div>
       {% if b.drive.expires %}<div class="srv-row"><span><span class="srv-dot {{ b.drive.link }}"></span> ربط جوجل درايف ({{ b.env }})</span>
       <small class="g-txt-{{ b.drive.link }}">{% if b.drive.link == 'bad' %}خلص، محتاج تسجيل دخول تاني{% else %}بيخلص بعد {{ b.drive.expires|timeuntil }}{% endif %}</small></div>{% endif %}{% endif %}
+      {% if b.restore %}<div class="srv-row"><span><span class="srv-dot {{ b.restore.level }}"></span> تجربة الاسترجاع ({{ b.env }})</span>
+      <small class="g-txt-{{ b.restore.level }}"{% if b.restore.failed %} title="{{ b.restore.text }}"{% endif %}>{% if b.restore.failed %}فشلت من {{ b.restore.when|timesince }}{% else %}نجحت من {{ b.restore.when|timesince }}{% endif %}</small></div>{% endif %}
     {% empty %}<div class="srv-row"><span><span class="srv-dot mid"></span> النسخ التلقائي</span><small class="g-txt-mid">{% if backups.readable %}مش متفعّل لسه{% else %}فولدر النسخ مش متاح للتطبيق{% endif %}</small></div>{% endfor %}
     {% if backups.last_dump %}<div class="srv-row"><span>آخر نسخة يدوي</span><small class="muted"><bdi dir="ltr">{{ backups.last_dump.name }}</bdi> · من {{ backups.last_dump.when|timesince }}</small></div>{% endif %}
   </section>

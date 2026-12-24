@@ -37,6 +37,7 @@ SECTIONS = [
     ("offline", "📴", "الفتح من غير نت", ["offline_visits", "offline_hours"], ["offline_days"]),
     ("exports", "📄", "تقارير PDF والإكسيل", ["export_background", "export_keep_days"],
      ["export_parallel", "export_stuck_min", "export_reports", "export_waiting"]),
+    ("errors", "🐞", "أخطاء البرنامج", ["errors_keep_days"], []),
 ]
 # the sections that set where green and yellow start: (the green field, the yellow field, whether less is better).
 # The page draws the colours under them as they are typed (settings/_scale.html, settings.js)
@@ -50,7 +51,8 @@ UPLOAD_LIMIT_MB = 290
 # the readings of «موارد الجهاز» and their names, for the server section
 SERVER_READINGS = [("cpu", "المعالج (%)"), ("load", "الحمل لكل نواة"), ("mem", "الذاكرة (%)"), ("swap", "الـSwap (%)"),
                    ("disk", "المساحة (%)"), ("temp", "الحرارة (°)"), ("db_ms", "رد قاعدة البيانات (ملّي ثانية)"),
-                   ("backup", "عمر آخر نسخة احتياطية (ساعة)")]
+                   ("backup", "عمر آخر نسخة احتياطية (ساعة)"),
+                   ("restore_test", "آخر تجربة استرجاع للنسخة (يوم)")]
 
 
 def _periods(presets):

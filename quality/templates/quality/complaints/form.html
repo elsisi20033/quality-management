@@ -13,7 +13,7 @@
 <div class="card note-box">لازم يبقى فيه {% if not branches %}فروع بيع نشطة{% endif %}{% if not types and not branches %} و{% endif %}{% if not types %}أنواع مشاكل{% endif %} الأول.
   {% if perm.complaint_data.view %}<a href="{% url 'complaint_settings' %}">إعدادات الشكاوى</a>.{% endif %}</div>
 {% endif %}
-<form method="post" enctype="multipart/form-data" class="cmp-form" id="cmpForm" novalidate>{% csrf_token %}
+<form method="post" enctype="multipart/form-data" class="cmp-form" id="cmpForm" novalidate>{% csrf_token %}{% if seen %}<input type="hidden" name="seen" value="{{ seen }}">{% endif %}
   <div class="card">
     <div class="card-title"><span class="cmp-n">1</span> العميل</div>
     <div class="grid g2">

@@ -53,3 +53,22 @@ class BackupAlertTests(LoggedIn):
         self.assertTrue(seen["readable"])
         self.assertEqual(seen["auto"][0]["env"], "prod")
         self.assertIsNotNone(seen["read_at"])
+
+    def test_the_monthly_try_of_restoring(self):
+        self.backup(1)
+        prod = os.path.join(self.root, "auto", "prod")
+
+        def tried(name, days_ago):
+            with open(os.path.join(prod, name), "w") as f:
+                f.write("2026-12-01T05:00:00+02:00\npg_restore of db.dump\n")
+            at = time.time() - days_ago * 86400
+            os.utime(os.path.join(prod, name), (at, at))
+
+        tried("RESTORE_OK", 3)
+        self.assertEqual(monitor.backup_alerts(), [])
+        self.assertContains(self.client.get(reverse("server")), "نجحت من")
+        tried("RESTORE_OK", 50)   # it stopped being tried
+        self.assertEqual(monitor.backup_alerts()[0]["level"], "mid")
+        tried("RESTORE_FAILED", 0)
+        self.assertEqual(monitor.backup_alerts()[0]["level"], "bad")
+        self.assertContains(self.client.get(reverse("dashboard")), "تجربة استرجاع النسخة فشلت")

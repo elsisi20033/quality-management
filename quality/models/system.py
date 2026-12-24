@@ -28,6 +28,11 @@ class ResourceSample(models.Model):
         ordering = ["at"]
 
 
+class ClockBeat(models.Model):
+    """When the service that does the timed work did its last round (quality/clock.py). One row."""
+    at = models.DateTimeField()
+
+
 class AuditEntry(models.Model):
     """«سجل النظام»: one change to the system's setup or people (not inside a report; that's EvaluationChange):
     who added / changed / deleted what, when, and what each field was before and after. Written by quality/audit.py."""
@@ -107,6 +112,7 @@ class SecuritySettings(models.Model):
     login_ip_limit = _num("أقصى محاولات غلط من نفس العنوان", 100, 10, 10000)
     keep_logins_days = _num("سجل الدخول يتشال بعد (يوم)", 365, 30, 3650)
     mcp_per_minute = _num("طلبات Claude لكل ربط في الدقيقة", 120, 10, 5000)
+    api_per_minute = _num("طلبات كل مفتاح API في الدقيقة", 120, 10, 5000)
     push_devices = _num("أقصى عدد موبايلات عليها إشعارات للحساب الواحد", 10, 1, 50)
     keep_hits_days = _num("سجل الصفحات يتشال بعد (يوم)", 14, 1, 365)
     updated_at = models.DateTimeField(auto_now=True)

@@ -29,7 +29,7 @@ Rules for working on this app («إدارة الجودة», Django). Follow them
 - Big parts of the app are packages (folders) with one file per job and an `__init__.py` that imports their names,
   so the rest of the app imports from the package (`from .models import Branch`, `from . import workflow`):
   `models/`, `views/`, `permissions/`, `accounts/`, `workflow/`, `approval/`, `api/`, `api_more/`, `monitor/`,
-  `complaints/`, `alerts/`, `deleted/`, `exports/`, `causes/`, `owned/`, `early/`, `claims/` and `hub/`.
+  `complaints/`, `alerts/`, `deleted/`, `exports/`, `causes/`, `owned/`, `early/`, `claims/`, `errors/` and `hub/`.
   The `__init__.py` of each lists its files and what each one does: read it first.
   A new file in a package: add its names to the package's `__init__.py`.
 - Tests are in `quality/tests/`, one `test_<part>.py` per part of the app (that `__init__.py` imports nothing).
@@ -99,6 +99,8 @@ Rules for working on this app («إدارة الجودة», Django). Follow them
   - `quality/insights.py`: targets, company-wide problems, branches with few visits, plan compliance.
   - `quality/permissions/`: permissions (`can`, `require`, `perm_map`, the `AREAS` list), branch scope.
   - `quality/workflow/`: approval steps, who gets told (`resolve`, `notify`), corrective-action deadlines.
+  - `quality/page_memo.py`: `once(key, read)`, reading a setting once per page instead of once per row;
+    `quality/clock.py`: the work done every minute (a new timed job is called from `reminders.run_soon`).
   - `quality/models/`: the data; `quality/labels.py`, `quality/scales.py`: labels and rating scales.
   - Templates starting with `_` in `quality/templates/quality/`: shared pieces to include.
   - `quality/static/quality/base.css`, `pages.css`, `features.css` (loaded in this order): existing classes
@@ -115,5 +117,9 @@ Rules for working on this app («إدارة الجودة», Django). Follow them
   `entry-photos.js` (photos) and `entry-save.js` (drafts and saving).
 - Arabic UI text is Egyptian Arabic. Wrap numbers and Latin words inside Arabic text in `<bdi>` (or LRI/PDI).
 - Add a test for every new behaviour.
+- No database query per row: `quality/tests/test_query_count.py` opens every page with little and with much data and
+  fails when the number of queries grows. Use `select_related` / `prefetch_related`, or `page_memo.once`.
+- Whoever changes a record that others change too locks it first (`select_for_update` inside `transaction.atomic`, as
+  `complaints/common.locked`), and reads it again after the lock.
 - The mobile layout test needs a browser: `pip install playwright && playwright install chromium`
   (or set `CHROMIUM_PATH` to a Chromium you already have); without one it is skipped.

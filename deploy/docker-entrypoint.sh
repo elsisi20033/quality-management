@@ -1,5 +1,5 @@
 #!/bin/sh
-# Container entrypoint. "web" = Django (runs migrations first), "mcp" = remote MCP, anything else is run as-is.
+# Container entrypoint. "web" = Django (runs migrations first), "mcp" = remote MCP, "clock" = the timed work, anything else is run as-is.
 set -e
 cd /app
 case "${1:-web}" in
@@ -14,6 +14,9 @@ case "${1:-web}" in
   mcp)
     exec uvicorn --app-dir mcp_server remote:app --host 0.0.0.0 --port 8001 --workers 1 \
       --no-server-header --proxy-headers --forwarded-allow-ips '*'
+    ;;
+  clock)
+    exec python manage.py run_clock
     ;;
   *)
     exec "$@"

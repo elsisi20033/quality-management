@@ -15,7 +15,7 @@ from . import alerts
 from .general import current as general
 from .insights import plan_compliance
 from .models import WEEKDAYS, Branch, Evaluation, Notification, PlannedVisit, report_types, week_start
-from .permissions import allowed_branches, can, can_fill, descendants, own_branches, role_of
+from .permissions import allowed_branches, can, can_fill, descendants, own_branches, role_of, working_branches
 from .plan_priority import needs_visit
 from . import plan_week
 
@@ -139,6 +139,7 @@ def plan(request):
     week_status(plans, start, today)
     days = [start + datetime.timedelta(days=i) for i in range(7)]
     types = report_types()
+    branches = working_branches(shown) if people else {}
     rows = []
     for u in shown:
         mine = [p for p in plans if p.assignee_id == u.pk]
@@ -147,7 +148,7 @@ def plan(request):
         rows.append({"u": u, "days": [{"date": d, "name": WEEKDAYS[d.weekday()], "today": d == today,
                                        "plans": [p for p in mine if p.date == d]} for d in days],
                      "c": counts(mine),
-                     "branches": list(own_branches(u, Branch.objects.filter(active=True))) if people else [],
+                     "branches": branches.get(u.pk, []),
                      "kinds": [t for t in types.values() if can_fill(u, t)] if people else []})
     # «الفروع اللي محتاجة زيارة» (plan_priority.py), for whoever plans, and a week made from them (plan_week.py)
     needs = needs_visit(allowed_branches(request.user, Branch.objects.filter(active=True)), today, request.user) if people else []

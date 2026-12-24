@@ -1,5 +1,8 @@
 """Which branches and reports a person may see or fill in, and hiding reports not approved yet from the operations
 side."""
+from django.db.models import prefetch_related_objects
+
+from ..page_memo import once
 from .caps import _report_keys, report_cap
 from .roles import can, caps_of, descendants, role_of
 
@@ -153,4 +156,45 @@ def report_choices(user):
 
 
 def branch_allowed(user, branch):
-    return branch is not None and allowed_branches(user).filter(pk=branch.pk).exists()
+    """May `user` see this branch?"""
+    return branch is not None and branch.pk in once(("branches of", user.pk), lambda: allowed_ids(user))
+
+
+def own_ids(user):
+    """The ids of `own_branches(user)`. For people read with `prefetch_related("profile__branches")` it asks the
+    database nothing about each one."""
+    from ..models import Branch
+
+    if role_of(user) is None:
+        return set()
+    profile = getattr(user, "profile", None)
+    if can(user, "view_all") or (profile and profile.all_branches):
+        return once("every branch", lambda: set(Branch.objects.values_list("pk", flat=True)))
+    return once(("own branches", user.pk), lambda: {b.pk for b in profile.branches.all()}) if profile else set()
+
+
+def allowed_ids(user):
+    """The ids of `allowed_branches(user)`: their own, plus those of the jobs under theirs (read once per job)."""
+    own, role = own_ids(user), role_of(user)
+    if not descendants(role):
+        return own
+    return own | once(("team branches", role), lambda: set(team_branches(role).values_list("pk", flat=True)))
+
+
+def working_branches(people):
+    """{person's id: the working branches they may evaluate}, as `own_branches` for each but read once for all."""
+    from ..models import Branch
+
+    prefetch_related_objects(people, "profile__branches")
+    active = list(Branch.objects.filter(active=True))
+    out = {}
+    for user in people:
+        profile = getattr(user, "profile", None)
+        if role_of(user) is None:
+            out[user.pk] = []
+        elif can(user, "view_all") or (profile and profile.all_branches):
+            out[user.pk] = active
+        else:
+            ticked = {b.pk for b in profile.branches.all()} if profile else set()
+            out[user.pk] = [b for b in active if b.pk in ticked]
+    return out

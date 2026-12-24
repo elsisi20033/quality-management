@@ -4,9 +4,8 @@ from decimal import Decimal
 from functools import wraps
 
 from django.contrib.auth.decorators import login_not_required
-from django.db.models import F, Q
+from django.db.models import Q
 from django.http import JsonResponse
-from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
 from ..dates import day_of
@@ -16,6 +15,7 @@ from ..models import (
     ApiToken,
     Evaluation,
 )
+from .limit import count_use
 
 TYPE_LABELS = dict(LOCATION_TYPES)
 
@@ -59,8 +59,8 @@ def _token(request):
     from ..permissions import can_mcp
     if not tok.user or not can_mcp(tok.user):
         raise ApiError(401, "this key's user is stopped or may no longer connect (MCP / API permission)")
-    now = timezone.now()
-    ApiToken.objects.filter(pk=tok.pk).update(last_used_at=now, uses=F("uses") + 1)
+    if not count_use(tok):
+        raise ApiError(429, "too many requests with this key in one minute: wait a minute and go on slower")
     return tok
 
 
@@ -80,6 +80,8 @@ def endpoint(view):
             resp = _json({"error": e.message}, e.status)
             if e.status == 401:
                 resp["WWW-Authenticate"] = 'Bearer realm="quality-api"'
+            if e.status == 429:
+                resp["Retry-After"] = "60"
             return resp
     return wrapped
 

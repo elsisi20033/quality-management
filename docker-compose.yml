@@ -56,6 +56,15 @@ services:
       web:
         condition: service_healthy   # web runs the migrations first
 
+  # what happens on time without anybody pressing a button: deadlines, reminders, weekly / monthly reports
+  # (quality/clock.py). If it stops, the pages do that work, as before there was a service.
+  clock:
+    <<: *app
+    command: ["clock"]
+    depends_on:
+      web:
+        condition: service_healthy   # web runs the migrations first
+
   nginx:
     image: nginx:1.27-alpine
     restart: unless-stopped

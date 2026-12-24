@@ -19,7 +19,8 @@ from .roles import (
     caps_of, _VIEW_AREAS, with_view, can, can_mcp,
 )
 from .scope import (
-    own_branches, allowed_branches, team_branches, visit_authors, chain_kinds, kinds_seen, branch_kinds_seen, scope_reports,
+    own_branches, own_ids, working_branches, allowed_ids, allowed_branches,
+    team_branches, visit_authors, chain_kinds, kinds_seen, branch_kinds_seen, scope_reports,
     UNAPPROVED, sees_unapproved, unapproved_hidden, unapproved_q, hide_unapproved, sees_visits, can_fill, sees_report, sees_team_map,
     report_choices, branch_allowed,
 )

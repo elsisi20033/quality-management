@@ -10,6 +10,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.crypto import constant_time_compare, salted_hmac
 
 from ..general import current as general
 from ..images import InvalidImage, shrink
@@ -23,6 +24,7 @@ from .common import (
     clean_phone,
     flagged,
     form_branches,
+    locked,
     may_change,
     options,
     scoped,
@@ -83,6 +85,28 @@ def _initial(c):
             "comp_type": c.comp_type, "comp_cost": _plain(c.comp_cost) if c.compensated else "",
             "notes": c.notes, "date": c.date.isoformat(),
             "charge": "care" if c.charge_to == "care" else "dept", "warning": c.warning}
+
+
+class ChangedMeanwhile(Exception):
+    """Somebody changed the complaint after this person opened its form. `now`: the complaint as it is."""
+
+    def __init__(self, now):
+        super().__init__("changed meanwhile")
+        self.now = now
+
+
+def _fingerprint(c):
+    """A short code of what the form shows of `c`: another code = one of these fields changed."""
+    return salted_hmac("complaint form", f"{sorted(_initial(c).items())}|{c.charge_to}").hexdigest()
+
+
+def _as_seen(c, seen):
+    """Complaint `c` read again and locked, for writing the form on it: what other pages saved on it (the feedback, the
+    root cause …) stays. ChangedMeanwhile when the form's own fields aren't what the person saw (`seen`)."""
+    now = locked(c.pk)
+    if seen and not constant_time_compare(seen, _fingerprint(now)):
+        raise ChangedMeanwhile(now)
+    return now
 
 
 @require("complaint.edit")
@@ -207,58 +231,64 @@ def complaint_form(request, pk=None):
             dept = ComplaintResponsible.objects.filter(name=resp["name"]).select_related("department").first()
             dept = dept.department if dept else None
             is_new = c is None
-            with transaction.atomic():
-                obj = c or Complaint(created_by=request.user, client_id=client_id)
-                obj.date, obj.branch, obj.phone, obj.customer = date, branch, d["phone"], d["customer"][:120]
-                obj.channel, obj.order_no = d["channel"], d["order_no"][:50]
-                obj.order_time, obj.complaint_time = order_time, complaint_time
-                type_changed = obj.type != t["name"]
-                obj.type, obj.cause, obj.responsible = t["name"], d["cause"], resp["name"]
-                obj.extra_causes, obj.extra_responsibles = d["extra_causes"], d["extra_responsibles"]
-                if is_new or obj.department_ref_id != getattr(dept, "pk", None) or not obj.department:
-                    obj.department_ref, obj.department = dept, dept.name if dept else ""
-                obj.driver = d["driver"][:120] if any(r["driver"] for r in chosen) else ""
-                obj.details, obj.action, obj.reply = d["details"], d["action"], d["reply"]
-                obj.compensated = comp
-                obj.comp_type = d["comp_type"] if comp else ""
-                obj.comp_cost = (cost or 0) if comp and d["comp_type"] in has_cost else 0
-                obj.notes = d["notes"]
-                old_charge = (obj.charge_to, obj.warning)
-                if may_charge:
-                    obj.charge_to, obj.warning = d["charge"], d["warning"]
-                    # «مش قادرين نتأكد منها» = customer satisfaction pays
-                    obj.verified = "no" if d["charge"] == "care" else ("" if obj.verified == "no" else obj.verified)
-                if is_new or type_changed:
-                    obj.capa_required = t["capa"]
-                    obj.safety = t["safety"]
-                    obj.root_required = t["root"]
-                obj.updated_by = request.user
-                obj.save()
-                for photo in obj.photos.filter(pk__in=remove):
-                    photo.delete()
-                for content, original in shrunk:
-                    ComplaintPhoto.objects.create(complaint=obj, image=content, size_bytes=content.size,
-                                                  original_bytes=original)
-                for video in obj.videos.filter(pk__in=remove_videos):
-                    video.delete()
-                for f, kind in zip(videos, video_kinds):
-                    ComplaintVideo.objects.create(complaint=obj, file=f, kind=kind, size_bytes=f.size)
-                obj.refresh_documented()   # «موثقة» = it has photos or videos
-                if not is_new and old_charge != (obj.charge_to, obj.warning):
-                    log(obj, request.user, f"التعويض يتحمّل على: {obj.charge_label}"
-                        + (" · الشكوى تنبيه" if obj.warning else ""))
-            if is_new:
-                notify_new(obj, request.user)
-                if can(request.user, responsibility.CAP):
-                    responsibility.save(request, obj)
-                ready_for_feedback(obj, request.user)
-                url = reverse("complaint_detail", args=[obj.pk]) + "?new=1"
-                # the page after saving says it (no notice on top as well)
-                if as_json:
-                    return JsonResponse({"ok": True, "id": obj.pk, "url": url})
-                return redirect(url)
-            messages.success(request, "اتعدّلت الشكوى.")
-            return redirect("complaint_detail", pk=obj.pk)
+            try:
+                with transaction.atomic():
+                    obj = _as_seen(c, P.get("seen")) if c else Complaint(created_by=request.user, client_id=client_id)
+                    obj.date, obj.branch, obj.phone, obj.customer = date, branch, d["phone"], d["customer"][:120]
+                    obj.channel, obj.order_no = d["channel"], d["order_no"][:50]
+                    obj.order_time, obj.complaint_time = order_time, complaint_time
+                    type_changed = obj.type != t["name"]
+                    obj.type, obj.cause, obj.responsible = t["name"], d["cause"], resp["name"]
+                    obj.extra_causes, obj.extra_responsibles = d["extra_causes"], d["extra_responsibles"]
+                    if is_new or obj.department_ref_id != getattr(dept, "pk", None) or not obj.department:
+                        obj.department_ref, obj.department = dept, dept.name if dept else ""
+                    obj.driver = d["driver"][:120] if any(r["driver"] for r in chosen) else ""
+                    obj.details, obj.action, obj.reply = d["details"], d["action"], d["reply"]
+                    obj.compensated = comp
+                    obj.comp_type = d["comp_type"] if comp else ""
+                    obj.comp_cost = (cost or 0) if comp and d["comp_type"] in has_cost else 0
+                    obj.notes = d["notes"]
+                    old_charge = (obj.charge_to, obj.warning)
+                    if may_charge:
+                        obj.charge_to, obj.warning = d["charge"], d["warning"]
+                        # «مش قادرين نتأكد منها» = customer satisfaction pays
+                        obj.verified = "no" if d["charge"] == "care" else ("" if obj.verified == "no" else obj.verified)
+                    if is_new or type_changed:
+                        obj.capa_required = t["capa"]
+                        obj.safety = t["safety"]
+                        obj.root_required = t["root"]
+                    obj.updated_by = request.user
+                    obj.save()
+                    for photo in obj.photos.filter(pk__in=remove):
+                        photo.delete()
+                    for content, original in shrunk:
+                        ComplaintPhoto.objects.create(complaint=obj, image=content, size_bytes=content.size,
+                                                      original_bytes=original)
+                    for video in obj.videos.filter(pk__in=remove_videos):
+                        video.delete()
+                    for f, kind in zip(videos, video_kinds):
+                        ComplaintVideo.objects.create(complaint=obj, file=f, kind=kind, size_bytes=f.size)
+                    obj.refresh_documented()   # «موثقة» = it has photos or videos
+                    if not is_new and old_charge != (obj.charge_to, obj.warning):
+                        log(obj, request.user, f"التعويض يتحمّل على: {obj.charge_label}"
+                            + (" · الشكوى تنبيه" if obj.warning else ""))
+            except ChangedMeanwhile as e:
+                c = e.now
+                wrong("", "حد عدّل الشكوى دي بعد ما فتحتها، فماتحفظش حاجة. افتحها في صفحة تانية وشوف اللي اتغيّر، "
+                          "ولو اللي كاتبه هنا هو الصح احفظ تاني (والصور الجديدة اختارها تاني).")
+            else:
+                if is_new:
+                    notify_new(obj, request.user)
+                    if can(request.user, responsibility.CAP):
+                        responsibility.save(request, obj)
+                    ready_for_feedback(obj, request.user)
+                    url = reverse("complaint_detail", args=[obj.pk]) + "?new=1"
+                    # the page after saving says it (no notice on top as well)
+                    if as_json:
+                        return JsonResponse({"ok": True, "id": obj.pk, "url": url})
+                    return redirect(url)
+                messages.success(request, "اتعدّلت الشكوى.")
+                return redirect("complaint_detail", pk=obj.pk)
     if as_json and errors:
         return JsonResponse({"errors": [e["text"] for e in errors], "fields": errors}, status=422)
     if keep_phone:
@@ -268,6 +298,7 @@ def complaint_form(request, pk=None):
         "c": c, "d": d, "errors": errors, "branches": branches, "types": types, "lists": lists,
         "needs_comp": sorted(needs_comp), "has_cost": sorted(has_cost), "max_photos": general().photos_complaint,
         "max_videos": general().videos_complaint, "video_mb": general().video_mb,
+        "seen": _fingerprint(c) if c else "",   # to know at saving if somebody changed it meanwhile
         "today": timezone.localdate(), "may_charge": may_charge, "keep_phone": keep_phone,
         # a saved one: from its page
         **(responsibility.form_context(request.user) if c is None else {}),

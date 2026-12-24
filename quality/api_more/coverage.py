@@ -40,5 +40,6 @@ NOT_IN_API = {
     "exports": "files the person asked for: their numbers are in the reports", "export_file": "same as exports",
     "settings": "only links to the settings pages", "notifications": OWN, "notification_kinds": OWN,
     "offline_page": "the visits kept on the person's phone: the same visits are in api_evaluations",
+    "errors": "the app's own faults, for whoever repairs it: nothing about the work",
     "help": "a guide", "privacy": "a text", "api_docs": "the API's own page",
 }

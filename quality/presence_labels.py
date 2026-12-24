@@ -86,6 +86,7 @@ PAGES = {
     "security": "في إعدادات الأمان",
     "server": "بيتابع السيرفر",
     "syslog": "في سجل النظام",
+    "errors": "بيراجع أخطاء البرنامج",
     # the rest
     "notifications": "بيقرا التنبيهات",
     "notification_kinds": "بيظبط إشعارات الموبايل",
@@ -118,5 +119,5 @@ ACTIONS = {
     # notifications and phone alerts
     "notification_open", "notification_action", "notifications_bulk",
     "push_key", "push_subscribe", "push_unsubscribe", "push_test",
-    "alert_save",
+    "alert_save", "error_fixed",
 }
