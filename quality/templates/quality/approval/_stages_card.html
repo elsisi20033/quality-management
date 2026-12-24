@@ -1,0 +1,32 @@
+{% load quality_tags %}{# The report's stages (approval/stages.py), where it is now, and the button of the next step #}
+<section class="card status-card mt-14" aria-label="مراحل التقرير">
+  <ol class="stages">
+    {% for s in flow.stages %}<li class="{{ s.state }}"{% if s.state == "wait" or s.state == "todo" or s.state == "back" %} aria-current="step"{% endif %}>
+      <b>{{ s.name }}</b>{% if s.at %}<small class="num"><bdi>{{ s.at|date:"j/n" }}</bdi> <bdi>{{ s.at|date:"H:i" }}</bdi></small>{% elif s.note %}<small>{{ s.note }}</small>{% endif %}
+    </li>{% endfor %}
+  </ol>
+  <div class="st-txt">
+    <strong>{% if e.status == "pending" %}مستني اعتماد {{ e.approver_title }}
+      {% elif e.status == "returned" %}رجع للمشرف يعدّله
+      {% elif e.status == "capa" %}مدير الفرع يكتب إجراء تصحيحي لـ <bdi class="num">{{ flow.todo }}</bdi> خطأ
+      {% elif e.status == "capa_returned" %}الإجراء التصحيحي رجع لمدير الفرع يعدّله
+      {% elif e.status == "capa_ops" %}الإجراء التصحيحي مستني اعتماد التشغيل
+      {% elif e.status == "capa_review" %}الإجراء التصحيحي مستني مراجعة {{ e.approver_title }}
+      {% elif e.status == "closed" %}🔒 {{ flow.label }}{% endif %}</strong>
+    {% if e.status == "returned" %}<span><b>سبب الرفض:</b> {{ e.return_reason }}</span>{% endif %}
+    {% if flow.time_left %}<span class="muted">{{ flow.time_left }}{% if e.status == "returned" %} للتعديل{% endif %}</span>{% endif %}
+    {% if e.escalation >= 2 and e.status in "capa capa_returned" %}<span class="badge g-bad">اتصعّدت</span>{% endif %}
+    {% if flow.took %}<span class="muted">خلص في {{ flow.took }}</span>{% endif %}
+    {% if e.approved_at and e.status != "pending" and e.status != "returned" %}{% if e.auto_approved %}<span class="muted">اتعمدت تلقائياً من غير مراجعة</span>{% elif e.approved_by %}<span class="muted">اعتمدها <b>{{ e.approved_by.first_name|default:e.approved_by.username }}</b></span>{% endif %}{% endif %}
+    {% if flow.can_decide and e.geo_lat is None and e.kind == "quality" or flow.can_decide and e.geo_lat is None and e.kind == "maintenance" %}<span class="badge g-bad">⚠️ اتحفظت من غير موقع{% if e.geo_error == "denied" %} (إذن الموقع مقفول على موبايل المشرف){% endif %}، اتأكد إن الزيارة حصلت فعلاً</span>{% endif %}
+    {% if flow.rejected_twice %}<span class="badge g-bad">اترفضت {{ e.returns }} مرات، كلّم المشرف مباشرة</span>{% endif %}
+  </div>
+  <div class="st-acts">
+    {% if flow.can_decide %}<form method="post" action="{% url 'evaluation_decide' e.pk %}">{% csrf_token %}<button class="btn" name="action" value="approve">✓ اعتماد</button></form>{% endif %}
+    {% if flow.can_decide or flow.can_send_back %}<button type="button" class="btn ghost danger" id="rejectBtn">رفض ورجوع للمشرف</button>{% endif %}
+    {% if flow.can_capa %}<a class="btn" href="{% url 'capa' e.pk %}">اكتب الإجراء التصحيحي</a>
+    {% elif flow.can_review %}<a class="btn" href="{% url 'capa' e.pk %}">مراجعة الإجراء التصحيحي</a>
+    {% elif flow.can_ops %}<a class="btn" href="{% url 'capa' e.pk %}">اعتماد الإجراء التصحيحي</a>
+    {% elif flow.actions %}<a class="btn ghost" href="{% url 'capa' e.pk %}">الإجراء التصحيحي</a>{% endif %}
+  </div>
+</section>
