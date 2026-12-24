@@ -14,7 +14,7 @@ from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import Client
 from django.urls import NoReverseMatch, reverse
 
-from ..models import Branch, Evaluation, GeneralSettings, Item, ItemScope
+from ..models import Branch, Evaluation, GeneralSettings, Item, ItemScope, SecuritySettings
 from ..presence_labels import PAGES
 from .helpers import setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
 
@@ -60,6 +60,10 @@ class MobileLayoutTests(StaticLiveServerTestCase):
     def setUp(self):
         # Playwright runs its own event loop; Django's database calls are safe here (one thread per test)
         os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] = "true"
+        # the database is emptied after each browser test, and with it the module's security settings: without this
+        # row the browser can be signed out half way («جهاز واحد») and a test then looks at the login page
+        SecuritySettings.objects.all().delete()
+        SecuritySettings.objects.create(single_session=False, alert_new_device=False, bot_guard=False)
         user = User.objects.create_superuser("phone", "", "x")
         branch = Branch.objects.create(name="فرع باسم طويل شوية علشان نجرب العرض")
         self.evaluation = Evaluation.objects.create(branch=branch, date=datetime.date.today(), created_by=user,
@@ -267,4 +271,26 @@ class MobileLayoutTests(StaticLiveServerTestCase):
             page.locator(".me-out").scroll_into_view_if_needed()
             self.assertTrue(page.evaluate("""() => { const r = document.querySelector('.me-out').getBoundingClientRect();
                 return r.bottom <= innerHeight + 1 && r.top >= 0; }"""))
+            browser.close()
+
+    def test_filters_start_folded_on_a_phone_and_open_on_a_wide_screen(self):
+        is_open = "() => document.querySelector('details[data-phone-fold]').open"
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
+            context = browser.new_context(viewport=PHONES[0], service_workers="block")
+            context.add_cookies([{"name": "sessionid", "value": self.session, "url": self.live_server_url}])
+            page = context.new_page()
+            # no background calls: beside a page load they can lose the sign-in on the test server's in-memory database
+            page.route("**/*", lambda route: route.abort() if route.request.resource_type in ("fetch", "xhr", "ping")
+                       else route.continue_())
+            for name in ("dashboard", "complaints", "users"):
+                page.set_viewport_size(PHONES[0])
+                page.goto(self.live_server_url + reverse(name))
+                self.assertFalse(page.evaluate(is_open), name)
+                page.click("details[data-phone-fold] > summary")
+                self.assertTrue(page.evaluate(is_open), name)
+                self.assertEqual(page.evaluate(FIND_WIDE), [], f"{name}, filter open")
+                page.set_viewport_size({"width": 1200, "height": 800})
+                page.goto(self.live_server_url + reverse(name))
+                self.assertTrue(page.evaluate(is_open), name)
             browser.close()

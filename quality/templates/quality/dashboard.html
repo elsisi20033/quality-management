@@ -5,9 +5,7 @@
 <div class="page-head">
   <div><h1>لوحة المتابعة</h1>
     <p class="num">من {{ start|date:"j F Y" }} إلى {{ end|date:"j F Y" }}</p></div>
-  <div class="head-acts">{% if perm.targets.view %}<a class="btn ghost" href="{% url 'targets' %}{% if report != 'quality' %}?report={{ report }}{% endif %}">الأهداف</a>{% endif %}{% if perm.analysis.view %}<a class="btn ghost" href="{% url 'analysis' %}{% if report != 'quality' %}?report={{ report }}{% endif %}">تحليل البنود</a>{% endif %}
-{% if perm.general.edit %}<a class="btn ghost" href="{% url 'general_settings' %}?s=dashboard" title="ترتيب أجزاء اللوحة">ترتيب اللوحة</a>{% endif %}
-  <a class="btn ghost" href="{% url 'list' %}?from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}{% if branch %}&branch={{ branch }}{% endif %}{% if report != 'quality' %}&report={{ report }}{% endif %}">التقييمات والتقارير ←</a></div>
+  {% include "quality/dashboard/_acts.html" with where="desk-acts" %}
 </div>
 {% if server_alerts %}<a class="card srv-alert{% for a in server_alerts %}{% if a.level == 'bad' %} bad{% endif %}{% endfor %}" href="{% url 'server' %}">
   <b>🖥 الجهاز عليه ضغط:</b>
@@ -38,6 +36,7 @@
 </section>{% endif %}
 {% if perm.complaint.view %}{% url "complaint_dashboard" as cmp_tab %}{% endif %}{% include "quality/_report_tabs.html" with base="" %}
 
+<details class="phone-fold" data-phone-fold open><summary>الفلتر: {% for k, label in presets %}{% if preset == k %}{{ label }}{% endif %}{% endfor %} · {% for k, label in types %}{% if type == k %}{{ label }}{% endif %}{% endfor %}{% if not type %}كل الأنواع{% endif %} · {% for b in branch_choices %}{% if branch == b.pk|stringformat:"s" %}{{ b.name }}{% endif %}{% endfor %}{% if not branch %}كل الفروع{% endif %}</summary>
 <form class="card dash-filters" method="get">
   {% if report != "quality" %}<input type="hidden" name="report" value="{{ report }}">{% endif %}
   <div class="field"><label for="f-p">الفترة</label>
@@ -57,6 +56,7 @@
   <div class="acts"><button class="btn">عرض</button>{% if preset != default_preset or type or branch %}<a class="btn ghost" href="{% url 'dashboard' %}{% if report != 'quality' %}?report={{ report }}{% endif %}">مسح</a>{% endif %}</div>
 </form>
 <script>document.currentScript.previousElementSibling.classList.toggle('custom', {% if preset == "custom" %}true{% else %}false{% endif %});</script>
+</details>
 
 {% if not kpi.visits %}
 <div class="card empty mt-14">
@@ -70,4 +70,5 @@
   {% endfor %}
 </div>
 {% endif %}
+{% include "quality/dashboard/_acts.html" with where="phone-acts" %}
 {% endblock %}

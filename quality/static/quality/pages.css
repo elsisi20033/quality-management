@@ -426,6 +426,15 @@ tr.mx-row.moved .it-name::after{content:" ← اتنقل";color:var(--brand);fon
 .rtabs a small{font-size:11px;font-weight:600}
 .rtabs a.on{background:var(--brand);color:var(--on-brand)}
 .rtabs a:not(.on):hover{background:var(--brand-soft);color:var(--ink)}
+/* phone: the tabs share one line (they still wrap when there are too many to fit) */
+@media(max-width:720px){.rtabs{display:flex;gap:2px}.rtabs a{flex:1 1 auto;justify-content:center;gap:3px;min-height:44px;padding:6px 4px;font-size:12px;white-space:nowrap}
+  .rtabs a small{display:none}}
+@media(max-width:360px){.rtabs a{font-size:11px;padding:6px 2px;gap:2px}}
+/* the dashboard's links sit under the numbers on a phone, beside the title otherwise */
+.head-acts.phone-acts{display:none}
+@media(max-width:720px){.head-acts.desk-acts{display:none}.head-acts.phone-acts{display:flex;margin-top:14px}}
+/* users: the search stays in sight, the other filters fold under it */
+form.user-filters > .field:first-child,.user-filters > .user-more{grid-column:1/-1;min-width:0}
 .badge.maint{background:var(--maint-soft);color:var(--maint)}
 
 /* shift bar (supervisors): start/end the shift; while on shift the page sends the location (geo.js) */
