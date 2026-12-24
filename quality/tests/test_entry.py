@@ -17,7 +17,9 @@ from ..models import (
     ItemScope,
     LinePhoto,
     Profile,
+    ReportType,
 )
+from ..permissions import report_choices
 from .helpers import (  # noqa: F401  (run before / after this file's tests)
     TMP_MEDIA,
     LoggedIn,
@@ -298,13 +300,29 @@ class OfflineSyncTests(LoggedIn):
 class OfflineFormsListTests(TestCase):
     """Pages tell the phone which branch forms to keep for offline use (only for people who evaluate)."""
 
+    def test_a_new_report_and_the_pages_limit_reach_the_phone(self):
+        from ..models import SecuritySettings
+        self.client.force_login(User.objects.create_superuser("boss", "", "x"))
+        Branch.objects.create(name="البستان")
+        ReportType.objects.create(key="r77", name="فتح الفرع", order=9)
+        s = SecuritySettings.get()
+        s.hidden_pages_min = 60
+        s.save()
+        page = self.client.get(reverse("dashboard"))
+        self.assertContains(page, 'data-reports="quality,maintenance,visit,r77"')
+        self.assertContains(page, 'data-pages-min="60"')
+        ReportType.objects.filter(key="r77").first().delete()
+        self.assertNotContains(self.client.get(reverse("dashboard")), "r77")
+
     def test_forms_list_per_role(self):
         gom = Branch.objects.create(name="البستان")
         Branch.objects.create(name="مقفول", active=False)
         u = User.objects.create_user("insp", password="x")
         Profile.objects.create(user=u, role="inspector").branches.set([gom])
         self.client.force_login(u)
-        self.assertContains(self.client.get(reverse("dashboard")), f'data-forms="{gom.pk}"')
+        page = self.client.get(reverse("dashboard"))
+        self.assertContains(page, f'data-forms="{gom.pk}"')
+        self.assertContains(page, f'data-reports="{",".join(report_choices(u))}"')
         v = User.objects.create_user("view", password="x")
         Profile.objects.create(user=v, role="viewer")
         self.client.force_login(v)

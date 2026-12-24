@@ -22,26 +22,59 @@ self.addEventListener('activate', (event) => {
     .then(() => self.clients.claim()));
 });
 
-// one empty copy per branch and report (quality evaluation / weekly maintenance report)
+// one empty copy per branch and report, whatever the reports are. With no `report` in the address it is the
+// person's first report, as the server answers (views/entry_page.py).
 const COMPLAINT_FORM = '/complaints/new/';
+const evaluateKey = (branch, report) => '/evaluate/?branch=' + (branch || '') + (report ? '&report=' + encodeURIComponent(report) : '');
 function formKey(url) {
   const u = new URL(url, self.location.origin);
   if (u.pathname === COMPLAINT_FORM) return COMPLAINT_FORM;
-  const r = u.searchParams.get('report');
-  const kind = r === 'maintenance' || r === 'visit' ? '&report=' + r : '';
-  return '/evaluate/?branch=' + (u.searchParams.get('branch') || '') + kind;
+  return evaluateKey(u.searchParams.get('branch'), u.searchParams.get('report'));
 }
 
+// keeps the forms that are missing or older than `hours`, so a job that was cut off goes on where it stopped.
+// `limit`: the server makes a person wait after this many pages a minute («الحماية وسجل الدخول»): a third of it at once,
+// then a third of it a minute.
+async function cacheForms({ urls, wipe, hours, limit }) {
+  if (wipe) await caches.delete(FORMS_CACHE);
+  const cache = await caches.open(FORMS_CACHE);
+  const wanted = new Set(urls.map(formKey));
+  for (const req of await cache.keys()) {   // a report or a branch that is no longer this person's
+    const u = new URL(req.url);
+    if (!wanted.has(u.pathname + u.search)) await cache.delete(req);
+  }
+  let asked = 0;
+  for (const url of urls) {
+    const old = await cache.match(formKey(url));
+    if (old && Date.now() - Date.parse(old.headers.get('Date')) < hours * 3600 * 1000) continue;
+    asked += 1;
+    if (asked > limit / 3) await new Promise((next) => setTimeout(next, 180000 / limit));
+    const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });   // no connection: stops here
+    if (res.redirected || res.status === 429) return;   // signed out, or asked to wait: the next page goes on
+    if (res.ok) await cache.put(formKey(url), res);
+  }
+}
+
+// the kept form for this address; never another report's form in its place
+async function keptForm(url) {
+  const forms = await caches.open(FORMS_CACHE);
+  if (url.pathname === COMPLAINT_FORM) return forms.match(COMPLAINT_FORM);
+  const report = url.searchParams.get('report');
+  for (const branch of [url.searchParams.get('branch'), '']) {   // the branch isn't kept: the form to pick one
+    const hit = await forms.match(evaluateKey(branch, report));
+    if (hit) return hit;
+    const first = report && await forms.match(evaluateKey(branch, ''));   // the first report is kept without its name
+    if (first && (await first.clone().text()).includes('data-report="' + report + '"')) return first;
+  }
+  return undefined;
+}
+
+let formJobs = Promise.resolve();   // one job at a time
 self.addEventListener('message', (event) => {
   const msg = event.data || {};
   if (msg.type === 'cache-forms' && Array.isArray(msg.urls)) {
-    const start = msg.fresh ? caches.delete(FORMS_CACHE) : Promise.resolve();
-    event.waitUntil(start.then(() => caches.open(FORMS_CACHE)).then((cache) => Promise.allSettled(msg.urls.map(async (url) => {
-      const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
-      // only a real form page (not the login page after a lost session)
-      const path = new URL(res.url).pathname;
-      if (res.ok && !res.redirected && (path === '/evaluate/' || path === COMPLAINT_FORM)) await cache.put(formKey(url), res);
-    }))));
+    formJobs = formJobs.then(() => cacheForms(msg)).catch(() => {});
+    event.waitUntil(formJobs);
   } else if (msg.type === 'clear-forms') {
     event.waitUntil(caches.delete(FORMS_CACHE));
   }
@@ -92,15 +125,8 @@ self.addEventListener('fetch', (event) => {
     if (res.ok && url.pathname === '/login/') event.waitUntil(Promise.all([forgetVisits(), caches.delete(FORMS_CACHE)]));
     return res;
   }).catch(async () => {
-    const forms = await caches.open(FORMS_CACHE);
-    if (url.pathname === COMPLAINT_FORM) {
-      const hit = await forms.match(COMPLAINT_FORM);
-      if (hit) return hit;
-    }
-    if (url.pathname === '/evaluate/' || url.pathname === '/') {
-      const blank = url.pathname === '/evaluate/' ? formKey(new URL('/evaluate/?report=' + (url.searchParams.get('report') || ''), url)) : '/evaluate/?branch=';
-      const hit = (url.pathname === '/evaluate/' && await forms.match(formKey(url))) || await forms.match(blank)
-        || (url.searchParams.get('report') !== 'visit' && await forms.match('/evaluate/?branch='));
+    if ([COMPLAINT_FORM, '/evaluate/', '/'].includes(url.pathname)) {
+      const hit = await keptForm(url);
       if (hit) return hit;
     }
     return (await keptPage(url.pathname)) || offlinePage();
