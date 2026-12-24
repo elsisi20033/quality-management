@@ -204,31 +204,32 @@
   if ('serviceWorker' in navigator && window.isSecureContext && USER) {
     navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
     keepForms();
+    // a new version of the app starts with no copies: fill them now, not at the next page (which may have no connection)
+    if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', keepForms);
+    // ask the browser not to clear what is kept here when the phone runs low on space
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   }
 
-  // empty forms of this person's branches (and the new-complaint form for whoever records complaints), kept on
-  // the phone; refreshed every few hours («الإعدادات العامة»), when the list changes, or when a new app version started with an empty copy
+  // empty forms of every report this person fills in, for each of their branches (and the new-complaint form for
+  // whoever records complaints), kept on the phone. The service worker fetches only what is missing or older than
+  // some hours («الإعدادات العامة»); all of them when the reports or the branches change.
   async function keepForms() {
     const ids = (body.dataset.forms || '').split(',').filter(Boolean);
+    const reports = (body.dataset.reports || '').split(',').filter(Boolean);
     const complaints = body.dataset.complaintForm === '1';
-    if ((!ids.length && !complaints) || !navigator.onLine || !('caches' in window)) return;
+    if ((!ids.length && !complaints) || !navigator.onLine) return;
     const reg = await navigator.serviceWorker.ready;
     if (!reg.active) return;
-    const urls = ids.length ? ['/evaluate/?blank=1', ...ids.map((id) => '/evaluate/?branch=' + id + '&blank=1'),
-                               '/evaluate/?report=maintenance&blank=1',
-                               ...ids.map((id) => '/evaluate/?report=maintenance&branch=' + id + '&blank=1')] : [];
+    // the first report is the one the server opens when the address names none
+    const urls = ids.length ? reports.flatMap((r, i) => ['', ...ids].map((id) =>
+      '/evaluate/?blank=1' + (i ? '&report=' + encodeURIComponent(r) : '') + (id ? '&branch=' + id : ''))) : [];
     if (complaints) urls.push('/complaints/new/');
-    const stamp = USER + '|' + ids.join(',') + (complaints ? '|c' : '');
-    let have = 0;
-    const name = (await caches.keys()).find((k) => k.startsWith('qa-forms-'));
-    if (name) have = (await (await caches.open(name)).keys()).length;
-    let last = {};
-    try { last = JSON.parse(localStorage.getItem('qa-forms') || '{}'); } catch (e) { /* ignore */ }
-    const fresh = last.stamp === stamp && Date.now() - (last.at || 0) < Number(body.dataset.keepHours || 6) * 3600 * 1000 && have >= urls.length;
-    if (fresh) return;
-    // `fresh`: the copies there are another person's, or older branches
-    reg.active.postMessage({ type: 'cache-forms', urls, fresh: last.stamp !== stamp });
-    try { localStorage.setItem('qa-forms', JSON.stringify({ stamp, at: Date.now() })); } catch (e) { /* ignore */ }
+    const stamp = USER + '|' + ids.join(',') + '|' + reports.join(',') + (complaints ? '|c' : '');
+    let last = '';
+    try { last = JSON.parse(localStorage.getItem('qa-forms') || '{}').stamp || ''; } catch (e) { /* ignore */ }
+    reg.active.postMessage({ type: 'cache-forms', urls, wipe: !last.startsWith(USER + '|'),   // another person's copies
+      hours: last === stamp ? Number(body.dataset.keepHours || 6) : 0, limit: Number(body.dataset.pagesMin || 120) });
+    try { localStorage.setItem('qa-forms', JSON.stringify({ stamp })); } catch (e) { /* ignore */ }
   }
 
   // leaving: forget this user's empty forms and unfinished complaints (they hold a customer's phone and photos);
