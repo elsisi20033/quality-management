@@ -28,6 +28,11 @@ class ResourceSample(models.Model):
         ordering = ["at"]
 
 
+class ClockBeat(models.Model):
+    """When the service that does the timed work did its last round (quality/clock.py). One row."""
+    at = models.DateTimeField()
+
+
 class AuditEntry(models.Model):
     """«سجل النظام»: one change to the system's setup or people (not inside a report; that's EvaluationChange):
     who added / changed / deleted what, when, and what each field was before and after. Written by quality/audit.py."""

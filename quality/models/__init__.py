@@ -68,7 +68,7 @@ from .complaints import (
 from .complaint_depts import ComplaintDeptAction, ComplaintReply
 from .general import GeneralSettings
 from .exports import EXPORT_FORMATS, EXPORT_STATUSES, export_path, ReportExport, _delete_export_file
-from .system import ResourceSample, AuditEntry, SecuritySettings, LoginEvent, PageHit, BlockedIP
+from .system import ResourceSample, ClockBeat, AuditEntry, SecuritySettings, LoginEvent, PageHit, BlockedIP
 from .errors import AppError
 from .builder import SavedReport
 from .deleted import DeletedRecord

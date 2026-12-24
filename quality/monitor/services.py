@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 
 from django.db import connection
+from django.utils.timesince import timesince
 
 from .machine import _read, level
 from .storage import backups_dir
@@ -28,6 +29,16 @@ def _services():
     return out
 
 
+def _clock():
+    """The service of the timed work (quality/clock.py). Without it the pages do that work: late, not lost."""
+    from .. import clock
+    at, name = clock.last_beat(), "المهام التلقائية"
+    if clock.running():
+        return {"name": name, "ok": True, "detail": "شغّالة كل دقيقة"}
+    detail = f"واقفة من {timesince(at)}" if at else "مش شغّالة لوحدها"
+    return {"name": name, "ok": False, "level": "mid", "detail": detail + "، بتشتغل لما حد يفتح صفحة"}
+
+
 def services():
     out = [{"name": "التطبيق (web)", "ok": True, "detail": "شغّال"}]
     t = time.monotonic()
@@ -46,6 +57,7 @@ def services():
             out.append({"name": label, "ok": True, "detail": f"بترد ({round((time.monotonic() - t) * 1000)} ms)"})
         except OSError:
             out.append({"name": label, "ok": False, "detail": "مش بترد"})
+    out.append(_clock())
     for s in out:
         s.setdefault("level", "good" if s["ok"] else "bad")
     return out
