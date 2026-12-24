@@ -1,0 +1,50 @@
+# «Rollback»: puts back the version that ran before the last deploy, in about a minute (its image is kept on the
+# server, nothing is built). By hand: Actions -> Rollback -> Run workflow (works from the GitHub phone app too).
+# Pressing it again goes back one more version; up to 3 are kept. The data stays as it is.
+#
+# When the newer version changed the database's tables it stops and names the files; after someone reviewed them, run
+# it again with «reviewed» ticked. Uses the same secrets as deploy.yml; the work is in deploy/versions.sh.
+name: Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      env:
+        description: "Which one goes back"
+        type: choice
+        options: [staging, prod]
+        default: staging
+      reviewed:
+        description: "The database changes were reviewed: go back anyway"
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy   # never beside a deploy
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ inputs.env }}
+    steps:
+      - name: SSH setup
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d "$RUNNER_TEMP/ssh"
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/ssh/deploy_key" && chmod 600 "$RUNNER_TEMP/ssh/deploy_key"
+          printf '%s\n' "$KNOWN" > "$RUNNER_TEMP/ssh/known_hosts"
+      - name: Back to the version before
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER_: ${{ secrets.DEPLOY_USER }}
+          TARGET: ${{ inputs.env }}
+          REVIEWED: ${{ inputs.reviewed && 'reviewed' || '' }}
+        run: |
+          ssh -i "$RUNNER_TEMP/ssh/deploy_key" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$RUNNER_TEMP/ssh/known_hosts" "$USER_@$HOST" "$TARGET rollback $REVIEWED"

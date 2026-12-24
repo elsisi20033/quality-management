@@ -61,6 +61,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: The server's scripts can be read
+        run: for f in deploy/*.sh; do bash -n "$f" || exit 1; done
       - run: docker build -t quality-app:ci .
       - name: Image starts and imports Django
         run: docker run --rm -e DJANGO_SECRET_KEY=ci-only-not-secret -e DJANGO_DB_ENGINE=sqlite -e DJANGO_DB_PATH=/tmp/ci.sqlite3 quality-app:ci python manage.py check
