@@ -158,15 +158,15 @@ class Evaluation(models.Model):
 
     def clashes(self, date=None, night=None):
         """Another live report this one can't sit beside on `date` (same branch and report: same day, same week
-        for a weekly report, same day and same person for a report kept per person; a quality visit: same day
-        and both by day or both at night)."""
+        for a weekly report, whoever made it; same day and same person for a report kept per person; a quality
+        visit: same day and both by day or both at night)."""
         date = date or self.date
         qs = Evaluation.objects.filter(branch_id=self.branch_id, kind=self.kind).exclude(pk=self.pk)
         if night is None:
             night = self.night
         if self.kind == "quality":   # a quality visit: one by day and one at night
             qs = qs.filter(night=night)
-        if self.rtype.per_person or self.rtype.by_chain:
+        if self.rtype.per_person:
             qs = qs.filter(created_by_id=self.created_by_id)
         if self.rtype.weekly:
             return qs.filter(week_start=week_start(date)).first()
