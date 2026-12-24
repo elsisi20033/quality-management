@@ -112,6 +112,7 @@ class SecuritySettings(models.Model):
     login_ip_limit = _num("أقصى محاولات غلط من نفس العنوان", 100, 10, 10000)
     keep_logins_days = _num("سجل الدخول يتشال بعد (يوم)", 365, 30, 3650)
     mcp_per_minute = _num("طلبات Claude لكل ربط في الدقيقة", 120, 10, 5000)
+    api_per_minute = _num("طلبات كل مفتاح API في الدقيقة", 120, 10, 5000)
     push_devices = _num("أقصى عدد موبايلات عليها إشعارات للحساب الواحد", 10, 1, 50)
     keep_hits_days = _num("سجل الصفحات يتشال بعد (يوم)", 14, 1, 365)
     updated_at = models.DateTimeField(auto_now=True)

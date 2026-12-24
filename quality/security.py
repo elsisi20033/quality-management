@@ -362,7 +362,7 @@ class SecurityForm(forms.ModelForm):
     ADVANCED = ["slow_wait_seconds", "burst_pages", "burst_seconds", "burst2_pages", "burst2_seconds", "same_page_count",
                 "same_page_seconds", "idle_gap", "periodic_visits", "periodic_min", "periodic_max", "periodic_slack",
                 "periodic_slack_pct", "hidden_pages_min", "scan_404_count", "scan_404_seconds", "scan_block_hours", "login_window_min",
-                "login_user_limit", "login_ip_limit", "mcp_per_minute", "push_devices", "keep_hits_days",
+                "login_user_limit", "login_ip_limit", "mcp_per_minute", "api_per_minute", "push_devices", "keep_hits_days",
                 "keep_logins_days"]
 
     class Meta:
