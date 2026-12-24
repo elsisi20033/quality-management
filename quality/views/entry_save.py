@@ -1,7 +1,7 @@
 """Saving a report: its ratings, notes, readings and photos, what to answer the phone, and the history of what
 changed."""
 from django.contrib import messages
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Count
 from django.http import JsonResponse
 from django.shortcuts import redirect
@@ -10,12 +10,14 @@ from django.utils import timezone
 
 from .. import claims, workflow
 from ..models import (
+    Branch,
     Evaluation,
     EvaluationChange,
     EvaluationLine,
     LinePhoto,
     SubmissionReceipt,
     is_night_time,
+    rtype,
 )
 from ..tracking import parse_point
 from .entry_form import _existing, _lock_state
@@ -43,6 +45,10 @@ def _save_entry(request, branch, date, items, ratings, item_notes, new_photos, d
                 raise _LockedMeanwhile(evaluation)
         created = evaluation is None
         if created:
+            # two people saving at the same moment: one at a time per branch, and the second finds the first's report
+            Branch.objects.select_for_update().get(pk=branch.pk)
+            if _taken(branch, date, report, request.user, night):
+                raise IntegrityError("this report was already made for this branch and period")
             evaluation = Evaluation.objects.create(branch=branch, date=date, kind=report, created_by=request.user,
                                                    night=bool(night))
         before = _snapshot(evaluation)
@@ -114,6 +120,18 @@ def _posted_target(request, branch, date, report):
         if existing is not None:
             night = existing.night
     return existing, night
+
+
+def _taken(branch, date, report, user, night=None):
+    """Whether a new report here would be the second one of its day / week (see Evaluation.clashes)."""
+    return Evaluation(branch=branch, date=date, kind=report, created_by=user, night=bool(night)).clashes() is not None
+
+
+def _taken_text(branch, report):
+    """Says it was made, but not by whom or what's in it: a colleague's report may be hidden from this person."""
+    rt = rtype(report)
+    when, limit = ("في الأسبوع ده", "الأسبوع") if rt.weekly else ("في اليوم ده", "اليوم")
+    return f"«{rt.name}» اتعمل قبل كده لفرع «{branch.name}» {when}، وبيتعمل مرة واحدة بس في {limit}."
 
 
 def _night_clash_text(night):
