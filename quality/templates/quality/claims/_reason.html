@@ -1,5 +1,5 @@
 {# A step that needs a written reason, folded behind its button: `do` its name, `title`, the reason's `label`, `send`. #}
 <details><summary class="btn ghost danger">{{ title }}</summary>
-  <form method="post" action="{% url 'claim_act' c.pk %}">{% csrf_token %}<input type="hidden" name="do" value="{{ do }}">
-    <div class="field"><label for="c-{{ do }}">{{ label }} *</label><textarea class="input" id="c-{{ do }}" name="reason" rows="2" required></textarea></div>
+  <form method="post" action="{% url 'claim_act' c.pk %}">{% csrf_token %}<input type="hidden" name="do" value="{{ do }}">{% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+    <div class="field"><label for="c-{{ do }}-{{ c.pk }}">{{ label }} *</label><textarea class="input" id="c-{{ do }}-{{ c.pk }}" name="reason" rows="2" required></textarea></div>
     <button class="btn">{{ send }}</button></form></details>

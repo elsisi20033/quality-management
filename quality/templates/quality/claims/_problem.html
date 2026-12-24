@@ -1,0 +1,42 @@
+{% comment %}One problem of «بلاغ جديد» (`p`: claims/form_problem.py). A `data-for` part shows only for those kinds, and
+claims-form.js switches it off for the others so it isn't sent.{% endcomment %}
+{% with x=p.prefix d=p.d %}
+<details class="card clm-prob" data-problem open>
+  <summary><b><bdi class="num" data-no>{{ forloop.counter|default:1 }}</bdi> · <span data-title>{{ p.title|default:"مشكلة جديدة" }}</span></b></summary>
+  <input type="hidden" name="row" value="{{ p.n }}">
+  {% if p.errors %}<div class="note-box forced clm-same" role="alert">{% for e in p.errors %}<div>⚠️ {{ e }}</div>{% endfor %}</div>{% endif %}
+  {% if p.same %}<div class="note-box forced clm-same" role="alert"><b>فيه بلاغ مفتوح لنفس الحاجة:</b>
+    {% for c in p.same %}<a href="{% url 'claim_detail' c.pk %}">{{ c.equipment }}: {{ c.problem|truncatechars:80 }} (<bdi class="num">{{ c.opened_at|date:"j/n" }}</bdi>)</a>{% endfor %}
+    <label class="chip-chk"><input type="checkbox" name="{{ x }}same_ok" value="1"> دي مشكلة تانية، ابعته برضه</label></div>{% endif %}
+  {% if kinds|length > 1 %}<div class="field"><span class="lbl-t">المشكلة تبع إيه؟ *</span>
+    <div class="chips cmp-pick">{% for code, label, icon in kinds %}<label class="chip-chk"><input type="radio" name="{{ x }}kind" value="{{ code }}" data-kind{% if code == p.kind %} checked{% endif %}> <span>{{ icon }} {{ label }}</span></label>{% endfor %}</div></div>
+  {% else %}<input type="hidden" name="{{ x }}kind" value="{{ p.kind }}" data-kind>{% endif %}
+  <fieldset class="plain" data-for="maintenance operations"{% if p.is_staff %} hidden disabled{% endif %}>
+    <div class="field"><label for="{{ x }}eq"><span data-for="maintenance"{% if p.kind != "maintenance" %} hidden{% endif %}>المعدة أو المكان</span><span data-for="operations"{% if p.kind != "operations" %} hidden{% endif %}>الموضوع أو الصنف</span> *</label>
+      <input class="input" id="{{ x }}eq" name="{{ x }}equipment" maxlength="120" value="{{ d.equipment }}" data-eq required></div>
+  </fieldset>
+  <fieldset class="plain" data-for="staff"{% if not p.is_staff %} hidden disabled{% endif %}>
+    {% if staff_problems %}<div class="field"><span class="lbl-t">نوع المشكلة *</span>
+      <div class="chips cmp-pick">{% for t in staff_problems %}<label class="chip-chk"><input type="radio" name="{{ x }}staff_type" value="{{ t.pk }}" required{% if d.staff_type == t.pk|stringformat:"s" %} checked{% endif %}> <span>{{ t.name }}</span></label>{% endfor %}</div></div>{% endif %}
+    <div class="field"><label for="{{ x }}job">الوظيفة *</label><input class="input" id="{{ x }}job" name="{{ x }}job" maxlength="70" value="{{ d.job }}" placeholder="مثلاً: شيف" data-eq required></div>
+    <div class="clm-two"><div class="field"><label for="{{ x }}cnt">العدد المطلوب</label><input class="input num" type="number" min="1" max="999" inputmode="numeric" id="{{ x }}cnt" name="{{ x }}count" value="{{ d.count }}"></div>
+      <div class="field"><label for="{{ x }}sh">الشيفت</label><input class="input" id="{{ x }}sh" name="{{ x }}shift" maxlength="40" value="{{ d.shift }}"></div></div>
+  </fieldset>
+  <div class="field"><label for="{{ x }}pr">المشكلة *</label>
+    <textarea class="input" id="{{ x }}pr" name="{{ x }}problem" rows="3" placeholder="إيه اللي بيحصل بالظبط، ومن إمتى؟" required>{{ d.problem }}</textarea></div>
+  {% if urgencies %}<div class="field"><span class="lbl-t">الاستعجال *</span>
+    <div class="chips cmp-pick">{% for u in urgencies %}<label class="chip-chk"><input type="radio" name="{{ x }}urgency" value="{{ u.pk }}" required{% if d.urgency == u.pk|stringformat:"s" %} checked{% endif %}> <span>{{ u.name }} <small class="muted">(رد خلال <bdi class="num">{{ u.hours }}</bdi> ساعة)</small></span></label>{% endfor %}</div></div>{% endif %}
+  {% if departments %}<fieldset class="plain" data-for="operations"{% if p.kind != "operations" %} hidden disabled{% endif %}><div class="field"><span class="lbl-t">تفتكر تبع أنهي إدارة؟</span>
+    <div class="chips cmp-pick">{% for t in departments %}<label class="chip-chk"><input type="radio" name="{{ x }}suggested" value="{{ t.pk }}"{% if d.suggested == t.pk|stringformat:"s" %} checked{% endif %}> <span>{{ t }}</span></label>{% endfor %}</div>
+    <small class="muted">اقتراح بس، واللي بيوافق هو اللي بيحدد.</small></div></fieldset>{% endif %}
+  {% if not s.quality_decides %}<fieldset class="plain" data-for="maintenance operations"{% if p.is_staff %} hidden disabled{% endif %}><div class="field"><label for="{{ x }}it">البند المتأثر في التقييم</label>
+    <select class="input" id="{{ x }}it" name="{{ x }}item"><option value="">مش عارف / مش موجود</option>
+      {% for title, items in groups %}<optgroup label="{{ title }}">{% for i in items %}<option value="{{ i.pk }}"{% if d.item == i.pk|stringformat:"s" %} selected{% endif %}>{{ i.name|truncatechars:90 }}</option>{% endfor %}</optgroup>{% endfor %}</select>
+    <small class="muted">لو حددته، المشرف هيشوف البلاغ جنب البند ده في الزيارة.</small></div></fieldset>{% endif %}
+  <div class="field"><label for="{{ x }}in">التصرف المؤقت لحد الحل</label>
+    <textarea class="input" id="{{ x }}in" name="{{ x }}interim" rows="2">{{ d.interim }}</textarea></div>
+  <div class="field"><span class="lbl-t">صور المشكلة{% if s.need_photo %}<span data-for="maintenance operations"{% if p.is_staff %} hidden{% endif %}> *</span>{% endif %} (لحد <bdi class="num">{{ s.max_photos }}</bdi>)</span>
+    <div class="thumbs">{% include "quality/_photo_picker.html" with name=p.photos_name input_id="" max=s.max_photos %}</div></div>
+  <p class="note-box clm-private" data-for="staff"{% if not p.is_staff %} hidden{% endif %}>🔒 بلاغ العمالة بيشوفه الفرع، واللي بيوافق، والموارد البشرية بس.</p>
+  <button type="button" class="btn ghost danger sm" data-remove hidden>شيل المشكلة دي</button>
+</details>{% endwith %}

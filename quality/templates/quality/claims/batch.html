@@ -1,0 +1,19 @@
+{% extends "quality/base.html" %}
+{% load quality_tags %}
+{% comment %}The claims a branch sent together (claims/batch_page.py).{% endcomment %}
+{% block title %}بلاغ مجمع | إدارة الجودة{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'claims.css' %}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>بلاغ مجمع <bdi class="num">#{{ batch.pk }}</bdi></h1><p>{{ batch.branch.name }} · اتفتح <bdi class="num">{{ batch.opened_at|date:"Y-m-d H:i" }}</bdi> · {{ claims.0.opener }}</p></div>
+  <a class="btn ghost" href="{% url 'claims' %}">← كل البلاغات</a>
+</div>
+<section class="card">
+  <div class="clm-badges"><b>اتقفل <bdi class="num">{{ over }}</bdi> من <bdi class="num">{{ claims|length }}</bdi></b>{% if late %}<span class="badge g-bad">متأخر <bdi class="num">{{ late }}</bdi></span>{% endif %}</div>
+  <div class="clm-bar" role="progressbar" aria-label="اللي اتقفل" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ pct }}"><span style="width:{{ pct }}%"></span></div>
+</section>
+{% if mine %}<section class="card clm-do"><div class="card-title">مستني موافقتك <span class="badge num">{{ mine|length }}</span></div>
+  {% include "quality/claims/_batch_decide.html" %}</section>{% endif %}
+<section class="card"><div class="card-title">المشاكل</div>
+  {% for c in claims %}{% include "quality/claims/_follow.html" %}{% endfor %}</section>
+{% endblock %}

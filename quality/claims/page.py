@@ -8,7 +8,7 @@ from ..models import Branch, Claim, ClaimSettings, Evaluation
 from ..permissions import allowed_branches, can, require, scope_reports
 from .buttons import actions
 from .charge import charge_departments, item_groups
-from .common import may_confirm, may_work, ready_kinds, route_departments, visible, workable
+from .common import departments_for, may_confirm, may_work, ready_kinds, visible, workable
 from .who_agrees import _agrees, approvers, how_many
 from .who_charges import _charges, chargeable, chargers, waits_for_quality
 from .others import open_items
@@ -50,7 +50,7 @@ def claims_list(request):
         "rows": _in_tab(mine, tab)[:MOST_ROWS], "tab": tab, "branch": branch, "branches": branches, "kind": kind,
         "kinds": Claim.KINDS,
         "tabs": [(key, label, _in_tab(mine, key).count()) for key, label in tabs],
-        "others": open_items(request.user, branch) if tab == "open" and kind != "operations" else [],
+        "others": open_items(request.user, branch) if tab == "open" and kind in ("", "maintenance") else [],
         "ready": ready_kinds()})
 
 
@@ -64,14 +64,14 @@ def claim_detail(request, pk):
         "c": claim, "events": claim.events.select_related("user"),
         "before": [p for p in photos if not p.after], "after": [p for p in photos if p.after],
         "visits": seen.select_related("branch"),   # where the supervisor found the same problem
-        "may": may, "departments": route_departments() if "route" in may else [],
+        "may": may, "departments": departments_for(claim) if "route" in may else [],
         "waits_for": approvers(claim) if claim.state == "approve" else [],
         "charge_groups": item_groups(claim.branch) if "charge" in may else [],
         "charge_departments": charge_departments() if "charge" in may else [],
         "quality": chargers(claim) if waits_for_quality(claim) else [],
         "can_delete": can(request.user, "claim.delete"),
         "max_photos": ClaimSettings.get().max_photos, "today": timezone.localdate(),
-        "others": [] if claim.is_ops or not may_work(request.user, claim) else open_items(request.user, claim.branch)})
+        "others": [] if not claim.is_maintenance or not may_work(request.user, claim) else open_items(request.user, claim.branch)})
 
 
 @require_POST

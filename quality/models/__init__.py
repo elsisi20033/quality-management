@@ -48,7 +48,8 @@ from .approval import (
 from .owned import DeptAction
 from .planning import PlannedVisit, Target
 from .early import EarlySettings, EarlyWarning
-from .claims import Claim, ClaimEvent, ClaimPhoto, ClaimSettings, ClaimUrgency
+from .claims import (Claim, ClaimBatch, ClaimEvent, ClaimPhoto, ClaimPolicy, ClaimSettings, ClaimStaffProblem,
+                     ClaimUrgency)
 from .periodic import (
     DigestSettings, digest_path, WeeklyDigest, _delete_digest_file, _monthly_roles, _monthly_branch_roles,
     MonthlySettings, monthly_path, MonthlyReport, _delete_monthly_file, MonthlySummary,

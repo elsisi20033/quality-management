@@ -141,7 +141,7 @@ class ChargeSettingsTests(ChargeSetup):
         ClaimSettings.objects.update(quality_decides=False)
         self.client.force_login(self.bm)
         form = reverse("claim_new") + f"?branch={self.branch.pk}"
-        self.assertContains(self.client.get(form), 'name="item"')
+        self.assertContains(self.client.get(form), 'name="p0-item"')
         self.post_claim()
         c = Claim.objects.get()
         self.assertEqual((c.item, self.notes(self.qm)), (self.a, []))
@@ -149,7 +149,7 @@ class ChargeSettingsTests(ChargeSetup):
         self.assertEqual(c.charge, "")
         ClaimSettings.objects.update(quality_decides=True)
         self.client.force_login(self.bm)
-        self.assertNotContains(self.client.get(form), 'name="item"')
+        self.assertNotContains(self.client.get(form), 'name="p0-item"')
 
     def test_not_asked_when_the_score_never_moves(self):
         ClaimSettings.objects.update(score_on=False)

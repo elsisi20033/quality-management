@@ -38,8 +38,9 @@ def people(claim, codes):
     found = alerts.job_people(codes)   # their branches are checked below
     if "workers" in codes:
         found += _workers(claim)
-    if "approver" in codes and claim.is_ops:
-        found += approvers(claim)
+    if "approver" in codes and claim.policy.approve:
+        found += [u for u in approvers(claim)   # the admins stand in only while it really waits for someone
+                  if claim.state == "approve" or role_of(u) != "admin"]
     if "quality" in codes:
         found += chargers(claim)
     if "charged" in codes:
@@ -71,8 +72,21 @@ def tell(claim, code, skip=None, **values):
     """Send the alert `code` about `claim` to whoever its settings say (nobody when it is switched off)."""
     values = {"الفرع": claim.branch.name, "المعدة": claim.equipment, "المشكلة": claim.problem[:100],
               "الاستعجال": claim.urgency_name, "الميعاد": when(claim), "الحالة": claim.state_label,
-              "الجهة": claim.side, "صاحب البلاغ": claim.opener, **values}
+              "الجهة": claim.side, "النوع": claim.get_kind_display(), "صاحب البلاغ": claim.opener, **values}
     text = alerts.text(f"claims.{code}", **values)
     if text:
         workflow.notify(people(claim, alerts.who(f"claims.{code}")), text, reverse("claim_detail", args=[claim.pk]),
                         skip=skip)
+
+
+def tell_batch(batch, claims, skip=None):
+    """One alert per person about the claims of `batch` that wait for approval, naming only the ones they may see."""
+    theirs = {}
+    for claim in claims:
+        for user in people(claim, alerts.who("claims.approve_batch")):
+            theirs.setdefault(user, []).append(claim)
+    for user, mine in theirs.items():
+        text = alerts.text("claims.approve_batch", الفرع=batch.branch.name, العدد=ltr(len(mine)),
+                           المشاكل="، ".join(c.equipment for c in mine)[:200], **{"صاحب البلاغ": mine[0].opener})
+        if text:
+            workflow.notify([user], text, reverse("claim_batch", args=[batch.pk]), skip=skip)

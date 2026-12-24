@@ -8,6 +8,7 @@ its follow-up board, and «إعدادات الاعتماد». The steps themselv
   photo, the owner and date of all items)
 - approvals_page.py: the «الاعتماد» page, the follow-up board per branch / manager and the month's numbers
 - dept_part.py: the departments' items on the «الاعتماد» page (what waits, the list, the numbers, «لكل إدارة»)
+- claims_part.py: the claims («البلاغات») on the «الاعتماد» page, a tab for each kind
 - settings_page.py: «إعدادات الاعتماد»: the form, reading it and saving it
 - settings_steps.py: how that page is laid out: the steps, their one-line summaries and «اختيارات أكتر»
 
@@ -19,7 +20,7 @@ from .capa_item import (
     capa_item_save, capa_photo_add, capa_shared, capa_late_photo,
 )
 from .approvals_page import _approves, approvals, BOARD_PERIODS, _sees_board, _capa_board, _month_stats
-from . import dept_part
+from . import claims_part, dept_part
 from .settings_page import (
     ROUTING_FIELDS, MAX_STEPS, PolicyForm, _jobs, _audiences, _routing, approval_settings,
 )

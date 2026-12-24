@@ -38,6 +38,7 @@ PAGES = {
     "claims": "بيتصفح البلاغات",
     "claim_new": "بيفتح بلاغ جديد",
     "claim_detail": "بيشوف بلاغ",
+    "claim_batch": "بيشوف بلاغ مجمع",
     "digests": "في التقرير الأسبوعي",
     "digest_file": "بيقرا التقرير الأسبوعي",
     "monthly": "في التقرير الشهري",
@@ -79,6 +80,7 @@ PAGES = {
     "complaint_settings": "في إعدادات الشكاوى",
     "early_settings": "في إعدادات الإنذار المبكر",
     "claim_settings": "في إعدادات البلاغات",
+    "claim_policy": "في خطوات اعتماد البلاغات",
     "supplier_data": "في إعدادات الموردين",
     "targets": "في أهداف الفروع والأقسام",
     "security": "في إعدادات الأمان",
@@ -110,7 +112,7 @@ ACTIONS = {
     "complaint_delete", "complaint_photo_delete", "complaint_video_delete",
     "complaint_lookup",   # the complaint form asks it for the customer's earlier complaints
     "supplier_delete", "user_delete", "user_toggle", "user_invite", "job_delete",
-    "claim_act", "claim_delete",   # a claim's buttons: maintenance's answer, the branch's confirmation, deleting it
+    "claim_act", "claim_batch_act", "claim_delete",   # a claim's buttons: approving, maintenance's answer, the branch's confirmation, deleting it
     "department_delete",
     "department_boards",   # sends the person to their department's board
     # notifications and phone alerts

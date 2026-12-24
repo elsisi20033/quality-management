@@ -7,7 +7,7 @@
   <div><h1>خطوات الاعتماد</h1>
     {% if pol.updated_by %}<p class="muted">آخر تعديل: {{ pol.updated_by.first_name|default:pol.updated_by.username }} <bdi class="num">{{ pol.updated_at|date:"Y-m-d H:i" }}</bdi></p>{% endif %}</div>
 </div>
-<nav class="rtabs" aria-label="نوع التقرير">{% for k, label, on in kinds %}<a class="{% if k == kind %}on{% endif %}" href="?report={{ k }}">{{ label }} <small>{% if on %}شغال{% else %}مقفول{% endif %}</small></a>{% endfor %}</nav>
+<nav class="rtabs" aria-label="نوع التقرير">{% for k, label, on in kinds %}<a class="{% if k == kind %}on{% endif %}" href="?report={{ k }}">{{ label }} <small>{% if on %}شغال{% else %}مقفول{% endif %}</small></a>{% endfor %}{% include "quality/claims/_policy_tabs.html" with kind="" %}</nav>
 {% if form.errors or errors %}<div class="note-box forced">⚠️ متحفظش: {% if errors %}{{ errors|join:" · " }}{% else %}فيه حاجات محتاجة تتصلّح تحت.{% endif %}</div>{% endif %}
 
 <form method="post" class="pol-form" novalidate>{% csrf_token %}<input type="hidden" name="routing" value="1"><input type="hidden" name="report" value="{{ kind }}">

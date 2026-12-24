@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from .. import claims, owned
 from ..deleted import for_good
-from ..models import (AlertSetting, ApprovalPolicy, Claim, ClaimEvent, ClaimSettings, ClaimUrgency, CorrectiveAction,
+from ..models import (AlertSetting, ApprovalPolicy, Claim, ClaimEvent, ClaimPolicy, ClaimSettings, ClaimStaffProblem, ClaimUrgency, CorrectiveAction,
                       Department, DeptAction, EvaluationLine, ItemScope, Role)
 from .helpers import ApprovalSetup, _jpeg, setUpModule, tearDownModule  # noqa: F401
 
@@ -32,7 +32,7 @@ class ClaimSetup(ApprovalSetup):
     def make_claim(self, days_ago=3, item=None, **fields):
         """A claim opened some days before the visit (ApprovalSetup's visit is yesterday's)."""
         c = claims.open_claim(self.bm, self.branch, equipment=fields.pop("equipment", "ثلاجة العرض"),
-                              problem="مش بتسقّع", item=item or self.a, urgency=self.urgent, **fields)
+                              problem="مش بتسقّع", item=item or self.a, urgency=fields.pop("urgency", self.urgent), **fields)
         c.opened_at = timezone.now() - datetime.timedelta(days=days_ago)
         c.save()
         return c
@@ -88,7 +88,7 @@ class ClaimStepsTests(ClaimSetup):
         self.act(c, self.bm, do="confirm")
         self.assertEqual(c.state, "closed")
         self.assertIsNotNone(c.closed_at)
-        self.assertEqual(c.events.count(), 6)
+        self.assertEqual(c.events.count(), 7)   # with «عاجل: راح للإدارة من غير ما يستنى الاعتماد»
         self.assertContains(self.client.get(reverse("claim_detail", args=[c.pk])), "الكمبروسر جاي")
 
     def test_a_repair_date_is_needed_until_it_is_fixed(self):
@@ -177,7 +177,7 @@ class LateClaimTests(ClaimSetup):
         self.assertIn("🚨", self.notes(self.sector)[0])
 
     def test_the_hours_come_from_the_settings(self):
-        ClaimSettings.objects.update(escalate_hours=2)
+        ClaimPolicy.objects.filter(kind="maintenance").update(escalate_hours=2)
         ClaimUrgency.objects.filter(pk=self.urgent.pk).update(hours=1)
         self.urgent.refresh_from_db()
         c = self.make_claim()
@@ -356,17 +356,23 @@ class ClaimSettingsTests(ClaimSetup):
         page = self.client.get(reverse("claim_settings"))
         form, urgencies = page.context["form"], page.context["urgencies"]
         data = {"enabled": "on", "department": self.dept.pk, "score_on": "on", "kinds": ["quality"],
-                "max_photos": 3, "approve_hours": 12, "evidence_days": 10, "escalate_hours": 5}
+                "max_photos": 3, "max_problems": 4, "evidence_days": 10}
         self.assertEqual(set(form.fields) - set(data), {"need_photo", "working_days", "evidence_item", "ops_on", "ops_score_on",
+                                                        "staff_on", "hr_department",
                                                         "quality_decides",
                                                         "ops_departments"})
         data.update({"u-TOTAL_FORMS": urgencies.total_form_count(), "u-INITIAL_FORMS": urgencies.initial_form_count()})
         for i, u in enumerate(ClaimUrgency.objects.all()):
             data.update({f"u-{i}-id": u.pk, f"u-{i}-name": u.name, f"u-{i}-hours": 9, f"u-{i}-tone": u.tone,
                          f"u-{i}-active": "on"})
+        problems = page.context["problems"]
+        data.update({"p-TOTAL_FORMS": problems.total_form_count(), "p-INITIAL_FORMS": problems.initial_form_count()})
+        for i, row in enumerate(ClaimStaffProblem.objects.all()):
+            data.update({f"p-{i}-id": row.pk, f"p-{i}-name": row.name, f"p-{i}-order": i, f"p-{i}-active": "on"})
+        data.update({"p-5-order": 0, "p-5-active": "on"})   # the empty row, as the page sends it
         data.update({"u-3-name": "ممكن يستنى", "u-3-hours": 200, "u-3-tone": "good", "u-3-active": "on"})
         self.assertRedirects(self.client.post(reverse("claim_settings"), data), reverse("claim_settings"))
-        self.assertEqual((ClaimSettings.get().escalate_hours, ClaimSettings.get().kinds), (5, ["quality"]))
+        self.assertEqual((ClaimSettings.get().max_problems, ClaimSettings.get().kinds), (4, ["quality"]))
         self.assertEqual(sorted(ClaimUrgency.objects.values_list("hours", flat=True)), [9, 9, 9, 200])
 
     def test_an_alert_switched_off_isnt_sent(self):
@@ -412,4 +418,4 @@ class ClaimApiTests(ClaimSetup):
         out = data_claims(allowed_branches(self.qm), user=self.qm)
         self.assertEqual(out["results"][0]["moved_in_evaluations"], [self.visit().pk])
         self.assertIn("urgencies", out["settings"])
-        self.assertEqual(ClaimEvent.objects.count(), 1)
+        self.assertEqual(ClaimEvent.objects.count(), 2)

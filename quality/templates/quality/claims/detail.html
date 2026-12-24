@@ -5,13 +5,16 @@
 {% block head %}<link rel="stylesheet" href="{% asset 'claims.css' %}">{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>{% if c.is_ops %}⚙️{% else %}🛠{% endif %} {{ c.equipment }}</h1><p>{{ c.branch.name }} · اتفتح <bdi class="num">{{ c.opened_at|date:"Y-m-d H:i" }}</bdi> · {{ c.opener }}</p></div>
+  <div><h1>{{ c.icon }} {{ c.equipment }}</h1><p>{{ c.branch.name }} · اتفتح <bdi class="num">{{ c.opened_at|date:"Y-m-d H:i" }}</bdi> · {{ c.opener }}</p></div>
   <a class="btn ghost" href="{% url 'claims' %}">← كل البلاغات</a>
 </div>
 <section class="card">
   <div class="clm-badges">{% include "quality/claims/_status.html" %}{% if c.reopened %}<span class="badge g-bad">رجع <bdi class="num">{{ c.reopened }}</bdi> مرة</span>{% endif %}</div>
+  {% include "quality/claims/_progress.html" %}
+  {% if c.batch_id %}<p><a href="{% url 'claim_batch' c.batch_id %}">باقي مشاكل البلاغ المجمع ←</a></p>{% endif %}
   {% if c.state == "approve" %}<p class="muted">مستني موافقة: {% for u in waits_for %}{{ u.first_name|default:u.username }}{% if not forloop.last %}، {% endif %}{% endfor %}</p>{% endif %}
   <p class="clm-text">{{ c.problem|linebreaksbr }}</p>
+  {% if c.staff_count or c.staff_shift %}<p class="muted clm-text">{% if c.staff_count %}العدد المطلوب: <bdi class="num">{{ c.staff_count }}</bdi>{% endif %}{% if c.staff_count and c.staff_shift %} · {% endif %}{% if c.staff_shift %}الشيفت: {{ c.staff_shift }}{% endif %}</p>{% endif %}
   {% if c.interim %}<p class="clm-text"><b>التصرف المؤقت:</b> {{ c.interim|linebreaksbr }}</p>{% endif %}
   {% if c.item %}<p class="muted clm-text">البند المتأثر: {{ c.item.name }}</p>{% endif %}
   {% if c.charge %}<p class="clm-text">⚖️ يتحمّل على <b>{{ c.charged_to }}</b> <span class="muted">(حددها {{ c.charged_by.first_name|default:c.charged_by.username|default:"الجودة" }} · <bdi class="num">{{ c.charged_at|date:"j/n H:i" }}</bdi>)</span></p>

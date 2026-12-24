@@ -1,0 +1,2 @@
+{# Where a claim has got to, as a line of steps (`c`: models/claims.py `progress`). #}
+<ol class="clm-steps">{% for name, at in c.progress %}<li class="{{ at }}"{% if at == "now" %} aria-current="step"{% endif %}>{{ name }}</li>{% endfor %}</ol>

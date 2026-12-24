@@ -37,7 +37,7 @@ def _all_groups(p, sees_alerts):
                   words="إعدادات الاعتماد مدة مراحل"),
             _page("أنواع الأسباب", "أسباب المشاكل، والإدارة اللي يتبعتلها كل سبب", "cause_types", approval),
             _page("البلاغات", "الفرع يبلّغ عن المشكلة قبل الزيارة: الصيانة والتشغيل، الاستعجال، ونقل الدرجة",
-                  "claim_settings", p["claim_settings"]["edit"], words="بلاغ صيانة تشغيل عطل استعجال"),
+                  "claim_settings", p["claim_settings"]["edit"], words="بلاغ صيانة تشغيل عمالة موارد بشرية عطل استعجال"),
             _page("بديل الإجازات", "مين ياخد خطوات مين وقت الغياب", "substitutes", p["substitutes"]["view"],
                   words="غياب أجازة نيابة"),
         ]),

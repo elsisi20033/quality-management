@@ -12,7 +12,7 @@ IN_API = {
     "report_pdf": "api_report", "report_xlsx": "api_report", "plan": "api_plan", "analysis": "api_item_analysis",
     "builder": "api_saved_reports", "builder_xlsx": "api_saved_report", "builder_pdf": "api_saved_report",
     "readings": "api_readings", "early_warnings": "api_early_warnings",
-    "claims": "api_claims", "claim_detail": "api_claims",
+    "claims": "api_claims", "claim_detail": "api_claims", "claim_batch": "api_claims",
     "digests": "api_periodic", "digest_file": "api_periodic", "monthly": "api_periodic",
     "monthly_file": "api_periodic",
     # complaints and suppliers
@@ -25,7 +25,7 @@ IN_API = {
     # settings
     "setup": "api_items", "general_settings": "api_settings", "alert_settings": "api_settings",
     "early_settings": "api_early_warnings",   # with the warnings, for who may change them
-    "claim_settings": "api_claims",
+    "claim_settings": "api_claims", "claim_policy": "api_claims",
     "targets": "api_targets", "security": "api_logins", "server": "api_server", "syslog": "api_syslog",
 }
 
