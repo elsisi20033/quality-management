@@ -7,6 +7,7 @@ from django.db.models.signals import post_delete
 from django.utils import timezone
 from django.utils.functional import cached_property
 
+from ..page_memo import once
 from .branches import Branch, Item
 from .evaluations import _delete_photo_file
 from .general import _num
@@ -102,7 +103,8 @@ class ClaimSettings(models.Model):
 
     @classmethod
     def get(cls):
-        return cls.objects.select_related("department").order_by("pk").first() or cls.objects.create()
+        return once("claim settings", lambda: cls.objects.select_related("department", "hr_department").order_by("pk")
+                    .first() or cls.objects.create())
 
 
 CLAIM_KINDS = [("maintenance", "صيانة"), ("operations", "تشغيل"), ("staff", "عمالة")]
@@ -138,7 +140,8 @@ class ClaimPolicy(models.Model):
 
     @classmethod
     def get(cls, kind):
-        return cls.objects.get_or_create(kind=kind, defaults=_claim_policy_start(kind))[0]
+        return once(("claim policy", kind),
+                    lambda: cls.objects.get_or_create(kind=kind, defaults=_claim_policy_start(kind))[0])
 
 
 class ClaimBatch(models.Model):

@@ -54,6 +54,7 @@ MIDDLEWARE = [
     'quality.security.SecurityGuard',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'axes.middleware.AxesMiddleware',
+    'quality.page_memo.ReadsOnce',   # last: only around the page itself, not the work of the middleware above
 ]
 
 ROOT_URLCONF = 'config.urls'

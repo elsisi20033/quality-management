@@ -4,12 +4,13 @@ from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.utils import timezone
 
+from ..page_memo import once
 from ..permissions import (
     ancestors,
     branch_allowed,
     can,
     department_family,
-    own_branches,
+    own_ids,
     report_cap,
     role_caps,
     role_of,
@@ -29,7 +30,9 @@ def user_label(user):
 
 
 def _active():
-    return get_user_model().objects.filter(is_active=True).select_related("profile")
+    """Everyone whose account works, with what the questions below need about them."""
+    return once("active people", lambda: list(get_user_model().objects.filter(is_active=True).select_related("profile")
+                                              .prefetch_related("profile__branches")))
 
 
 def sees(user, e):
@@ -47,7 +50,7 @@ def _visit_managers(e):
     author = e.created_by
     if not author or not role_of(author):
         return []
-    people = list(_active())
+    people = _active()
     for anc in ancestors(role_of(author)):
         if anc == "admin":
             break
@@ -78,7 +81,7 @@ def branch_managers(branch, pol=None):
     pol = pol or policy()
     cap = report_cap(pol.kind, "capa")
     return [u for u in _active() if role_of(u) != "admin" and can(u, cap)
-            and own_branches(u).filter(pk=branch.pk).exists()]
+            and branch.pk in own_ids(u)]
 
 
 def capa_writers(branch, pol=None, e=None):
@@ -100,7 +103,7 @@ def followers(branch, pol=None):
     pol = pol or policy()
     bms = branch_managers(branch, pol)
     codes = {role_of(u) for u in bms} or {c for c in roles() if report_cap(pol.kind, "capa") in role_caps(c)}
-    people = list(_active())
+    people = _active()
     ops, sector = {}, {}
     for code in codes:
         found = []
@@ -126,13 +129,17 @@ def followers(branch, pol=None):
 
 def principals(user, day=None):
     """`user`, then whoever they stand in for today (set on the absent person's user page)."""
-    from ..models import Delegation
     if not user or not user.is_authenticated:
         return []
     day = day or timezone.localdate()
-    absent = [d.absent for d in Delegation.objects.filter(substitute=user, start__lte=day, end__gte=day,
+    return [user, *once(("absent", user.pk, day), lambda: _absent(user, day))]
+
+
+def _absent(user, day):
+    """Whoever `user` stands in for on `day`."""
+    from ..models import Delegation
+    return [d.absent for d in Delegation.objects.filter(substitute=user, start__lte=day, end__gte=day,
                                                           absent__is_active=True).select_related("absent")]
-    return [user, *absent]
 
 
 def _substitutes(users, day=None):
@@ -209,7 +216,7 @@ def _writes_capa(user, evaluation):
         return True
     pol = policy(evaluation.kind)
     allowed = can(user, report_cap(evaluation.kind, "capa"))
-    if allowed and own_branches(user).filter(pk=evaluation.branch_id).exists():
+    if allowed and evaluation.branch_id in own_ids(user):
         return True
     return _approves(user, evaluation) and not branch_managers(evaluation.branch, pol)
 

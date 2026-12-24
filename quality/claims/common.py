@@ -3,6 +3,7 @@ from django.db.models import Q
 
 from ..causes.inbox_page import answers_for, own_department, seen_departments
 from ..models import Claim, ClaimSettings, Department
+from ..page_memo import once
 from ..permissions import allowed_branches, branch_allowed, can, role_of
 
 MOST_TEXT = 4000   # letters in a claim's problem; only against someone filling the database
@@ -17,6 +18,10 @@ def route_departments(s=None):
     """The departments an operations claim may be sent to: the ones chosen in the settings, or every working one but
     maintenance and human resources."""
     s = s or ClaimSettings.get()
+    return once("claim departments", lambda: _route_departments(s))
+
+
+def _route_departments(s):
     working = Department.working()
     chosen = working.filter(pk__in=s.ops_departments.values("pk"))
     return list(chosen or working.exclude(pk__in=[pk for pk in (s.department_id, s.hr_department_id) if pk]))

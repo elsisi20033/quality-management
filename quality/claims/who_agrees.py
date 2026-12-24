@@ -20,13 +20,15 @@ def how_many(user, claims, test):
     if role_of(user) != "admin":
         return sum(test(user, c) for c in claims)
     others = [u for u in get_user_model().objects.filter(is_active=True).select_related("profile")
+                  .prefetch_related("profile__branches")
               if role_of(u) != "admin"]
     return sum(not any(test(u, c) for u in others) for c in claims)
 
 
 def approvers(claim):
     """Everyone who may agree to it; the system admins only when there is nobody else."""
-    people = list(get_user_model().objects.filter(is_active=True).select_related("profile"))
+    people = list(get_user_model().objects.filter(is_active=True).select_related("profile")
+                  .prefetch_related("profile__branches"))
     admins = [u for u in people if role_of(u) == "admin"]
     return [u for u in people if u not in admins and _agrees(u, claim)] or admins
 

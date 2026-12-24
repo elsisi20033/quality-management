@@ -10,7 +10,7 @@ from django.contrib import messages
 
 from .general import current as general
 from .models import WEEKDAYS, Branch, PlannedVisit, report_types
-from .permissions import can_fill, own_branches
+from .permissions import can_fill, working_branches
 from .workflow import weekend
 
 KIND = "quality"   # the needs are worked out from the quality visits
@@ -21,8 +21,8 @@ def _fillers(people):
     t = report_types().get(KIND)
     if t is None or not t.active:
         return []
-    active = Branch.objects.filter(active=True)
-    return [(u, {b.pk for b in own_branches(u, active)}) for u in people if can_fill(u, t)]
+    mine = working_branches(people)
+    return [(u, {b.pk for b in mine[u.pk]}) for u in people if can_fill(u, t)]
 
 
 def _best(branch, days, fillers, load, taken, per_day):

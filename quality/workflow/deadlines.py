@@ -3,6 +3,8 @@ import datetime
 
 from django.utils import timezone
 
+from ..page_memo import once
+
 def weekend():
     """The days off (datetime.weekday(): 4 = Friday, 5 = Saturday), from «الإعدادات العامة». A whole week off
     can't be counted, so it means no day off."""
@@ -14,7 +16,7 @@ def weekend():
 def policy(kind="quality"):
     """The approval settings of one report (quality visit, maintenance report, branch visit)."""
     from ..models import ApprovalPolicy
-    return ApprovalPolicy.get(kind)
+    return once(("policy", kind), lambda: ApprovalPolicy.get(kind))
 
 
 def active(kind):
