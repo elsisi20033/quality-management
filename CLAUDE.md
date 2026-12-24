@@ -47,6 +47,9 @@ Rules for working on this app («إدارة الجودة», Django). Follow them
   `.grid`, `.field`, `.input` and `*filters` forms: reuse those classes).
 - A row of buttons or chips gets `flex-wrap:wrap`. No fixed `width` / `min-width` wider than about 280 px outside
   a wide-screen `@media`. A wide table becomes `.table.stack` or sits in a box with `overflow-x:auto`.
+- Every photo is shown the same way, in the whole app: put it in a `.thumbs` row with an `alt` that says what it is, and
+  `photo-viewer.js` opens it large and moves between the page's photos. No other viewer and no photo opening in a new tab
+  (`quality/tests/test_photo_viewer.py`).
 - Don't hide the problem with `overflow-x:hidden` on the page: fix the element that is too wide.
 - `quality/tests/test_mobile_layout.py` opens every page at phone width and fails when one is too wide
   (needs Playwright; CI installs it). Run it after any template or CSS change.

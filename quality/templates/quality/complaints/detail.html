@@ -36,7 +36,7 @@
       {% if c.notes %}<dt>ملاحظات</dt><dd class="pre-line">{{ c.notes }}</dd>{% endif %}
       <dt>اتسجلت</dt><dd><span class="num">{{ c.created_at|date:"d/m H:i" }}</span></dd>
     </dl>
-    {% if c.photos.all %}<div class="thumbs sup-thumbs mt-12">{% for p in c.photos.all %}<span class="ph-wrap"><a href="{{ p.image.url }}" target="_blank" rel="noopener"><img src="{{ p.image.url }}" alt="صورة الشكوى" loading="lazy"></a>{% if may.edit %}{% url 'complaint_photo_delete' p.pk as del_url %}{% include "quality/_photo_del.html" with url=del_url %}{% endif %}</span>{% endfor %}</div>{% endif %}
+    {% if c.photos.all %}<div class="thumbs sup-thumbs mt-12">{% for p in c.photos.all %}<span class="ph-wrap"><a href="{{ p.image.url }}"><img src="{{ p.image.url }}" alt="صورة الشكوى" loading="lazy"></a>{% if may.edit %}{% url 'complaint_photo_delete' p.pk as del_url %}{% include "quality/_photo_del.html" with url=del_url %}{% endif %}</span>{% endfor %}</div>{% endif %}
     {% if c.videos.all %}<div class="vid-list mt-12">{% for v in c.videos.all %}<span class="ph-wrap vid-wrap"><video src="{{ v.file.url }}" controls preload="metadata" playsinline></video>{% if may.edit %}{% url 'complaint_video_delete' v.pk as del_url %}{% include "quality/_photo_del.html" with url=del_url what="الفيديو" %}{% endif %}</span>{% endfor %}</div>{% endif %}
   </div>
 </div>

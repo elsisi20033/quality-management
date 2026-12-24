@@ -213,13 +213,12 @@ select.input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 .thumb{border:1px solid var(--line);cursor:pointer;background:var(--surface-2)}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .thumb input{position:absolute;opacity:0}
-.thumb .x{position:absolute;inset-inline:4px;bottom:4px;text-align:center;font-size:11px;font-weight:700;border-radius:8px;background:rgba(15,27,45,.7);color:#fff;padding:2px 0;opacity:0;transition:.15s}
-.thumb:hover .x{opacity:1}
-/* phones have no hover: the «حذف / شيل» label stays visible, so it is clear a tap marks the photo for deleting */
-@media (hover:none){.thumb .x{opacity:1}}
+/* on a form a tap on the photo opens it (photo-viewer.js); only this strip under it takes it away, so it always shows */
+.thumb .x{position:absolute;inset-inline:0;bottom:0;height:28px;line-height:28px;text-align:center;font-size:12px;font-weight:700;background:rgba(15,27,45,.72);color:#fff;cursor:pointer;transition:.15s}
+.thumb .x:hover{background:var(--bad)}
 .thumb:has(input:checked){outline:3px solid var(--bad);outline-offset:-3px}
 .thumb:has(input:checked) img{opacity:.35;filter:grayscale(1)}
-.thumb:has(input:checked) .x{opacity:1;background:var(--bad)}
+.thumb:has(input:checked) .x{background:var(--bad)}
 .thumb.new{border-color:var(--brand)}
 .thumb.new .tag{position:absolute;top:4px;inset-inline-start:4px;font-size:11px;font-weight:700;background:var(--brand);color:var(--on-brand);border-radius:8px;padding:0 6px}
 .thumb.busy::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.6) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 50 50'%3E%3Ccircle cx='25' cy='25' r='20' fill='none' stroke='%230e7c66' stroke-width='5' stroke-dasharray='90 40'%3E%3CanimateTransform attributeName='transform' type='rotate' from='0 25 25' to='360 25 25' dur='.8s' repeatCount='indefinite'/%3E%3C/circle%3E%3C/svg%3E") center no-repeat}
@@ -229,10 +228,25 @@ select.input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 .add-photo input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .add-photo.full{display:none}
 
-/* lightbox */
-.lightbox{border:0;padding:0;background:transparent;max-width:94vw;max-height:92vh}
-.lightbox::backdrop{background:rgba(10,15,25,.85)}
-.lightbox img{max-width:94vw;max-height:88vh;border-radius:12px;display:block}
+/* the photo viewer of every page (photo-viewer.js): the photo in the middle, × above it, its name and number under it */
+.thumbs img{cursor:zoom-in}
+.lightbox{border:0;padding:0;margin:0;background:transparent;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;touch-action:pan-y pinch-zoom}
+.lightbox[open]{display:grid;place-items:center}
+.lightbox::backdrop{background:rgba(10,15,25,.93)}
+.lightbox img{max-width:94vw;max-height:calc(100vh - 140px);max-height:calc(100dvh - 140px);border-radius:12px;display:block;transition:opacity .15s}
+.lightbox img.loading{opacity:.35}
+.lb-btn{position:absolute;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:rgba(15,27,45,.72);color:#fff;font-size:28px;line-height:1;display:grid;place-items:center;cursor:pointer}
+.lb-btn:hover{background:rgba(15,27,45,.95)}
+.lb-btn[hidden]{display:none}
+.lb-btn:disabled{opacity:.3;cursor:default}
+.lb-close{top:calc(12px + env(safe-area-inset-top));right:12px}
+.lb-next,.lb-prev{top:calc(50% - 22px)}
+.lb-next{left:8px}
+.lb-prev{right:8px}
+.lb-foot{position:absolute;inset-inline:16px;bottom:calc(14px + env(safe-area-inset-bottom));max-height:48px;overflow:hidden;display:flex;justify-content:center;gap:10px;color:#fff;font-size:14px;text-align:center}
+.lb-foot span{min-width:0;overflow-wrap:anywhere}
+.lb-foot .num{flex:none;font-weight:700}
+.lb-foot .num[hidden]{display:none}
 .line-extra{padding:0 38px 10px 4px}
 .line-extra .note{background:var(--surface-2);border-radius:8px;padding:8px 12px;font-size:14px;color:var(--ink-2);margin-bottom:8px}
 .line-extra .thumbs a{width:72px;height:72px;border-radius:8px;overflow:hidden;border:1px solid var(--line);display:block}
@@ -370,7 +384,8 @@ details.fold[open] > .fold-head{border-bottom:1px solid var(--line)}
   .sum-line a{display:inline-flex;align-items:center;gap:4px}
   .pw-eye{top:2px;left:2px}
   .it-btn{min-width:44px;justify-content:center}
-  .ph-del button::after{content:"";position:absolute;inset:-9px}   /* the 🗑 looks the same, its touch area is 44px */
+  /* the 🗑 looks the same, its touch area is 44px, towards the corner: the middle of the photo is for opening it */
+  .ph-del button::after{content:"";position:absolute;inset-block:-13px -5px;inset-inline:-13px -5px}
 }
 /* «تقليل الحركة» in the phone's or the computer's settings */
 @media(prefers-reduced-motion:reduce){

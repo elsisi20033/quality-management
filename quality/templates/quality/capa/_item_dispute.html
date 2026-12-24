@@ -8,7 +8,7 @@
   </select></div>{% endif %}
 <div class="field"><span class="lbl-t">صورة تثبت كلامك <span class="muted">(اختياري)</span></span>
   <div class="thumbs" role="group" aria-label="صورة تثبت كلامك (اختياري)">
-    {% for p in a.dispute_photos %}<label class="thumb" title="اضغط علشان تشيلها"><img src="{{ p.image.url }}" alt="صورة الاعتراض" loading="lazy"><input type="checkbox" name="del_dphoto_{{ a.pk }}" value="{{ p.pk }}"><span class="x">شيل</span></label>{% endfor %}
+    {% for p in a.dispute_photos %}<label class="thumb"><img src="{{ p.image.url }}" alt="صورة الاعتراض: {{ r.line.item_name }}" loading="lazy"><input type="checkbox" name="del_dphoto_{{ a.pk }}" value="{{ p.pk }}"><span class="x">شيل</span></label>{% endfor %}
     {% with pk_s=a.pk|stringformat:"d" %}{% with key="dphoto_"|add:pk_s %}{% include "quality/_photo_picker.html" with name=key max=max_photos have=a.dispute_photos|length %}{% endwith %}{% endwith %}
   </div></div>
 <p class="muted">لو الاعتراض اترفض البند هيرجعلك تكتب إجراء أو تحدد الإدارة المسؤولة. الاعتراض مرة واحدة لكل بند.</p>

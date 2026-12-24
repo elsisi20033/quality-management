@@ -16,7 +16,7 @@
         {% if r.recurring %} · <span class="badge g-bad">🔁 متكررة من الزيارة اللي فاتت</span>{% endif %}
         {% if a.review == "accepted" %} · <span class="badge g-good">مقبول</span>{% elif a.review == "rejected" %} · <span class="badge g-bad">مرفوض</span>{% endif %}</div>
       {% if l.note %}<div class="note mt-6">{{ l.note|linebreaksbr }}</div>{% endif %}
-      {% if l.photos.all %}<div class="thumbs">{% for p in l.photos.all %}<a href="{{ p.image.url }}" data-lightbox><img src="{{ p.image.url }}" alt="صورة الخطأ" loading="lazy"></a>{% endfor %}</div>{% endif %}
+      {% if l.photos.all %}<div class="thumbs">{% for p in l.photos.all %}<a href="{{ p.image.url }}"><img src="{{ p.image.url }}" alt="صورة الخطأ: {{ l.item_name }}" loading="lazy"></a>{% endfor %}</div>{% endif %}
     </div>
   </div>
   {% if a.dispute == "accepted" %}<div class="capa-disp ok">⚖ الاعتراض اتقبل: التقييم اتغيّر من <b>{{ r.old_label|default:a.dispute_old }}</b> لـ <b>{{ l.label|default:l.rating }}</b>{% if a.dispute_reason %}<div class="muted">سبب الاعتراض: {{ a.dispute_reason }}</div>{% endif %}{% include "quality/capa/_dispute_photos.html" %}</div>

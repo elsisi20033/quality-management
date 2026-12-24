@@ -22,15 +22,14 @@
       previews.replaceChildren(...picked.map((f, i) => {
         const t = document.createElement('span');
         t.className = 'thumb new';
-        t.title = 'اضغط علشان تشيلها';
         const img = document.createElement('img');
-        img.alt = '';
+        img.alt = 'صورة جديدة';
         img.src = URL.createObjectURL(f);
         const x = document.createElement('span');
         x.className = 'x';
         x.textContent = 'شيل';
         t.append(img, x);
-        t.addEventListener('click', () => { picked.splice(i, 1); send(); });
+        x.addEventListener('click', () => { picked.splice(i, 1); send(); });
         return t;
       }));
       box.querySelectorAll('.add-photo').forEach((l) => l.classList.toggle('full', have + picked.length >= max));

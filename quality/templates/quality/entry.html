@@ -166,8 +166,8 @@
         <div class="xpanel" data-panel="photo" hidden data-max-photos="{{ max_photos }}" data-existing="{{ photos|length|default:0 }}">
           <div class="thumbs">
             {% for p in photos %}
-            <label class="thumb" title="اضغط علشان تشيل الصورة">
-              <img src="{{ p.image.url }}" alt="" loading="lazy">
+            <label class="thumb">
+              <img src="{{ p.image.url }}" alt="صورة {{ item.name }}" loading="lazy">
               <input type="checkbox" name="del_photo" value="{{ p.pk }}"><span class="x">حذف</span>
             </label>
             {% endfor %}

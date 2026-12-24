@@ -74,7 +74,6 @@
     function newThumb() {
       const thumb = document.createElement('label');
       thumb.className = 'thumb new busy';
-      thumb.title = 'اضغط علشان تشيل الصورة';
       thumb.innerHTML = '<img alt=""><span class="tag">جديدة</span><span class="x">حذف</span>';
       previews.appendChild(thumb);
       return thumb;
@@ -82,8 +81,9 @@
     function showPicked(thumb, small) {
       thumb.classList.remove('busy');
       thumb.querySelector('img').src = URL.createObjectURL(small);
+      thumb.querySelector('img').alt = 'صورة جديدة';
       picked.push(small);
-      thumb.addEventListener('click', (ev) => {
+      thumb.querySelector('.x').addEventListener('click', (ev) => {
         ev.preventDefault();
         picked = picked.filter((f) => f !== small);
         thumb.remove();

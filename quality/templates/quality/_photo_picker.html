@@ -1,6 +1,6 @@
 {% comment %}Picking photos: «صوّر» (the camera) and «من الملفات» (several at once), each pick added to the ones before, with a
-   preview to tap away. Goes inside a `.thumbs` row. Needs `name` (the form field) and `max`; `have` = photos already
-   saved, `input_id` = the id of the field that is sent. The script is photo-picker.js.{% endcomment %}
+   preview: a tap opens it (photo-viewer.js), «شيل» takes it away. Goes inside a `.thumbs` row. Needs `name` (the form
+   field) and `max`; `have` = photos already saved, `input_id` = the id of the field that is sent. The script is photo-picker.js.{% endcomment %}
 <span class="photo-picker" data-picker data-max="{{ max }}" data-have="{{ have|default:0 }}">
   <span class="previews"></span>
   <label class="add-photo cam">

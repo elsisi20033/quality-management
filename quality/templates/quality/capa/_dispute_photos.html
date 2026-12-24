@@ -1,2 +1,2 @@
 {# The photos the branch added to its objection (capa/_item.html). #}
-{% if a.dispute_photos %}<div class="thumbs">{% for p in a.dispute_photos %}<a href="{{ p.image.url }}" data-lightbox><img src="{{ p.image.url }}" alt="صورة الاعتراض" loading="lazy"></a>{% endfor %}</div>{% endif %}
+{% if a.dispute_photos %}<div class="thumbs">{% for p in a.dispute_photos %}<a href="{{ p.image.url }}"><img src="{{ p.image.url }}" alt="صورة الاعتراض: {{ l.item_name }}" loading="lazy"></a>{% endfor %}</div>{% endif %}

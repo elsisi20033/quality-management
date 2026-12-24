@@ -20,7 +20,7 @@
     <div class="field"><label>٤. صورة بعد التصحيح{% if not pol.capa_photo %} <span class="muted">(اختياري)</span>{% endif %}</label>
       {% if pol.capa_photo and pol.photo_later_days %}<p class="muted m-0 mb-6">{% if r.photo_can_wait %}الموعد لسه جاي: ابعت البند من غيرها، وهنطلبها منك يوم الموعد.{% else %}لو التصليح لسه جاي، اكتب موعده تحت وابعت من غير صورة.{% endif %}</p>{% endif %}
       <div class="thumbs">
-        {% for p in a.fix_photos %}<label class="thumb" title="اضغط علشان تشيلها"><img src="{{ p.image.url }}" alt="بعد التصحيح" loading="lazy"><input type="checkbox" name="del_aphoto_{{ a.pk }}" value="{{ p.pk }}"><span class="x">شيل</span></label>{% endfor %}
+        {% for p in a.fix_photos %}<label class="thumb"><img src="{{ p.image.url }}" alt="بعد التصحيح: {{ r.line.item_name }}" loading="lazy"><input type="checkbox" name="del_aphoto_{{ a.pk }}" value="{{ p.pk }}"><span class="x">شيل</span></label>{% endfor %}
         {% with pk_s=a.pk|stringformat:"d" %}{% with key="aphoto_"|add:pk_s %}{% include "quality/_photo_picker.html" with name=key max=max_photos have=a.fix_photos|length %}{% endwith %}{% endwith %}
       </div></div>
     {% if pol.capa_shared %}<details class="capa-own"{% if not a.owner or not a.due %} open{% endif %}>

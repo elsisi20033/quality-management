@@ -115,7 +115,7 @@
     <div class="line-extra">
       {% if l.note %}<div class="note">{{ l.note|linebreaksbr }}</div>{% endif %}
       {% if l.photos.all %}<div class="thumbs">{% for p in l.photos.all %}
-        <span class="ph-wrap"><a href="{{ p.image.url }}" data-lightbox><img src="{{ p.image.url }}" alt="صورة {{ l.item_name }}" loading="lazy"></a>
+        <span class="ph-wrap"><a href="{{ p.image.url }}"><img src="{{ p.image.url }}" alt="صورة {{ l.item_name }}" loading="lazy"></a>
         {% if can_edit %}{% url 'line_photo_delete' p.pk as del_url %}{% include "quality/_photo_del.html" with url=del_url %}{% endif %}</span>
       {% endfor %}</div>{% endif %}
     </div>
@@ -184,17 +184,7 @@ document.getElementById('delEval').addEventListener('submit',e=>{
 {% endif %}
 {# for the list of visits kept on the phone (offline-visits.js) #}
 {% if visit_info %}{{ visit_info|json_script:"visitInfo" }}{% endif %}
-<dialog class="lightbox" id="lb"><img alt=""></dialog>
 {% if can_edit %}<script>
 document.querySelectorAll('form.ph-del').forEach(f=>f.addEventListener('submit',e=>{ if(!confirm(f.dataset.confirm)) e.preventDefault(); }));
 </script>{% endif %}
-<script>
-(function(){
-  const lb=document.getElementById('lb'), img=lb.querySelector('img');
-  document.querySelectorAll('[data-lightbox]').forEach(a=>a.addEventListener('click',e=>{
-    if(!lb.showModal) return; e.preventDefault(); img.src=a.href; lb.showModal();
-  }));
-  lb.addEventListener('click',()=>lb.close());
-})();
-</script>
 {% endblock %}
