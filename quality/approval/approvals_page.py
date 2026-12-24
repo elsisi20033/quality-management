@@ -13,8 +13,8 @@ from ..models import (
     Evaluation,
     report_types,
 )
-from ..permissions import can, report_cap, require, role_of
-from . import dept_part
+from ..permissions import can, kinds_seen, report_cap, require, role_of
+from . import claims_part, dept_part
 
 # ---------- follow-up page ----------
 
@@ -46,25 +46,43 @@ def waiting_on(user, open_):
     return mine
 
 
-SHOW = ("all", "visits", "dept")   # the filter of «مطلوب منك»
+SHOW = ("all", "visits", "dept")   # besides a tab for each report («r-<key>») and each kind of claim
 
 
-@require("approvals.view", "dept_items.view")
+def report_tabs(user):
+    """A tab for each report that is approved and this person may see: [(«r-<key>», its name, its key)]."""
+    return [(f"r-{k}", t.name, k) for k, t in report_types().items() if workflow.active(k) and k in kinds_seen(user)]
+
+
+@require("approvals.view", "dept_items.view", "claim.approve")
 def approvals(request):
     """«الاعتماد»: what waits on this user (visits and the departments' items), everything still open in their
     branches, the departments' items, the follow-up board and this month's numbers. A department's people (with
-    «بنود الإدارات» but not «صفحة الاعتماد») see only their department's part."""
+    «بنود الإدارات» but not «صفحة الاعتماد») see only their department's part, and whoever only approves claims sees
+    only the claims. Each report and each kind of claim has a tab of its own."""
     user = request.user
     sees_visits = can(user, "approvals.view")
     dept = dept_part.part(user, request.GET, sees_visits)
-    if not sees_visits and dept is None:
+    show = request.GET.get("show", "all")
+    claims = claims_part.part(user, show)
+    if not sees_visits and dept is None and claims is None:
         raise PermissionDenied
-    show = request.GET.get("show") if request.GET.get("show") in SHOW else "all"
+    reports = report_tabs(user) if sees_visits else []
+    claim_tabs = claims["tabs"] if claims else []
+    if show not in (*SHOW, *(t[0] for t in reports), *(t[0] for t in claim_tabs)):
+        show = "all"
     if not sees_visits:
-        return render(request, "quality/approvals.html", {"dept": dept, "show": "dept", "mine": [], "groups": [],
-                                                          "counts": _counts([], dept)})
+        show = show if claims else "dept"
+        return render(request, "quality/approvals.html", {
+            "dept": dept, "show": show, "mine": [], "groups": [], "claims": claims, "only_claims": dept is None,
+            "counts": _counts([], dept, claims), "tabs": _tabs([], [], dept, claims) if claims else []})
     visits, open_ = open_reports(user)
     mine = waiting_on(user, open_)
+    tabs, counts = _tabs(reports, mine, dept, claims), _counts(mine, dept, claims)
+    report = next((key for code, _, key in reports if code == show), None)
+    if report:   # one report's tab: everything under it is about that report
+        visits = visits.filter(kind=report)
+        open_, mine = [e for e in open_ if e.kind == report], [e for e in mine if e.kind == report]
     for e in open_:
         e.left = workflow.time_left_label(e.deadline) if e.deadline else ""
     period = request.GET.get("period", "month")
@@ -72,11 +90,11 @@ def approvals(request):
     groups = [(code, label, [e for e in open_ if e.status == code])
               for code, label in Evaluation._meta.get_field("status").choices if code in OPEN_STATUSES]
     board = _capa_board(visits, period) if _sees_board(user) else None
-    if board and dept:
+    if board and dept and not report:
         board["depts"] = dept_part.board(user, board["since"])["rows"]
     return render(request, "quality/approvals.html", {
-        "mine": mine, "groups": groups, "open_count": len(open_), "dept": dept, "show": show,
-        "counts": _counts(mine, dept),
+        "mine": mine, "groups": groups, "open_count": len(open_), "dept": dept, "show": show, "claims": claims,
+        "tabs": tabs, "counts": counts, "report": report,
         "active_kinds": [t.name for k, t in report_types().items() if k != "quality" and workflow.active(k)],
         # the month's numbers (auto approvals, on-time actions, rejections per supervisor) are the quality manager's
         "stats": _month_stats(visits) if _approves(user) else None,
@@ -85,10 +103,20 @@ def approvals(request):
     })
 
 
-def _counts(mine, dept):
-    """How many wait on this person: visits, departments' items and both (for «مطلوب منك» and its filter)."""
-    items = len(dept["mine"]) if dept else 0
-    return {"visits": len(mine), "dept": items, "all": len(mine) + items}
+def _counts(mine, dept, claims):
+    """How many wait on this person: visits, departments' items, claims and all of them."""
+    items, waits = len(dept["mine"]) if dept else 0, claims["total"] if claims else 0
+    return {"visits": len(mine), "dept": items, "claims": waits, "all": len(mine) + items + waits}
+
+
+def _tabs(reports, mine, dept, claims):
+    """The tabs with how many wait in each: [(code, name, number)]; none when there is only one thing to show."""
+    tabs = [(code, name, sum(e.kind == key for e in mine)) for code, name, key in reports]
+    if dept:
+        tabs.append(("dept", "بنود الإدارات", len(dept["mine"])))
+    if claims:
+        tabs += [(kind, label, claims["counts"][kind]) for kind, label in claims["tabs"]]
+    return [("all", "الكل", _counts(mine, dept, claims)["all"]), *tabs] if len(tabs) > 1 else []
 
 
 BOARD_PERIODS = [("month", "الشهر ده"), ("30", "آخر 30 يوم"), ("90", "آخر 90 يوم")]

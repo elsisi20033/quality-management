@@ -1,11 +1,7 @@
 {# What this person may do with the claim now (`may`: claims/buttons.py `actions`), one card per step. #}
 {% if "route" in may %}<section class="card clm-do">
   <div class="card-title">البلاغ مستني موافقتك</div>
-  <form method="post" action="{% url 'claim_act' c.pk %}">{% csrf_token %}<input type="hidden" name="do" value="route">
-    <div class="field"><span class="lbl-t">يروح لأنهي إدارة؟ *</span><div class="chips cmp-pick">
-      {% for d in departments %}<label class="chip-chk"><input type="radio" name="dept" value="{{ d.pk }}" required{% if d.pk == c.suggested_id %} checked{% endif %}> <span>{{ d }}</span></label>{% endfor %}</div></div>
-    <div class="field"><label for="c-rn">ملاحظة للإدارة</label><textarea class="input" id="c-rn" name="note" rows="2" maxlength="400"></textarea></div>
-    <button class="btn">✓ موافق، ابعته</button></form>
+  {% include "quality/claims/_route.html" %}
   {% include "quality/claims/_reason.html" with do="ask" title="محتاج تفاصيل" label="إيه التفاصيل الناقصة؟" send="رجّعه لصاحبه" %}
   {% include "quality/claims/_reason.html" with do="refuse" title="رفض" label="سبب الرفض" send="ارفض البلاغ" %}
 </section>{% endif %}
@@ -29,11 +25,11 @@
   <form method="post" action="{% url 'claim_act' c.pk %}" enctype="multipart/form-data" id="workForm">{% csrf_token %}<input type="hidden" name="do" value="work">
     <div class="field"><span class="lbl-t">الحالة *</span><div class="chips cmp-pick">
       <label class="chip-chk"><input type="radio" name="state" value="working" required{% if c.state != "parts" %} checked{% endif %}> جاري التنفيذ</label>
-      {% if not c.is_ops %}<label class="chip-chk"><input type="radio" name="state" value="parts"{% if c.state == "parts" %} checked{% endif %}> مستني قطعة غيار</label>{% endif %}
-      <label class="chip-chk"><input type="radio" name="state" value="fixed"> {% if c.is_ops %}اتحلت{% else %}اتصلح{% endif %}</label></div></div>
-    <div class="field clm-due"><label for="c-due">{% if c.is_ops %}ميعاد الحل{% else %}ميعاد الإصلاح{% endif %} *</label><input class="input" type="date" id="c-due" name="due" min="{{ today|date:'Y-m-d' }}" value="{{ c.due|date:'Y-m-d' }}"></div>
-    <div class="field"><label for="c-note">{% if c.is_ops %}الإجراء{% else %}ملاحظة{% endif %}</label><textarea class="input" id="c-note" name="note" rows="2" maxlength="400"></textarea></div>
-    <div class="field"><span class="lbl-t">صور</span><div class="thumbs">{% include "quality/_photo_picker.html" with name="photos" input_id="c-ph" max=max_photos %}</div></div>
+      {% if not c.is_ops %}<label class="chip-chk"><input type="radio" name="state" value="parts"{% if c.state == "parts" %} checked{% endif %}> {% if c.is_staff %}مستني تعيين{% else %}مستني قطعة غيار{% endif %}</label>{% endif %}
+      <label class="chip-chk"><input type="radio" name="state" value="fixed"> {% if c.is_maintenance %}اتصلح{% else %}اتحلت{% endif %}</label></div></div>
+    <div class="field clm-due"><label for="c-due">{% if c.is_maintenance %}ميعاد الإصلاح{% else %}ميعاد الحل{% endif %} *</label><input class="input" type="date" id="c-due" name="due" min="{{ today|date:'Y-m-d' }}" value="{{ c.due|date:'Y-m-d' }}"></div>
+    <div class="field"><label for="c-note">{% if c.is_maintenance %}ملاحظة{% else %}الإجراء{% endif %}</label><textarea class="input" id="c-note" name="note" rows="2" maxlength="400"></textarea></div>
+    <div class="field"><span class="lbl-t">صور{% if c.policy.photo_after %} (لازم صورة بعد الحل){% endif %}</span><div class="thumbs">{% include "quality/_photo_picker.html" with name="photos" input_id="c-ph" max=max_photos %}</div></div>
     <button class="btn">حفظ</button></form>
   {% if "give_back" in may %}{% include "quality/claims/_reason.html" with do="give_back" title="مش تبع إدارتي" label="ليه، وتبع مين؟" send="رجّعه يتوجّه تاني" %}{% endif %}
 </section>{% endif %}

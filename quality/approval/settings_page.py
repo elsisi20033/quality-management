@@ -8,6 +8,7 @@ from django.urls import reverse
 from .. import workflow
 from ..models import (
     ApprovalPolicy,
+    Claim,
     report_types,
     rtype,
 )
@@ -156,6 +157,7 @@ def approval_settings(request):
     return render(request, "quality/approval_settings.html", {
         "form": form, "pol": pol, "errors": errors, "kind": kind, "kind_label": rtype(kind).name, "chain": chain,
         "kinds": [(k, t.label, ApprovalPolicy.get(k).enabled) for k, t in report_types().items()],
+        "claim_kinds": Claim.KINDS if can(request.user, "claim_settings.edit") else [],
         "steps": settings_steps.steps(form, pol, kind), "extras": settings_steps.extras(form),
         "audiences": _audiences(),
         "escalations": settings_steps.escalations(pol, MAX_STEPS), "ops_chosen": pol.ops_reviewers or ["ops"],

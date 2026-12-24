@@ -5,7 +5,7 @@
 (function () {
   const supportsDT = (() => { try { new DataTransfer(); return true; } catch (e) { return false; } })();
 
-  document.querySelectorAll('[data-picker]').forEach((box) => {
+  function start(box) {
     const sent = box.querySelector('[data-picked]');
     const picks = [...box.querySelectorAll('[data-pick]')];
     const previews = box.querySelector('.previews');
@@ -51,5 +51,9 @@
       p.value = '';   // the same photo can be picked again after it is taken away
       send();
     }));
-  });
+  }
+
+  // a card added later (claims-form.js) starts its own pickers
+  window.QAPhotoPickers = (root) => root.querySelectorAll('[data-picker]').forEach(start);
+  window.QAPhotoPickers(document);
 })();

@@ -1,0 +1,2 @@
+{# The claims' tabs of «خطوات الاعتماد»: `claim_kinds`, and `kind` the open one. #}
+{% for code, label in claim_kinds %}<a class="{% if code == kind %}on{% endif %}" href="{% url 'claim_policy' code %}"{% if code == kind %} aria-current="page"{% endif %}>بلاغات {{ label }}</a>{% endfor %}

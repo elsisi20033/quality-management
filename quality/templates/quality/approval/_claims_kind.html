@@ -1,0 +1,11 @@
+{# One kind of claim on «الاعتماد» (`claims`: approval/claims_part.py): the numbers, what waits here, and what is open. #}
+<div class="clm-nums">
+  <div class="card stat"><div class="lbl">مستني اعتمادك</div><div class="val num">{% for code, label, n in tabs %}{% if code == show %}{{ n }}{% endif %}{% endfor %}</div></div>
+  <div class="card stat"><div class="lbl">تحت التنفيذ</div><div class="val num">{{ claims.kind.with_dept }}</div></div>
+  <div class="card stat"><div class="lbl">متأخر</div><div class="val num">{{ claims.kind.late }}</div></div>
+</div>
+<div class="card mt-14"><div class="card-title">مطلوب منك</div>
+  {% for w in claims.mine %}{% include "quality/approval/_claim_wait.html" %}{% empty %}<p class="muted m-0">مفيش حاجة مستنياك دلوقتي ✓</p>{% endfor %}</div>
+<div class="card mt-14"><div class="card-title">متابعة التنفيذ</div>
+  {% for c in claims.kind.follow %}{% include "quality/claims/_follow.html" %}{% empty %}<p class="muted m-0">مفيش {{ claims.kind.label }} مفتوحة.</p>{% endfor %}</div>
+{% if perm.claim_settings.edit %}<p class="mt-14"><a class="btn ghost" href="{% url 'claim_policy' show %}">خطوات اعتماد {{ claims.kind.label }}</a></p>{% endif %}

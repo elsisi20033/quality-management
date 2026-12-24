@@ -419,8 +419,9 @@ async def early_warnings() -> dict:
 @server.tool(annotations=READ_ONLY)
 async def list_claims(branch: int | None = None, state: str | None = None, kind: str | None = None, limit: int = 100,
                       offset: int = 0) -> dict:
-    """Problems the branches reported («البلاغات»), newest first. `kind`: maintenance (straight to maintenance) or
-    operations (approved first, then sent to a `department`). `state`: approve = waiting for approval,
+    """Problems the branches reported («البلاغات»), newest first. `kind`: maintenance, operations or staff (a
+    shortage, absence …, for human resources; only some people see these). A claim may wait for approval before its
+    `department` gets it. `sent_together`: the number shared by claims the branch sent at once. `state`: approve = waiting for approval,
     info = the opener has to add details, rejected, new = waiting for the department, working, parts = waiting for a
     spare part, fixed = waiting for the branch to confirm, closed. Also urgency, `repair_by`, `late`, the log, and
     `moved_in_evaluations`: reports where the supervisor confirmed the same problem, so its score counts on the

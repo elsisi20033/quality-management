@@ -1,0 +1,8 @@
+{# Approving one claim: which department it goes to (`departments`: only named when there is one to go to). #}
+<form method="post" action="{% url 'claim_act' c.pk %}">{% csrf_token %}<input type="hidden" name="do" value="route">
+  {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+  {% if departments|length == 1 %}<input type="hidden" name="dept" value="{{ departments.0.pk }}">
+  {% else %}<div class="field"><span class="lbl-t">يروح لأنهي إدارة؟ *</span><div class="chips cmp-pick">
+    {% for d in departments %}<label class="chip-chk"><input type="radio" name="dept" value="{{ d.pk }}" required{% if d.pk == c.suggested_id %} checked{% endif %}> <span>{{ d }}</span></label>{% endfor %}</div></div>{% endif %}
+  {% if not back %}<div class="field"><label for="c-rn">ملاحظة للإدارة</label><textarea class="input" id="c-rn" name="note" rows="2" maxlength="400"></textarea></div>{% endif %}
+  <button class="btn">✓ {% if departments|length == 1 %}اعتمد وابعت إلى {{ departments.0.name }}{% else %}موافق، ابعته{% endif %}</button></form>

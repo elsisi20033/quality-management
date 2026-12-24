@@ -134,7 +134,7 @@ def _evidence(branch, date):
         return None
     since = date - datetime.timedelta(days=s.evidence_days)
     return {"item": s.evidence_item_id, "days": s.evidence_days,
-            "count": Claim.objects.filter(branch=branch, opened_at__date__gte=since, opened_at__date__lte=date).count()}
+            "count": Claim.objects.exclude(kind="staff").filter(branch=branch, opened_at__date__gte=since, opened_at__date__lte=date).count()}
 
 
 def visit_claims(branch, kind, date, evaluation=None, post=None, answers=None):

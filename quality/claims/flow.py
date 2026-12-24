@@ -6,8 +6,8 @@ from django.db import transaction
 from django.utils import timezone
 
 from .. import workflow
-from ..models import Claim, ClaimPhoto, ClaimSettings
-from .telling import ltr, tell
+from ..models import Claim, ClaimBatch, ClaimPhoto, ClaimPolicy, ClaimSettings
+from .telling import ltr, tell, tell_batch
 from .who_charges import waits_for_quality
 
 
@@ -34,20 +34,45 @@ def _end_of(day):
 
 @transaction.atomic
 def open_claim(user, branch, photos=(), **fields):
-    """A new claim (`fields`: kind, equipment, problem, interim, item, urgency, suggested). A maintenance one goes
-    straight to maintenance, an operations one to whoever approves them."""
+    """A new claim (`fields`: kind, equipment, problem, interim, item, urgency, suggested …). It goes to
+    whoever approves its kind, or straight to its department when its kind isn't approved or it is urgent
+    (ClaimPolicy). With a `batch`, whoever approves is told once about all of it (open_batch)."""
     claim = Claim(branch=branch, opened_by=user, **fields)
     claim.urgency_name = claim.urgency.name if claim.urgency else ""
-    if claim.is_ops:
-        wait_for_approval(claim)
-    else:
+    skips = goes_straight(claim)
+    if skips:
         claim.deadline = answer_by(claim, claim.opened_at)
+        claim.dept = ClaimSettings.get().hr_department if claim.is_staff else None
+    else:
+        wait_for_approval(claim)
     claim.save()
     add_photos(claim, photos)
     log(claim, user, "فتح البلاغ")
-    tell(claim, "approve" if claim.is_ops else "new", skip=user)
+    if skips:
+        tell(claim, "new", skip=user)
+        if claim.policy.approve:
+            log(claim, None, "عاجل: راح للإدارة من غير ما يستنى الاعتماد")
+            tell(claim, "skipped", skip=user)
+    elif not claim.batch:
+        tell(claim, "approve", skip=user)
     ask_quality(claim, user)
     return claim
+
+
+def goes_straight(claim):
+    """Doesn't wait for approval. An operations claim always does: whoever approves it picks its department."""
+    pol = claim.policy
+    urgent = pol.urgent_skips and claim.urgency and claim.urgency.urgent
+    return not claim.is_ops and bool(urgent or not pol.approve)
+
+
+@transaction.atomic
+def open_batch(user, branch, problems):
+    """Several claims sent together. `problems`: one (photos, fields) per claim, as open_claim takes them."""
+    batch = ClaimBatch.objects.create(branch=branch, opened_by=user)
+    opened = [open_claim(user, branch, photos, batch=batch, **fields) for photos, fields in problems]
+    tell_batch(batch, [c for c in opened if c.state == "approve"], skip=user)
+    return batch
 
 
 def ask_quality(claim, user):
@@ -61,15 +86,19 @@ def work(claim, user, state, due=None, note="", photos=()):
     """The department's answer: the state («working», «parts» or «fixed»), the day it will be done, and a note."""
     claim.state = state
     text = claim.state_label
+    done = state == "fixed" and not claim.policy.branch_confirms   # nobody has to confirm it: it closes now
     if state == "fixed":
         claim.fixed_at = timezone.now()
+        if done:
+            claim.state, claim.closed_at = "closed", claim.fixed_at
+            text = "المشكلة اتحلت، والبلاغ اتقفل"
     elif due != claim.due:
         claim.due, claim.deadline, claim.late_step = due, _end_of(due), 0
         text += f" · الميعاد {ltr(f'{due:%Y-%m-%d}')}"
     claim.save()
     add_photos(claim, photos, after=True)
     log(claim, user, text + (f" · {note}" if note else ""))
-    tell(claim, "fixed" if state == "fixed" else "answered", skip=user)
+    tell(claim, "done" if done else "fixed" if state == "fixed" else "answered", skip=user)
 
 
 @transaction.atomic
@@ -105,13 +134,14 @@ def sweep(now=None):
     if not s.enabled:
         return 0
     now = now or timezone.now()
+    hours = {kind: ClaimPolicy.get(kind).escalate_hours for kind, _ in Claim.KINDS}
     told = 0
     late = Claim.objects.filter(state__in=Claim.TIMED, late_step__lt=2, deadline__lt=now, branch__active=True)
     for claim in late.select_related("branch", "opened_by", "urgency", "dept"):
         if claim.late_step == 0 and _take(claim, 1):
             tell(claim, "approve_late" if claim.state == "approve" else "late")
             told += 1
-        elif claim.late_step == 1 and claim.deadline + datetime.timedelta(hours=s.escalate_hours) < now and _take(claim, 2):
+        elif claim.late_step == 1 and claim.deadline + datetime.timedelta(hours=hours[claim.kind]) < now and _take(claim, 2):
             log(claim, None, "اتصعّد: الميعاد عدى والمشكلة لسه موجودة")
             tell(claim, "escalated")
             told += 1

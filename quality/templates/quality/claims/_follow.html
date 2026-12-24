@@ -1,0 +1,5 @@
+{# One claim to follow: what it is, where it has got to and when it is due (`c`). #}
+<a class="clm-follow" href="{% url 'claim_detail' c.pk %}">
+  <span class="clm-badges"><b class="clm-text">{{ c.icon }} {{ c.equipment }}</b><span class="badge{% if c.late %} g-bad{% elif c.state == 'fixed' or c.state == 'closed' %} g-good{% endif %}">{{ c.state_label }}{% if c.late %} · متأخر{% endif %}</span></span>
+  <span class="muted">{{ c.branch.name }}{% if c.dept %} · {{ c.dept.name }}{% endif %}{% if c.with_dept or c.state == "approve" %}{% if c.due %} · الميعاد <bdi class="num">{{ c.due|date:"j/n" }}</bdi>{% elif c.deadline %} · الرد قبل <bdi class="num">{{ c.deadline|date:"j/n H:i" }}</bdi>{% endif %}{% endif %}</span>
+  {% include "quality/claims/_progress.html" %}</a>

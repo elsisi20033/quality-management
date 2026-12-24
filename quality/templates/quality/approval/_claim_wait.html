@@ -1,0 +1,12 @@
+{# What waits for this person's approval (`w`: claims_part.py `_cards`): one claim, or the claims of a batch. #}
+<div class="clm-wait">{% if w.batch %}
+  <div class="clm-badges"><b><a href="{% url 'claim_batch' w.batch.pk %}">بلاغ مجمع <bdi class="num">#{{ w.batch.pk }}</bdi></a> · {{ w.c.branch.name }}</b></div>
+  <span class="muted">{{ w.c.opener }} · <bdi class="num">{{ w.batch.opened_at|date:"j/n H:i" }}</bdi> · الرد قبل <bdi class="num">{{ w.c.deadline|date:"j/n H:i" }}</bdi></span>
+  {% include "quality/claims/_batch_decide.html" with batch=w.batch mine=w.mine back=w.back %}
+{% else %}{% with c=w.c %}
+  <a class="q-row" href="{% url 'claim_detail' c.pk %}"><span class="q-main"><b>{{ c.equipment }}</b><span class="clm-text">{{ c.problem|truncatechars:160 }}</span>
+    <span class="muted">{{ c.branch.name }} · {{ c.opener }}</span></span><span class="clm-badges">{% include "quality/claims/_status.html" %}</span></a>
+  {% include "quality/claims/_route.html" with departments=c.choices back=w.back %}
+  {% include "quality/claims/_reason.html" with do="ask" title="محتاج تفاصيل" label="إيه التفاصيل الناقصة؟" send="رجّعه لصاحبه" back=w.back %}
+  {% include "quality/claims/_reason.html" with do="refuse" title="رفض" label="سبب الرفض" send="ارفض البلاغ" back=w.back %}
+{% endwith %}{% endif %}</div>

@@ -1,5 +1,6 @@
-"""Who may agree to an operations claim and send it to a department: as with approving a report, everyone who has the
-claims' «يعتمد» box (on their job or their own page) and sees the branch. The first of them to act decides."""
+"""Who may agree to a claim and send it to its department: as with approving a report, everyone who has the
+claims' «يعتمد» box (on their job or their own page) and sees the branch, or only the jobs chosen for that kind of claim
+(ClaimPolicy.jobs). The first of them to act decides."""
 from django.contrib.auth import get_user_model
 
 from .. import workflow
@@ -8,7 +9,8 @@ from ..permissions import branch_allowed, can, role_of
 
 def _agrees(user, claim):
     """Has the box, sees the branch, and didn't open the claim: nobody agrees to their own."""
-    return (user.pk != claim.opened_by_id and can(user, "claim.view") and can(user, "claim.approve")
+    jobs = claim.policy.jobs
+    return (user.pk != claim.opened_by_id and (not jobs or role_of(user) in jobs) and can(user, "claim.view") and can(user, "claim.approve")
             and branch_allowed(user, claim.branch))
 
 

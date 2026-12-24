@@ -42,8 +42,8 @@ def _all_links(ctx):
         "dashboard": (True, ("dashboard", "complaint_dashboard")),
         "complaints": (ctx["complaints_link"], COMPLAINT_PAGES),
         "list": (perm["reports"], list_pages),
-        "approvals": (perm["approvals"]["view"] or perm["dept_items"]["view"], ("approvals", "capa")),
-        "claims": (ctx["claims_link"], ("claims", "claim_new", "claim_detail")),
+        "approvals": (perm["approvals"]["view"] or perm["dept_items"]["view"] or perm["claim"]["approve"], ("approvals", "capa")),
+        "claims": (ctx["claims_link"], ("claims", "claim_new", "claim_detail", "claim_batch")),
         "suppliers": (perm["supplier"]["view"], ("suppliers", "supplier_new", "supplier_detail", "supplier_edit")),
         "settings": (perm["settings"], ("settings",)),
     }

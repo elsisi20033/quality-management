@@ -48,3 +48,34 @@ main > .card + .card{margin-top:14px}
 .clm-do .clm-charge{margin-top:0}
 .clm-do .clm-charge > summary[hidden]{display:none}
 .clm-kept{margin-top:10px}
+/* a new claim: one card per problem */
+.clm-prob{margin-top:14px;scroll-margin-top:80px}
+.clm-prob > summary{cursor:pointer;min-height:32px;overflow-wrap:anywhere}
+.clm-prob[open] > summary{margin-bottom:12px}
+.clm-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.clm-two > *{min-width:0}
+.clm-add{width:100%;margin:14px 0;border-style:dashed}
+.clm-add[hidden],.clm-prob [data-remove][hidden]{display:none}
+.clm-private{margin:0 0 14px}
+.clm-private[hidden]{display:none}
+/* how far a claim has got */
+.clm-steps{display:flex;gap:4px;list-style:none;margin:10px 0;padding:0}
+.clm-steps li{flex:1 1 0;min-width:0;padding-top:6px;border-top:4px solid var(--line);font-size:12px;text-align:center;color:var(--ink-2)}
+.clm-steps .ok{border-color:var(--good)}
+.clm-steps .now{border-color:var(--brand);color:var(--brand);font-weight:700}
+.clm-follow{display:grid;gap:4px;padding:12px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none}
+.card-title + .clm-follow{border-top:0;padding-top:0}
+.clm-bar{height:10px;margin-top:10px;border-radius:999px;background:var(--line);overflow:hidden}
+.clm-bar span{display:block;height:100%;background:var(--good)}
+/* approving: one claim, or some of a batch */
+.clm-wait{padding:14px 0;border-top:1px solid var(--line)}
+.card-title + .clm-wait{border-top:0;padding-top:0}
+.clm-wait details,.clm-decide details{margin-top:10px}
+.clm-wait details > summary,.clm-decide details > summary{display:inline-flex;list-style:none;cursor:pointer}
+.clm-wait details > form,.clm-decide details .field{margin:12px 0}
+.clm-decide > .btn,.clm-decide > p{margin-top:12px}
+.clm-pick{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.clm-pick > input{flex:none;width:24px;height:24px;accent-color:var(--brand)}
+.clm-pick > div{flex:1;min-width:0;display:grid;gap:4px}
+.clm-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.clm-nums .stat{margin-top:0;padding:12px}

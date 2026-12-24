@@ -4,14 +4,15 @@ import datetime
 from django.contrib import messages
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from ..models import Claim, ClaimSettings
 from ..permissions import can, require
 from . import approval, charge, flow
-from .common import MOST_TEXT, may_confirm, may_work, route_departments, visible
-from .form_page import read_photos
+from .common import MOST_TEXT, departments_for, may_confirm, may_work, visible
+from .form_problem import read_photos
 from .who_agrees import may_approve
 from .who_charges import may_charge
 
@@ -24,7 +25,7 @@ def actions(user, claim):
     if claim.state == "info" and claim.opened_by_id == user.pk and can(user, "claim.edit"):
         out.add("details")
     if claim.with_dept and may_work(user, claim):
-        out |= {"work", "give_back"} if claim.is_ops else {"work"}
+        out |= {"work"} if claim.is_maintenance else {"work", "give_back"}
     if may_charge(user, claim):
         out.add("charge")
     if claim.state == "fixed" and may_confirm(user, claim):
@@ -49,7 +50,10 @@ def _with_reason(step, missing):
 
 
 def _route(request, claim):
-    dept = next((d for d in route_departments() if str(d.pk) == request.POST.get("dept")), None)
+    choices = departments_for(claim)
+    dept = next((d for d in choices if str(d.pk) == request.POST.get("dept")), None)
+    if dept is None and len(choices) == 1 and "dept" not in request.POST:   # nothing to pick from
+        dept = choices[0]
     if dept is None:
         return ["اختار الإدارة اللي البلاغ هيروح لها."]
     approval.route(claim, request.user, dept, request.POST.get("note", "").strip())
@@ -79,7 +83,10 @@ def _work(request, claim):
             return ["حدد الميعاد."]
         if due < timezone.localdate() and due != claim.due:
             return ["الميعاد لازم يكون النهارده أو بعده."]
-    photos, errors = read_photos(request.FILES.getlist("photos"), ClaimSettings.get())
+    files = request.FILES.getlist("photos")
+    if state == "fixed" and claim.policy.photo_after and not files:
+        return ["صوّر بعد الحل: الصورة مطلوبة."]
+    photos, errors = read_photos(files, ClaimSettings.get())
     if not errors:
         flow.work(claim, request.user, state, due, note, photos)
     return errors
@@ -118,6 +125,11 @@ STEPS = {   # the button's name: what it does, returning its errors
 }
 
 
+def back_places():
+    """The tabs of «الاعتماد» a button pressed there goes back to."""
+    return {"all", *dict(Claim.KINDS)}
+
+
 @require_POST
 @require("claim.view")
 @transaction.atomic
@@ -135,6 +147,8 @@ def claim_act(request, pk):
         messages.error(request, e)
     if not errors:
         messages.success(request, "اتحفظ.")
+    if request.POST.get("back") in back_places():
+        return redirect(f"{reverse('approvals')}?show={request.POST['back']}")
     # whoever gave it back may not see it any more
     if not visible(request.user).filter(pk=pk).exists():
         return redirect("claims")
