@@ -187,6 +187,7 @@ AXES_CLIENT_IP_CALLABLE = "quality.security.client_ip"
 
 SESSION_COOKIE_HTTPONLY = True
 CSRF_COOKIE_HTTPONLY = False
+CSRF_FAILURE_VIEW = "quality.csrf_failure.csrf_failure"   # an old page or a double tap on «دخول»
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
