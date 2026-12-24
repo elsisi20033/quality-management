@@ -2,6 +2,7 @@
 opened with a little data, then with much more, by people of four jobs. Also: the answers kept while a page is made
 (quality/page_memo.py) never outlive it."""
 import datetime
+from unittest import mock
 
 from django.contrib.auth.models import User
 from django.db import connection
@@ -10,6 +11,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 
+from .. import clock
 from ..models import (ApprovalPolicy, Branch, CauseType, Claim, Complaint, CorrectiveAction, Department, DeptAction,
                       Evaluation, EvaluationLine, Notification, PlannedVisit, Profile)
 from ..page_memo import once
@@ -29,6 +31,10 @@ class Growth:
         self.dept = Department.objects.create(name="إدارة الصيانة")
         self.cause = CauseType.objects.create(name="عطل", department=self.dept)
         self.made = 0
+        # the timed work (deadlines …) runs once a minute after some page: it isn't part of what the page asks
+        work = mock.patch.object(clock, "work")
+        work.start()
+        self.addCleanup(work.stop)
 
     def add(self, count):
         """`count` more branches with work in every state."""
