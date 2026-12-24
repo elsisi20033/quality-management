@@ -2,6 +2,7 @@
 its follow-up board, and «إعدادات الاعتماد». The steps themselves are in workflow/. One file per part:
 
 - decide.py: approving / rejecting a report
+- stages.py: the stages bar on the report page (sent, approved, corrective action, operations, closed)
 - capa_page.py: the corrective action page: writing it, objecting to a rating (and rejecting the objection),
   reviewing it
 - capa_item.py: one item of it: what it still needs, and the small saves of the «بند بند» page (one item, one
@@ -14,6 +15,7 @@ its follow-up board, and «إعدادات الاعتماد». The steps themselv
 
 Everything is imported here, so urls.py keeps writing `approval.decide`."""
 from .decide import approval_context, _visit, decide
+from .stages import stages
 from .capa_page import capa, _save_actions, _review, _ops_review, _counter
 from .capa_item import (
     _norm, save_dispute, apply_fields, add_photos, touch, missing_of, state_of, shared_values, rejected_unchanged,

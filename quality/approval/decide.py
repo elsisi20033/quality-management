@@ -6,7 +6,8 @@ from django.shortcuts import get_object_or_404, redirect
 
 from .. import workflow
 from ..models import Evaluation
-
+from ..templatetags.quality_tags import duration_ar
+from .stages import stages
 
 
 def approval_context(user, e):
@@ -16,7 +17,9 @@ def approval_context(user, e):
     approver = workflow.may_approve(user, e)
     actions = list(e.actions.all()) if e.status != "pending" else []
     return {"flow": {
+        "stages": stages(e, actions),
         "label": e.status_label,
+        "took": duration_ar(e.closed_at - e.created_at) if e.status == "closed" and e.closed_at else "",
         "time_left": workflow.time_left_label(e.deadline) if e.deadline else "",
         "can_decide": approver and e.status == "pending",
         # a visit approved automatically can still be sent back while the branch manager hasn't sent the action

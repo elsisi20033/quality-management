@@ -57,28 +57,7 @@
 {% endwith %}
 
 {% if flow %}
-<div class="card status-card st-{{ e.status }} mt-14">
-  <div class="st-txt">
-    <span class="badge st-{{ e.status }}">{% if e.status == "closed" %}🔒 {% endif %}{{ flow.label }}</span>
-    {% if e.status == "pending" %}<span>مستنية اعتماد {{ e.approver_title }}{% if flow.time_left %} · <b>{{ flow.time_left }}</b>{% endif %}</span>
-    {% elif e.status == "returned" %}<span><b>سبب الرفض:</b> {{ e.return_reason }}{% if flow.time_left %} · <b>{{ flow.time_left }}</b> للتعديل{% endif %}</span>
-    {% elif e.status == "capa" or e.status == "capa_returned" %}<span>مدير الفرع يكتب إجراء تصحيحي لـ <b class="num">{{ flow.todo }}</b> خطأ{% if flow.time_left %} · <b>{{ flow.time_left }}</b>{% endif %}{% if e.escalation >= 2 %} · <span class="badge g-bad">اتصعّدت</span>{% endif %}</span>
-    {% elif e.status == "capa_ops" %}<span>الإجراء التصحيحي مستني اعتماد التشغيل{% if flow.time_left %} · <b>{{ flow.time_left }}</b>{% endif %}</span>
-    {% elif e.status == "capa_review" %}<span>الإجراء التصحيحي مستني مراجعة {{ e.approver_title }}{% if flow.time_left %} · <b>{{ flow.time_left }}</b>{% endif %}</span>
-    {% elif e.status == "closed" %}<span class="muted num">اتقفلت {{ e.closed_at|date:"Y-m-d H:i" }}</span>{% endif %}
-    {% if e.approved_at and e.status != "pending" and e.status != "returned" %}<span class="muted">{% if e.auto_approved %}اتعمدت تلقائياً من غير مراجعة{% elif e.approved_by %}اعتمدها <b>{{ e.approved_by.first_name|default:e.approved_by.username }}</b>{% endif %} <span class="num" dir="ltr">{{ e.approved_at|date:"Y-m-d H:i" }}</span></span>{% endif %}
-    {% if flow.can_decide and e.geo_lat is None and e.kind == "quality" or flow.can_decide and e.geo_lat is None and e.kind == "maintenance" %}<span class="badge g-bad">⚠️ اتحفظت من غير موقع{% if e.geo_error == "denied" %} (إذن الموقع مقفول على موبايل المشرف){% endif %}، اتأكد إن الزيارة حصلت فعلاً</span>{% endif %}
-    {% if flow.rejected_twice %}<span class="badge g-bad">اترفضت {{ e.returns }} مرات، كلّم المشرف مباشرة</span>{% endif %}
-  </div>
-  <div class="st-acts">
-    {% if flow.can_decide %}<form method="post" action="{% url 'evaluation_decide' e.pk %}">{% csrf_token %}<button class="btn" name="action" value="approve">✓ اعتماد</button></form>{% endif %}
-    {% if flow.can_decide or flow.can_send_back %}<button type="button" class="btn ghost danger" id="rejectBtn">رفض ورجوع للمشرف</button>{% endif %}
-    {% if flow.can_capa %}<a class="btn" href="{% url 'capa' e.pk %}">اكتب الإجراء التصحيحي</a>
-    {% elif flow.can_review %}<a class="btn" href="{% url 'capa' e.pk %}">مراجعة الإجراء التصحيحي</a>
-    {% elif flow.can_ops %}<a class="btn" href="{% url 'capa' e.pk %}">اعتماد الإجراء التصحيحي</a>
-    {% elif flow.actions %}<a class="btn ghost" href="{% url 'capa' e.pk %}">الإجراء التصحيحي</a>{% endif %}
-  </div>
-</div>
+{% include "quality/approval/_stages_card.html" %}
 {% if flow.can_decide or flow.can_send_back %}
 <dialog class="dlg" id="rejectDlg">
   <form method="post" action="{% url 'evaluation_decide' e.pk %}">{% csrf_token %}<input type="hidden" name="action" value="reject">

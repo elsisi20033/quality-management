@@ -6,9 +6,24 @@
 .st-capa,.st-capa_ops,.st-capa_review{color:var(--mid-ink);background:var(--mid-soft)}
 .st-closed{color:var(--good-ink);background:var(--good-soft)}
 .status-card{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
-.status-card .st-txt{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;line-height:1.7}
+.status-card .st-txt{flex:1 1 220px;min-width:0;overflow-wrap:anywhere;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;line-height:1.7}
 .status-card .st-acts{display:flex;gap:8px;flex-wrap:wrap}
 .status-card .st-acts form{margin:0}
+/* the report's stages: a line over each one, coloured by its state (approval/stages.py) */
+.stages{flex:1 0 100%;min-width:0;list-style:none;margin:0;padding:0 0 14px;border-bottom:1px solid var(--line);display:flex;gap:6px}
+.stages li{flex:1 1 0;min-width:0;font-size:13px;line-height:1.45;color:var(--muted)}
+.stages li::before{content:"";display:block;height:6px;margin-bottom:8px;border-radius:999px;background:var(--line)}
+.stages :is(b,small){display:block}
+.stages small{font-size:12px}
+.stages .done::before{background:var(--brand)}
+.stages .done b{color:var(--ink)}
+.stages .wait{--c:var(--info-line);--cs:var(--info-soft);color:var(--info)}
+.stages .todo{--c:var(--mid-strong);--cs:var(--mid-soft);color:var(--mid-ink)}
+.stages .back{--c:var(--bad);--cs:var(--bad-soft);color:var(--bad-ink)}
+.stages :is(.wait,.todo,.back)::before{background:linear-gradient(to left,var(--c) 50%,var(--cs) 50%)}
+.stages .missed{color:var(--bad-ink)}
+.stages .missed::before{background:var(--bad)}
+@media(max-width:360px){.stages{gap:4px}.stages li{font-size:12px}.stages small{font-size:11px}}
 .ev .foot .badge{white-space:normal;text-align:center}
 .capa-item{margin-top:14px}
 .capa-item .prob{display:flex;gap:10px;align-items:flex-start}
