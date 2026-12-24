@@ -12,7 +12,7 @@
   <div class="line-extra">
     {% if line.note %}<div class="note">{{ line.note|linebreaksbr }}</div>{% endif %}
     {% if line.photos.all %}<div class="thumbs">{% for p in line.photos.all %}
-      <a href="{{ p.image.url }}" target="_blank" rel="noopener"><img src="{{ p.image.url }}" alt="صورة {{ line.item_name }}" loading="lazy"></a>
+      <a href="{{ p.image.url }}"><img src="{{ p.image.url }}" alt="صورة {{ line.item_name }}" loading="lazy"></a>
     {% endfor %}</div>{% endif %}
   </div>
   <p class="muted m-0 mt-12">التنبيه ده بيوصل على طول ومش بيستنى اعتماد الزيارة. باقي التقرير هيبان لك بعد ما يتعمد، ومدير الفرع هيكتب الإجراء التصحيحي بعد الاعتماد.</p>

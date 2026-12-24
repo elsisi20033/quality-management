@@ -107,7 +107,7 @@
   });
 })();
 </script>
-{% if user.is_authenticated %}<script src="{% asset 'account-menu.js' %}"></script><script src="{% asset 'main-menu.js' %}"></script><script src="{% asset 'toasts.js' %}"></script><script src="{% asset 'unsaved.js' %}"></script><script src="{% asset 'offline.js' %}"></script><script src="{% asset 'offline-visits.js' %}"></script><script src="{% asset 'geo.js' %}"></script><script src="{% asset 'push.js' %}"></script><script src="{% asset 'photo-picker.js' %}"></script><script src="{% asset 'contact-pick.js' %}"></script><script src="{% asset 'exports.js' %}" data-start="{% url 'export_start' %}"></script>{% endif %}
+{% if user.is_authenticated %}<script src="{% asset 'account-menu.js' %}"></script><script src="{% asset 'main-menu.js' %}"></script><script src="{% asset 'toasts.js' %}"></script><script src="{% asset 'photo-viewer.js' %}"></script><script src="{% asset 'unsaved.js' %}"></script><script src="{% asset 'offline.js' %}"></script><script src="{% asset 'offline-visits.js' %}"></script><script src="{% asset 'geo.js' %}"></script><script src="{% asset 'push.js' %}"></script><script src="{% asset 'photo-picker.js' %}"></script><script src="{% asset 'contact-pick.js' %}"></script><script src="{% asset 'exports.js' %}" data-start="{% url 'export_start' %}"></script>{% endif %}
 {% if user.is_authenticated %}<script>
 (function(){   // "still here": once a minute while the page is visible (who's online, on the users page)
   function beat(){

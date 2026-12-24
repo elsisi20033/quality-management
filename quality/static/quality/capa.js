@@ -1,17 +1,11 @@
 /* The corrective action page (capa.html). Two parts:
-   1. What every visitor of the page uses: the photo viewer, the reviewer's boxes, the ready
-      answers.
+   1. What every visitor of the page uses: the reviewer's boxes, the ready answers.
    2. «بند بند» (the form has data-steps, a setting in «إعدادات الاعتماد»): a list of the items with what each still
       needs; a tap opens one item alone. Leaving an item saves it, a photo is uploaded as soon as it is picked, and
       «المسؤول والموعد لكل البنود» fills every item. The whole form still works without this script. */
 
 /* ---------- 1. the page's boxes ---------- */
 (function(){
-  const lb=document.getElementById('lb'), img=lb.querySelector('img');
-  document.querySelectorAll('[data-lightbox]').forEach(a=>a.addEventListener('click',e=>{
-    if(!lb.showModal) return; e.preventDefault(); img.src=a.href; lb.showModal();
-  }));
-  lb.addEventListener('click',()=>lb.close());
   document.querySelectorAll('[data-bad]').forEach(c=>c.addEventListener('change',()=>{
     const t=c.closest('.capa-review').querySelector('textarea'); t.hidden=!c.checked; if(c.checked) t.focus();
   }));
@@ -140,9 +134,10 @@
     const picker = sent.closest('[data-picker]');
     const thumb = document.createElement('label');
     thumb.className = 'thumb';
-    thumb.title = 'اضغط علشان تشيلها';
     thumb.innerHTML = '<img alt=""><input type="checkbox" value=""><span class="x">شيل</span>';
-    thumb.querySelector('img').src = photo.url;
+    const saved = thumb.querySelector('img');
+    saved.src = photo.url;
+    saved.alt = 'صورة جديدة';
     const box = thumb.querySelector('input');
     box.name = 'del_' + sent.name;
     box.value = photo.id;

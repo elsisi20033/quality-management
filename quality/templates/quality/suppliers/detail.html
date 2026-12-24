@@ -1,18 +1,5 @@
 {% extends "quality/base.html" %}
-{% block title %}تقييم مورد: إدارة الجودة<dialog class="lightbox" id="lb"><img alt=""></dialog>
-<script>
-(function(){
-  const lb=document.getElementById('lb'), img=lb.querySelector('img');
-  document.querySelectorAll('[data-lightbox]').forEach(a=>a.addEventListener('click',e=>{
-    if(!lb.showModal) return; e.preventDefault(); img.src=a.href; lb.showModal();
-  }));
-  lb.addEventListener('click',()=>lb.close());
-  document.querySelectorAll('form[data-confirm]').forEach(f=>f.addEventListener('submit',e=>{
-    if(!confirm(f.dataset.confirm)) e.preventDefault();
-  }));
-})();
-</script>
-{% endblock %}
+{% block title %}تقييم مورد: إدارة الجودة{% endblock %}
 {% block content %}
 <div class="page-head">
   <div><h1>{{ r.supplier_name }} · {{ r.product_name }}</h1>
@@ -55,23 +42,15 @@
 {% if r.photos.all %}
 <div class="card">
   <div class="card-title">الصور <small class="muted">({{ r.photos.all|length }})</small></div>
-  <div class="thumbs sup-thumbs">{% for p in r.photos.all %}<a href="{{ p.image.url }}" data-lightbox><img src="{{ p.image.url }}" alt="صورة" loading="lazy"></a>{% endfor %}</div>
+  <div class="thumbs sup-thumbs">{% for p in r.photos.all %}<a href="{{ p.image.url }}"><img src="{{ p.image.url }}" alt="صورة" loading="lazy"></a>{% endfor %}</div>
 </div>
 {% endif %}
 {% if r.updated_by and r.updated_at|date:"YmdHi" != r.created_at|date:"YmdHi" %}
 <p class="muted">آخر تعديل: {{ r.updated_by.first_name|default:r.updated_by.username }} <span class="num" dir="ltr">{{ r.updated_at|date:"Y-m-d H:i" }}</span></p>
 {% endif %}
-<dialog class="lightbox" id="lb"><img alt=""></dialog>
 <script>
-(function(){
-  const lb=document.getElementById('lb'), img=lb.querySelector('img');
-  document.querySelectorAll('[data-lightbox]').forEach(a=>a.addEventListener('click',e=>{
-    if(!lb.showModal) return; e.preventDefault(); img.src=a.href; lb.showModal();
-  }));
-  lb.addEventListener('click',()=>lb.close());
-  document.querySelectorAll('form[data-confirm]').forEach(f=>f.addEventListener('submit',e=>{
-    if(!confirm(f.dataset.confirm)) e.preventDefault();
-  }));
-})();
+document.querySelectorAll('form[data-confirm]').forEach(f=>f.addEventListener('submit',e=>{
+  if(!confirm(f.dataset.confirm)) e.preventDefault();
+}));
 </script>
 {% endblock %}
