@@ -12,6 +12,16 @@ def _agrees(user, claim):
             and branch_allowed(user, claim.branch))
 
 
+def how_many(user, claims, test):
+    """How many of `claims` wait on this user, where `test(user, claim)` is the box: the system admins count only the
+    ones nobody else may act on. The accounts are read once, however many claims there are."""
+    if role_of(user) != "admin":
+        return sum(test(user, c) for c in claims)
+    others = [u for u in get_user_model().objects.filter(is_active=True).select_related("profile")
+              if role_of(u) != "admin"]
+    return sum(not any(test(u, c) for u in others) for c in claims)
+
+
 def approvers(claim):
     """Everyone who may agree to it; the system admins only when there is nobody else."""
     people = list(get_user_model().objects.filter(is_active=True).select_related("profile"))

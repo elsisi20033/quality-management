@@ -23,9 +23,12 @@ from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.contrib.auth.signals import user_logged_out
+from django.core.cache import cache
 from django.dispatch import receiver
 from django.http import HttpResponseBadRequest, JsonResponse
 from django.views.decorators.http import require_POST
+
+from .security import current
 
 log = logging.getLogger(__name__)
 
@@ -170,7 +173,11 @@ def send_one(sub, message):
     if not push_endpoint_ok(sub.endpoint):
         sub.delete()   # saved before the push-service check existed
         return 0
-    data = encrypt(json.dumps(message, ensure_ascii=False).encode(), sub.p256dh, sub.auth)
+    try:
+        data = encrypt(json.dumps(message, ensure_ascii=False).encode(), sub.p256dh, sub.auth)
+    except ValueError:   # a key that isn't one (saved before it was checked): this phone only, the others go on
+        sub.delete()
+        return 0
     headers = {"Content-Type": "application/octet-stream", "Content-Encoding": "aes128gcm", "TTL": str(TTL),
                "Urgency": "high", "Authorization": vapid_header(sub.endpoint)}
     try:
@@ -206,7 +213,7 @@ def deliver(notification_ids):
         notes = list(Notification.objects.filter(pk__in=notification_ids).order_by("created_at", "pk"))
         users = {n.user_id for n in notes}
         subs = {}
-        for s in PushSubscription.objects.filter(user_id__in=users):
+        for s in PushSubscription.objects.filter(user_id__in=users, user__is_active=True):
             subs.setdefault(s.user_id, []).append(s)
         from .push_kinds import guess, phone_off
         off = phone_off(subs)   # the kinds each person turned off on the phone
@@ -249,6 +256,8 @@ def public_key(request):
 
 @require_POST
 def subscribe(request):
+    from cryptography.hazmat.primitives.asymmetric import ec
+
     from .models import PushSubscription
 
     try:
@@ -259,11 +268,16 @@ def subscribe(request):
         if not push_endpoint_ok(endpoint) or len(endpoint) > 1000 or len(unb64u(p256dh)) != 65 \
                 or len(unb64u(auth)) != 16:
             raise ValueError
+        ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), unb64u(p256dh))   # ValueError when it isn't a key
     except (ValueError, KeyError, TypeError):
         return HttpResponseBadRequest("bad subscription")
     sub, _ = PushSubscription.objects.update_or_create(
         endpoint=endpoint, defaults={"user": request.user, "p256dh": p256dh, "auth": auth, "fails": 0,
                                      "agent": request.headers.get("user-agent", "")[:200]})
+    # the newest phones only: every one of them is sent to, one after the other
+    most = current().push_devices
+    for old in PushSubscription.objects.filter(user=request.user).exclude(pk=sub.pk).order_by("-pk")[most - 1:]:
+        old.delete()
     mine = [i for i in request.session.get(SESSION_KEY, []) if i != sub.pk] + [sub.pk]
     request.session[SESSION_KEY] = mine[-10:]
     return JsonResponse({"ok": True, "devices": request.user.push_subscriptions.count()})
@@ -288,6 +302,8 @@ def test(request):
     from .models import Notification, PushSubscription
 
     subs = list(PushSubscription.objects.filter(user=request.user))
+    if not cache.add(f"push-test:{request.user.pk}", 1, 10):   # one press at a time
+        return JsonResponse({"ok": False, "sent": 0}, status=429)
     if not subs:
         return JsonResponse({"ok": False, "sent": 0})
     unread = Notification.objects.filter(user=request.user, read=False).count()

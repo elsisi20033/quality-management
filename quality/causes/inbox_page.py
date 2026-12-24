@@ -45,7 +45,7 @@ def dept_items(request):
 
 
 def _may_answer(user, a):
-    return can(user, "dept_items.edit") and (sees_all(user) or a.dept_id in answers_for(user))
+    return can(user, "dept_items.edit") and (role_of(user) == "admin" or a.dept_id in answers_for(user))
 
 
 @require_POST
@@ -53,7 +53,7 @@ def _may_answer(user, a):
 def dept_item_answer(request, pk):
     """The department's answer to one item; the item closes for the department."""
     a = get_object_or_404(CorrectiveAction.objects.select_related("dept", "line", "evaluation__branch"),
-                          pk=pk, dept__isnull=False, dept_done_at__isnull=True)
+                          pk=pk, dept__isnull=False, dept_done_at__isnull=True, evaluation__deleted_at__isnull=True)
     if not allowed_branches(request.user).filter(pk=a.evaluation.branch_id).exists():
         raise PermissionDenied
     if not _may_answer(request.user, a):
@@ -66,6 +66,8 @@ def dept_item_answer(request, pk):
         messages.error(request, "اكتب ردّ الإدارة: عملتوا إيه علشان المشكلة متتكررش.")
         return redirect(back)
     from .routing import answer   # here: routing → workflow → owned → this file would loop at import time
-    answer(a, request.user, reply)
+    if not answer(a, request.user, reply):
+        messages.info(request, "البند ده حد من الإدارة رد عليه قبلك.")
+        return redirect(back)
     messages.success(request, f"اتقفل «{a.line.item_name[:50]}» واتبلّغ مدير الفرع.")
     return redirect(back)

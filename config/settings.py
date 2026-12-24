@@ -4,13 +4,21 @@ import os
 import sys
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
+from .proxies import own_networks
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'dev-only-insecure-key-change-me')
+DEV_KEY = 'dev-only-insecure-key-change-me'
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY') or DEV_KEY
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
+# Off unless asked for; on by itself only for `manage.py ...` on a developer's machine (no secret key set at all).
+DEBUG = os.environ.get('DJANGO_DEBUG', '1' if SECRET_KEY == DEV_KEY and 'manage.py' in sys.argv[0] else '0') == '1'
+if SECRET_KEY == DEV_KEY and (not DEBUG or any(a.startswith(('0.0.0.0', '[::]', '0:')) for a in sys.argv)):
+    raise ImproperlyConfigured('DJANGO_SECRET_KEY is not set (for other devices on the network: ./run-lan.sh)')
 
 ALLOWED_HOSTS = os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
 
@@ -29,11 +37,14 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
+    'quality.middleware.SecureCookies',
     'quality.middleware.PublicHostGuard',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'quality.middleware.SmallUntilSignedIn',
+    'quality.middleware.SavedBySamePerson',
     'django.contrib.auth.middleware.LoginRequiredMiddleware',
     'quality.middleware.SlidingSession',
     'quality.audit.AuditMiddleware',
@@ -155,6 +166,7 @@ CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS",
 PUBLIC_HOSTS = [h for h in os.environ.get("DJANGO_PUBLIC_HOSTS", "").split(",") if h]
 
 AUTHENTICATION_BACKENDS = [
+    "quality.login_limit.LoginLimit",             # guessing from many addresses, or on many accounts
     "axes.backends.AxesStandaloneBackend",        # login lockout after repeated failures
     "django.contrib.auth.backends.ModelBackend",
 ]
@@ -166,8 +178,10 @@ AXES_RESET_COOL_OFF_ON_FAILURE_DURING_LOCKOUT = False   # "wait 15 minutes" mean
 AXES_LOCKOUT_TEMPLATE = "quality/locked.html"
 # Our own proxies (Funnel/serve on loopback, nginx and the Docker gateway on the Docker network): only addresses
 # they add to X-Forwarded-For are believed (quality.security.client_ip); login lockout uses the same address
-TRUSTED_PROXIES = [n for n in os.environ.get(
-    "DJANGO_TRUSTED_PROXIES", "127.0.0.0/8,::1/128,172.16.0.0/12").split(",") if n.strip()]
+# «docker» (docker-compose.yml) = the container's own network, so a visitor on another 172.x network isn't believed.
+_proxies = os.environ.get("DJANGO_TRUSTED_PROXIES", "")
+TRUSTED_PROXIES = ["127.0.0.0/8", "::1/128", *(own_networks() if _proxies == "docker" else
+                                               [n for n in _proxies.split(",") if n.strip()])]
 AXES_CLIENT_IP_CALLABLE = "quality.security.client_ip"
 
 SESSION_COOKIE_HTTPONLY = True

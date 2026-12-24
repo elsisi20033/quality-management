@@ -35,7 +35,8 @@ function formKey(url) {
 self.addEventListener('message', (event) => {
   const msg = event.data || {};
   if (msg.type === 'cache-forms' && Array.isArray(msg.urls)) {
-    event.waitUntil(caches.open(FORMS_CACHE).then((cache) => Promise.allSettled(msg.urls.map(async (url) => {
+    const start = msg.fresh ? caches.delete(FORMS_CACHE) : Promise.resolve();
+    event.waitUntil(start.then(() => caches.open(FORMS_CACHE)).then((cache) => Promise.allSettled(msg.urls.map(async (url) => {
       const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
       // only a real form page (not the login page after a lost session)
       const path = new URL(res.url).pathname;
@@ -86,8 +87,9 @@ self.addEventListener('fetch', (event) => {
   if (req.mode !== 'navigate' || url.origin !== self.location.origin) return;
 
   event.respondWith(fetch(req).then((res) => {
-    // the sign-in page: whoever was here is signed out (also from another device, or stopped), so their visits go
-    if (res.ok && url.pathname === '/login/') event.waitUntil(forgetVisits());
+    // the sign-in page: whoever was here is signed out (also from another device, or stopped), so their visits
+    // and empty forms go
+    if (res.ok && url.pathname === '/login/') event.waitUntil(Promise.all([forgetVisits(), caches.delete(FORMS_CACHE)]));
     return res;
   }).catch(async () => {
     const forms = await caches.open(FORMS_CACHE);

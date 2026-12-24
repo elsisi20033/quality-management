@@ -77,6 +77,7 @@ def docs(request):
     other people (يعدّل) and stop / delete any of them (يمسح); without it, a person sees their own only."""
     from django.core.exceptions import PermissionDenied
 
+    from ..accounts import _outranks
     from ..models import OAuthToken
     from ..permissions import can
     full = can(request.user, "api.view")
@@ -91,7 +92,8 @@ def docs(request):
                 if not can(request.user, "api.edit"):
                     raise PermissionDenied
                 owner = get_user_model().objects.filter(pk=int(request.POST["user"]), is_active=True).first()
-                if owner is None or not can_mcp(owner):
+                # a key reads with its owner's permissions, so not for an account stronger than the maker's
+                if owner is None or not can_mcp(owner) or _outranks(owner, request.user):
                     raise PermissionDenied
             elif not (mine or can(request.user, "api.edit")):
                 raise PermissionDenied
@@ -116,6 +118,8 @@ def docs(request):
             tok = ApiToken.objects.filter(pk=request.POST.get("id")).first()
             if tok and not ((mine and tok.user_id == request.user.pk) or can(request.user, need)):
                 raise PermissionDenied
+            if tok and action == "toggle" and not tok.active and _outranks(tok.user, request.user):
+                raise PermissionDenied   # turning on a stronger account's key is the same as making one
             if tok and action == "toggle":
                 tok.active = not tok.active
                 tok.save(update_fields=["active"])
@@ -137,6 +141,7 @@ def docs(request):
     return render(request, "quality/api_docs.html", {
         "mcp_only": not full, "can_make": mine or can(request.user, "api.edit"),
         "pick_owner": can(request.user, "api.edit"),
+        "key_owners": [u for u in mcp_users if not _outranks(u, request.user)],
         "tokens": tokens, "new_key": new_key, "base": base,
         "connections": connections, "mcp_url": oauth.resource_url(), "mcp_users": mcp_users,
         "lan_base": request.build_absolute_uri("/api/v1"),

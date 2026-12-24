@@ -61,6 +61,15 @@
       .catch(() => []);
   }
 
+  // drafts nobody came back to go after some days («الإعدادات العامة»), whoever wrote them; what waits to upload stays
+  function dropDrafts(old) {
+    return tx('drafts', 'readwrite', async (s) => {
+      (await req(s.getAll())).filter(old).forEach((d) => s.delete(d.key));
+    }).catch(() => {});
+  }
+  const KEEP_DAYS = Number(body.dataset.keepDays || 14);
+  dropDrafts((d) => Date.now() - (d.savedAt || 0) > KEEP_DAYS * 864e5);
+
   /* ---------- outbox ---------- */
   function enqueue(item) {
     return tx('outbox', 'readwrite', (s) => s.add({ ...item, user: USER, status: 'waiting', queuedAt: Date.now() }))
@@ -91,14 +100,15 @@
     try {
       res = await fetch(url || '/evaluate/', {
         method: 'POST', body: fd, credentials: 'same-origin',
-        headers: { 'X-Entry-Sync': '1', 'X-CSRFToken': token },
+        // whose it is: the server refuses it (409) when somebody else has signed in since this page opened
+        headers: { 'X-Entry-Sync': '1', 'X-CSRFToken': token, 'X-Saved-By': USER },
       });
     } catch (e) {
       return { retry: true, network: true };
     }
     const path = new URL(res.url, location.origin).pathname;
     if (res.redirected && (path.startsWith('/login') || path.startsWith('/password'))) return { login: true };
-    if (res.status === 403) return { login: true };   // session or security token expired
+    if (res.status === 403 || res.status === 409) return { login: true };   // session or security token expired, or another account
     if (res.status === 422) {
       const data = await res.json().catch(() => ({}));
       return { invalid: true, errors: data.errors || [], fields: data.fields || [], missing: data.missing || [] };
@@ -216,11 +226,13 @@
     try { last = JSON.parse(localStorage.getItem('qa-forms') || '{}'); } catch (e) { /* ignore */ }
     const fresh = last.stamp === stamp && Date.now() - (last.at || 0) < Number(body.dataset.keepHours || 6) * 3600 * 1000 && have >= urls.length;
     if (fresh) return;
-    reg.active.postMessage({ type: 'cache-forms', urls });
+    // `fresh`: the copies there are another person's, or older branches
+    reg.active.postMessage({ type: 'cache-forms', urls, fresh: last.stamp !== stamp });
     try { localStorage.setItem('qa-forms', JSON.stringify({ stamp, at: Date.now() })); } catch (e) { /* ignore */ }
   }
 
-  // leaving: forget this user's empty forms; warn if something is still waiting to upload
+  // leaving: forget this user's empty forms and unfinished complaints (they hold a customer's phone and photos);
+  // warn if something is still waiting to upload
   document.querySelectorAll('form[action$="/logout/"]').forEach((f) => f.addEventListener('submit', (e) => {
     if (waitingCount && !confirm('فيه ' + waitingCount + ' تقييم أو شكوى أو تأكيد إجراءات لسه ماترفعوش. لو خرجت مش هيترفعوا غير لما تدخل بنفس الحساب تاني. تخرج؟')) {
       e.preventDefault();
@@ -228,6 +240,9 @@
     }
     if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ type: 'clear-forms' });
     try { localStorage.removeItem('qa-forms'); } catch (err) { /* ignore */ }
+    e.preventDefault();   // the page waits for the delete, but never for long
+    const gone = dropDrafts((d) => d.user === USER && d.kind === 'complaint');
+    Promise.race([gone, new Promise((done) => setTimeout(done, 1500))]).then(() => f.submit());
   }));
 
   window.addEventListener('online', () => sync());

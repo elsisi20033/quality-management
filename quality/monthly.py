@@ -23,13 +23,14 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 
+from . import pdf
 from . import alerts
 from .dashboard import _avg, _q, grade, load_visits
 from .labels import auto_short
 from .models import (Branch, Evaluation, Item, MonthlyReport, MonthlySettings, Notification, ReminderSent,
                      report_types)
 from .brand import brand_logo
-from .permissions import allowed_branches, can, role_of, roles
+from .permissions import allowed_branches, can, chain_kinds, role_of, roles
 
 log = logging.getLogger(__name__)
 AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
@@ -162,6 +163,7 @@ def _capa(branch, now):
     """The branch's corrective actions still open now, one row per problem, grouped by report."""
     groups = []
     qs = (Evaluation.objects.filter(branch=branch, status__in=list(CAPA_OPEN))
+          .exclude(kind__in=chain_kinds())   # visits seen by person aren't for everyone who reads this file
           .order_by("date", "pk").prefetch_related("lines__action"))
     types = report_types()
     for e in qs:
@@ -208,14 +210,13 @@ def build(branch, month, now=None):
 
 
 def render_pdf(branch, month, by=None, now=None):
-    from weasyprint import HTML
     data = build(branch, month, now)
     title = f"التقرير الشهري — {branch.name}"
     html = render_to_string("quality/monthly_pdf.html", {
         **data, "report_title": title, "scope": data["month_label"],
         "generated_by": (by.first_name or by.username) if by else "النظام (تلقائي)", **brand_logo()})
     base = getattr(settings, "BASE_DIR", ".")
-    return HTML(string=html, base_url=str(base)).write_pdf(), data
+    return pdf.make(html, str(base)), data
 
 
 def make_one(branch, month, by=None, now=None):

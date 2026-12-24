@@ -64,7 +64,8 @@ class ComplaintVideoTests(LoggedIn):
         self.assertEqual((whole.status_code, len(b"".join(whole.streaming_content))), (200, 2000))
         # deleted from the complaint's page: the file goes, and it isn't «موثقة» any more
         path = v.file.path
-        self.client.post(reverse("complaint_video_delete", args=[v.pk]))
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse("complaint_video_delete", args=[v.pk]))
         c.refresh_from_db()
         self.assertFalse(ComplaintVideo.objects.exists())
         self.assertFalse(c.documented)

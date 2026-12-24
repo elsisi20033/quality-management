@@ -17,6 +17,9 @@
 | `prod` | `.env.prod` | 8000 | الشبكة + Tailscale Funnel |
 | `staging` | `.env.staging` | 8100 | الشبكة الداخلية / tailnet بس (من غير Funnel) |
 
+**البورت مقفول على الجهاز نفسه** (`HTTP_BIND=127.0.0.1` في الملف الجديد) والدخول من لينك https بتاع Tailscale، علشان
+الباسوردات متتقريش على الشبكة. لو لازم تفتحه للشبكة الداخلية بـ http: خلّيها `HTTP_BIND=0.0.0.0`.
+
 كل بيئة ليها containers وقاعدة بيانات وصور منفصلة تماماً.
 
 **Staging بـ HTTPS (للموبايل):** الموبايل مش بيدي الموقع (الشيفت وخريطة الفريق) غير على لينك https، فالـ staging متاح كمان على
@@ -38,10 +41,10 @@ deploy/docker.sh staging down -v           # إيقاف ومسح البيانا�
 ```bash
 deploy/sqlite-to-docker.sh staging
 ```
-ملف SQLite بيتقري بس ومش بيتعدّل. نسخة من التصدير بتتحفظ في `backups/`.
+ملف SQLite بيتقري بس ومش بيتعدّل. التصدير نفسه بيتمسح لما عدد الصفوف يطلع واحد.
 
 ## الانتقال من الـ systemd للـ Docker (prod) — خطوة بخطوة
-1. جرّب على staging الأول (اللي فات) وافتح http://192.168.1.10:8100/ وراجع.
+1. جرّب على staging الأول (اللي فات) وافتح http://127.0.0.1:8100/ على السيرفر (أو لينك الـ https) وراجع.
 2. `deploy/make-docker-env.sh prod` ← بياخد أسماء الهوستات والمفتاح السري من `.env` الحالي، فمحدش بيتعمله خروج.
 3. وقّف الخدمة القديمة: `systemctl --user disable --now quality-app quality-mcp`
 4. `deploy/docker.sh prod up -d --build` ثم `deploy/sqlite-to-docker.sh prod`

@@ -161,7 +161,7 @@ def evaluation_detail(request, pk):
         "can_edit": can_edit,
         "can_night": evaluation.kind == "quality" and not evaluation.deleted_at
                      and (can_edit or can(request.user, "visit_date.edit")),
-        "can_delete": may_delete(request.user, evaluation),
+        "can_delete": may_delete(request.user, evaluation) and _lock_state(request.user, evaluation) != "locked",
         **approval_context(request.user, evaluation),
         "history": list(evaluation.changes.all()) if can(request.user, "audit.view") else None,
         "place": evaluation_place(evaluation) if can(request.user, "geo.view") else None,

@@ -3,8 +3,9 @@ import datetime
 from decimal import Decimal
 
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -13,7 +14,7 @@ from django.utils import timezone
 from ..general import current as general
 from ..images import InvalidImage, shrink
 from ..models import Branch, Complaint, ComplaintPhoto, ComplaintResponsible, ComplaintVideo
-from ..permissions import can, require
+from ..permissions import allowed_branches, can, require
 from .common import (
     PHONE_RE,
     _date,
@@ -22,6 +23,7 @@ from .common import (
     clean_phone,
     flagged,
     form_branches,
+    may_change,
     options,
     scoped,
     tree,
@@ -86,6 +88,8 @@ def _initial(c):
 @require("complaint.edit")
 def complaint_form(request, pk=None):
     c = get_object_or_404(scoped(request.user), pk=pk) if pk else None
+    if c is not None and not may_change(request.user, c):
+        raise PermissionDenied
     branches = form_branches(request.user)
     if c is not None:
         branches = branches | Branch.objects.filter(pk=c.branch_id)
@@ -272,12 +276,13 @@ def complaint_form(request, pk=None):
 
 @require("complaint.edit")
 def lookup(request):
-    """The customer's earlier complaints, for the form: {count, name, last, cost} and the branch and order channel
-    of the last one (the form starts on them)."""
+    """The customer's earlier complaints on this person's branches, for the form: {count, name, last, cost} and the
+    branch and order channel of the last one (the form starts on them)."""
     phone = clean_phone(request.GET.get("phone"))
     if not PHONE_RE.match(phone):
         return JsonResponse({"count": 0})
-    qs = Complaint.objects.filter(phone=phone)
+    qs = Complaint.objects.filter(Q(branch__in=allowed_branches(request.user)) | Q(created_by=request.user),
+                                  phone=phone)
     skip = request.GET.get("skip", "")
     if skip.isdigit():
         qs = qs.exclude(pk=int(skip))

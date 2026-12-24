@@ -7,7 +7,7 @@ LAN_IP="$(ip -4 -o addr show scope global | awk '$2 !~ /^(docker|br-|tailscale|v
 TS_NAME="$(tailscale status --json 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))' 2>/dev/null || true)"
 FUNNEL_PORT="${FUNNEL_PORT:-8443}"
 
-[ -f .secret-key ] || { python3 -c "import secrets;print(secrets.token_urlsafe(50))" > .secret-key; chmod 600 .secret-key; }
+[ -f .secret-key ] || ( umask 077; python3 -c "import secrets;print(secrets.token_urlsafe(50))" > .secret-key )
 
 if [ ! -f .env ] || [ "${REWRITE_ENV:-0}" = "1" ]; then
   HOSTS="localhost,127.0.0.1,${LAN_IP},$(hostname),$(hostname).local"

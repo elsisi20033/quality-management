@@ -259,7 +259,8 @@ class TrashTests(LoggedIn):
     def test_purge_deletes_files(self):
         self.delete_as_qm()
         path = Path(LinePhoto.objects.get().image.path)
-        self.client.post(reverse("evaluation_purge", args=[self.e.pk]))
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse("evaluation_purge", args=[self.e.pk]))
         self.assertFalse(Evaluation.all_objects.exists())
         self.assertFalse(path.exists())
 

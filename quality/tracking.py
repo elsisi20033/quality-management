@@ -28,7 +28,7 @@ from django.views.decorators.http import require_POST
 from . import alerts
 from .general import current as general
 from .models import Branch, LocationPing, Notification, Shift
-from .permissions import allowed_branches, can, descendants, managers_of, role_name, role_of
+from .permissions import allowed_branches, branch_allowed, can, descendants, managers_of, role_name, role_of
 
 EARTH_M = 6_371_000
 # from «الإعدادات العامة» (general.py): geo_accuracy_m = a fix less precise than this can't prove someone was
@@ -57,6 +57,7 @@ def parse_point(data, now=None, prefix="geo_"):
         return None
     try:
         acc = max(0.0, float(data.get(prefix + "acc", "")))
+        acc = acc if math.isfinite(acc) else None   # «inf» can't be sent to the map
     except (TypeError, ValueError):
         acc = None
     try:
@@ -66,6 +67,14 @@ def parse_point(data, now=None, prefix="geo_"):
     except (TypeError, ValueError, OverflowError, OSError):
         at = now
     return {"lat": lat, "lng": lng, "accuracy": acc, "at": min(at, now)}
+
+
+def in_shift(point, since):
+    """The point with the server's time when the phone says it was taken before `since`: a shift is lived now, so its
+    locations can't be added to an earlier day. (A few minutes are left for a phone's clock.)"""
+    if point and point["at"] < since - datetime.timedelta(minutes=5):
+        point["at"] = timezone.now()
+    return point
 
 
 def branch_point(branch):
@@ -176,7 +185,7 @@ def _no_location_text(request):
 def shift_start(request):
     if not can(request.user, "shift"):
         raise PermissionDenied
-    point = parse_point(request.POST)
+    point = in_shift(parse_point(request.POST), timezone.now())
     if open_shift(request.user):
         messages.info(request, "إنت في شيفت بالفعل.")
         return redirect(_back(request))
@@ -202,7 +211,7 @@ def shift_end(request):
     if not shift:
         messages.info(request, "مفيش شيفت مفتوح.")
         return redirect(_back(request))
-    point = parse_point(request.POST)
+    point = in_shift(parse_point(request.POST), shift.started_at)
     with transaction.atomic():
         if point:
             record(request.user, point, "end", shift)
@@ -220,7 +229,7 @@ def ping(request):
     shift = open_shift(request.user)
     if not shift:
         return HttpResponse(status=409)
-    point = parse_point(request.POST)
+    point = in_shift(parse_point(request.POST), shift.started_at)
     if not point:
         return HttpResponse(status=400)
     last = shift.pings.order_by("-at").first()
@@ -243,7 +252,7 @@ def on_report_saved(request, evaluation, created):
     """Called when a report is saved: keep where the phone was when the form was opened (the first time) and when
     it was saved, and tell the supervisor's manager(s) when a new report was saved clearly away from its branch."""
     start = parse_point(request.POST, prefix="geo_start_")
-    if start and evaluation.start_lat is None:
+    if start and created:   # a later edit is opened after the visit: its place and time say nothing about the start
         evaluation.start_lat, evaluation.start_lng = start["lat"], start["lng"]
         evaluation.start_accuracy, evaluation.start_at = start["accuracy"], start["at"]
         evaluation.start_distance_m = _distance_to(evaluation.branch, start)
@@ -280,23 +289,23 @@ def far_watchers(user, branch):
     out = {}
     codes = alerts.who("reports.far")
     if "managers" in codes:
-        out.update((u.pk, u) for u in place_watchers(user))
+        out.update((u.pk, u) for u in place_watchers(user, branch))
     if "geo_all" in codes:
         people = get_user_model().objects.filter(is_active=True, profile__isnull=False).select_related("profile")
-        out.update((u.pk, u) for u in people if can(u, "geo.view"))
-    out.update((u.pk, u) for u in alerts.job_people(codes, branch))
+        out.update((u.pk, u) for u in people if can(u, "geo.view") and branch_allowed(u, branch))
+    out.update((u.pk, u) for u in alerts.job_people(codes, branch) if can(u, "geo.view"))
     out.pop(user.pk, None)
     return list(out.values())
 
 
-def place_watchers(user):
+def place_watchers(user, branch):
     """Who is told that a report was saved away from its branch: the author's manager(s) in the chart who may see
-    where reports are saved; when none of them may, everyone active who may (system admin / quality manager)."""
+    where reports are saved; when none of them may, everyone active who may and sees the branch (system admin / quality manager)."""
     managers = [u for u in managers_of(user) if can(u, "geo.view")]
     if managers:
         return managers
     people = get_user_model().objects.filter(is_active=True, profile__isnull=False).exclude(pk=user.pk).select_related("profile")
-    return [u for u in people if can(u, "geo.view")]
+    return [u for u in people if can(u, "geo.view") and branch_allowed(u, branch)]
 
 
 NO_GEO_WHY = {"denied": "إذن الموقع مقفول على الموبايل", "unavailable": "الـGPS مقفول أو مفيش إشارة",

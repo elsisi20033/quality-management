@@ -8,6 +8,7 @@ from django.db.models import Count, Max
 from django.shortcuts import render
 from django.utils import timezone
 
+from ..dates import day_of
 from .. import claims, workflow
 from ..complaints.visits import visit_complaints
 from ..general import current as general
@@ -24,10 +25,7 @@ from ..permissions import report_choices
 
 
 def _parse_date(value):
-    try:
-        return datetime.date.fromisoformat(value)
-    except (TypeError, ValueError):
-        return None
+    return day_of(value)
 
 
 def _grouped(items):

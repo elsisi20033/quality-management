@@ -360,8 +360,9 @@ class AuditFixTests(LoggedIn):
                  ("8.8.8.8, 41.1.1.1, 172.18.0.1", "172.18.0.5", "41.1.1.1"),    # Funnel -> Docker -> nginx
                  ("", "41.1.1.1", "41.1.1.1")]
         for xff, peer, want in cases:
-            req = rf.get("/", HTTP_X_FORWARDED_FOR=xff, REMOTE_ADDR=peer) if xff else rf.get("/", REMOTE_ADDR=peer)
-            self.assertEqual(client_ip(req), want, (xff, peer))
+            with self.settings(TRUSTED_PROXIES=["127.0.0.0/8", "172.18.0.0/16"]):   # as on Docker (config/proxies.py)
+                req = rf.get("/", HTTP_X_FORWARDED_FOR=xff, REMOTE_ADDR=peer) if xff else rf.get("/", REMOTE_ADDR=peer)
+                self.assertEqual(client_ip(req), want, (xff, peer))
 
     def test_system_log_viewer_cannot_change_security_settings(self):
         from ..models import BlockedIP, SecuritySettings

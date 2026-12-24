@@ -1,8 +1,11 @@
 """Sending a person their sign-in details by WhatsApp: a temporary password, or an invite link."""
 from django.contrib.auth.models import User
+from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.cache import never_cache
 
 from ..permissions import require
+from .rules import _guard_admin, _outranks
 
 
 def _whatsapp_number(phone):
@@ -15,6 +18,7 @@ def _whatsapp_number(phone):
     return digits if 10 <= len(digits) <= 15 else ""
 
 
+@never_cache   # it shows a password or an invite link: nothing of it stays in the browser
 @require("users.edit")
 def user_share(request, pk):
     from urllib.parse import quote
@@ -22,6 +26,9 @@ def user_share(request, pk):
     from django.conf import settings
 
     target = get_object_or_404(User.objects.select_related("profile"), pk=pk)
+    _guard_admin(request.user, target)   # the account may have been given a stronger job since it was made
+    if _outranks(target, request.user):
+        raise PermissionDenied
     creds = request.session.get("share_creds")
     if not creds or creds.get("uid") != target.pk:
         return render(request, "quality/user_share.html", {"obj": target, "expired": True})

@@ -9,7 +9,9 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 from openpyxl import Workbook
 
+from .. import pdf as pdf_file
 from ..excel import _sheet
+from ..general import current as general
 from ..permissions import can
 from .run import run
 from .saved import find
@@ -78,17 +80,17 @@ def xlsx(title, result, period):
 
 
 def pdf(user, title, result, period, base_url):
-    from weasyprint import HTML
     html = render_to_string("quality/builder/pdf.html", {
         "report_title": title, "scope": period, "result": result,
         "generated_by": user.first_name or user.username, "generated_at": timezone.localtime()})
-    return HTML(string=html, base_url=base_url).write_pdf()
+    return pdf_file.make(html, base_url)
 
 
 def make(user, fmt, params, base_url):
     """(the file's bytes, its name) for the background worker, or for the page when it is made while waiting."""
     _, spec, title = chosen(user, _params(params))
-    result = run(user, spec)
+    s = general()
+    result = run(user, spec, limit=min(s.builder_pdf_rows, s.builder_rows) if fmt == "pdf" else None)
     period = f"من {spec.start} إلى {spec.end}"
     name = f"{title}-{spec.start}-{spec.end}".replace(" ", "-")
     if fmt == "pdf":

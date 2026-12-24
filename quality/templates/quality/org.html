@@ -43,8 +43,8 @@
     {% if n.role.help %}<div class="muted org-help">{{ n.role.help }}</div>{% endif %}
     <div class="org-caps">{% if n.role.code == "admin" %}<span class="cap">كل الصلاحيات</span>{% else %}{% for c in n.caps %}<span class="cap">{{ c }}</span>{% empty %}<span class="muted">عرض بس</span>{% endfor %}{% endif %}</div>
     {% if n.people %}<div class="org-people">
-      {% for m in n.people %}<a class="person{% if m.online %} on{% endif %}" {% if perm.users.view %}href="{% url 'user_edit' m.u.pk %}"{% endif %} title="{% if m.online %}متصل: {{ m.activity }}{% else %}مش متصل{% endif %}">
-        <span class="{% if m.online %}dot-on{% else %}dot-off{% endif %}"></span>{{ m.u.first_name|default:m.u.username }}</a>{% endfor %}
+      {% for m in n.people %}{% if perm.users.view %}<a class="person{% if m.online %} on{% endif %}" href="{% url 'user_edit' m.u.pk %}" title="{% if m.online %}متصل: {{ m.activity }}{% else %}مش متصل{% endif %}">
+        <span class="{% if m.online %}dot-on{% else %}dot-off{% endif %}"></span>{{ m.u.first_name|default:m.u.username }}</a>{% else %}<a class="person">{{ m.u.first_name|default:m.u.username }}</a>{% endif %}{% endfor %}
     </div>{% endif %}
   </div>
   {% endfor %}

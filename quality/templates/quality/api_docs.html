@@ -100,7 +100,7 @@
     <input type="hidden" name="action" value="create">
     <input class="input" name="name" aria-label="اسم المفتاح" maxlength="80" placeholder="اسم المفتاح، مثلاً: Claude Desktop، لابتوب محمود" required>
     {% if pick_owner %}<select class="input" name="user" aria-label="بيشوف بصلاحيات مين">
-      {% for u in mcp_users %}<option value="{{ u.pk }}"{% if u.pk == user.pk %} selected{% endif %}>بصلاحيات: {{ u.first_name|default:u.username }}</option>{% endfor %}
+      {% for u in key_owners %}<option value="{{ u.pk }}"{% if u.pk == user.pk %} selected{% endif %}>بصلاحيات: {{ u.first_name|default:u.username }}</option>{% endfor %}
     </select>{% endif %}
     <button class="btn">+ مفتاح جديد</button>
   </form>{% endif %}

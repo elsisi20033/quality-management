@@ -6,7 +6,7 @@
 ## التشغيل
 ```bash
 cd ~/quality-app
-.venv/bin/python manage.py runserver 0.0.0.0:8000
+.venv/bin/python manage.py runserver        # this computer only; for the network: ./run-lan.sh
 ```
 - تقييم جديد: http://127.0.0.1:8000/
 - سجل التقييمات: http://127.0.0.1:8000/evaluations/

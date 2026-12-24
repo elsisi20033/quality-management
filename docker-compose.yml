@@ -15,6 +15,7 @@ x-app: &app
   environment:
     DJANGO_DB_ENGINE: postgresql
     POSTGRES_HOST: db
+    DJANGO_TRUSTED_PROXIES: docker   # nginx and the gateway of this compose network (config/proxies.py)
   volumes:
     - media:/data/media
   depends_on:

@@ -6,7 +6,11 @@ from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse
 from django.utils import timezone
 
+from .. import pdf as pdf_file
 from ..brand import brand_logo
+from ..exports.direct import made_now
+from ..exports.runner import Refused
+from ..general import current as general
 from ..images import report_thumb
 from ..models import Evaluation, report_of, rtype
 from ..permissions import allowed_branches, can, hide_unapproved
@@ -21,9 +25,9 @@ def may_export(user, params):
     return can(user, "export.view") and can(user, f"report.{report_of(params.get('report'))}.view")
 
 
-def report_input(user, params):
-    """Period (defaults to this month so far) + branches the user may see + their evaluations
-    (quality evaluations, or maintenance reports with report=maintenance). `params` = the list page's filters."""
+def _asked(user, params):
+    """(from, to, branches the user may see, their evaluations not read yet) for the list page's filters `params`; the
+    period is this month so far when left out."""
     if not may_export(user, params):
         raise PermissionDenied
     today = timezone.localdate()
@@ -35,12 +39,19 @@ def report_input(user, params):
     if str(params.get("branch") or "").isdigit():
         branches = branches.filter(pk=params["branch"])
     branches = list(branches)
-    evaluations = list(
-        hide_unapproved(user, Evaluation.objects.filter(branch__in=branches, kind=report_of(params.get("report")),
-                                                        date__gte=date_from, date__lte=date_to))
-        .select_related("branch", "created_by").prefetch_related("lines__item", "lines__photos").order_by("date")
-    )
-    return date_from, date_to, branches, evaluations
+    rows = hide_unapproved(user, Evaluation.objects.filter(
+        branch__in=branches, kind=report_of(params.get("report")), date__gte=date_from, date__lte=date_to))
+    return date_from, date_to, branches, rows
+
+
+def report_input(user, params):
+    """`_asked` with the evaluations read, or Refused when they are more than one file may hold."""
+    date_from, date_to, branches, rows = _asked(user, params)
+    most = general().export_reports
+    if rows.count() > most:
+        raise Refused(f"التقارير في الفترة دي أكتر من {most}. قصّر الفترة أو اختار فرع.")
+    return date_from, date_to, branches, list(
+        rows.select_related("branch", "created_by").prefetch_related("lines__item", "lines__photos").order_by("date"))
 
 
 def _report_input(request):
@@ -56,7 +67,7 @@ def _report_title(kind, quality_title):
 def describe(user, params):
     """A short name of the report, as «تقرير الجودة — فرع س — 2026-12-01 لـ 2026-12-19» (for the list of
     reports made in the background)."""
-    date_from, date_to, branches, _ = report_input(user, params)
+    date_from, date_to, branches, _ = _asked(user, params)
     kind = report_of(params.get("report"))
     who = branches[0].name if len(branches) == 1 else "كل الفروع"
     # the dates inside LRI / PDI, so they read left to right inside the Arabic text
@@ -80,8 +91,6 @@ def make_xlsx(user, params):
 def make_pdf(user, params, base_url):
     """(the PDF's bytes, its file name) of visits in a period: scores, problems, improved / recurring."""
     from django.template.loader import render_to_string
-    from weasyprint import HTML
-
     from .. import report
 
     date_from, date_to, branches, evaluations = report_input(user, params)
@@ -104,7 +113,7 @@ def make_pdf(user, params, base_url):
         "generated_at": timezone.localtime(), "status": report.STATUS,
         "report_title": _report_title(kind, "تقرير زيارات الجودة"), **brand_logo(),
     })
-    pdf = HTML(string=html, base_url=base_url).write_pdf()
+    pdf = pdf_file.make(html, base_url)
     return pdf, f"{kind}-report-{date_from:%Y%m%d}-{date_to:%Y%m%d}.pdf"
 
 
@@ -123,9 +132,10 @@ def pdf_response(content, name):
 def report_xlsx(request):
     """Same report as the PDF, as an Excel workbook, made while the person waits (open to every user with the
     export permission, scoped to their branches)."""
-    return xlsx_response(*make_xlsx(request.user, request.GET))
+    return made_now(request, lambda: xlsx_response(*make_xlsx(request.user, request.GET)))
 
 
 def report_pdf(request):
     """The PDF report, made while the person waits."""
-    return pdf_response(*make_pdf(request.user, request.GET, request.build_absolute_uri("/")))
+    return made_now(request, lambda: pdf_response(
+        *make_pdf(request.user, request.GET, request.build_absolute_uri("/"))))

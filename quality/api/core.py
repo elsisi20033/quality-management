@@ -9,6 +9,7 @@ from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
+from ..dates import day_of
 from ..models import (
     LOCATION_TYPES,
     REPORT_LABELS,
@@ -83,10 +84,13 @@ def endpoint(view):
     return wrapped
 
 
-def _report_types():
+def _report_types(user):
+    """The report types shown to this user (all of them for whoever opens their settings)."""
     from ..models import report_types
+    from ..permissions import can, sees_report
+    every = can(user, "rtypes.view")
     return [{"key": k, "name": t.name, "mode": t.mode, "period": t.period, "seen_by": t.audience, "active": t.active}
-            for k, t in report_types().items()]
+            for k, t in report_types().items() if every or sees_report(user, t)]
 
 
 # ---------------------------------------------------------------- data (shared by the key API and remote MCP)
@@ -97,10 +101,10 @@ def _as_date(v, name):
         return None
     if isinstance(v, datetime.date):
         return v
-    try:
-        return datetime.date.fromisoformat(str(v))
-    except ValueError:
-        raise ApiError(400, f"'{name}' must be a date like 2026-11-30")
+    day = day_of(str(v))
+    if day is None:
+        raise ApiError(400, f"'{name}' must be a date like 2026-11-30 (from the year 2000 on)")
+    return day
 
 
 def _as_int(v, name):

@@ -34,9 +34,20 @@ jobs:
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Settings -> Environments -> prod -> «Required reviewers» makes prod wait for someone's approval
+    environment: ${{ inputs.env || 'staging' }}
+    permissions:
+      actions: read
     env:
       TARGET: ${{ inputs.env || 'staging' }}
+      COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
+      - name: Only a commit that passed CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow CI --commit "$COMMIT" --status success --json databaseId --jq length)"
+          [ "$passed" -gt 0 ] || { echo "CI has not passed for $COMMIT" >&2; exit 1; }
       - name: SSH setup
         env:
           KEY: ${{ secrets.DEPLOY_SSH_KEY }}
@@ -50,6 +61,11 @@ jobs:
         env:
           HOST: ${{ secrets.DEPLOY_HOST }}
           USER_: ${{ secrets.DEPLOY_USER }}
-        run: >-
-          ssh -i "$RUNNER_TEMP/ssh/deploy_key" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes
-          -o UserKnownHostsFile="$RUNNER_TEMP/ssh/known_hosts" "$USER_@$HOST" "$TARGET"
+        run: |
+          on_server() {
+            ssh -i "$RUNNER_TEMP/ssh/deploy_key" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+              -o UserKnownHostsFile="$RUNNER_TEMP/ssh/known_hosts" "$USER_@$HOST" "$1"
+          }
+          code=0; on_server "$TARGET $COMMIT" || code=$?
+          # 2 = the script on the server is from before it took a commit: this once, it takes main and updates itself
+          if [ "$code" = 2 ]; then on_server "$TARGET"; else exit "$code"; fi

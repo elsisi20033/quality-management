@@ -1,6 +1,7 @@
 """Who approves, who writes the corrective action, who follows a branch, substitutes («البديل»), and who may do which
 step of a report."""
 from django.contrib.auth import get_user_model
+from django.db.models import Q
 from django.utils import timezone
 
 from ..permissions import (
@@ -177,8 +178,30 @@ def _approves(user, evaluation):
 def may_approve(user, evaluation):
     if _approves(user, evaluation):
         return True
-    # standing in for the approver never lets someone approve their own report
-    return evaluation.created_by_id != user.pk and any(_approves(p, evaluation) for p in principals(user)[1:])
+    # standing in for the approver never lets someone approve their own report, or one they changed themselves
+    return user.pk not in (evaluation.created_by_id, evaluation.updated_by_id) and _stands_in(user, evaluation)
+
+
+def _stands_in(user, evaluation):
+    return any(_approves(p, evaluation) for p in principals(user)[1:])
+
+
+def may_review_capa(user, evaluation):
+    """Accepts or rejects the corrective action and the objections. Whoever stands in for the approver can't review
+    an action of a branch they write for themselves, or one they wrote or objected in."""
+    if _approves(user, evaluation):
+        return True
+    if not _stands_in(user, evaluation) or _writes_capa(user, evaluation):
+        return False
+    return not evaluation.actions.filter(Q(updated_by=user) | Q(dispute_by=user)).exists()
+
+
+def may_review_dept(user, action):
+    """Accepts or rejects a department's action (quality/owned/): never the one they sent themselves while standing
+    in for the approver."""
+    if _approves(user, action.evaluation):
+        return True
+    return action.sent_by_id != user.pk and _stands_in(user, action.evaluation)
 
 
 def _writes_capa(user, evaluation):

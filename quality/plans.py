@@ -150,7 +150,7 @@ def plan(request):
                      "branches": list(own_branches(u, Branch.objects.filter(active=True))) if people else [],
                      "kinds": [t for t in types.values() if can_fill(u, t)] if people else []})
     # «الفروع اللي محتاجة زيارة» (plan_priority.py), for whoever plans, and a week made from them (plan_week.py)
-    needs = needs_visit(allowed_branches(request.user, Branch.objects.filter(active=True)), today) if people else []
+    needs = needs_visit(allowed_branches(request.user, Branch.objects.filter(active=True)), today, request.user) if people else []
     proposed = plan_week.suggest(people, needs, start, today) if can(request.user, "plan.edit") else []
     return render(request, "quality/plan.html", {
         "start": start, "end": end, "days": [{"date": d, "name": WEEKDAYS[d.weekday()], "today": d == today}
@@ -159,7 +159,7 @@ def plan(request):
         "this_week": week_start(today), "rows": rows, "total": counts(plans), "planner": bool(people),
         "people": people, "who": request.GET.get("who", ""), "types": types,
         "kinds": [t for t in types.values() if t.active and any(can_fill(u, t) for u in people)],
-        "branches": Branch.objects.filter(active=True), "states": STATES,
+        "branches": allowed_branches(request.user, Branch.objects.filter(active=True)), "states": STATES,
         # «الالتزام بالخطة»: the last «plan_days» of «الإعدادات العامة» (4 weeks at first)
         "compliance": plan_compliance(today - datetime.timedelta(days=general().plan_days - 1), today, today, shown),
         "compliance_days": general().plan_days,

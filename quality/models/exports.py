@@ -6,6 +6,8 @@ from django.db.models.signals import post_delete
 from django.dispatch import receiver
 from django.utils import timezone
 
+from .evaluations import erase_file
+
 EXPORT_FORMATS = [("pdf", "PDF"), ("xlsx", "إكسيل")]
 EXPORT_STATUSES = [
     ("waiting", "مستني دوره"),
@@ -29,6 +31,8 @@ class ReportExport(models.Model):
     fmt = models.CharField("النوع", max_length=5, choices=EXPORT_FORMATS)
     params = models.JSONField(default=dict, blank=True)     # what the source needs, e.g. report, branch, from, to
     base_url = models.CharField(max_length=300, blank=True)  # the app's address, for links inside the PDF
+    # what the person could see when they asked ({"branches", "caps"}): the file isn't opened after losing some of it
+    scope = models.JSONField(default=dict, blank=True)
     title = models.CharField("التقرير", max_length=200, blank=True)
     status = models.CharField("الحالة", max_length=10, choices=EXPORT_STATUSES, default="waiting", db_index=True)
     file = models.FileField(upload_to=export_path, blank=True)
@@ -51,4 +55,4 @@ class ReportExport(models.Model):
 @receiver(post_delete, sender=ReportExport)
 def _delete_export_file(sender, instance, **kwargs):
     if instance.file:
-        instance.file.delete(save=False)
+        erase_file(instance.file)

@@ -70,7 +70,8 @@
     params.forEach((v, k) => { if (k !== 'csrfmiddlewaretoken') body.append(k, v); });
     return fetch(START, { method: 'POST', body, credentials: 'same-origin',
                           headers: { 'X-CSRFToken': csrf(), 'X-Requested-With': 'fetch' } })
-      .then(r => r.ok ? r.json() : Promise.reject(r.status)).then(job => {
+      .then(r => r.ok || r.status === 429 ? r.json() : Promise.reject(r.status)).then(job => {
+        if (!job.check) { alert(job.error); return; }   // too many of this person's reports are waiting
         keep(load().concat([{ check: job.check }]));
         show(job);
         setTimeout(() => follow(job.check), EVERY);

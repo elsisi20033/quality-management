@@ -24,6 +24,7 @@
   <form method="post" class="card auth-card" novalidate>{% csrf_token %}
     <h2>تسجيل الدخول</h2>
     {% if form.country_message %}<div class="form-err">🌍 {{ form.country_message }}</div>
+    {% elif request.login_limited %}<div class="form-err">محاولات دخول غلط كتير. استنى شوية وجرّب تاني.</div>
     {% elif form.non_field_errors %}<div class="form-err">اسم الدخول أو كلمة السر غلط، أو الحساب موقوف.</div>{% endif %}
     {% if next and not form.errors %}<div class="note-box m-0 mb-14">سجّل دخولك علشان تكمل.</div>{% endif %}
     <div class="field"><label for="id_username">اسم الدخول</label>

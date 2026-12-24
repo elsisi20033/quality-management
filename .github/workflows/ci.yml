@@ -63,7 +63,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker build -t quality-app:ci .
       - name: Image starts and imports Django
-        run: docker run --rm -e DJANGO_DB_ENGINE=sqlite -e DJANGO_DB_PATH=/tmp/ci.sqlite3 quality-app:ci python manage.py check
+        run: docker run --rm -e DJANGO_SECRET_KEY=ci-only-not-secret -e DJANGO_DB_ENGINE=sqlite -e DJANGO_DB_PATH=/tmp/ci.sqlite3 quality-app:ci python manage.py check
       - name: nginx config is valid
         run: |
           docker run --rm --add-host web:127.0.0.1 --add-host mcp:127.0.0.1 \

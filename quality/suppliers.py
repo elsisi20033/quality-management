@@ -7,7 +7,6 @@ of each group ticked (plus other reasons written by hand), acceptance notes tick
 Permissions: «supplier.view / edit / delete» for the reports, «supplier_data.view / edit / delete» for the products,
 suppliers, reasons and acceptance notes.
 """
-import datetime
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
@@ -18,6 +17,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
+from .dates import day_of
 from .general import current as general, reject_grade
 from .images import InvalidImage, shrink
 from .models import REASON_GROUPS, Product, RejectReason, Supplier, SupplierPhoto, SupplierReport
@@ -36,10 +36,7 @@ def _qty(value):
 
 
 def _date(value):
-    try:
-        return datetime.date.fromisoformat(value or "")
-    except ValueError:
-        return None
+    return day_of(value)
 
 
 def scoped(user):
@@ -103,7 +100,10 @@ def report_list(request):
         qs = qs.filter(supplier_id=f["supplier"])
     if f["product"].isdigit():
         qs = qs.filter(product_id=f["product"])
-    reports = list(qs)
+    most = general().export_reports
+    reports = list(qs[:most])
+    if len(reports) == most:
+        messages.warning(request, f"الفترة فيها أكتر من {most} تقرير: المعروض أحدثهم بس، قصّر الفترة.")
     summary, reasons = _summary(reports)
     total = sum((r.total_qty for r in reports), Decimal("0"))
     rejected = sum((r.rejected_qty for r in reports), Decimal("0"))

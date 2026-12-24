@@ -9,18 +9,28 @@
 # environment, wait until it is healthy.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-ENV="${SSH_ORIGINAL_COMMAND:-${1:-}}"
+# «staging» or «prod», and the commit that passed CI (left out by hand: main as it is now)
+read -r ENV COMMIT _ <<< "${SSH_ORIGINAL_COMMAND:-$*}" || true
 case "$ENV" in
   staging|prod) ;;
   *) echo "usage: remote-deploy.sh staging|prod" >&2; exit 2 ;;
 esac
 
-exec 9>/tmp/quality-deploy.lock
-flock 9
+[[ "$COMMIT" =~ ^([0-9a-f]{40})?$ ]] || { echo "not a commit: $COMMIT" >&2; exit 3; }
+
+# in the app's own folder: anyone on the server can make or hold a file in /tmp
+exec 9>.git/quality-deploy.lock
+flock -w 1800 9 || { echo "another deploy is still running" >&2; exit 4; }
 
 OLD="$(git rev-parse --short HEAD)"
 git fetch --quiet origin main
-git reset --hard --quiet origin/main
+COMMIT="${COMMIT:-$(git rev-parse origin/main)}"
+git merge-base --is-ancestor "$COMMIT" origin/main || { echo "$COMMIT is not on main" >&2; exit 5; }
+# two CI runs can finish in the wrong order: staging doesn't go back to the older one
+if [ "$ENV" = staging ] && [ "$COMMIT" != "$(git rev-parse HEAD)" ] && git merge-base --is-ancestor "$COMMIT" HEAD; then
+  echo "== staging already has newer code than $COMMIT"; exit 0
+fi
+git reset --hard --quiet "$COMMIT"
 echo "== code: $OLD -> $(git log -1 --format='%h %s')"
 
 if [ "$ENV" = prod ]; then

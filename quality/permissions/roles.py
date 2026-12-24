@@ -97,6 +97,8 @@ def descendants(code):
     out, todo = [], list(by_parent.get(rs[code].pk, [])) if code in rs else []
     while todo:
         r = todo.pop()
+        if r.code == code or r.code in out:
+            continue   # two jobs saved at the same moment, each under the other
         out.append(r.code)
         todo += by_parent.get(r.pk, [])
     return out

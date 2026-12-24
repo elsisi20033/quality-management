@@ -66,8 +66,12 @@
   async function refresh() {
     const s = saved();
     if (!supported || !s || Notification.permission !== 'granted') return;
-    if (s.user !== USER) { save(null); return; }     // someone else logged in on this phone: they turn it on themselves
     const sub = await current();
+    if (s.user !== USER) {     // someone else logged in on this phone: they turn it on themselves
+      if (sub) await sub.unsubscribe();   // first, or the one before would go on getting theirs here
+      save(null);
+      return;
+    }
     if (!sub) { await turnOn().catch(() => save(null)); return; }
     if (sub.endpoint !== s.endpoint || !s.at || Date.now() - s.at > 7 * 864e5) {
       await post('/push/subscribe/', sub.toJSON());

@@ -100,6 +100,15 @@ def may_safety(user, c):
     return c.safety and can(user, "complaint_safety.edit")
 
 
+def _take(c, user, now):
+    """Makes complaint `c` this person's; False when someone else took it at the same moment."""
+    if not type(c).objects.filter(pk=c.pk, safety_by=None).update(safety_by=user, safety_taken_at=now,
+                                                                  updated_at=now):
+        return False
+    c.safety_by, c.safety_taken_at = user, now
+    return True
+
+
 def take_safety(request, c):
     """A quality supervisor takes a food-safety complaint: it's theirs, and the others see who has it."""
     user = request.user
@@ -107,8 +116,9 @@ def take_safety(request, c):
         messages.error(request, f"الشكوى دي خدها {_name(c.safety_by)} قبلك.")
         return
     if not c.safety_by_id:
-        c.safety_by, c.safety_taken_at = user, timezone.now()
-        c.save(update_fields=["safety_by", "safety_taken_at", "updated_at"])
+        if not _take(c, user, timezone.now()):
+            messages.error(request, "الشكوى دي خدها حد تاني قبلك دلوقتي.")
+            return
         log(c, user, "خد متابعة سلامة الغذاء")
         alerts.send("safety_taken", c, by=user, الاسم=_name(user))
         messages.success(request, "الشكوى بقت معاك.")
@@ -126,10 +136,11 @@ def save_safety(request, c):
         messages.error(request, "اختار الإجراء، والمشكلة قائمة ولا لأ.")
         return
     now, still = timezone.now(), state == "1"
-    if not c.safety_by_id:
-        c.safety_by, c.safety_taken_at = user, now
+    if not c.safety_by_id and not _take(c, user, now):
+        messages.error(request, "الشكوى دي خدها حد تاني قبلك دلوقتي.")
+        return
     c.safety_action, c.safety_open, c.safety_note, c.safety_at = action, still, P.get("safety_note", "").strip(), now
-    fields = ["safety_by", "safety_taken_at", "safety_action", "safety_open", "safety_note", "safety_at",
+    fields = ["safety_action", "safety_open", "safety_note", "safety_at",
               "updated_at"]
     ask_branch = still and not c.capa_required
     if ask_branch:

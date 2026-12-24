@@ -1,6 +1,6 @@
 """The permissions: the parts of the system and what can be ticked for each (the jobs' table), the built-in jobs'
 starting permissions, and copying a report's permissions to a new report."""
-
+from django.db import transaction
 
 ROLES = [
     ("admin", "مدير النظام"),
@@ -237,15 +237,16 @@ def _defaults():
     }
 
 
+@transaction.atomic
 def _rewrite_caps(change):
     """Apply `change(list) -> list` to every job's and every hand-picked user's permissions."""
     from ..models import Profile, Role
-    for r in Role.objects.all():
+    for r in Role.objects.select_for_update():   # locked: a permission taken away just now isn't written back
         new = change(list(r.caps))
         if new != list(r.caps):
             r.caps = new
             r.save(update_fields=["caps"])
-    for p in Profile.objects.exclude(caps=None):
+    for p in Profile.objects.select_for_update().exclude(caps=None):
         new = change(list(p.caps))
         if new != list(p.caps):
             p.caps = new

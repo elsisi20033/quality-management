@@ -38,6 +38,8 @@ def verify_rows(user, e):
                                           superseded="", unanswered=False, updated_at__isnull=False)
           .exclude(review="rejected").exclude(preventive="", dept_reply="")
           .select_related("line", "evaluation", "cause_type", "dept"))
+    if e.rtype.by_chain:   # seen by person: only the visits this person may open
+        qs = qs.filter(evaluation__in=workflow.scope_for(user, Evaluation.objects.filter(kind=e.kind)))
     rows = [a for a in qs.order_by("-evaluation__date", "line_id")
             if (not a.verify or a.verify_in_id == e.pk) and not (a.dispute == "accepted" and not a.line.problem)]
     return rows[:MOST]

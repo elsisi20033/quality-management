@@ -29,6 +29,9 @@ cat > "$FILE" <<ENV
 COMPOSE_PROJECT_NAME=quality-$ENV
 APP_ENV_FILE=$FILE
 HTTP_PORT=$PORT
+# who can open the port: 127.0.0.1 = only through Tailscale (https); 0.0.0.0 = the whole network over plain http,
+# where passwords can be read on the way
+HTTP_BIND=127.0.0.1
 IMAGE_TAG=$ENV
 # --- PostgreSQL ---
 POSTGRES_DB=quality

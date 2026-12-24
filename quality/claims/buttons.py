@@ -2,14 +2,15 @@
 import datetime
 
 from django.contrib import messages
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from ..models import ClaimSettings
+from ..models import Claim, ClaimSettings
 from ..permissions import can, require
 from . import approval, charge, flow
-from .common import may_confirm, may_work, route_departments, visible
+from .common import MOST_TEXT, may_confirm, may_work, route_departments, visible
 from .form_page import read_photos
 from .who_agrees import may_approve
 from .who_charges import may_charge
@@ -58,6 +59,8 @@ def _route(request, claim):
 def _details(request, claim):
     text, errors = _reason(request, "اكتب التفاصيل المطلوبة.")
     photos, wrong = read_photos(request.FILES.getlist("photos"), ClaimSettings.get())
+    if len(claim.problem) + len(text) > MOST_TEXT:
+        errors = [*errors, f"التفاصيل طويلة. أقصى طول للبلاغ كله {MOST_TEXT} حرف."]
     if not errors and not wrong:
         approval.add_details(claim, request.user, text, photos)
     return errors + wrong
@@ -117,9 +120,12 @@ STEPS = {   # the button's name: what it does, returning its errors
 
 @require_POST
 @require("claim.view")
+@transaction.atomic
 def claim_act(request, pk):
-    """Does the step named by `do`."""
-    claim = get_object_or_404(visible(request.user), pk=pk)
+    """Does the step named by `do`. The claim is locked first: of two people pressing at once, the second sees what
+    the first did."""
+    get_object_or_404(visible(request.user), pk=pk)
+    claim = Claim.objects.select_for_update().get(pk=pk)
     do = request.POST.get("do")
     if do in actions(request.user, claim):
         errors = STEPS[do](request, claim)

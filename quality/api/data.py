@@ -5,16 +5,17 @@ from django.db.models import Count, Max, Q
 from django.utils import timezone
 
 from .. import report
+from ..general import current as general
 from ..models import Branch, Evaluation, Item, LinePhoto, default_scale
 from .core import MAX_LIMIT, TYPE_LABELS, ApiError, _as_date, _as_int, _report, _reports
 from .shapes import _branch, _eval_summary, _user
 
 
 def data_branches(bqs, active_only=False, user=None):
-    from ..permissions import hide_unapproved
+    from ..permissions import scope_reports
     evs = Evaluation.objects.filter(branch__in=bqs, kind="quality")
     if user is not None:
-        evs = hide_unapproved(user, evs)
+        evs = scope_reports(user, evs)
     stats = {r["branch"]: r for r in evs.values("branch")
              .annotate(n=Count("id"), last=Max("date"))}
     qs = bqs.filter(active=True) if active_only else bqs
@@ -126,6 +127,8 @@ def data_report(bqs, branch=None, date_from=None, date_to=None, kind="quality", 
         evs = evs.filter(branch__in=bqs)
     elif b is not None:
         evs = evs.filter(branch_id=b)
+    if evs.count() > general().export_reports:
+        raise ApiError(400, f"more than {general().export_reports} reports in this period: ask for a shorter one")
     evs = list(evs.select_related("branch", "created_by").prefetch_related("lines__item", "lines__photos")
                .order_by("date"))
     # a visit can be on a branch outside the caller's own (they see it because of who made it)

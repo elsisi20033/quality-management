@@ -46,7 +46,7 @@ Everything is imported here, so the rest of the app keeps writing `workflow.appr
 from .deadlines import weekend, policy, active, _next_midnight, add_hours, hours_between, time_left_label
 from .people import (
     user_label, _active, sees, _visit_managers, approvers, branch_managers, capa_writers, followers, principals,
-    _substitutes, scope_for, _above, _approves, may_approve, _writes_capa, may_write_capa, capa_todo, may_dispute,
+    _substitutes, scope_for, _above, _approves, may_approve, may_review_capa, may_review_dept, _writes_capa, may_write_capa, capa_todo, may_dispute,
     may_counter, ops_reviewers, _ops_reviews, may_ops_review, on_behalf,
 )
 from .telling import (

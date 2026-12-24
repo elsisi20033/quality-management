@@ -20,6 +20,14 @@ def line_photo_delete(request, pk):
     back = redirect(reverse("detail", args=[e.pk]) + f"#line-{photo.line_id}")
     if request.method != "POST":
         return back
+    with transaction.atomic():
+        # locked and read again: it may be approved, or its other photo deleted, at this very moment
+        e = Evaluation.objects.select_related("branch").select_for_update(of=("self",)).get(pk=e.pk)
+        return _delete(request, photo, e, back)
+
+
+def _delete(request, photo, e, back):
+    """The checks and the delete, on the locked report `e`."""
     if not _can_edit(request.user, e):
         messages.error(request, "مش مسموحلك تعدّل التقرير ده، فمش هينفع تمسح صوره.")
         return back
@@ -29,10 +37,9 @@ def line_photo_delete(request, pk):
         messages.error(request, "دي الصورة الوحيدة للخطأ والصورة إجبارية: ضيف الصورة الصح من «تعديل» "
                                 "وعلّم دي «حذف» في نفس الحفظ.")
         return back
-    with transaction.atomic():
-        before = _snapshot(e)
-        photo.delete()   # the file goes with it (post_delete)
-        reason = "مسح صورة اترفعت بالغلط" if _lock_state(request.user, e) == "reason" else ""
-        _record_change(e, request.user, False, before, reason)
+    before = _snapshot(e)
+    photo.delete()   # the file goes with it (post_delete)
+    reason = "مسح صورة اترفعت بالغلط" if _lock_state(request.user, e) == "reason" else ""
+    _record_change(e, request.user, False, before, reason)
     messages.success(request, f"اتمسحت الصورة من «{line.item_name[:60]}».")
     return back

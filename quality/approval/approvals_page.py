@@ -34,7 +34,8 @@ def waiting_on(user, open_):
     """The reports among `open_` whose next step is this person's."""
     mine = []
     for e in open_:
-        if e.status in ("pending", "capa_review") and workflow.may_approve(user, e):
+        may = workflow.may_review_capa if e.status == "capa_review" else workflow.may_approve
+        if e.status in ("pending", "capa_review") and may(user, e):
             mine.append(e)
         elif e.status in ("capa", "capa_returned") and workflow.may_write_capa(user, e):
             mine.append(e)

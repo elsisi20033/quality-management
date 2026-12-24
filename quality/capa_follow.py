@@ -24,6 +24,7 @@ from django.utils import timezone
 from . import workflow
 from .general import current as general_settings, grade
 from .models import Evaluation, EvaluationLine
+from .permissions import unapproved_q
 
 STATES = ("on_time", "late", "partial", "missed", "superseded", "overdue", "waiting")
 # what is counted on each item (each problem's corrective action)
@@ -136,6 +137,7 @@ def later_ratings(checks, kind, days):
                                           item_id__in={a.line.item_id for _, a in checks}, evaluation__kind=kind,
                                           evaluation__deleted_at__isnull=True, evaluation__date__gt=first,
                                           evaluation__date__lte=last)
+            .exclude(unapproved_q("evaluation__"))   # a rating that may still change proves nothing
             .order_by("evaluation__date").values_list("evaluation__branch_id", "item_id", "evaluation__date",
                                                       "problem"))
     out = {}

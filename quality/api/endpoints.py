@@ -2,7 +2,6 @@
 from django.http import FileResponse
 from django.urls import reverse
 
-from ..models import REPORT_LABELS
 from .core import ApiError, _json, _report_types, endpoint
 from .data import (
     data_branches,
@@ -20,6 +19,7 @@ from .shapes import _photo_url, _user
 @endpoint
 def index(request):
     from ..api_more import ROUTES
+    types = _report_types(request.api_user)
     base = request.build_absolute_uri("/api/v1/")
     return _json({
         "name": "Quality management API", "version": "1", "read_only": True,
@@ -29,9 +29,9 @@ def index(request):
             ("evaluation", "evaluations/{id}"), ("report", "report"), ("photo", "photos/{id}"),
             ("shifts", "shifts"), ("openapi", "openapi.json"),
             *((name[4:], p.replace("<int:pk>", "{id}")) for p, name, _, _, _ in ROUTES))},
-        "reports": list(REPORT_LABELS),
+        "reports": [t["key"] for t in types],
         # every report type, also those added from the app: how it's rated, how often, who sees it
-        "report_types": _report_types(),
+        "report_types": types,
     })
 
 

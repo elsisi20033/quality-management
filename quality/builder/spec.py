@@ -5,6 +5,7 @@ from urllib.parse import urlencode
 
 from django.utils import timezone
 
+from ..dates import day_of
 from ..general import current as general
 from .fields import KIND_OPS, PERIODS
 
@@ -23,10 +24,7 @@ def measure_options(fields):
 
 
 def _date(value):
-    try:
-        return datetime.date.fromisoformat(value or "")
-    except ValueError:
-        return None
+    return day_of(value)
 
 
 class Spec:

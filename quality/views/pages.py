@@ -12,7 +12,7 @@ from ..permissions import (
     role_caps,
     role_of,
     roles,
-    sees_unapproved,
+    unapproved_hidden,
 )
 
 
@@ -37,10 +37,10 @@ def dashboard_view(request):
     kinds = branch_kinds_seen(request.user)
     if not kinds:
         branches = branches.none()
-    data = dashboard.build(branches, request.GET, timezone.localdate(), hide=not sees_unapproved(request.user),
+    data = dashboard.build(branches, request.GET, timezone.localdate(), hide=unapproved_hidden(request.user),
                            kinds=kinds)
     data["capa"] = _capa_follow(request.user, data)
-    data["owned"] = owned.dashboard_parts(data, hide=not sees_unapproved(request.user))   # e.g. delivery items
+    data["owned"] = owned.dashboard_parts(data, hide=unapproved_hidden(request.user))   # e.g. delivery items
     data["blocks"] = dashboard_layout.blocks(data)   # the parts of the page, in the order of the settings
     data["due"] = due_today(request.user, branches.filter(active=True)) if can(request.user, "due_watch.view") else []
     data["claims"] = claims.dashboard_card(request.user)   # faults waiting on maintenance, or on the branch

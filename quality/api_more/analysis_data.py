@@ -4,7 +4,7 @@ import datetime
 from django.utils import timezone
 
 from ..api import TYPE_LABELS, ApiError, _as_int, _branch, _report, _user
-from ..permissions import allowed_branches, branch_kinds_seen, can, sees_unapproved
+from ..permissions import allowed_branches, branch_kinds_seen, can, unapproved_hidden
 from .common import _need, _range
 
 
@@ -28,7 +28,7 @@ def data_item_analysis(bqs, date_from=None, date_to=None, report=None, location_
     start, end = _range(date_from, date_to)
     if start or end:
         params |= {"p": "custom", "from": start and start.isoformat(), "to": end and end.isoformat()}
-    d = build(allowed_branches(user), params, timezone.localdate(), hide=not sees_unapproved(user), kinds=[kind])
+    d = build(allowed_branches(user), params, timezone.localdate(), hide=unapproved_hidden(user), kinds=[kind])
     branches, months = [b.name for b in d["branches"]], [m["label"] for m in d["months"]]
     return {"from": d["start"], "to": d["end"], "report": kind, "reports_read": d["visits"],
             "items_seen": d["items_seen"], "items_with_problems": d["problem_items"],
@@ -96,5 +96,5 @@ def data_plan_followup(bqs, user=None):
     if people:
         branches = allowed_branches(user, Branch.objects.filter(active=True))
         out["needs_visit"] = [{"branch": _branch(r["branch"]), "score": r["score"], "why": r["why"],
-                               "last_visit": r["last"]} for r in needs_visit(branches, today)]
+                               "last_visit": r["last"]} for r in needs_visit(branches, today, user)]
     return out

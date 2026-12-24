@@ -16,7 +16,7 @@ from django.utils import timezone
 from .. import workflow
 from ..general import current as general
 from ..models import CorrectiveAction, Department, DeptAction, Evaluation
-from ..permissions import allowed_branches, can, scope_reports
+from ..permissions import allowed_branches, can, hide_unapproved, scope_reports
 
 MOST_ROWS = 100   # the list of every item shows at most this many (the newest first)
 LIST_STATES = [("open", "مستنية الإدارة"), ("sent", "مستنية مدير الجودة"), ("done", "اتقفلت")]
@@ -54,14 +54,16 @@ def _of(rows, dept_ids):
 
 
 def _owned(user):
-    return (DeptAction.objects.filter(evaluation__deleted_at__isnull=True, evaluation__branch__in=allowed_branches(user))
-            .select_related("dept", "line", "evaluation__branch", "sent_by", "reviewed_by"))
+    qs = DeptAction.objects.filter(evaluation__deleted_at__isnull=True, evaluation__branch__in=allowed_branches(user))
+    return hide_unapproved(user, qs, "evaluation__").select_related(
+        "dept", "line", "evaluation__branch", "sent_by", "reviewed_by")
 
 
 def _causes(user):
-    return (CorrectiveAction.objects.filter(dept__isnull=False, evaluation__deleted_at__isnull=True,
-                                            evaluation__branch__in=allowed_branches(user))
-            .select_related("dept", "cause_type", "line", "evaluation__branch", "dept_by"))
+    qs = CorrectiveAction.objects.filter(dept__isnull=False, evaluation__deleted_at__isnull=True,
+                                         evaluation__branch__in=allowed_branches(user))
+    return hide_unapproved(user, qs, "evaluation__").select_related(
+        "dept", "cause_type", "line", "evaluation__branch", "dept_by")
 
 
 def _row(kind, a, now, user, mine):
@@ -71,7 +73,7 @@ def _row(kind, a, now, user, mine):
         due = _owned_due(a) if a.waiting_dept else None
         return {"kind": kind, "a": a, "due": due, "late": bool(due and due < now),
                 "can_write": a.waiting_dept and can(user, "dept_items.edit") and a.dept_id in mine,
-                "can_review": a.state == "sent" and workflow.may_approve(user, a.evaluation)}
+                "can_review": a.state == "sent" and workflow.may_review_dept(user, a)}
     due = _cause_due(a) if a.dept_at and not a.dept_done_at else None
     return {"kind": kind, "a": a, "due": due, "late": bool(due and due < now),
             "can_answer": not a.dept_done_at and can(user, "dept_items.edit") and a.dept_id in mine}

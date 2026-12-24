@@ -33,11 +33,28 @@ SAFE="backups/before-restore-$ENV-$(date +%Y%m%d-%H%M%S).dump"
 ( umask 077; "${DC[@]}" exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$SAFE" )
 echo "current $ENV database saved to $SAFE"
 
+sql() { "${DC[@]}" exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At -v ON_ERROR_STOP=1 -c "$1"' sh "$1"; }
+# each account: is it active, and a fingerprint of its password (to show what the restore brings back)
+ACCOUNTS="SELECT username, is_active, left(md5(password), 8) FROM auth_user ORDER BY username"
+BEFORE="$(sql "$ACCOUNTS" || true)"
+
 "${DC[@]}" stop nginx mcp web
 trap 'echo "starting the app again"; "${DC[@]}" up -d' EXIT
 
 echo "restoring database from $DUMP"
 "${DC[@]}" exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner --no-acl --single-transaction' < "$DUMP"
+
+# an old backup brings back keys, connections and sign-ins that were ended since: end them all again
+for step in "DELETE FROM django_session" "UPDATE quality_oauthtoken SET revoked = true" \
+            "DELETE FROM quality_oauthcode" "UPDATE quality_apitoken SET active = false"; do
+  table="$(grep -oE 'django_session|quality_[a-z]+' <<< "$step")"
+  found="$(sql "SELECT to_regclass('$table') IS NOT NULL" || echo "?")"
+  [ "$found" != f ] || continue   # a backup from before the app had this table
+  sql "$step" > /dev/null || { echo "could not run: $step. The app stays stopped; nothing is signed in." >&2; trap - EXIT; exit 1; }
+done
+echo "everyone is signed out; Claude connections and API keys are ended (turn a key on again from its page)"
+CHANGED="$(diff <(echo "$BEFORE") <(sql "$ACCOUNTS") | grep '^[<>]' || true)"
+[ -z "$CHANGED" ] || printf '%s\n' "CHECK these accounts (< before the restore, > now): name | active | password fingerprint" "$CHANGED"
 
 if [ -n "$MEDIA" ]; then
   echo "restoring photos from $MEDIA"

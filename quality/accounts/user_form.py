@@ -19,8 +19,8 @@ from ..permissions import (
     role_of,
     roles,
 )
-from .delegation import end_delegated_access
-from .rules import _outranks, _sees_all
+from .invite import start_invite
+from .rules import _outranks, _sees_all, job_too_strong
 
 # a code typed on an Arabic keyboard («٤٥») is saved as «45», so searching finds it either way
 _DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
@@ -29,6 +29,11 @@ _DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890
 def tidy_code(typed):
     """An employee code as it is saved: no spaces at the ends, and Arabic digits as ordinary ones."""
     return (typed or "").strip().translate(_DIGITS)
+
+
+def role_of_target(user):
+    """The job an existing account has now (None for a new one)."""
+    return role_of(user) if user is not None else None
 
 
 class UserForm(forms.Form):
@@ -86,8 +91,17 @@ class UserForm(forms.Form):
             raise forms.ValidationError(f"الكود ده متسجل لـ«{other.user.first_name or other.user.username}».")
         return code
 
+    def _keep_what_gives_power(self, data):
+        """An account stronger than the person editing it keeps its sign-in name, job, branches and switches.
+        Otherwise they could weaken it first, then set its password."""
+        prof = self.instance.profile
+        data.update(username=self.instance.username, role=prof.role, all_branches=prof.all_branches,
+                    branches=list(prof.branches.all()), mcp_access=prof.mcp_access)
+
     def clean(self):
         data = super().clean()
+        if self.actor is not None and _outranks(self.instance, self.actor):
+            self._keep_what_gives_power(data)
         role = data.get("role")
         if "caps_sent" not in self.data and role in roles():
             # form without the permission boxes (older page / script): keep the job's defaults
@@ -97,6 +111,8 @@ class UserForm(forms.Form):
             # someone who manages users but isn't a system admin can't hand out more than they have
             if role == "admin":
                 self.add_error("role", "مدير النظام بس هو اللي يقدر يعمل مدير نظام.")
+            elif role and role != role_of_target(self.instance) and job_too_strong(role, self.actor):
+                self.add_error("role", "الوظيفة دي أعلى منك أو بتشوف فروع مش عندك، مدير النظام بس اللي يقدر يديها.")
             # permissions they don't have themselves stay exactly as they were on this user
             locked = set(all_caps()) - caps_of(self.actor) - FREE_CAPS
             current = caps_of(self.instance) if self.instance is not None else set()
@@ -172,9 +188,9 @@ class UserForm(forms.Form):
                 user.set_unusable_password()   # nobody can sign in with a password until the link is used
             user.save()
             if d["password"] and self.instance:
-                end_delegated_access(user)
                 axes_reset(username=user.username)   # a new password from an admin also lifts the wrong-password lock
             profile, _ = Profile.objects.get_or_create(user=user)
+            before = (profile.role, profile.caps)
             profile.role = d["role"]
             profile.phone = d["phone"]
             profile.employee_code = d["employee_code"]
@@ -194,6 +210,8 @@ class UserForm(forms.Form):
             elif d.get("invite"):
                 profile.awaiting_signup = True
             profile.save()
+            if self.instance and profile.awaiting_signup and (profile.role, profile.caps) != before:
+                start_invite(user)   # a different job: whoever has the old link must not get it
             profile.branches.set(d["branches"] if "view_all" not in caps else [])
         return user
 

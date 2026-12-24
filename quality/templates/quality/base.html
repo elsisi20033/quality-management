@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="{% asset 'base.css' %}"><link rel="stylesheet" href="{% asset 'pages.css' %}"><link rel="stylesheet" href="{% asset 'features.css' %}"><link rel="stylesheet" href="{% asset 'followup.css' %}"><link rel="stylesheet" href="{% asset 'util.css' %}"><link rel="stylesheet" href="{% asset 'account-menu.css' %}"><link rel="stylesheet" href="{% asset 'main-menu.css' %}">
 {% block head %}{% endblock %}
 </head>
-<body{% if user.is_authenticated %} data-user="{{ user.pk }}" data-keep-visits="{% if perm.reports %}{{ general.offline_visits|stringformat:"d" }}{% else %}0{% endif %}" data-keep-hours="{{ general.offline_hours|stringformat:"d" }}"{% if offline_copy %} data-copy="1"{% endif %}{% if offline_forms %} data-forms="{{ offline_forms }}"{% endif %}{% if perm.complaint.edit %} data-complaint-form="1"{% endif %}{% if shift %} data-shift="1" data-ping="{{ ping_seconds }}"{% endif %}{% endif %}>
+<body{% if user.is_authenticated %} data-user="{{ user.pk }}" data-keep-visits="{% if perm.reports %}{{ general.offline_visits|stringformat:"d" }}{% else %}0{% endif %}" data-keep-hours="{{ general.offline_hours|stringformat:"d" }}" data-keep-days="{{ general.offline_days|stringformat:"d" }}"{% if offline_copy %} data-copy="1"{% endif %}{% if offline_forms %} data-forms="{{ offline_forms }}"{% endif %}{% if perm.complaint.edit %} data-complaint-form="1"{% endif %}{% if shift %} data-shift="1" data-ping="{{ ping_seconds }}"{% endif %}{% endif %}>
 {% settings_back as back %}{% with u=request.resolver_match.url_name %}
 <header class="topbar"><div class="in">
   <a class="logo" href="/">{% if brand_logo %}<i class="has-img"><img src="{{ brand_logo }}" alt="الشعار"></i>{% else %}<i>

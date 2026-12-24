@@ -183,8 +183,20 @@ class JobForm(forms.Form):
                 new = Role.objects.filter(pk=data["parent"]).values_list("code", flat=True).first() if data.get("parent") else None
                 if self.instance.code not in below or new not in below | {own}:
                     self.add_error("parent", "تقدر تنقل بس الوظايف اللي تحتك، ولمكان لسه تحتك.")
+            # the department decides whose claims and items a job sees: only for a job under theirs, and only a
+            # department they already cover
+            before = str(getattr(self.instance, "department_id", None) or "")
+            if (data.get("department") or "") != before:
+                self._check_department(data.get("department") or "")
         data["caps"] = [c for c in all_caps() if c in caps]
         return data
+
+    def _check_department(self, dept):
+        own = role_of(self.actor)
+        below = set(descendants(own))
+        covered = {str(r.department_id) for code, r in roles().items() if code in below | {own} and r.department_id}
+        if (self.instance is not None and self.instance.code not in below) or (dept and dept not in covered):
+            self.add_error("department", "تقدر تغيّر بس إدارة وظيفة تحتك، ولإدارة عندك.")
 
 
 def _start_department(params):
@@ -203,6 +215,19 @@ def _department_caps(dept_id):
     return list(dept.caps) if dept else []
 
 
+def _makes_circle(job, parent_pk):
+    """Would the job end up under itself? Read from the database, not the short-lived copy in memory."""
+    from ..models import Role
+    parents = dict(Role.objects.values_list("pk", "parent_id"))
+    up, seen = int(parent_pk) if job and parent_pk else None, set()
+    while up and up not in seen:
+        if up == job.pk:
+            return True
+        seen.add(up)
+        up = parents.get(up)
+    return False
+
+
 @require("jobs.view")
 def job_edit(request, pk=None):
     from ..models import Profile, Role
@@ -217,6 +242,10 @@ def job_edit(request, pk=None):
         if form.is_valid():
             d = form.cleaned_data
             with transaction.atomic():
+                list(Role.objects.select_for_update())   # two moves at once can't put two jobs under each other
+                if _makes_circle(job, d["parent"]):
+                    messages.error(request, "الهيكل اتغيّر دلوقتي: المكان ده بقى تحت الوظيفة نفسها. جرّب تاني.")
+                    return redirect("job_edit", pk=job.pk)
                 if job is None:
                     import uuid
                     job = Role(code="job_" + uuid.uuid4().hex[:8], order=Role.objects.count())

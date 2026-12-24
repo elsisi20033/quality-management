@@ -166,7 +166,8 @@ class NotesAndPhotosTests(LoggedIn):
         path = Path(photo.image.path)
         self.post()  # re-save without touching photos
         self.assertTrue(LinePhoto.objects.filter(pk=photo.pk).exists())
-        self.post(del_photo=[str(photo.pk)])
+        with self.captureOnCommitCallbacks(execute=True):   # the file goes only once the save is final
+            self.post(del_photo=[str(photo.pk)])
         self.assertFalse(LinePhoto.objects.exists())
         self.assertFalse(path.exists())
 
@@ -197,7 +198,8 @@ class NotesAndPhotosTests(LoggedIn):
     def test_deleting_evaluation_removes_files(self):
         self.post(**{f"photo_{self.a.pk}": [big_photo(size=(300, 300))]})
         path = Path(LinePhoto.objects.get().image.path)
-        Evaluation.objects.get().delete()
+        with self.captureOnCommitCallbacks(execute=True):
+            Evaluation.objects.get().delete()
         self.assertFalse(path.exists())
 
     def test_note_preloaded_on_edit(self):

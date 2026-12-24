@@ -12,6 +12,7 @@ Run (systemd unit deploy/quality-mcp.service):
 import json
 import os
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 APP = Path(__file__).resolve().parents[1]
@@ -24,6 +25,7 @@ django.setup()
 
 from asgiref.sync import sync_to_async  # noqa: E402
 from django.contrib.auth import get_user_model  # noqa: E402
+from django.db import close_old_connections  # noqa: E402
 from mcp.server.auth.middleware.auth_context import get_access_token  # noqa: E402
 from mcp.server.auth.provider import AccessToken  # noqa: E402
 from mcp.server.auth.settings import AuthSettings  # noqa: E402
@@ -32,6 +34,7 @@ from mcp.server.mcpserver.exceptions import ToolError  # noqa: E402
 from mcp.server.transport_security import TransportSecuritySettings  # noqa: E402
 from mcp_types import ToolAnnotations  # noqa: E402
 
+import limits  # noqa: E402
 from quality import api, api_more, oauth  # noqa: E402
 from quality.permissions import allowed_branches  # noqa: E402
 
@@ -48,7 +51,7 @@ class DbTokenVerifier:
         tok, user = await sync_to_async(oauth.user_for_access_token)(token)
         if not user:
             return None
-        return AccessToken(token=token, client_id=tok.client.client_id, scopes=[oauth.SCOPE],
+        return AccessToken(token=token, client_id=tok.client.client_id, scopes=tok.scope.split() or [oauth.SCOPE],
                            expires_at=int(tok.access_expires_at.timestamp()), resource=tok.resource or RESOURCE,
                            subject=str(user.pk))
 
@@ -104,14 +107,29 @@ def _plain(data):
     return json.loads(json.dumps(data, ensure_ascii=False, default=api._jsonable))
 
 
-async def _run(fn, *args, **kwargs):
+_threads = ThreadPoolExecutor(4, thread_name_prefix="tool")   # one big question doesn't hold everybody else's
+
+
+async def _in_thread(fn, *args, **kwargs):
+    """fn(the user's branches, …, user=the user) in a thread of its own, within the person's limit per minute."""
+    token = get_access_token()
+
     def call():
+        close_old_connections()
         try:
+            if not limits.allow(token.subject if token else ""):
+                raise ToolError("Too many requests in a minute; wait a little and try again.")
             user = _user()
-            return _plain(fn(allowed_branches(user), *args, user=user, **kwargs))
+            return fn(allowed_branches(user), *args, user=user, **kwargs)
         except api.ApiError as e:
             raise ToolError(e.message) from None
-    return await sync_to_async(call)()
+        finally:
+            close_old_connections()
+    return await sync_to_async(call, thread_sensitive=False, executor=_threads)()
+
+
+async def _run(fn, *args, **kwargs):
+    return await _in_thread(lambda *a, **k: _plain(fn(*a, **k)), *args, **kwargs)
 
 
 @server.tool(annotations=READ_ONLY)
@@ -270,6 +288,9 @@ async def save_monthly_summary(branch_id: int, text: str, month: str | None = No
     """Keep the paragraph written for one branch's monthly report (Arabic, following the instructions of
     monthly_summary_task). `month`: any day of the month, YYYY-MM-DD (the month that ended when left out). Writing
     it again replaces it. Says whether it waits for a manager's approval or went in the report."""
+    if oauth.WRITE_SCOPE not in get_access_token().scopes:
+        raise ToolError("This connection may only read. Disconnect it in Claude, connect again and tick «يكتب كمان "
+                        "ملخص الشهر» on the page of the app.")
     return await _run(api_more.save_summary, branch_id, text, month)
 
 
@@ -443,23 +464,21 @@ async def get_photo(photo_id: int, kind: str = "item") -> Image:
     find = {"item": api.photo_for, "action": api_more.action_photo_for, "supplier": api_more.supplier_photo_for,
             "complaint": api_more.complaint_photo_for}
 
-    def call():
-        if kind not in find:
-            raise ToolError("kind must be 'item', 'action', 'supplier' or 'complaint'")
+    def read(branches, user):
+        p = find[kind](branches, int(photo_id), user=user)
         try:
-            user = _user()
-            p = find[kind](allowed_branches(user), int(photo_id), user=user)
             with p.image.open("rb") as f:
                 return f.read()
-        except api.ApiError as e:
-            raise ToolError(e.message) from None
         except FileNotFoundError:
             raise ToolError(f"photo {photo_id} file is missing") from None
-    return Image(data=await sync_to_async(call)(), format="jpeg")
+
+    if kind not in find:
+        raise ToolError("kind must be 'item', 'action', 'supplier' or 'complaint'")
+    return Image(data=await _in_thread(read), format="jpeg")
 
 
 _host = ISSUER.split("://", 1)[-1].split(":")[0]  # public hostname; reachable on :443 and the older :8443
-app = server.streamable_http_app(
+app = limits.BlockedNetworks(server.streamable_http_app(
     streamable_http_path="/mcp",
     stateless_http=True,
     json_response=True,
@@ -469,4 +488,4 @@ app = server.streamable_http_app(
         allowed_origins=[ISSUER, "https://claude.ai", "https://claude.com", "http://localhost:*",
                          "http://127.0.0.1:*"],
     ),
-)
+))

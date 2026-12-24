@@ -58,22 +58,22 @@ SUGGEST_FIELDS = ("cause", "immediate", "preventive")
 
 def suggestions(e, item_ids, limit=6):
     """Ready answers for the corrective action form: what was written before for the same item (any branch),
-    accepted ones first, then the most used; never a rejected one. {item id: {field: [text, ...]}}."""
+    the accepted ones only (never another branch's draft), the most used first. {item id: {field: [text, ...]}}."""
     from ..models import CorrectiveAction
     if not item_ids:
         return {}
     rows = (CorrectiveAction.objects.filter(line__item_id__in=item_ids, evaluation__deleted_at__isnull=True)
-            .exclude(evaluation=e).exclude(review="rejected")
-            .values_list("line__item_id", "review", *SUGGEST_FIELDS))
+            .filter(review="accepted").exclude(evaluation=e)
+            .values_list("line__item_id", *SUGGEST_FIELDS))
     score = {}   # (item, field, normalised text) -> [points, text as written]
-    for item_id, review, *texts in rows:
+    for item_id, *texts in rows:
         for field, text in zip(SUGGEST_FIELDS, texts, strict=True):
             text = " ".join((text or "").split())
             if len(text) < 3:
                 continue
             key = (item_id, field, text.casefold())
             got = score.setdefault(key, [0, text[:300]])
-            got[0] += 3 if review == "accepted" else 1
+            got[0] += 1
     out = {}
     for (item_id, field, _), (_points, text) in sorted(score.items(), key=lambda kv: -kv[1][0]):
         lst = out.setdefault(item_id, {f: [] for f in SUGGEST_FIELDS})[field]

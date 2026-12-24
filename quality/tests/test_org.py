@@ -94,9 +94,10 @@ class JobsAndOrgTests(LoggedIn):
         insp = self.make_user("insp", "inspector", [self.b1])
         qm = self.make_user("qm1", "quality_manager")
         # an inspector job that may delete: their manager (QM) and the admin are told
-        insp.profile.caps = ["report.quality.view", "report.quality.edit", "report.quality.delete"]
+        insp.profile.caps = ["report.quality.view", "report.quality.edit", "report.quality.delete", "pending.view"]
         insp.profile.save()
         self.client.post(reverse("entry"), {"branch": self.b1.pk, "date": "2026-11-20", f"item_{item.pk}": "2"})
+        Evaluation.objects.update(status="pending")   # an approved one is deleted only by who may approve it
         e = Evaluation.objects.get()
         self.client.force_login(insp)
         self.client.post(reverse("evaluation_delete", args=[e.pk]))
@@ -274,7 +275,7 @@ class PermissionMatrixTests(LoggedIn):
         self.client.force_login(u)
         self.assertNotContains(self.client.get(reverse("detail", args=[e.pk])), "evaluation_delete")
         self.assertEqual(self.client.post(reverse("evaluation_delete", args=[e.pk])).status_code, 403)
-        u.profile.caps = u.profile.caps + ["report.quality.delete"]
+        u.profile.caps = u.profile.caps + ["report.quality.delete", "report.quality.approve"]
         u.profile.save()
         self.client.post(reverse("evaluation_delete", args=[e.pk]))
         self.assertFalse(Evaluation.objects.filter(pk=e.pk).exists())

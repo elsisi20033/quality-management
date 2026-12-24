@@ -22,7 +22,7 @@ def approval_context(user, e):
         # a visit approved automatically can still be sent back while the branch manager hasn't sent the action
         "can_send_back": approver and e.status == "capa" and e.auto_approved,
         "can_capa": e.status in ("capa", "capa_returned") and workflow.may_write_capa(user, e),
-        "can_review": approver and e.status == "capa_review",
+        "can_review": e.status == "capa_review" and workflow.may_review_capa(user, e),
         "can_ops": e.status == "capa_ops" and workflow.may_ops_review(user, e),
         "actions": len(actions),
         "todo": sum(1 for a in actions if not a.settled),

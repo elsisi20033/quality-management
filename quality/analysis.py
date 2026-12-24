@@ -15,7 +15,7 @@ from .labels import auto_short
 from .models import LOCATION_TYPES, Item, report_of, report_types, rtype
 from django.core.exceptions import PermissionDenied
 
-from .permissions import allowed_branches, branch_kinds_seen, can, sees_unapproved
+from .permissions import allowed_branches, branch_kinds_seen, can, unapproved_hidden
 
 D0 = Decimal("0")
 PRESETS = OrderedDict([("90", "آخر 3 شهور"), ("180", "آخر 6 شهور"), ("365", "آخر سنة"), ("year", "السنة دي"),
@@ -154,5 +154,5 @@ def analysis(request):
         raise PermissionDenied
     kinds = branch_kinds_seen(request.user)
     branches = allowed_branches(request.user) if kinds else allowed_branches(request.user).none()
-    data = build(branches, request.GET, timezone.localdate(), hide=not sees_unapproved(request.user), kinds=kinds)
+    data = build(branches, request.GET, timezone.localdate(), hide=unapproved_hidden(request.user), kinds=kinds)
     return render(request, "quality/analysis.html", data)

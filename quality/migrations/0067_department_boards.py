@@ -13,6 +13,7 @@ def grant(apps, schema_editor):
     for r in jobs:
         parent = by_pk.get(r.parent_id)
         head = r.department_id and (parent is None or parent.department_id != r.department_id)
+        head = head and r.code != "branch_manager"   # under the quality manager in the chart, but heads no department
         if (head or r.code == "viewer") and CAP not in (r.caps or []):
             r.caps = list(r.caps or []) + [CAP]
             r.save(update_fields=["caps"])

@@ -6,7 +6,7 @@ PORT="${1:-8000}"
 LAN_IP="$(ip -4 -o addr show scope global | awk '$2 !~ /^(docker|br-|tailscale|veth)/ {split($4,a,"/"); print a[1]; exit}')"
 
 # persistent secret key (not in git)
-[ -f .secret-key ] || { python3 -c "import secrets;print(secrets.token_urlsafe(50))" > .secret-key; chmod 600 .secret-key; }
+[ -f .secret-key ] || ( umask 077; python3 -c "import secrets;print(secrets.token_urlsafe(50))" > .secret-key )
 
 export DJANGO_SECRET_KEY="$(cat .secret-key)"
 export DJANGO_DEBUG=0

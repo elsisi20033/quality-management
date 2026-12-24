@@ -99,6 +99,7 @@ def data_periodic(bqs, kind="weekly", limit=12, user=None):
 def data_people(bqs, include_inactive=False, user=None):
     """Users: job, the manager job above, branches, permissions summary, Claude access, last seen, and who stands
     in for whom (delegations). Needs «المستخدمين: يشوف»."""
+    from ..accounts.delegation import _people
     from ..models import Delegation
     from ..permissions import can_mcp, caps_of, caps_summary, role_name, role_of
     _need(user, "users.view")
@@ -110,17 +111,24 @@ def data_people(bqs, include_inactive=False, user=None):
     for u in qs:
         p = getattr(u, "profile", None)
         role = role_of(u)
+        # a system admin's phone and code are on their user page, which only a system admin opens
+        private = p if p and (role != "admin" or user is None or role_of(user) == "admin") else None
         all_b = bool(p and p.all_branches) or can(u, "view_all")
         people.append({
             "id": u.pk, "username": u.username, "name": _user(u), "active": u.is_active, "job": role,
-            "job_label": role_name(role) if role else "", "phone": p.phone if p else "",
-            "employee_code": p.employee_code if p else "",
+            "job_label": role_name(role) if role else "", "phone": private.phone if private else "",
+            "employee_code": private.employee_code if private else "",
             "branches": "all" if all_b else [b.name for b in p.branches.all()] if p else [],
             "own_permissions": bool(p and p.caps is not None), "claude_mcp": can_mcp(u),
             "permissions": caps_summary(caps_of(u)), "last_seen": p.last_seen if p else None,
             "doing": p.activity if p else "", "last_login": u.last_login})
     today = timezone.localdate()
-    dl = Delegation.objects.filter(end__gte=today).select_related("absent", "substitute")
+    dl = Delegation.objects.none()
+    if user is None:
+        dl = Delegation.objects.all()
+    elif can(user, "substitutes.view"):   # as on «بديل الإجازات»
+        dl = Delegation.objects.filter(absent__in=_people(user))
+    dl = dl.filter(end__gte=today).select_related("absent", "substitute")
     return {"count": len(people), "results": people,
             "delegations": [{"absent": _user(d.absent), "substitute": _user(d.substitute), "from": d.start,
                              "to": d.end, "note": d.note, "now": d.start <= today <= d.end} for d in dl]}
