@@ -13,7 +13,7 @@ from ..models import CHARGE_CHOICES, UNVERIFIED_LABEL, Branch, ComplaintType
 from ..permissions import allowed_branches, can, require
 from . import followup, replies, responsibility
 from .answering import asked_of
-from .common import may_change, options, scoped
+from .common import locked, may_change, options, scoped
 from .message import whatsapp
 from .phone import sees_phone
 from .telling import charge_askers
@@ -29,17 +29,11 @@ def _staff_note(c):
     return ComplaintType.objects.filter(name=c.type).values_list("staff_note", flat=True).first() or ""
 
 
-def complaint_detail(request, pk):
-    user = request.user
-    c = scoped(user).prefetch_related("photos", "videos").filter(pk=pk).first()
-    # a department asked about it (الإنتاج، المخازن...) opens it without any complaint permission
-    if not any(can(user, cap) for cap in OPENS) and not (c and asked_of(user).filter(complaint=c).exists()):
-        raise PermissionDenied
-    if c is None:
-        raise Http404
+def _may(user, c):
+    """What this person may do on the page of complaint `c`: {step: bool}."""
     in_branch = allowed_branches(user).filter(pk=c.branch_id).exists()
     changes = may_change(user, c)
-    may = {
+    return {
         "edit": can(user, "complaint.edit") and changes,
         "delete": can(user, "complaint.delete") and changes,
         "feedback": can(user, "complaint_feedback.edit") and changes,   # قسم الفيدباك والمتابعة
@@ -49,50 +43,68 @@ def complaint_detail(request, pk):
         "cause": can(user, responsibility.CAP) and in_branch,
         "who": can(user, "complaint_who.view"),   # the names of who recorded / edited it (call centre and delivery)
     }
-    if request.method == "POST":
-        step = request.POST.get("step")
-        P = request.POST
-        now = timezone.now()
-        if step == "feedback" and may["feedback"]:
-            fb = P.get("feedback", "")
-            if fb not in options("feedback", c.feedback):
-                messages.error(request, "اختار نتيجة الفيد باك.")
-            else:
-                c.feedback, c.feedback_note = fb, P.get("feedback_note", "").strip()
-                c.feedback_by, c.feedback_at = user, now
-                c.save(update_fields=["feedback", "feedback_note", "feedback_by", "feedback_at", "updated_at"])
-                messages.success(request, "اتحفظ الفيد باك.")
-        elif step == "capa" and may["capa"]:
-            cause, action = P.get("capa_cause", "").strip(), P.get("capa_action", "").strip()
-            if not cause or not action:
-                messages.error(request, "اكتب سبب المشكلة والإجراء التصحيحي.")
-            else:
-                first = not c.capa_action
-                c.capa_cause, c.capa_action, c.capa_by, c.capa_at = cause, action, user, now
-                c.save(update_fields=["capa_cause", "capa_action", "capa_by", "capa_at", "updated_at"])
-                if first:
-                    alerts.send("capa_written", c, by=user, الاسم=followup._name(user))
-                if first:
-                    followup.ready_for_feedback(c, user)
-                messages.success(request, "اتحفظ الإجراء التصحيحي.")
-        elif step == "charge" and may["charge"]:
-            followup.save_charge(request, c)
-        elif step == "take" and may["safety"]:
-            followup.take_safety(request, c)
-        elif step == "safety" and may["safety"]:
-            followup.save_safety(request, c)
-        elif step == "cause" and may["cause"]:
-            if responsibility.save(request, c):
-                messages.success(request, "اتحفظت المسؤولية والسبب الجذري.")
-            else:
-                messages.info(request, "مفيش تغيير.")
-        elif step == "dept_action":
-            responsibility.write_action(request, c)
-        elif step == "reply":
-            replies.save(request, c)
+
+
+def _do_step(request, c, may):
+    """The page's buttons: does the step named by `step` on the locked complaint, and goes back to its page."""
+    step = request.POST.get("step")
+    P = request.POST
+    user, now = request.user, timezone.now()
+    if step == "feedback" and may["feedback"]:
+        fb = P.get("feedback", "")
+        if fb not in options("feedback", c.feedback):
+            messages.error(request, "اختار نتيجة الفيد باك.")
         else:
-            raise PermissionDenied
-        return redirect("complaint_detail", pk=c.pk)
+            c.feedback, c.feedback_note = fb, P.get("feedback_note", "").strip()
+            c.feedback_by, c.feedback_at = user, now
+            c.save(update_fields=["feedback", "feedback_note", "feedback_by", "feedback_at", "updated_at"])
+            messages.success(request, "اتحفظ الفيد باك.")
+    elif step == "capa" and may["capa"]:
+        cause, action = P.get("capa_cause", "").strip(), P.get("capa_action", "").strip()
+        if not cause or not action:
+            messages.error(request, "اكتب سبب المشكلة والإجراء التصحيحي.")
+        else:
+            first = not c.capa_action
+            c.capa_cause, c.capa_action, c.capa_by, c.capa_at = cause, action, user, now
+            c.save(update_fields=["capa_cause", "capa_action", "capa_by", "capa_at", "updated_at"])
+            if first:
+                alerts.send("capa_written", c, by=user, الاسم=followup._name(user))
+            if first:
+                followup.ready_for_feedback(c, user)
+            messages.success(request, "اتحفظ الإجراء التصحيحي.")
+    elif step == "charge" and may["charge"]:
+        followup.save_charge(request, c)
+    elif step == "take" and may["safety"]:
+        followup.take_safety(request, c)
+    elif step == "safety" and may["safety"]:
+        followup.save_safety(request, c)
+    elif step == "cause" and may["cause"]:
+        if responsibility.save(request, c):
+            messages.success(request, "اتحفظت المسؤولية والسبب الجذري.")
+        else:
+            messages.info(request, "مفيش تغيير.")
+    elif step == "dept_action":
+        responsibility.write_action(request, c)
+    elif step == "reply":
+        replies.save(request, c)
+    else:
+        raise PermissionDenied
+    return redirect("complaint_detail", pk=c.pk)
+
+
+def complaint_detail(request, pk):
+    user = request.user
+    c = scoped(user).prefetch_related("photos", "videos").filter(pk=pk).first()
+    # a department asked about it (الإنتاج، المخازن...) opens it without any complaint permission
+    if not any(can(user, cap) for cap in OPENS) and not (c and asked_of(user).filter(complaint=c).exists()):
+        raise PermissionDenied
+    if c is None:
+        raise Http404
+    if request.method == "POST":
+        with transaction.atomic():   # locked first: two people saving at once don't write over each other
+            c = locked(c.pk)
+            return _do_step(request, c, _may(user, c))
+    may = _may(user, c)
     show_phone = sees_phone(user)   # the customer's number, or stars (complaints/phone.py)
     if request.GET.get("new") == "1":   # just saved: send the message, copy it, or record another one
         msg = whatsapp(c, show_phone=show_phone)

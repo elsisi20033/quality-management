@@ -5,6 +5,7 @@ import re
 from decimal import Decimal, InvalidOperation
 
 from django.db.models import Q
+from django.shortcuts import get_object_or_404
 
 from ..dates import day_of
 from ..models import (
@@ -55,6 +56,12 @@ def _time(value):
         return datetime.time.fromisoformat(value) if value else None
     except ValueError:
         return False
+
+
+def locked(pk):
+    """Complaint `pk`, locked till the transaction ends: of two people saving it at once, the second waits and sees
+    what the first did."""
+    return get_object_or_404(Complaint.objects.select_for_update(of=("self",)).select_related("branch"), pk=pk)
 
 
 def scoped(user):
