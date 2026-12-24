@@ -37,6 +37,7 @@ SECTIONS = [
     ("offline", "📴", "الفتح من غير نت", ["offline_visits", "offline_hours"], ["offline_days"]),
     ("exports", "📄", "تقارير PDF والإكسيل", ["export_background", "export_keep_days"],
      ["export_parallel", "export_stuck_min", "export_reports", "export_waiting"]),
+    ("errors", "🐞", "أخطاء البرنامج", ["errors_keep_days"], []),
 ]
 # the sections that set where green and yellow start: (the green field, the yellow field, whether less is better).
 # The page draws the colours under them as they are typed (settings/_scale.html, settings.js)

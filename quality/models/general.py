@@ -148,6 +148,8 @@ class GeneralSettings(models.Model):
                          "وكمان الزيارة اللي بتتفتح والنت شغال نسختها بتتجدد على طول.")
     offline_days = _num("المحفوظ على الموبايل يتمسح بعد (يوم)", 14, 1, 90,
                         "نسخ الزيارات اللي متجددتش، والمسودات اللي محدش كمّلها. اللي مستني يترفع مش بيتمسح.")
+    # «الأخطاء» (quality/errors/)
+    errors_keep_days = _num("الخطأ اللي محصلش تاني يتمسح بعد (يوم)", 90, 7, 730)
     # the server's limits (warning, danger) per reading
     server_limits = models.JSONField("حدود موارد الجهاز", default=_server_limits, blank=True)
     updated_at = models.DateTimeField(auto_now=True)

@@ -84,6 +84,7 @@ NOT_KEPT = {
     "quality.MonthlyReport": "ملف التقرير الشهري، بيتعمل من جديد",
     "quality.ComplaintEvent": "سجل الشكوى، بيتمسح معاها بس (وبيرجع معاها)",
     "quality.ResourceSample": "قراءات السيرفر، بتتشال لوحدها بعد أيام",
+    "quality.AppError": "أخطاء البرنامج بيسجلها لوحده، وبتتشال لوحدها بعد مدة",
     "quality.AuditEntry": "سجل النظام نفسه",
     "quality.LoginEvent": "سجل الدخول",
     "quality.PageHit": "سجل الصفحات، بيتشال لوحده بعد أيام",

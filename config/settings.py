@@ -192,8 +192,13 @@ X_FRAME_OPTIONS = "DENY"
 
 LOGGING = {
     "version": 1, "disable_existing_loggers": False,
-    "handlers": {"console": {"class": "logging.StreamHandler"}},
-    "loggers": {"django.security": {"handlers": ["console"], "level": "WARNING"},
+    "handlers": {"console": {"class": "logging.StreamHandler"},
+                 # keeps each fault for the page «الأخطاء» and tells the system admins (quality/errors/)
+                 "errors": {"class": "config.error_log.KeepErrors", "level": "ERROR"}},
+    "loggers": {# a page that broke (500): without this nothing is written about it when DEBUG is off
+                "django.request": {"handlers": ["console", "errors"], "level": "ERROR", "propagate": False},
+                "quality": {"handlers": ["console", "errors"], "level": "WARNING"},
+                "django.security": {"handlers": ["console"], "level": "WARNING"},
                 "axes": {"handlers": ["console"], "level": "WARNING"}},
 }
 

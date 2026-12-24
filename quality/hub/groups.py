@@ -85,7 +85,7 @@ def _all_groups(p, sees_alerts):
             _page("الفتح من غير نت", "الزيارات اللي بتتحفظ على الموبايل وتتجدد كل قد إيه", "general_settings", general,
                   "?s=offline", "أوفلاين النت فاصل زيارات محفوظة"),
             _page("اختيارات فنية", "مكان الموبايل، ملفات PDF والإكسيل، صانع التقارير، حدود الجهاز",
-                  "general_settings", general, "?s=geo,exports,builder,server"),
+                  "general_settings", general, "?s=geo,exports,builder,errors,server"),
             _page("الحماية", "الأجهزة والشبكات والدول المسموح الدخول منها", "security", p["syslog"]["view"],
                   words="دولة شبكة حظر"),
             _page("مفاتيح الـAPI و MCP", "الربط مع برامج تانية ومع كلود", "api_docs", p["api"]["view"]),
@@ -119,5 +119,6 @@ def visible_tools(user):
         _page("سجل الدخول", "مين دخل ومن فين", "security", p["syslog"]["view"], "#log"),
         _page("موارد الجهاز", "المعالج والذاكرة والمساحة وحالة الخدمات", "server", p["server"]["view"],
               words="سيرفر نسخة احتياطية"),
+        _page("الأخطاء", "اللي عطل في البرنامج نفسه، وكام مرة", "errors", p["server"]["view"], words="عطل خطأ مشكلة 500"),
     ]
     return [page for page in pages if page["on"]]

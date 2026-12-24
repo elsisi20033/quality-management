@@ -1,0 +1,29 @@
+{% extends "quality/base.html" %}
+{% load alert_tags %}
+{% block title %}الأخطاء | إدارة الجودة{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>أخطاء البرنامج</h1><p>كل عطل حصل في البرنامج نفسه، ومكانه وعدد مراته.<br>
+    <span class="muted">الخطأ اللي محصلش تاني بيتمسح بعد <bdi>{{ keep_days }}</bdi> يوم.</span></p></div>
+  <a class="btn ghost" href="{% url 'errors' %}{% if not fixed %}?show=fixed{% endif %}">{% if fixed %}المفتوحة (<bdi>{{ open_count }}</bdi>){% else %}اللي اتصلّحت{% endif %}</a>
+</div>
+{% if page.object_list %}
+<section class="card exp-list">
+  {% for e in page %}
+  <div class="exp-row">
+    <span class="exp-name"><b><bdi dir="ltr">{{ e.title }}</bdi></b>
+      <small class="muted">{% if e.path %}<bdi dir="ltr">{{ e.path }}</bdi>{% else %}شغل في الخلفية{% endif %}{% if e.user_label %} · {{ e.user_label }}{% endif %}
+        · آخر مرة <bdi class="num">{{ e.last_at|date:"Y-m-d H:i" }}</bdi> · أول مرة <bdi class="num">{{ e.first_at|date:"Y-m-d H:i" }}</bdi></small></span>
+    <span class="badge {% if fixed %}g-good{% else %}g-bad{% endif %}"><bdi class="num">{{ e.times }}</bdi> مرة</span>
+    {% if not fixed %}<form method="post" action="{% url 'error_fixed' e.pk %}">{% csrf_token %}<button class="btn sm">اتصلّح</button></form>{% endif %}
+    {% if e.trace %}<details class="err-more"><summary>التفاصيل</summary><pre dir="ltr">{{ e.trace }}</pre></details>{% endif %}
+  </div>
+  {% endfor %}
+</section>
+{% if page.paginator.num_pages > 1 %}<div class="head-acts">
+  {% if page.has_previous %}<a class="btn ghost" href="?page={{ page.previous_page_number }}{% if fixed %}&amp;show=fixed{% endif %}">الأحدث</a>{% endif %}
+  {% if page.has_next %}<a class="btn ghost" href="?page={{ page.next_page_number }}{% if fixed %}&amp;show=fixed{% endif %}">الأقدم</a>{% endif %}
+</div>{% endif %}
+{% else %}<p class="muted">{% if fixed %}مفيش أخطاء اتعلّم عليها إنها اتصلّحت.{% else %}مفيش أخطاء مفتوحة.{% endif %}</p>{% endif %}
+{% part_alerts "errors" %}
+{% endblock %}
