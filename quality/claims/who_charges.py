@@ -22,7 +22,7 @@ def chargers(claim):
 
 def chargeable(s=None):
     """The claims the quality team decides about: a department has them, they aren't over, and the score of their kind
-    may move at all (settings)."""
+    may move at all (settings). A staff claim never moves one."""
     s = s or ClaimSettings.get()
     kinds = [kind for kind, moves in (("maintenance", s.score_on), ("operations", s.ops_score_on)) if moves]
     if not (s.enabled and s.quality_decides):

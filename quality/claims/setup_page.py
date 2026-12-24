@@ -1,17 +1,19 @@
-"""«الإعدادات › البلاغات»: the maintenance department, the operations claims, the visit, the hours of each urgency and the alerts."""
+"""«الإعدادات › البلاغات»: the departments of each kind of claim, the visit, the lists (urgency, staff problems) and
+the alerts. The approval of each kind is in policy_page.py."""
 from django import forms
 from django.contrib import messages
 from django.shortcuts import redirect, render
 
-from ..models import ClaimSettings, ClaimUrgency, Department, Item, report_types
+from ..models import Claim, ClaimSettings, ClaimStaffProblem, ClaimUrgency, Department, Item, report_types
 from ..permissions import require
 
 # (icon, title, the fields people change, the ones under «اختيارات أكتر»)
 SECTIONS = [
-    ("🛠", "الأساسي", ["enabled", "department"], ["need_photo", "max_photos"]),
-    ("⚙️", "بلاغات التشغيل", ["ops_on", "ops_departments"], ["approve_hours"]),
+    ("🛠", "الأساسي", ["enabled", "department"], ["need_photo", "max_photos", "max_problems"]),
+    ("⚙️", "بلاغات التشغيل", ["ops_on", "ops_departments"], []),
+    ("👥", "بلاغات العمالة", ["staff_on", "hr_department"], []),
     ("📋", "في الزيارة", ["quality_decides", "score_on", "ops_score_on", "kinds"], ["evidence_item", "evidence_days"]),
-    ("⏱", "التأخير", ["escalate_hours"], ["working_days"]),
+    ("⏱", "المواعيد", ["working_days"], []),
 ]
 
 
@@ -26,8 +28,9 @@ class ClaimForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["kinds"].choices = [(k, t.label) for k, t in report_types().items() if not t.by_chain]
-        self.fields["department"].queryset = Department.working()
-        self.fields["department"].label_from_instance = lambda d: d.full_name   # «الصيانة (تحت التشغيل)»
+        for name in ("department", "hr_department"):
+            self.fields[name].queryset = Department.working()
+            self.fields[name].label_from_instance = lambda d: d.full_name   # «الصيانة (تحت التشغيل)»
         self.fields["ops_departments"].queryset = Department.working()
         self.fields["evidence_item"].queryset = Item.objects.filter(active=True).order_by("kind", "order")
         for field in self.fields.values():
@@ -40,6 +43,8 @@ class ClaimForm(forms.ModelForm):
         data = super().clean()
         if (data.get("score_on") or data.get("ops_score_on")) and not data.get("kinds"):
             self.add_error("kinds", "اختار تقرير واحد على الأقل، أو اقفل نقل الدرجة.")
+        if data.get("department") and data.get("department") == data.get("hr_department"):
+            self.add_error("hr_department", "دي إدارة الصيانة. اختار إدارة تانية للموارد البشرية.")
         return data
 
     def sections(self):
@@ -49,20 +54,29 @@ class ClaimForm(forms.ModelForm):
 
 
 UrgencyForms = forms.modelformset_factory(
-    ClaimUrgency, fields=["name", "hours", "tone", "active"], extra=1, can_delete=True,
+    ClaimUrgency, fields=["name", "hours", "tone", "urgent", "active"], extra=1, can_delete=True,
     widgets={"name": forms.TextInput(attrs={"class": "input", "placeholder": "درجة جديدة"}),
              "hours": forms.NumberInput(attrs={"class": "input num", "inputmode": "numeric"}),
              "tone": forms.Select(attrs={"class": "input"})})
+
+
+StaffProblemForms = forms.modelformset_factory(
+    ClaimStaffProblem, fields=["name", "order", "active"], extra=1, can_delete=True,
+    widgets={"name": forms.TextInput(attrs={"class": "input", "placeholder": "نوع جديد"}),
+             "order": forms.NumberInput(attrs={"class": "input num", "inputmode": "numeric"})})
 
 
 @require("claim_settings.edit")
 def claim_settings(request):
     form = ClaimForm(request.POST or None, instance=ClaimSettings.get())
     urgencies = UrgencyForms(request.POST or None, queryset=ClaimUrgency.objects.all(), prefix="u")
-    if request.method == "POST" and form.is_valid() and urgencies.is_valid():
+    problems = StaffProblemForms(request.POST or None, queryset=ClaimStaffProblem.objects.all(), prefix="p")
+    if request.method == "POST" and all([form.is_valid(), urgencies.is_valid(), problems.is_valid()]):
         form.save()
         urgencies.save()
+        problems.save()
         messages.success(request, "اتحفظت إعدادات البلاغات.")
         return redirect("claim_settings")
     return render(request, "quality/claims/settings.html", {
-        "form": form, "sections": form.sections(), "urgencies": urgencies})
+        "form": form, "sections": form.sections(), "urgencies": urgencies, "problems": problems,
+        "claim_kinds": Claim.KINDS})

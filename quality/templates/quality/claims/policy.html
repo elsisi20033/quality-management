@@ -1,0 +1,22 @@
+{% extends "quality/base.html" %}
+{% load quality_tags %}
+{% comment %}The steps of one kind of claim (claims/policy_page.py), beside the reports' (approval_settings.html).{% endcomment %}
+{% block title %}خطوات اعتماد بلاغات {{ kind_label }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'settings.css' %}"><link rel="stylesheet" href="{% asset 'claims.css' %}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>خطوات الاعتماد</h1><p>بلاغات {{ kind_label }}: كل نوع ليه خطواته ومواعيده.</p></div>
+  <div class="head-acts"><a class="btn ghost" href="{% url 'claim_settings' %}">باقي إعدادات البلاغات</a></div>
+</div>
+<nav class="rtabs" aria-label="النوع">{% for k, label in reports %}<a href="{% url 'approval_settings' %}?report={{ k }}">{{ label }}</a>{% endfor %}
+  {% include "quality/claims/_policy_tabs.html" %}</nav>
+{% if form.errors %}<div class="note-box forced">⚠️ متحفظش: فيه حاجات محتاجة تتصلّح تحت.</div>{% endif %}
+<form method="post" novalidate>{% csrf_token %}
+  {% for s in form.steps %}<h2 class="set-title"><bdi class="num">{{ forloop.counter }}</bdi> · {{ s.title }}</h2>
+  <div class="set-list">{% for r in s.rows %}
+    {% if r.f.field.widget.allow_multiple_selected %}<div class="set-row stacked"><b>{{ r.f.label }}</b><small>{{ r.f.help_text }}</small>
+      <div class="chips" role="group" aria-label="{{ r.f.label }}">{% for o in r.f %}<label class="chip-chk">{{ o.tag }} {{ o.choice_label }}</label>{% empty %}<span class="muted">مفيش وظيفة معاها الصلاحية لسه: علّمها من <a href="{% url 'org' %}">الوظايف</a>.</span>{% endfor %}</div></div>
+    {% else %}{% include "quality/settings/_row.html" %}{% endif %}{% endfor %}</div>{% endfor %}
+  <div class="capa-bar"><button class="btn">حفظ الإعدادات</button></div>
+</form>
+{% endblock %}

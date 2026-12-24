@@ -1,29 +1,29 @@
 {% extends "quality/base.html" %}
 {% load quality_tags %}
 {% block title %}الاعتماد | إدارة الجودة{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'claims.css' %}">{% endblock %}
 {% block content %}
-{# «الاعتماد» (approval/approvals_page.py): the visits and the departments' items (approval/dept_part.py, templates approval/_dept_*.html). #}
+{# «الاعتماد» (approval/approvals_page.py): the visits the departments' items (approval/dept_part.py, templates approval/_dept_*.html) and the claims (claims_part.py, approval/_claim*.html). #}
 <div class="page-head">
   <div><h1>الاعتماد</h1>
-    {% if dept.only_dept %}<p>انت شايف هنا بنود {% if dept.dept %}{{ dept.dept.name }}{% else %}إدارتك{% endif %} بس: البنود اللي مسؤوليتها عليكم في تقارير الفروع، والبنود اللي سببها تبعكم. اكتب السبب والإجراء وابعته لمدير الجودة يراجعه.</p>
+    {% if only_claims %}<p>بلاغات الفروع المستنية اعتمادك، كل نوع لوحده.</p>
+    {% elif dept.only_dept %}<p>انت شايف هنا بنود {% if dept.dept %}{{ dept.dept.name }}{% else %}إدارتك{% endif %} بس: البنود اللي مسؤوليتها عليكم في تقارير الفروع، والبنود اللي سببها تبعكم. اكتب السبب والإجراء وابعته لمدير الجودة يراجعه.</p>
     {% else %}<p>زيارات الفروع وبنود الإدارات في مكان واحد: التقرير بيتعمد، مدير الفرع أو الإدارة المسؤولة يكتب الإجراء التصحيحي، والمعتمد يراجعه ويتقفل. زيارات الجودة{% if active_kinds %} و{{ active_kinds|join:" و" }}{% endif %}.</p>{% endif %}</div>
   {% if can_settings %}<a class="btn ghost" href="{% url 'approval_settings' %}">إعدادات الاعتماد</a>{% endif %}
 </div>
 
-{% if dept %}{% include "quality/approval/_dept_numbers.html" %}{% endif %}
+{% if tabs %}<nav class="chips clm-tabs" aria-label="نوع اللي مستني">{% for code, label, n in tabs %}<a class="chip{% if code == show %} on{% endif %}" href="?show={{ code }}"{% if code == show %} aria-current="page"{% endif %}>{{ label }} · <bdi class="num">{{ n }}</bdi></a>{% endfor %}</nav>{% endif %}
+{% if claims.kind %}{% include "quality/approval/_claims_kind.html" %}{% else %}
+{% if dept and not report %}{% include "quality/approval/_dept_numbers.html" %}{% endif %}
 
 <div class="card mt-14">
   <div class="card-title appr-mine-head">
-    <span>مطلوب منك <span class="badge num">{% if show == "visits" %}{{ counts.visits }}{% elif show == "dept" %}{{ counts.dept }}{% else %}{{ counts.all }}{% endif %}</span></span>
-    {% if dept and not dept.only_dept %}<span class="chips" role="tablist" aria-label="نوع البند">
-      <a class="chip{% if show == 'all' %} on{% endif %}" href="?show=all">الكل · <bdi class="num">{{ counts.all }}</bdi></a>
-      <a class="chip{% if show == 'visits' %} on{% endif %}" href="?show=visits">زيارات الفروع · <bdi class="num">{{ counts.visits }}</bdi></a>
-      <a class="chip{% if show == 'dept' %} on{% endif %}" href="?show=dept">بنود الإدارات · <bdi class="num">{{ counts.dept }}</bdi></a>
-    </span>{% endif %}
+    <span>مطلوب منك <span class="badge num">{% if report %}{{ mine|length }}{% elif show == "visits" %}{{ counts.visits }}{% elif show == "dept" %}{{ counts.dept }}{% else %}{{ counts.all }}{% endif %}</span></span>
   </div>
   {% if show != "dept" %}{% for e in mine %}{% include "quality/_approval_row.html" %}{% endfor %}{% endif %}
-  {% if show != "visits" %}{% for r in dept.mine %}{% include "quality/approval/_dept_item.html" with open=forloop.first %}{% endfor %}{% endif %}
-  {% if show == "visits" and not mine or show == "dept" and not dept.mine or show == "all" and not mine and not dept.mine %}<p class="muted">مفيش حاجة مستنياك دلوقتي ✓</p>{% endif %}
+  {% if show == "all" or show == "dept" %}{% for r in dept.mine %}{% include "quality/approval/_dept_item.html" with open=forloop.first %}{% endfor %}{% endif %}
+  {% if show == "all" %}{% for w in claims.mine %}{% include "quality/approval/_claim_wait.html" %}{% endfor %}{% endif %}
+  {% if report and not mine or show == "visits" and not mine or show == "dept" and not dept.mine or show == "all" and not counts.all %}<p class="muted">مفيش حاجة مستنياك دلوقتي ✓</p>{% endif %}
 </div>
 
 {% if dept.only_dept %}{% include "quality/approval/_dept_own.html" %}{% endif %}
@@ -34,14 +34,14 @@
   {% for e in list %}{% include "quality/_approval_row.html" %}{% endfor %}
 </details>
 {% endif %}{% endfor %}
-{% if not open_count and not dept.only_dept %}<div class="card empty mt-14"><h2>مفيش زيارات مفتوحة</h2><p class="muted">كل الزيارات اتقفلت.</p></div>{% endif %}
+{% if not open_count and not dept.only_dept and not only_claims %}<div class="card empty mt-14"><h2>مفيش زيارات مفتوحة</h2><p class="muted">كل الزيارات اتقفلت.</p></div>{% endif %}
 
-{% if dept %}{% include "quality/approval/_dept_list.html" %}{% endif %}
+{% if dept and not report %}{% include "quality/approval/_dept_list.html" %}{% endif %}
 
 {% if board %}<div class="card mt-14" id="board">
   <div class="card-title" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
     <span>متابعة الإجراء التصحيحي <span class="muted num">{{ board.label }}</span></span>
-    <span class="seg-links">{% for code, label in board.periods %}<a class="btn sm {% if code != board.period %}ghost{% endif %}" href="?period={{ code }}#board">{{ label }}</a>{% endfor %}</span>
+    <span class="seg-links">{% for code, label in board.periods %}<a class="btn sm {% if code != board.period %}ghost{% endif %}" href="?show={{ show }}&period={{ code }}#board">{{ label }}</a>{% endfor %}</span>
   </div>
   <p class="muted m-0 mb-8">«في وقتها» من اللي ميعاده جه. «بسبب وصورة»: من البنود اللي اتبعتت، اللي اتكتب لها سبب واتحطلها صورة بعد التصحيح. الهدف <bdi class="num">{{ general.ontime_good }}%</bdi>. «اتقفلت من غيره»: المدة النهائية خلصت والزيارة اتقفلت من غير إجراء، بتتحسب مش في وقتها.</p>
   {% if board.branches %}
@@ -87,4 +87,5 @@
   {% for s in stats.by_supervisor %}<div class="q-row"><b>{{ s.name }}</b><span class="num">{{ s.returns }} رفض في {{ s.visits }} زيارة</span></div>{% endfor %}
   {% endif %}
 </div>{% endif %}
+{% endif %}
 {% endblock %}

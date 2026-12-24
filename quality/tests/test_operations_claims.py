@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .. import claims
-from ..models import Branch, Claim, ClaimSettings, Department, Role
+from ..models import Branch, Claim, ClaimPolicy, ClaimSettings, Department, Role
 from ..permissions import forget_roles
 from .helpers import _jpeg, setUpModule, tearDownModule  # noqa: F401
 from .test_claims import ClaimSetup
@@ -266,7 +266,7 @@ class OperationsSettingsTests(OperationsSetup):
         self.assertNotIn(self.dept, offered)
 
     def test_the_managers_time_comes_from_the_settings_or_the_urgency(self):
-        ClaimSettings.objects.update(approve_hours=2)
+        ClaimPolicy.objects.filter(kind="operations").update(approve_hours=2)
         for hours, urgency_hours in ((2, 4), (1, 1)):
             self.urgent.hours = urgency_hours
             c = claims.open_claim(self.bm, self.branch, kind="operations", equipment="x", problem="y",

@@ -319,7 +319,7 @@ ROUTES = [
     ("claims", "api_claims", claims, "Problems the branches reported («البلاغات»), newest first: kind, department, "
      "state, urgency, dates, whether it is late, its log and the reports whose score moved off the branch because of it",
      [("branch", "integer", "branch id"), ("state", "string", "approve | info | new | working | parts | fixed | closed | rejected"),
-      ("kind", "string", "maintenance | operations"),
+      ("kind", "string", "maintenance | operations | staff"),
       ("limit", "integer", "max 500"), ("offset", "integer", "")]),
     ("settings", "api_settings", settings, "The settings as they are now: general, report types, cause types and "
      "alerts (the parts the user may open)", []),

@@ -1,4 +1,4 @@
-"""The steps of an operations claim before it reaches a department: whoever approves it sends it to one,
+"""The steps of a claim before it reaches a department: whoever approves it sends it to one,
 asks for more details, or refuses it; the department may give it back when it isn't theirs."""
 from django.db import transaction
 from django.utils import timezone
@@ -10,18 +10,19 @@ from .telling import tell
 
 
 def wait_for_approval(claim):
-    """The claim waits for approval (not saved here): the hours of the settings, or of its urgency when shorter."""
-    s = ClaimSettings.get()
-    hours = min(s.approve_hours, claim.urgency.hours) if claim.urgency else s.approve_hours
+    """The claim waits for approval (not saved here): the hours of its kind, or of its urgency when shorter."""
+    hours = claim.policy.approve_hours
+    hours = min(hours, claim.urgency.hours) if claim.urgency else hours
     claim.state, claim.dept, claim.due, claim.late_step = "approve", None, None, 0
-    claim.deadline = workflow.add_hours(timezone.now(), hours, s)
+    claim.deadline = workflow.add_hours(timezone.now(), hours, ClaimSettings.get())
 
 
 @transaction.atomic
 def route(claim, user, dept, note=""):
     """Approved: sends it to `dept`, whose time to answer starts now."""
     now = timezone.now()
-    claim.state, claim.dept, claim.late_step = "new", dept, 0
+    claim.state, claim.late_step = "new", 0
+    claim.dept = None if claim.is_maintenance else dept   # maintenance's is in the settings
     claim.routed_at = claim.routed_at or now
     claim.deadline = answer_by(claim, now)
     claim.save()

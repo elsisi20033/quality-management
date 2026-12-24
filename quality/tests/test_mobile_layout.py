@@ -117,6 +117,13 @@ class MobileLayoutTests(StaticLiveServerTestCase):
         # an operations claim waiting for its manager (this admin): the form that sends it to a department
         self.ops_claim = Claim.objects.create(branch=branch, kind="operations", equipment=name, problem=name * 2,
                                               opened_by=user, state="approve", suggested=dept, deadline=opened)
+        # claims sent together, one of them about staff, and the tabs of «الاعتماد» with them
+        from ..models import ClaimBatch, Department as D
+        ClaimSettings.objects.update(hr_department=D.objects.create(name="إدارة الموارد البشرية وشؤون العاملين"))
+        batch = ClaimBatch.objects.create(pk=self.evaluation.pk, branch=branch, opened_by=user)
+        for kind in ("operations", "staff", "maintenance"):
+            Claim.objects.create(branch=branch, kind=kind, equipment=name, problem=name * 2, opened_by=user, batch=batch,
+                                 state="approve", deadline=opened, staff_count=2 if kind == "staff" else None)
         self.claim_item = Item.objects.create(name=name, section="الصيانة", order=1)
         ItemScope.objects.create(item=self.claim_item, location_type=branch.type, max_score=3)
         self.branch = branch
@@ -152,6 +159,9 @@ class MobileLayoutTests(StaticLiveServerTestCase):
                 + [reverse("entry") + f"?branch={self.branch.pk}&date={tomorrow}",   # with the claims of the branch
                    reverse("claim_detail", args=[self.ops_claim.pk]), reverse("claims") + "?tab=approve", reverse("claims") + "?tab=charge",
                    reverse("claim_new") + f"?kind=operations&branch={self.branch.pk}",
+                   reverse("claim_new") + f"?kind=staff&branch={self.branch.pk}",
+                   *(reverse("claim_policy", args=[kind]) for kind in ("maintenance", "operations", "staff")),
+                   *(reverse("approvals") + f"?show={tab}" for tab in ("r-quality", "maintenance", "operations", "staff")),
                    reverse("claim_new") + f"?branch={self.branch.pk}"])
 
     def test_no_page_is_wider_than_a_phone(self):

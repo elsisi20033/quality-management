@@ -5,7 +5,7 @@
 {% block head %}<link rel="stylesheet" href="{% asset 'claims.css' %}">{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>البلاغات</h1><p>مشاكل الصيانة والتشغيل اللي اتبلّغ عنها، ووصلت لفين.</p></div>
+  <div><h1>البلاغات</h1><p>مشاكل الصيانة والتشغيل والعمالة اللي اتبلّغ عنها، ووصلت لفين.</p></div>
   <div class="head-acts">
     {% if perm.claim.edit and ready %}<a class="btn" href="{% url 'claim_new' %}{% if branch %}?branch={{ branch.pk }}{% endif %}">+ بلاغ جديد</a>{% endif %}
     {% if perm.claim_settings.edit %}<a class="btn ghost" href="{% url 'claim_settings' %}">الإعدادات</a>{% endif %}
@@ -14,7 +14,7 @@
 {% if not ready %}<div class="note-box forced">البلاغات مقفولة أو لسه متظبطتش{% if perm.claim_settings.edit %}: <a href="{% url 'claim_settings' %}">ظبطه من الإعدادات</a>{% endif %}.</div>{% endif %}
 <div class="chips clm-tabs">{% for key, label, n in tabs %}<a class="chip{% if key == tab %} on{% endif %}" href="?tab={{ key }}{% if branch %}&branch={{ branch.pk }}{% endif %}{% if kind %}&kind={{ kind }}{% endif %}"{% if key == tab %} aria-current="page"{% endif %}>{{ label }} <bdi class="num">{{ n }}</bdi></a>{% endfor %}</div>
 <form class="clm-filter"><input type="hidden" name="tab" value="{{ tab }}">
-  <select class="input" name="kind" aria-label="النوع" onchange="this.form.submit()"><option value="">صيانة وتشغيل</option>
+  <select class="input" name="kind" aria-label="النوع" onchange="this.form.submit()"><option value="">كل الأنواع</option>
     {% for code, label in kinds %}<option value="{{ code }}"{% if code == kind %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
   {% if branches|length > 1 %}<select class="input" name="branch" aria-label="الفرع" onchange="this.form.submit()"><option value="">كل الفروع</option>
     {% for b in branches %}<option value="{{ b.pk }}"{% if b.pk == branch.pk %} selected{% endif %}>{{ b.name }}</option>{% endfor %}</select>{% endif %}

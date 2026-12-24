@@ -1,0 +1,17 @@
+{% comment %}Approving the claims of a batch at once: `mine` = the ones waiting for this person (claims/batch_page.py `waiting`),
+`batch`, and `back` = the tab of «الاعتماد» to go back to.{% endcomment %}
+<form method="post" action="{% url 'claim_batch_act' batch.pk %}" class="clm-decide">{% csrf_token %}{% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+  {% for c in mine %}<div class="clm-pick">
+    <input type="checkbox" name="claims" value="{{ c.pk }}" id="pick-{{ c.pk }}" checked>
+    <div><label for="pick-{{ c.pk }}"><b>{{ c.icon }} {{ c.equipment }}</b> <span class="badge g-{{ c.tone }}">{{ c.urgency_name|default:"-" }}</span></label>
+      <div class="clm-text">{{ c.problem|truncatechars:160 }}</div>
+      {% if c.choices|length == 1 %}<small class="muted">هيروح إلى {{ c.choices.0.name }}</small>
+      {% else %}<select class="input" name="dept_{{ c.pk }}" aria-label="يروح لأنهي إدارة؟"><option value="">يروح لأنهي إدارة؟</option>
+        {% for d in c.choices %}<option value="{{ d.pk }}"{% if d.pk == c.suggested_id %} selected{% endif %}>{{ d }}</option>{% endfor %}</select>{% endif %}
+      <a href="{% url 'claim_detail' c.pk %}">التفاصيل والصور ←</a></div></div>{% endfor %}
+  <button class="btn" name="do" value="route">✓ اعتمد المختار</button>
+  <details><summary class="btn ghost danger">محتاج تفاصيل أو رفض</summary>
+    <div class="field"><label for="why-{{ batch.pk }}">السبب أو التفاصيل الناقصة *</label><textarea class="input" id="why-{{ batch.pk }}" name="reason" rows="2"></textarea></div>
+    <div class="clm-badges"><button class="btn ghost" name="do" value="ask">رجّع المختار لصاحبه</button><button class="btn ghost danger" name="do" value="refuse">ارفض المختار</button></div></details>
+  <p class="muted m-0">اللي مش مختار بيفضل مستني قرارك.</p>
+</form>

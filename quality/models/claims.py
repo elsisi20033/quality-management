@@ -1,10 +1,11 @@
-"""«البلاغات»: a branch reports a problem before the visit, to maintenance or (once it is approved) to the
-department behind an operations problem: the claims, their photos and log, and their settings (quality/claims/
-opens them, follows them and moves the score)."""
+"""«البلاغات»: a branch reports a problem before the visit, to maintenance, to human resources (a staff problem) or to
+the department behind an operations problem: the claims, the ones sent together, their photos and log, and their
+settings (quality/claims/ opens them, follows them and moves the score)."""
 from django.conf import settings
 from django.db import models
 from django.db.models.signals import post_delete
 from django.utils import timezone
+from django.utils.functional import cached_property
 
 from .branches import Branch, Item
 from .evaluations import _delete_photo_file
@@ -23,12 +24,29 @@ class ClaimUrgency(models.Model):
     name = models.CharField("الاسم", max_length=40, unique=True)
     hours = _num("الرد خلال (ساعة)", 24, 1, 2000)
     tone = models.CharField("اللون", max_length=5, choices=TONES, default="mid")
+    urgent = models.BooleanField("عاجل", default=False)   # may skip the approval (ClaimPolicy.urgent_skips)
     active = models.BooleanField("شغّال", default=True)
 
     class Meta:
         verbose_name = "درجة استعجال (البلاغات)"
         verbose_name_plural = "درجات الاستعجال (البلاغات)"
         ordering = ["hours", "id"]
+
+    def __str__(self):
+        return self.name
+
+
+class ClaimStaffProblem(models.Model):
+    """One choice of «نوع المشكلة» in a staff claim: not enough people, absence, training …"""
+
+    name = models.CharField("الاسم", max_length=40, unique=True)
+    order = models.PositiveSmallIntegerField("الترتيب", default=0)
+    active = models.BooleanField("شغّال", default=True)
+
+    class Meta:
+        verbose_name = "نوع مشكلة عمالة (البلاغات)"
+        verbose_name_plural = "أنواع مشاكل العمالة (البلاغات)"
+        ordering = ["order", "id"]
 
     def __str__(self):
         return self.name
@@ -47,7 +65,12 @@ class ClaimSettings(models.Model):
     ops_departments = models.ManyToManyField("Department", blank=True, related_name="+",
                                              verbose_name="بلاغ التشغيل يتوجّه لـ",
                                              help_text="لو مااخترتش، كل الإدارات تظهر للمدير.")
-    approve_hours = _num("الموافقة خلال (ساعة)", 24, 1, 2000, "البلاغ العاجل بياخد مدته الأقصر.")
+    # staff claims: they go to human resources, and only the people concerned see them (claims/staff.py)
+    staff_on = models.BooleanField("بلاغات العمالة شغالة", default=True,
+                                   help_text="بيشوفها الفرع، واللي بيوافق عليها، والموارد البشرية بس.")
+    hr_department = models.ForeignKey("Department", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+                                      verbose_name="إدارة الموارد البشرية",
+                                      help_text="من غيرها بلاغ العمالة مش بيظهر للفروع.")
     # the visit
     score_on = models.BooleanField("درجة العطل المبلّغ عنه تتنقل من الفرع للصيانة", default=True,
                                    help_text="بعد ما المشرف يأكد في الزيارة إنها نفس المشكلة.")
@@ -60,10 +83,10 @@ class ClaimSettings(models.Model):
     kinds = models.JSONField("في تقارير", default=_claim_kinds, blank=True)
     # being late
     working_days = models.BooleanField("أيام الإجازة مش بتتحسب في مهلة الرد", default=False)
-    escalate_hours = _num("تصعيد لو فضل متأخر (ساعة)", 24, 1, 2000, "من وقت ما الميعاد يعدي.")
     # opening one
     need_photo = models.BooleanField("لازم صورة للعطل", default=False)
     max_photos = _num("أقصى عدد صور في المرة", 5, 1, 20)
+    max_problems = _num("أقصى عدد مشاكل في البلاغ المجمع", 10, 1, 30)
     # the item about documenting the requests: the claims show beside it as ready evidence
     evidence_item = models.ForeignKey(Item, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
                                       verbose_name="بند «توثيق طلبات الصيانة»",
@@ -82,11 +105,64 @@ class ClaimSettings(models.Model):
         return cls.objects.select_related("department").order_by("pk").first() or cls.objects.create()
 
 
-class Claim(models.Model):
-    """One problem a branch reported, until the branch confirms it is solved. A maintenance claim goes straight to
-    maintenance; an operations one waits for approval, and whoever approves sends it to a department."""
+CLAIM_KINDS = [("maintenance", "صيانة"), ("operations", "تشغيل"), ("staff", "عمالة")]
 
-    KINDS = [("maintenance", "صيانة"), ("operations", "تشغيل")]
+
+def _claim_policy_start(kind):
+    """How a kind starts, until it is changed on its settings page."""
+    return {"urgent_skips": kind == "maintenance"}
+
+
+class ClaimPolicy(models.Model):
+    """The steps of one kind of claim (one row per kind): its approval, its department's work, the branch's word."""
+
+    kind = models.CharField("النوع", max_length=12, choices=CLAIM_KINDS, unique=True)
+    approve = models.BooleanField("البلاغ يستنى اعتماد", default=True,
+                                  help_text="لو مقفول، بيروح للإدارة المسؤولة على طول.")
+    urgent_skips = models.BooleanField("العاجل يعدّي من غير اعتماد", default=False,
+                                       help_text="بيوصل للإدارة فوراً، والمعتمد بيوصله تنبيه.")
+    jobs = models.JSONField("مين بيعتمد", default=list, blank=True,
+                            help_text="لو مااخترتش، كل اللي معاه صلاحية «البلاغات: يعتمد» في الفرع.")
+    approve_hours = _num("الاعتماد خلال (ساعة)", 24, 1, 2000, "البلاغ العاجل بياخد مدته الأقصر.")
+    escalate_hours = _num("تصعيد لو فضل متأخر (ساعة)", 24, 1, 2000, "من وقت ما الميعاد يعدي.")
+    photo_after = models.BooleanField("صورة بعد الحل", default=False, help_text="لازم قبل ما المشكلة تتعلّم إنها اتحلت.")
+    branch_confirms = models.BooleanField("الفرع يأكد إن المشكلة اتحلت", default=True,
+                                          help_text="لو مقفول، البلاغ بيتقفل أول ما الإدارة تحل المشكلة.")
+
+    class Meta:
+        verbose_name = "خطوات اعتماد البلاغات"
+        verbose_name_plural = "خطوات اعتماد البلاغات"
+
+    def __str__(self):
+        return f"بلاغات {self.get_kind_display()}"
+
+    @classmethod
+    def get(cls, kind):
+        return cls.objects.get_or_create(kind=kind, defaults=_claim_policy_start(kind))[0]
+
+
+class ClaimBatch(models.Model):
+    """Claims a branch sent together («بلاغ مجمع»). Each one keeps its own department, time and steps."""
+
+    branch = models.ForeignKey(Branch, on_delete=models.CASCADE, related_name="+", verbose_name="الفرع")
+    opened_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    opened_at = models.DateTimeField("اتفتح", default=timezone.now)
+
+    class Meta:
+        verbose_name = "بلاغ مجمع"
+        verbose_name_plural = "البلاغات المجمعة"
+
+    def __str__(self):
+        return f"بلاغ مجمع {self.branch}"
+
+
+class Claim(models.Model):
+    """One problem a branch reported, until the branch confirms it is solved. Whoever approves its kind sends it to a
+    department: maintenance, human resources (staff), or the one they pick (operations). ClaimPolicy says which kinds
+    wait for that."""
+
+    KINDS = CLAIM_KINDS
+    ICONS = {"maintenance": "🛠", "operations": "⚙️", "staff": "👥"}
     STATES = [("approve", "مستني الموافقة"), ("info", "محتاج تفاصيل من صاحبه"),
               ("new", "مستني رد الإدارة"), ("working", "جاري التنفيذ"), ("parts", "مستني قطعة غيار"),
               ("fixed", "اتحل، مستني التأكيد"), ("closed", "اتقفل"), ("rejected", "اترفض")]
@@ -95,13 +171,17 @@ class Claim(models.Model):
 
     branch = models.ForeignKey(Branch, on_delete=models.CASCADE, related_name="claims", verbose_name="الفرع")
     kind = models.CharField("النوع", max_length=12, choices=KINDS, default="maintenance")
-    # operations only: the department it was sent to (empty until then), and the one the opener suggested
+    batch = models.ForeignKey(ClaimBatch, null=True, blank=True, on_delete=models.SET_NULL, related_name="claims",
+                              verbose_name="البلاغ المجمع")
+    # operations and staff: the department it was sent to (empty until then). `suggested` (operations): the opener's idea
     dept = models.ForeignKey("Department", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
                              verbose_name="الإدارة المسؤولة")
     suggested = models.ForeignKey("Department", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
                                   verbose_name="الجهة المقترحة")
     routed_at = models.DateTimeField(null=True, blank=True)   # when it was first approved
-    equipment = models.CharField("المعدة أو المكان", max_length=120)
+    equipment = models.CharField("المعدة أو المكان", max_length=120)   # staff: «نقص عدد: شيف»
+    staff_count = models.PositiveSmallIntegerField("العدد المطلوب", null=True, blank=True)
+    staff_shift = models.CharField("الشيفت", max_length=40, blank=True)
     problem = models.TextField("المشكلة")
     interim = models.TextField("التصرف المؤقت لحد الإصلاح", blank=True)
     # the item of the report the fault affects: chosen by the quality team (or the opener, see ClaimSettings)
@@ -140,13 +220,30 @@ class Claim(models.Model):
         return self.kind == "operations"
 
     @property
+    def is_maintenance(self):
+        return self.kind == "maintenance"
+
+    @property
+    def is_staff(self):
+        return self.kind == "staff"
+
+    @property
+    def icon(self):
+        return self.ICONS[self.kind]
+
+    @cached_property
+    def policy(self):
+        """The settings of its kind's steps."""
+        return ClaimPolicy.get(self.kind)
+
+    @property
     def with_dept(self):
         return self.state in self.WITH_DEPT
 
     @property
     def side(self):
         """Who it waits on or counts on, in words: «الصيانة», the department's name, or the approval."""
-        if not self.is_ops:
+        if self.is_maintenance:
             return "الصيانة"
         return self.dept.name if self.dept else "الموافقة"
 
@@ -159,7 +256,19 @@ class Claim(models.Model):
 
     @property
     def state_label(self):
+        if self.state == "parts" and self.is_staff:
+            return "مستني تعيين"
         return f"مستني رد {self.side}" if self.state == "new" else self.get_state_display()
+
+    @property
+    def progress(self):
+        """Its steps for the line of steps: [(name, «ok» done / «now» / "")]. The approval is left out when it was skipped."""
+        waiting = self.state in ("approve", "info")
+        names = ["اتفتح", *(["الاعتماد"] if waiting or self.routed_at else []), "التنفيذ", "تأكيد الفرع"]
+        if self.state == "rejected":
+            return [("اتفتح", "ok"), ("اترفض", "now")]
+        at = {"fixed": len(names) - 1, "closed": len(names)}.get(self.state, 1 if waiting else len(names) - 2)
+        return [(name, "ok" if n < at else "now" if n == at else "") for n, name in enumerate(names)]
 
     @property
     def late(self):
