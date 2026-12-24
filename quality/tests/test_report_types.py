@@ -1,8 +1,10 @@
 """Report types added in the settings, critical items and readings."""
 import datetime
 from decimal import Decimal
+from unittest import mock
 
 from django.contrib.auth.models import User
+from django.db import IntegrityError
 from django.urls import reverse
 
 from ..models import (
@@ -217,9 +219,10 @@ class ReportTypeTests(LoggedIn):
         r = self.client.get("/api/v1/", HTTP_AUTHORIZATION=f"Bearer {raw}")
         self.assertIn(t.key, [x["key"] for x in r.json()["report_types"]])
 
-    def test_chain_report_entry_form_never_loads_or_overwrites_a_peers_report(self):
-        """A chain-only report (day or week) stays hidden from a peer on the same branch: the entry form starts
-        empty for them and their save makes their own report instead of rewriting the other's."""
+    def test_chain_report_is_made_once_and_never_shows_a_peers_report(self):
+        """A chain-only report (day or week) is made once per branch and period, whoever makes it. It stays
+        hidden from a peer on the same branch: they are told it was made, and can neither read nor rewrite it."""
+        from ..models import forget_report_types
         for period in ("day", "week"):
             self.client.force_login(self.admin_user)
             t = self.add_type(name=f"سلسلة {period}", audience="chain", period=period, like="visit")
@@ -233,13 +236,33 @@ class ReportTypeTests(LoggedIn):
             mine = Evaluation.objects.get(kind=t.key)
             self.client.force_login(b)
             page = self.client.get(reverse("entry"), {"report": t.key, "branch": self.branch.pk,
-                                                       "date": self.day.isoformat()})
+                                                       "date": self.day.isoformat()}, follow=True)
+            self.assertContains(page, "بيتعمل مرة واحدة بس")
+            self.assertIsNone(page.context["branch"])
             self.assertNotContains(page, "TOP-NOTE-A")
             self.assertNotContains(page, "LINE-NOTE-A")
             self.fill(t, items, (1,), notes="TOP-B")
             mine.refresh_from_db()
             self.assertEqual((mine.notes, mine.updated_by), ("TOP-NOTE-A", a))
-            self.assertEqual(Evaluation.objects.filter(kind=t.key).count(), 2)
+            self.assertEqual(Evaluation.objects.filter(kind=t.key).count(), 1)
+            # the next day / week is open to them, and changing the period in the settings changes the rule
+            self.fill(t, items, (1,), date=self.day + datetime.timedelta(days=7))
+            self.assertEqual(Evaluation.objects.filter(kind=t.key, created_by=b).count(), 1)
+            type(t).objects.filter(pk=t.pk).update(period="person")
+            forget_report_types()
+            self.fill(t, items, (1,))
+            self.assertEqual(Evaluation.objects.filter(kind=t.key, date=self.day).count(), 2)
+
+    def test_two_people_saving_at_the_same_moment_make_one_report(self):
+        """Both passed the page's check before either saved: the save itself checks again and refuses the second."""
+        t = self.add_type(audience="chain")
+        items = self.add_items(t, "بند\tقسم")
+        self.fill(t, items, (1,))
+        other = User.objects.create_superuser("second", password="x")
+        self.client.force_login(other)
+        with mock.patch("quality.views.entry_page._taken", return_value=False), self.assertRaises(IntegrityError):
+            self.fill(t, items, (1,))
+        self.assertEqual(Evaluation.objects.filter(kind=t.key).count(), 1)
 
 
 class CriticalItemTests(ApprovalSetup):

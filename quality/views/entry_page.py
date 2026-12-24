@@ -6,6 +6,7 @@ from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError
 from django.http import JsonResponse
 from django.shortcuts import redirect
+from django.urls import reverse
 from django.utils import timezone
 
 from .. import claims
@@ -38,6 +39,8 @@ from .entry_save import (
     _night_clash_text,
     _posted_target,
     _save_entry,
+    _taken,
+    _taken_text,
 )
 
 
@@ -140,6 +143,8 @@ def entry(request):
             missing = missing + [i for i in unanswered if i not in missing]
         if existing and report == "quality" and night != existing.night and existing.clashes(night=night):
             errors.insert(0, _night_clash_text(night))
+        if branch and date and not existing and _taken(branch, date, report, request.user, night):
+            errors.insert(0, _taken_text(branch, report))
         edit_reason = request.POST.get("edit_reason", "").strip()
         lock = _lock_state(request.user, existing)
         if lock == "locked":
@@ -201,6 +206,10 @@ def entry(request):
         existing = _existing(branch, _parse_date(date_str), report, request.user, night)
         if report == "quality":   # the other visit of that day (by day / at night), to show it is there
             other = _existing(branch, _parse_date(date_str), report, request.user, not night)
+        if not existing and _taken(branch, _parse_date(date_str), report, request.user, night):
+            # a colleague's report they can't open: say so now, not after they fill it all in
+            messages.error(request, _taken_text(branch, report))
+            return redirect(f"{reverse('entry')}?report={report}&date={_parse_date(date_str).isoformat()}")
         if existing and _lock_state(request.user, existing) == "locked":
             messages.info(request, _locked_text(existing))
             return redirect("detail", pk=existing.pk)
