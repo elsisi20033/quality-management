@@ -15,7 +15,7 @@
   if (!isCopy && navigator.onLine) {
     const info = document.getElementById('visitInfo');
     if (info) ask({ type: 'visit-opened', visit: JSON.parse(info.textContent) });
-    ask({ type: 'renew-visits', hours: Number(body.dataset.keepHours || 6) });
+    ask({ type: 'renew-visits', hours: Number(body.dataset.keepHours || 6), days: Number(body.dataset.keepDays || 14) });
   }
 
   // what is kept on this phone for this person

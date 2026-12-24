@@ -1,7 +1,7 @@
 {# «لوحة المتابعة»: the sections of the report, weakest first. Its place on the page is a setting (dashboard_layout.py). #}
 {% load quality_tags %}
 <section class="card">
-  <div class="card-title">الأقسام <span class="muted" style="font-weight:600">الأضعف أولاً</span></div>
+  <div class="card-title">الأقسام <span class="muted fw-600">الأضعف أولاً</span></div>
   <div class="rank">
     {% for s in sections %}
     <div class="rank-row" title="{{ s.name }}: {{ s.pct }}%">

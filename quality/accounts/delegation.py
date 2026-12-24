@@ -80,11 +80,3 @@ def substitutes(request):
         "rows": rows, "people": people, "choices": [*people, user], "today": today,
         "who": request.GET.get("who", ""), "may_edit": can(user, "substitutes.edit"),
     })
-
-
-def end_delegated_access(user, keep_push=()):
-    """A new password cuts off what someone holding the old one could have set up: Claude (MCP) connections and
-    phone notifications from other logins (Django already ends the other sessions)."""
-    from ..models import OAuthToken, PushSubscription
-    OAuthToken.objects.filter(user=user, revoked=False).update(revoked=True)
-    PushSubscription.objects.filter(user=user).exclude(pk__in=list(keep_push)).delete()

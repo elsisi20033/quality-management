@@ -61,6 +61,15 @@
       .catch(() => []);
   }
 
+  // drafts nobody came back to go after some days («الإعدادات العامة»), whoever wrote them; what waits to upload stays
+  function dropDrafts(old) {
+    return tx('drafts', 'readwrite', async (s) => {
+      (await req(s.getAll())).filter(old).forEach((d) => s.delete(d.key));
+    }).catch(() => {});
+  }
+  const KEEP_DAYS = Number(body.dataset.keepDays || 14);
+  dropDrafts((d) => Date.now() - (d.savedAt || 0) > KEEP_DAYS * 864e5);
+
   /* ---------- outbox ---------- */
   function enqueue(item) {
     return tx('outbox', 'readwrite', (s) => s.add({ ...item, user: USER, status: 'waiting', queuedAt: Date.now() }))
@@ -91,17 +100,18 @@
     try {
       res = await fetch(url || '/evaluate/', {
         method: 'POST', body: fd, credentials: 'same-origin',
-        headers: { 'X-Entry-Sync': '1', 'X-CSRFToken': token },
+        // whose it is: the server refuses it (409) when somebody else has signed in since this page opened
+        headers: { 'X-Entry-Sync': '1', 'X-CSRFToken': token, 'X-Saved-By': USER },
       });
     } catch (e) {
       return { retry: true, network: true };
     }
     const path = new URL(res.url, location.origin).pathname;
     if (res.redirected && (path.startsWith('/login') || path.startsWith('/password'))) return { login: true };
-    if (res.status === 403) return { login: true };   // session or security token expired
+    if (res.status === 403 || res.status === 409) return { login: true };   // session or security token expired, or another account
     if (res.status === 422) {
       const data = await res.json().catch(() => ({}));
-      return { invalid: true, errors: data.errors || [], missing: data.missing || [] };
+      return { invalid: true, errors: data.errors || [], fields: data.fields || [], missing: data.missing || [] };
     }
     if (res.ok && (res.headers.get('Content-Type') || '').includes('json')) return { ok: true, data: await res.json() };
     return { retry: true };
@@ -160,7 +170,7 @@
     } else if (waiting) {
       const she = out.every((x) => x.kind === 'complaint');   // «شكوى محفوظة … هتترفع»
       html = '<span>📤 ' + what(out) + (she ? ' محفوظة على الموبايل' : ' محفوظ على الموبايل')
-        + (navigator.onLine ? (she ? ' — بتترفع دلوقتي…' : ' — بيترفع دلوقتي…') : (she ? ' — هتترفع لوحدها لما النت يرجع.' : ' — هيترفع لوحده لما النت يرجع.')) + '</span>'
+        + (navigator.onLine ? (she ? '، بتترفع دلوقتي…' : '، بيترفع دلوقتي…') : (she ? '، هتترفع لوحدها لما النت يرجع.' : '، هيترفع لوحده لما النت يرجع.')) + '</span>'
         + (navigator.onLine ? '' : '<button type="button" class="btn ghost sm" data-sync-now>جرّب دلوقتي</button>');
     }
     review.forEach((d) => {
@@ -188,15 +198,7 @@
   }
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  function note(text, kind) {
-    let box = document.querySelector('.toasts');
-    if (!box) { box = document.createElement('div'); box.className = 'toasts'; document.body.appendChild(box); }
-    const t = document.createElement('div');
-    t.className = 'toast ' + (kind || 'info');
-    t.textContent = text;
-    box.appendChild(t);
-    setTimeout(() => t.remove(), 5200);
-  }
+  const note = window.QAToast;   // toasts.js
 
   /* ---------- service worker (https only: the public link; plain-http LAN still gets drafts + outbox) ---------- */
   if ('serviceWorker' in navigator && window.isSecureContext && USER) {
@@ -224,11 +226,13 @@
     try { last = JSON.parse(localStorage.getItem('qa-forms') || '{}'); } catch (e) { /* ignore */ }
     const fresh = last.stamp === stamp && Date.now() - (last.at || 0) < Number(body.dataset.keepHours || 6) * 3600 * 1000 && have >= urls.length;
     if (fresh) return;
-    reg.active.postMessage({ type: 'cache-forms', urls });
+    // `fresh`: the copies there are another person's, or older branches
+    reg.active.postMessage({ type: 'cache-forms', urls, fresh: last.stamp !== stamp });
     try { localStorage.setItem('qa-forms', JSON.stringify({ stamp, at: Date.now() })); } catch (e) { /* ignore */ }
   }
 
-  // leaving: forget this user's empty forms; warn if something is still waiting to upload
+  // leaving: forget this user's empty forms and unfinished complaints (they hold a customer's phone and photos);
+  // warn if something is still waiting to upload
   document.querySelectorAll('form[action$="/logout/"]').forEach((f) => f.addEventListener('submit', (e) => {
     if (waitingCount && !confirm('فيه ' + waitingCount + ' تقييم أو شكوى أو تأكيد إجراءات لسه ماترفعوش. لو خرجت مش هيترفعوا غير لما تدخل بنفس الحساب تاني. تخرج؟')) {
       e.preventDefault();
@@ -236,6 +240,9 @@
     }
     if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ type: 'clear-forms' });
     try { localStorage.removeItem('qa-forms'); } catch (err) { /* ignore */ }
+    e.preventDefault();   // the page waits for the delete, but never for long
+    const gone = dropDrafts((d) => d.user === USER && d.kind === 'complaint');
+    Promise.race([gone, new Promise((done) => setTimeout(done, 1500))]).then(() => f.submit());
   }));
 
   window.addEventListener('online', () => sync());

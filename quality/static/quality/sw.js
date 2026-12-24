@@ -35,7 +35,8 @@ function formKey(url) {
 self.addEventListener('message', (event) => {
   const msg = event.data || {};
   if (msg.type === 'cache-forms' && Array.isArray(msg.urls)) {
-    event.waitUntil(caches.open(FORMS_CACHE).then((cache) => Promise.allSettled(msg.urls.map(async (url) => {
+    const start = msg.fresh ? caches.delete(FORMS_CACHE) : Promise.resolve();
+    event.waitUntil(start.then(() => caches.open(FORMS_CACHE)).then((cache) => Promise.allSettled(msg.urls.map(async (url) => {
       const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
       // only a real form page (not the login page after a lost session)
       const path = new URL(res.url).pathname;
@@ -47,7 +48,7 @@ self.addEventListener('message', (event) => {
 });
 
 const OFFLINE_PAGE = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>مفيش نت — إدارة الجودة</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>مفيش نت | إدارة الجودة</title>
 <style>body{font-family:system-ui,sans-serif;background:#f3f5f9;color:#0f1b2d;display:grid;place-items:center;min-height:100vh;margin:0}
 .c{background:#fff;border-radius:18px;padding:28px;max-width:340px;text-align:center;box-shadow:0 4px 16px rgba(16,24,40,.08)}
 a{display:inline-block;margin-top:14px;background:#0d7f63;color:#fff;padding:10px 18px;border-radius:12px;text-decoration:none;font-weight:700}</style>
@@ -86,8 +87,9 @@ self.addEventListener('fetch', (event) => {
   if (req.mode !== 'navigate' || url.origin !== self.location.origin) return;
 
   event.respondWith(fetch(req).then((res) => {
-    // the sign-in page: whoever was here is signed out (also from another device, or stopped), so their visits go
-    if (res.ok && url.pathname === '/login/') event.waitUntil(forgetVisits());
+    // the sign-in page: whoever was here is signed out (also from another device, or stopped), so their visits
+    // and empty forms go
+    if (res.ok && url.pathname === '/login/') event.waitUntil(Promise.all([forgetVisits(), caches.delete(FORMS_CACHE)]));
     return res;
   }).catch(async () => {
     const forms = await caches.open(FORMS_CACHE);

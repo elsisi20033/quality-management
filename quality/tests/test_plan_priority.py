@@ -29,7 +29,7 @@ class PlanPriorityTests(ApprovalSetup):
         quiet = Branch.objects.create(name="الهادي")
         self.visit(10, 0)
         self.visit(3, 0)                               # item A a problem twice: one recurring problem
-        rows = plan_priority.needs_visit([self.branch, quiet], timezone.localdate())
+        rows = plan_priority.needs_visit([self.branch, quiet], timezone.localdate(), self.qm)
         self.assertEqual(rows[0]["branch"], quiet)     # never visited: 26 weeks at weight 1
         mine = next(r for r in rows if r["branch"] == self.branch)
         self.assertIn("1 مشكلة متكررة", mine["why"])
@@ -39,13 +39,13 @@ class PlanPriorityTests(ApprovalSetup):
         self.visit(3, 0)
         self.complaint(self.branch)
         self.setting(plan_w_days=0, plan_w_complaint=50)
-        rows = plan_priority.needs_visit([self.branch, quiet], timezone.localdate())
+        rows = plan_priority.needs_visit([self.branch, quiet], timezone.localdate(), self.qm)
         self.assertEqual([r["branch"] for r in rows], [self.branch])   # the quiet one has no points left
         self.assertIn("1 شكوى", rows[0]["why"])
 
     def test_switched_off(self):
         self.setting(plan_suggest=0)
-        self.assertEqual(plan_priority.needs_visit([self.branch], timezone.localdate()), [])
+        self.assertEqual(plan_priority.needs_visit([self.branch], timezone.localdate(), self.qm), [])
 
     def test_shown_on_the_plan_page_to_a_planner(self):
         self.client.force_login(self.qm)

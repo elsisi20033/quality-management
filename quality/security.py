@@ -189,6 +189,11 @@ class CountryAuthenticationForm(AuthenticationForm):
             self.request.typed_username = typed
         return name
 
+    def get_invalid_login_error(self):
+        if getattr(self.request, "login_limited", False):
+            return forms.ValidationError("محاولات دخول غلط كتير. استنى شوية وجرّب تاني.", code="limited")
+        return super().get_invalid_login_error()
+
     def confirm_login_allowed(self, user):
         super().confirm_login_allowed(user)
         if self.request is None:
@@ -246,16 +251,21 @@ def _logged_in(sender, request, user, **kwargs):
     if s.alert_new_device and had_any and not known and not exempt(user):
         _alert("security.new_device", الاسم=_name(user), الجهاز=device(agent), العنوان=ip,
                المكان=f" ({geo.label(ip)})" if geo.label(ip) else "")
+    LoginEvent.objects.filter(at__lt=timezone.now() - datetime.timedelta(days=s.keep_logins_days)).delete()
     PageHit.objects.filter(at__lt=timezone.now() - datetime.timedelta(days=s.keep_hits_days)).delete()
 
 
 @receiver(user_login_failed)
 def _login_failed(sender, credentials, request=None, **kwargs):
     User = get_user_model()
+    if getattr(request, "login_limited", False):   # already counted enough: no more rows for the same attack
+        return
     name = (credentials or {}).get("username", "") or ""
     typed = getattr(request, "typed_username", "")   # set by the login form when it tidied the name
-    _event("failed", request, User.objects.filter(username=name).first(), username=name,
-           note=f"كتب «{typed}»"[:300] if typed else "")
+    user = User.objects.filter(username=name).first()
+    if user is None:   # often a password typed in the wrong box: only its start and length are kept
+        name, typed = f"{name[:2]}… ({len(name)} حرف)", ""
+    _event("failed", request, user, username=name, note=f"كتب «{typed}»"[:300] if typed else "")
 
 
 # ── every request ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -269,15 +279,17 @@ class SecurityGuard:
     def __call__(self, request):
         s = current()
         ip = client_ip(request)
+        user = getattr(request, "user", None)
+        signed_in = user is not None and user.is_authenticated
+        # an address blocked by itself (a scanner) may be a whole office: whoever is signed in there goes on
         if not request.path.startswith("/static/") and (
                 (s.blocked_networks and is_blocked(ip, s))
-                or BlockedIP.objects.filter(ip=ip[:64], until__gt=timezone.now()).exists()):
+                or (not signed_in and BlockedIP.objects.filter(ip=ip[:64], until__gt=timezone.now()).exists())):
             if not LoginEvent.objects.filter(kind="blocked", ip=ip[:64],
                                              at__gte=timezone.now() - datetime.timedelta(minutes=10)).exists():
                 _event("blocked", request, username=getattr(getattr(request, "user", None), "username", "") or "")
             return HttpResponseForbidden("غير مسموح بالدخول من الشبكة دي.", content_type="text/plain; charset=utf-8")
-        user = getattr(request, "user", None)
-        if user is not None and user.is_authenticated and not exempt(user):
+        if signed_in and not exempt(user):
             profile = getattr(user, "profile", None)
             # signed in through the browser (not an API key / Claude, which come from their own servers)
             names = request.session.get("_auth_user_id") and country_refused(user, ip, s)
@@ -310,7 +322,12 @@ class SecurityGuard:
                         auto_use.start_wait(user, reason, request)
                         return auto_use.wait_page(request, s.slow_wait_seconds)
         response = self.get_response(request)
-        if response.status_code == 404 and ip and not (user is not None and user.is_authenticated and exempt(user)):
+        if (signed_in and s.bot_guard and not exempt(user) and not auto_use.is_page(request)
+                and auto_use.hidden_pages(request, response, user)):
+            return auto_use.wait_page(request, s.slow_wait_seconds)
+        # not counted: a signed-in person, and addresses another site's page asked for in someone's browser
+        if response.status_code == 404 and ip and not signed_in and request.headers.get("Sec-Fetch-Site") not in (
+                "cross-site", "same-site"):
             count_not_found(ip, request.path)
         return response
 
@@ -344,17 +361,13 @@ class SecurityForm(forms.ModelForm):
     # the limits of the checks, shown folded under «متقدم»
     ADVANCED = ["slow_wait_seconds", "burst_pages", "burst_seconds", "burst2_pages", "burst2_seconds", "same_page_count",
                 "same_page_seconds", "idle_gap", "periodic_visits", "periodic_min", "periodic_max", "periodic_slack",
-                "periodic_slack_pct", "scan_404_count", "scan_404_seconds", "scan_block_hours", "keep_hits_days"]
+                "periodic_slack_pct", "hidden_pages_min", "scan_404_count", "scan_404_seconds", "scan_block_hours", "login_window_min",
+                "login_user_limit", "login_ip_limit", "mcp_per_minute", "push_devices", "keep_hits_days",
+                "keep_logins_days"]
 
     class Meta:
         model = SecuritySettings
-        fields = ["forgiving_login", "single_session", "alert_new_device", "bot_guard", "allowed_countries",
-                  "blocked_networks",
-                  "slow_wait_seconds", "burst_pages", "burst_seconds", "burst2_pages", "burst2_seconds",
-                  "same_page_count",
-                  "same_page_seconds", "idle_gap", "periodic_visits", "periodic_min", "periodic_max",
-                  "periodic_slack", "periodic_slack_pct", "scan_404_count", "scan_404_seconds", "scan_block_hours",
-                  "keep_hits_days"]
+        fields = "__all__"   # every one of them is in BASIC or ADVANCED (test_login_limit.py checks)
         widgets = {"blocked_networks": forms.Textarea(attrs={"rows": 4, "dir": "ltr", "class": "input"}),
                    "allowed_countries": forms.TextInput(attrs={"dir": "ltr", "class": "input", "placeholder": "EG"})}
 

@@ -8,6 +8,7 @@ from django.dispatch import receiver
 from django.utils import timezone
 
 from .branches import Branch
+from .evaluations import erase_file
 
 
 class DigestSettings(models.Model):
@@ -57,7 +58,7 @@ class WeeklyDigest(models.Model):
 @receiver(post_delete, sender=WeeklyDigest)
 def _delete_digest_file(sender, instance, **kwargs):
     if instance.pdf:
-        instance.pdf.delete(save=False)
+        erase_file(instance.pdf)
 
 
 def _monthly_roles():
@@ -120,7 +121,7 @@ class MonthlyReport(models.Model):
 @receiver(post_delete, sender=MonthlyReport)
 def _delete_monthly_file(sender, instance, **kwargs):
     if instance.pdf:
-        instance.pdf.delete(save=False)
+        erase_file(instance.pdf)
 
 
 class MonthlySummary(models.Model):

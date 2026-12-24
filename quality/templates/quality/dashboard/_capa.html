@@ -3,23 +3,23 @@
 <link rel="stylesheet" href="{% asset 'capa-follow.css' %}">
 {% with t=capa.total %}
 <section class="card" id="capa-follow">
-  <div class="card-title cf-title">🛠 متابعة الإجراءات التصحيحية {% if not capa.empty %}<span class="muted"><bdi class="num">{{ t.total }}</bdi> زيارة محتاجة إجراء في الفترة</span>{% endif %}</div>
+  <div class="card-title cf-title">متابعة الإجراءات التصحيحية {% if not capa.empty %}<span class="muted"><bdi class="num">{{ t.total }}</bdi> زيارة محتاجة إجراء في الفترة</span>{% endif %}</div>
   {% if capa.empty %}<p class="muted">مفيش زيارات محتاجة إجراء تصحيحي في الفترة دي.</p>{% else %}
   {% include "quality/dashboard/_capa_bar.html" with parts=capa.bar %}
   <ul class="cf-legend">{% for p in capa.bar %}<li><i class="cf-{{ p.css }}"></i>{{ p.label }} <b class="num">{{ p.count }}</b></li>{% endfor %}</ul>
 
   <div class="cf-stats">
     <div><span class="lbl">اتبعت إجراء</span>
-      <b class="val num">{% if t.answer_pct is not None %}{{ t.answer_pct }}%{% else %}—{% endif %}</b>
+      <b class="val num">{% if t.answer_pct is not None %}{{ t.answer_pct }}%{% else %}-{% endif %}</b>
       <span class="sub"><bdi class="num">{{ t.answered }}</bdi> من <bdi class="num">{{ t.due }}</bdi> زيارة ميعادها جه</span></div>
     <div><span class="lbl">اتبعت في الميعاد</span>
-      <b class="val num">{% if t.on_time_pct is not None %}{{ t.on_time_pct }}%{% else %}—{% endif %}</b>
+      <b class="val num">{% if t.on_time_pct is not None %}{{ t.on_time_pct }}%{% else %}-{% endif %}</b>
       <span class="sub">المدة <bdi class="num">{{ capa.hours }}</bdi> ساعة</span></div>
     <div><span class="lbl">مفتوح ومتأخر</span>
       <b class="val num{% if t.overdue %} cf-red{% endif %}">{{ t.overdue }}</b>
       <span class="sub">من <bdi class="num">{{ t.open }}</bdi> لسه مفتوح</span></div>
     <div><span class="lbl">فعالية الإجراء</span>
-      <b class="val num">{% if t.effect_pct is not None %}{{ t.effect_pct }}%{% else %}—{% endif %}</b>
+      <b class="val num">{% if t.effect_pct is not None %}{{ t.effect_pct }}%{% else %}-{% endif %}</b>
       <span class="sub">{% if t.effect_checked %}المشكلة رجعت في <bdi class="num">{{ t.effect_back }}</bdi> من <bdi class="num">{{ t.effect_checked }}</bdi>{% else %}لسه مفيش زيارات بعدها{% endif %}</span></div>
   </div>
 
@@ -32,7 +32,7 @@
     </ul>
   </details>
 
-  <h3 class="cf-head">الفروع <span class="muted">الأضعف الأول</span></h3>
+  <h2 class="cf-head">الفروع <span class="muted">الأضعف الأول</span></h2>
   <div class="cf-branches">{% for r in capa.branches %}{% include "quality/dashboard/_capa_branch.html" %}{% endfor %}</div>
   {% if capa.branches_more %}<p class="muted">و<bdi class="num">{{ capa.branches_more }}</bdi> فرع غيرهم. العدد بيتغير من «الإعدادات العامة».</p>{% endif %}
   {% endif %}

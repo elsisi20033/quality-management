@@ -1,26 +1,26 @@
 {% extends "quality/base.html" %}
-{% block title %}سجل النظام — إدارة الجودة{% endblock %}
+{% block title %}سجل النظام | إدارة الجودة{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>📜 سجل النظام</h1><p>مين أضاف أو عدّل أو مسح إيه في المستخدمين والصلاحيات والفروع والبنود والتقارير والإعدادات، وإمتى. اللي اتغيّر جوه كل تقرير موجود في «سجل التعديلات» بتاع التقرير نفسه.</p></div></div>
+<div class="page-head"><div><h1>سجل النظام</h1><p>مين أضاف أو عدّل أو مسح إيه في المستخدمين والصلاحيات والفروع والبنود والتقارير والإعدادات، وإمتى. اللي اتغيّر جوه كل تقرير موجود في «سجل التعديلات» بتاع التقرير نفسه.</p></div></div>
 
-<form class="card filters" method="get" style="margin-top:14px">
-  <div class="field"><label>الجزء</label>
-    <select class="input" name="area"><option value="">كل حاجة</option>
+<form class="card filters mt-14" method="get">
+  <div class="field"><label for="f-area">الجزء</label>
+    <select id="f-area" class="input" name="area"><option value="">كل حاجة</option>
       {% for code, label in areas %}<option value="{{ code }}" {% if f.area == code %}selected{% endif %}>{{ label }}</option>{% endfor %}
     </select></div>
-  <div class="field"><label>من</label><input class="input" type="date" name="from" value="{{ f.from }}"></div>
-  <div class="field"><label>إلى</label><input class="input" type="date" name="to" value="{{ f.to }}"></div>
-  <div class="field"><label>مين</label>
-    <select class="input" name="user"><option value="">الكل</option>
+  <div class="field"><label for="f-from">من</label><input id="f-from" class="input" type="date" name="from" value="{{ f.from }}"></div>
+  <div class="field"><label for="f-to">إلى</label><input id="f-to" class="input" type="date" name="to" value="{{ f.to }}"></div>
+  <div class="field"><label for="f-user">مين</label>
+    <select id="f-user" class="input" name="user"><option value="">الكل</option>
       {% for u in people %}<option value="{{ u.pk }}" {% if f.user == u.pk|stringformat:"s" %}selected{% endif %}>{{ u.get_full_name|default:u.username }}</option>{% endfor %}
       <option value="server" {% if f.user == "server" %}selected{% endif %}>من السيرفر (سكريبت)</option>
     </select></div>
-  <div class="field" style="grid-column:1/-1"><label>بحث</label><input class="input" type="search" name="q" value="{{ f.q }}" placeholder="اسم الفرع أو البند أو المستخدم…"></div>
+  <div class="field span-all"><label for="f-q">بحث</label><input id="f-q" class="input" type="search" name="q" value="{{ f.q }}" placeholder="اسم الفرع أو البند أو المستخدم…"></div>
   <div class="acts"><button class="btn">عرض</button>{% if query %}<a class="btn ghost" href="{% url 'syslog' %}">مسح الفلاتر</a>{% endif %}</div>
 </form>
 
 {% if page.object_list %}
-<div class="card" style="margin-top:14px">
+<div class="card mt-14">
   {% for e in page.object_list %}
   <div class="h-entry">
     <div class="h-head">
@@ -49,6 +49,6 @@
   {% if page.has_next %}<a class="btn ghost" href="?{% if query %}{{ query }}&{% endif %}page={{ page.next_page_number }}">الأقدم</a>{% endif %}
 </div>{% endif %}
 {% else %}
-<div class="card empty" style="margin-top:14px"><div class="ico">📜</div><h3>مفيش حركات{% if query %} بالفلاتر دي{% endif %}</h3><p class="muted">أي تعديل في المستخدمين أو الصلاحيات أو البنود أو الإعدادات هيظهر هنا.</p></div>
+<div class="card empty mt-14"><div class="ico">📜</div><h2>مفيش حركات{% if query %} بالفلاتر دي{% endif %}</h2><p class="muted">أي تعديل في المستخدمين أو الصلاحيات أو البنود أو الإعدادات هيظهر هنا.</p></div>
 {% endif %}
 {% endblock %}

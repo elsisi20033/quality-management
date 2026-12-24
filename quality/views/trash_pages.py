@@ -10,13 +10,13 @@ from django.utils import timezone
 from .. import alerts, deleted
 from ..models import Evaluation, EvaluationChange, LinePhoto, Notification
 from ..permissions import (
-    allowed_branches,
     can,
     managers_of,
     may_delete,
     require,
     scope_reports,
 )
+from .entry_form import _lock_state, _locked_text
 
 
 def _eval_label(evaluation):
@@ -39,21 +39,27 @@ def _log_status(evaluation, user, kind):
                                     details=[{"kind": kind, "section": "", "item": "", "old": None, "new": None}])
 
 
-def _trash_keepers(branch):
-    """Active users who look after the trash and may see this branch."""
+def _could_open(user, evaluation):
+    """Could this person open the report (its type, its branch, before its approval)? The alert tells its score."""
+    return scope_reports(user, Evaluation.all_objects.filter(pk=evaluation.pk)).exists()
+
+
+def _trash_keepers(evaluation):
+    """Active users who look after the trash and may open this report there."""
     users = User.objects.filter(is_active=True).select_related("profile")
-    return [u for u in users if can(u, "trash.view") and allowed_branches(u).filter(pk=branch.pk).exists()]
+    return [u for u in users if can(u, "trash.view") and _could_open(u, evaluation)]
 
 
-def _tell_deleted(user, branch, text):
+def _tell_deleted(user, evaluation, text):
     """«تقرير اتمسح» to whoever its settings choose: those who look after the trash (with its link), the deleter's
     manager(s) in the organisation chart (just to know) and any job chosen."""
     codes = alerts.who("reports.deleted")
-    keepers = {u.pk: u for u in _trash_keepers(branch) if u.pk != user.pk} if "keepers" in codes else {}
+    keepers = {u.pk: u for u in _trash_keepers(evaluation) if u.pk != user.pk} if "keepers" in codes else {}
     others = {}
     if "bosses" in codes:
         others.update((u.pk, u) for u in managers_of(user))
-    others.update((u.pk, u) for u in alerts.job_people(codes, branch))
+    others.update((u.pk, u) for u in alerts.job_people(codes, evaluation.branch)
+                  if _could_open(u, evaluation))
     others = [u for pk, u in others.items() if pk not in keepers and pk != user.pk]
     Notification.objects.bulk_create(
         [Notification(user=u, text=text[:300], url=reverse("trash"), kind="trash") for u in keepers.values()]
@@ -68,6 +74,9 @@ def evaluation_delete(request, pk):
         raise PermissionDenied
     if request.method != "POST":
         return redirect("detail", pk=pk)
+    if _lock_state(request.user, evaluation) == "locked":   # deleting it would free the day for another report
+        messages.error(request, _locked_text(evaluation))
+        return redirect("detail", pk=pk)
     label = _eval_label(evaluation)
     with transaction.atomic():
         evaluation.deleted_at, evaluation.deleted_by = timezone.now(), request.user
@@ -78,7 +87,7 @@ def evaluation_delete(request, pk):
         text = alerts.text("reports.deleted", الاسم=_user_label(request.user), التقرير=_what(evaluation),
                            البيان=label, النسبة=pct)
         if text:
-            _tell_deleted(request.user, evaluation.branch, text)
+            _tell_deleted(request.user, evaluation, text)
     messages.success(request, f"اتمسح {_what(evaluation)} «{label}».")
     return redirect(reverse("list") + ("" if evaluation.kind == "quality" else f"?report={evaluation.kind}"))
 

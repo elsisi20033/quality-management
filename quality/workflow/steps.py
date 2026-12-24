@@ -203,8 +203,8 @@ def reject_capa(e, user, reasons, pol=None, count=True, by="", keep=False):
             a.sent_at, a.photo_owed, a.photo_asked = None, False, False
         elif keep or a.dispute == "open" or a.superseded or a.unanswered:   # waits for the approver, or needs no review
             continue
-        else:
-            a.review, a.review_note = "accepted", ""
+        else:   # operations sending items back isn't the approver's review of the others
+            a.review, a.review_note = a.review if by else "accepted", ""
         a.save(update_fields=["review", "review_note", "sent_at", "photo_owed", "photo_asked"])
     rejects = e.capa_rejects + (1 if count else 0)
     _set(e, status="capa_returned", capa_rejects=rejects, stage_at=now,

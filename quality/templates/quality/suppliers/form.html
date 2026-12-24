@@ -1,8 +1,8 @@
 {% extends "quality/base.html" %}
-{% block title %}{% if r %}تعديل تقييم مورد{% else %}تقييم استلام جديد{% endif %} — إدارة الجودة{% endblock %}
+{% block title %}{% if r %}تعديل تقييم مورد{% else %}تقييم استلام جديد{% endif %} | إدارة الجودة{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>🚚 {% if r %}تعديل تقييم مورد{% else %}تقييم استلام جديد{% endif %}</h1>
+  <div><h1>{% if r %}تعديل تقييم مورد{% else %}تقييم استلام جديد{% endif %}</h1>
     <p>اختار المنتج والمورد، واكتب الكمية اللي وصلت واللي اترفضت وسبب الرفض.</p></div>
   <a class="btn ghost" href="{% if r %}{% url 'supplier_detail' r.pk %}{% else %}{% url 'suppliers' %}{% endif %}">← رجوع</a>
 </div>
@@ -30,7 +30,7 @@
   </div>
 
   <div class="card sup-rej" id="safetyCard">
-    <div class="card-title">🛑 الرفض لسلامة الغذاء</div>
+    <div class="card-title">الرفض لسلامة الغذاء</div>
     <div class="field"><label for="f-safety">الكمية المرفوضة (سلامة غذاء) <span class="muted unit-lbl"></span></label>
       <input class="input num" id="f-safety" name="rejected_safety" inputmode="decimal" value="{{ d.rejected_safety|default:'' }}" placeholder="0"></div>
     <div class="chips">
@@ -39,7 +39,7 @@
   </div>
 
   <div class="card sup-rej" id="qualityCard">
-    <div class="card-title">⚠️ الرفض للجودة</div>
+    <div class="card-title">الرفض للجودة</div>
     <div class="field"><label for="f-quality">الكمية المرفوضة (جودة) <span class="muted unit-lbl"></span></label>
       <input class="input num" id="f-quality" name="rejected_quality" inputmode="decimal" value="{{ d.rejected_quality|default:'' }}" placeholder="0"></div>
     <div class="chips">
@@ -54,11 +54,11 @@
   </div>
 
   <div class="card">
-    <div class="card-title">📝 ملاحظات مع القبول</div>
-    <div class="chips" style="margin-top:0">
+    <div class="card-title">ملاحظات مع القبول</div>
+    <div class="chips mt-0">
       {% for n in choices.accept %}<label class="chip-chk"><input type="checkbox" name="accept_checks" value="{{ n }}" {% if n in d.accept_checks %}checked{% endif %}> {{ n }}</label>{% endfor %}
     </div>
-    <div class="field" style="margin-top:12px"><label for="f-notes">ملاحظات أخرى</label>
+    <div class="field mt-12"><label for="f-notes">ملاحظات أخرى</label>
       <textarea class="input" id="f-notes" name="acceptance_notes" rows="2">{{ d.acceptance_notes|default:'' }}</textarea></div>
   </div>
 
@@ -69,10 +69,10 @@
       <label class="sup-ph"><img src="{{ p.image.url }}" alt="صورة" loading="lazy"><span class="chk-mini"><input type="checkbox" name="remove_photo" value="{{ p.pk }}"> امسحها</span></label>
     {% endfor %}</div>
     {% endif %}
-    <div class="thumbs" style="margin-top:8px">{% include "quality/_photo_picker.html" with name="photos" input_id="f-photos" max=max_photos have=r.photos.all|length %}</div>
+    <div class="thumbs mt-8">{% include "quality/_photo_picker.html" with name="photos" input_id="f-photos" max=max_photos have=r.photos.all|length %}</div>
   </div>
 
-  <div class="sup-save"><button class="btn" {% if not products or not suppliers %}disabled{% endif %}>💾 حفظ</button></div>
+  <div class="sup-save"><button class="btn" {% if not products or not suppliers %}disabled{% endif %}>حفظ</button></div>
 </form>
 <script>
 (function(){

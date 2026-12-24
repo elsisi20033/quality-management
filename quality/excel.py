@@ -3,6 +3,7 @@ import io
 from decimal import Decimal
 
 from openpyxl import Workbook
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
@@ -17,8 +18,22 @@ def _grade(pct):
     return grade(pct)
 
 
-def _num(v):
+def _cell(v):
+    """A value Excel accepts: numbers as they are, text without the control characters that make the file fail."""
+    if isinstance(v, str):
+        return ILLEGAL_CHARACTERS_RE.sub("", v)
     return float(v) if isinstance(v, Decimal) else v
+
+
+def add_row(ws, values):
+    """Adds a row to the sheet and returns its cells. Text typed by users ("=HYPERLINK(...)") is shown, never run as
+    a formula. Every Excel file of the app adds its rows here."""
+    ws.append([_cell(v) for v in values])
+    cells = ws[ws.max_row]
+    for c in cells:
+        if c.data_type == "f":
+            c.data_type = "s"
+    return cells
 
 
 def _sheet(wb, title, headers, rows, widths, pct_cols=(), tone=None, first=False):
@@ -32,11 +47,9 @@ def _sheet(wb, title, headers, rows, widths, pct_cols=(), tone=None, first=False
         c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
     ws.row_dimensions[1].height = 30
     for r in rows:
-        ws.append([_num(v) for v in r])
+        cells = add_row(ws, r)
         row = ws.max_row
-        for c in ws[row]:
-            if c.data_type == "f":
-                c.data_type = "s"   # text typed by users ("=HYPERLINK(...)") is shown, never run as a formula
+        for c in cells:
             c.alignment = Alignment(vertical="top", wrap_text=True)
             c.border = Border(bottom=THIN)
         for col in pct_cols:
@@ -97,7 +110,7 @@ def workbook(data, date_from, date_to, title="تقرير الزيارات"):
     info = wb.create_sheet("عن التقرير")
     info.sheet_view.rightToLeft = True
     for row in ([f"إدارة الجودة — {title}"], ["من", date_from], ["إلى", date_to],
-                ["عدد الزيارات", data["total_visits"]], ["المتوسط العام %", _num(data["avg"])],
+                ["عدد الزيارات", data["total_visits"]], ["المتوسط العام %", data["avg"]],
                 [], ["التقييم: 2 = مطابق (الدرجة كاملة)، 1 = جزئي (50%)، 0 = غير مطابق"],
                 ["الحالة: متكررة = مشكلة في زيارتين أو أكتر ولسه موجودة، مفتوحة = أول مرة تظهر، اتحلّت = اتقيّمت 2 في آخر زيارة"]):
         info.append(row)

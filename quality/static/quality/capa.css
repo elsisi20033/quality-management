@@ -2,12 +2,12 @@
    Colours come from the theme (var(--…)), so the page reads well in the light and the dark theme. */
 
 /* an objection, a rejection or a newer visit's note on one item */
-.capa-dispute-review{margin:10px 0;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;display:grid;gap:8px}
+.capa-dispute-review{margin:10px 0;padding:10px 12px;border:1px dashed var(--line);border-radius:8px;display:grid;gap:8px}
 .capa-review textarea[hidden],.capa-dispute-review textarea[hidden]{display:none}
 /* «هترد إزاي على البند ده؟»: the three answers, and the questions of the one picked */
 .capa-answers{border:0;margin:14px 0 0;padding:0;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:8px}
 .capa-answers legend{font-weight:700;padding:0;margin-bottom:8px}
-.capa-answer{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);cursor:pointer}
+.capa-answer{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer}
 .capa-answer>span:last-child{min-width:0}
 .capa-answer b,.capa-answer small{display:block}
 .capa-answer small{color:var(--ink-2);font-size:13px}
@@ -26,7 +26,7 @@
 
 /* ready answers: one tap fills the box */
 .tips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;font-size:13px}
-.tip{min-height:38px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:999px;padding:4px 12px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;text-align:start;max-width:100%}
+.tip{min-height:38px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-align:start;max-width:100%}
 .tip:hover,.tip:focus-visible{border-color:var(--brand);background:var(--brand-soft);color:var(--good-ink)}
 
 /* what an item still needs (instead of a red message per item) */
@@ -38,11 +38,11 @@
 /* progress, «لكل البنود» and the list of items */
 .capa-progress{margin-top:12px;display:grid;gap:8px}
 .capa-progress-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.capa-meter{height:8px;border-radius:99px;background:var(--line);display:flex;overflow:hidden}
-.capa-meter .done{background:var(--brand)} .capa-meter .part{background:#e0a800}
+.capa-meter{height:8px;border-radius:999px;background:var(--line);display:flex;overflow:hidden}
+.capa-meter .done{background:var(--brand)} .capa-meter .part{background:var(--mid-strong)}
 .capa-legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}
 .capa-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--line);vertical-align:middle}
-.capa-legend i.done{background:var(--brand)} .capa-legend i.part{background:#e0a800} .capa-legend i.disp{background:#3b82f6}
+.capa-legend i.done{background:var(--brand)} .capa-legend i.part{background:var(--mid-strong)} .capa-legend i.disp{background:var(--info-line)}
 .capa-shared{margin-top:12px;padding:12px 14px;border-radius:var(--radius-sm);background:var(--surface);border:1px solid var(--line);display:grid;gap:10px}
 .capa-shared-text{display:grid;gap:2px;font-size:14px}
 .capa-shared-text span{color:var(--ink-2);font-size:13px}
@@ -50,15 +50,15 @@
 .capa-shared-fields .field{margin:0;display:grid;gap:4px;font-size:13px;color:var(--ink-2)}
 @media(max-width:560px){.capa-shared-fields{grid-template-columns:1fr 1fr}.capa-shared-fields .btn{grid-column:1/-1}}
 .capa-list{margin-top:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-.capa-row{display:flex;align-items:center;gap:10px;min-height:60px;padding:8px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--line);color:var(--ink)}
+.capa-row{display:flex;align-items:center;gap:10px;min-height:60px;padding:8px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line);color:var(--ink)}
 .capa-ring{width:30px;height:30px;flex:none;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-weight:700;font-size:13px;color:var(--ink-2)}
 .capa-row.st-done .capa-ring{background:var(--brand);border-color:var(--brand);color:var(--surface)}
-.capa-row.st-part .capa-ring{border-color:#e0a800}
-.capa-row.st-disp .capa-ring{border-color:#3b82f6}
+.capa-row.st-part .capa-ring{border-color:var(--mid-strong)}
+.capa-row.st-disp .capa-ring{border-color:var(--info-line)}
 .capa-row.st-closed{opacity:.7}
 .capa-row-text{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
-.capa-row-name{flex-basis:100%;font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.capa-pill{font-size:12.5px;font-weight:700;padding:1px 9px;border-radius:99px;background:var(--surface-2);color:var(--ink-2)}
+.capa-row-name{flex-basis:100%;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.capa-pill{font-size:13px;font-weight:700;padding:1px 9px;border-radius:999px;background:var(--surface-2);color:var(--ink-2)}
 .st-done .capa-pill{background:var(--good-soft);color:var(--good-ink)}
 .st-part .capa-pill,.capa-left .capa-pill{background:var(--mid-soft);color:var(--mid-ink)}
 .st-disp .capa-pill{background:var(--brand-soft);color:var(--good-ink)}
@@ -77,11 +77,11 @@
 .capa-step-foot .btn{flex:1;min-height:48px;font-size:16px}
 
 /* «لسه فاضل»: the list of what is left after «إرسال» */
-.capa-left{border:0;border-radius:20px;padding:16px;width:min(520px,calc(100% - 24px));background:var(--surface);color:var(--ink);box-shadow:var(--shadow-lg)}
+.capa-left{border:0;border-radius:18px;padding:16px;width:min(520px,calc(100% - 24px));background:var(--surface);color:var(--ink);box-shadow:var(--shadow-lg)}
 .capa-left::backdrop{background:rgba(0,0,0,.5)}
-.capa-left h2{margin:0;font-size:19px}
+.capa-left h2{margin:0;font-size:18px}
 .capa-left p{margin:2px 0 12px}
 .capa-left-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-bottom:12px;max-height:50vh;overflow:auto}
-.capa-left-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line)}
+.capa-left-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
 .capa-left>.btn{width:100%;margin-top:6px;justify-content:center}
-@media(max-width:720px){.capa-left{margin:auto auto 0;width:100%;max-width:100%;border-radius:20px 20px 0 0}}
+@media(max-width:720px){.capa-left{margin:auto auto 0;width:100%;max-width:100%;border-radius:18px 18px 0 0}}

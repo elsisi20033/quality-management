@@ -21,7 +21,7 @@ def capa(request, pk):
         messages.info(request, "الإجراء التصحيحي بيتكتب بعد ما الزيارة تتعمد.")
         return redirect("detail", pk=pk)
     writer = e.status in ("capa", "capa_returned") and workflow.may_write_capa(request.user, e)
-    reviewer = e.status == "capa_review" and workflow.may_approve(request.user, e)
+    reviewer = e.status == "capa_review" and workflow.may_review_capa(request.user, e)
     ops = e.status == "capa_ops" and workflow.may_ops_review(request.user, e)
     disputer = writer and workflow.may_dispute(request.user, e)
     # «يرفض الاعتراض» (e.g. the operations manager); the reviewer already answers each objection
@@ -121,11 +121,17 @@ def _save_actions(request, e, actions, submit, disputer=False):
     errors = []
     pol = workflow.policy(e.kind)
     with transaction.atomic():
-        for a in actions:
+        now = Evaluation.objects.select_for_update().get(pk=e.pk)   # sent or reviewed by someone else meanwhile?
+        if now.status not in ("capa", "capa_returned"):
+            messages.info(request, f"الزيارة حالتها دلوقتي «{now.status_label}».")
+            return redirect("detail", pk=e.pk)
+        for a in e.actions.select_related("line").filter(pk__in=[a.pk for a in actions]):
+            if a.settled:   # its time ran out, or a newer visit settled it: nothing is written in it any more
+                continue
             apply_fields(request.POST, a, request.user, disputer, pol)
-            changed = drop_photos(request.POST, a)
+            changed = drop_photos(request.POST, a, disputer)
             changed = bool(add_photos(a, request.FILES.getlist(f"aphoto_{a.pk}"), errors)) or changed
-            if disputer:
+            if disputer and a.dispute in ("", "open"):
                 changed = bool(add_photos(a, request.FILES.getlist(f"dphoto_{a.pk}"), errors, True)) or changed
             if changed:
                 touch(a, request.user)

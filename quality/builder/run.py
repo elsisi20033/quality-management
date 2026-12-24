@@ -39,9 +39,11 @@ def _typed(field, value):
     """The text typed in a filter as the field's kind of value (None when it doesn't read as one)."""
     if field.kind in ("num", "pct"):
         try:
-            return Decimal(value.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")))
+            typed = Decimal(value.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")))
         except InvalidOperation:
             return None
+        # «1e999999» and «NaN» read as numbers too, but the database can't compare with them
+        return typed if typed.is_finite() and abs(typed.adjusted()) < 15 and typed.as_tuple().exponent > -10 else None
     if field.kind == "date":
         try:
             return datetime.date.fromisoformat(value)

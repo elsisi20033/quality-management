@@ -7,6 +7,7 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect, render
 
+from .images import InvalidImage, shrink
 from .complaints.videos import KIND_CHOICES as VIDEO_KIND_CHOICES
 from .models import WEEKDAYS, GeneralSettings
 from .models.general import _server_limits
@@ -32,10 +33,10 @@ SECTIONS = [
     ("followup", "🧭", "الشكاوى في الزيارات واقتراحات الخطة", ["complaint_days", "plan_suggest"],
      ["plan_per_branch", "plan_per_day", "plan_w_recurring", "plan_w_complaint", "plan_w_grade", "plan_w_days"]),
     ("builder", "📐", "صانع التقارير", ["builder_sources"],
-     ["builder_days", "builder_rows", "builder_screen", "builder_chart"]),
-    ("offline", "📴", "الفتح من غير نت", ["offline_visits", "offline_hours"], []),
+     ["builder_days", "builder_rows", "builder_pdf_rows", "builder_screen", "builder_chart"]),
+    ("offline", "📴", "الفتح من غير نت", ["offline_visits", "offline_hours"], ["offline_days"]),
     ("exports", "📄", "تقارير PDF والإكسيل", ["export_background", "export_keep_days"],
-     ["export_parallel", "export_stuck_min"]),
+     ["export_parallel", "export_stuck_min", "export_reports", "export_waiting"]),
 ]
 # the sections that set where green and yellow start: (the green field, the yellow field, whether less is better).
 # The page draws the colours under them as they are typed (settings/_scale.html, settings.js)
@@ -134,6 +135,17 @@ class GeneralForm(forms.ModelForm):
             return None
         good, mid, less_is_better = SCALES[key]
         return {"good": self[good], "mid": self[mid], "less": less_is_better}
+
+    def clean_logo(self):
+        """A new logo is opened whole: a damaged one would break every page that shows it."""
+        logo = self.cleaned_data.get("logo")
+        if logo and "logo" in self.changed_data:
+            try:
+                shrink(logo)
+            except InvalidImage as e:
+                raise forms.ValidationError(str(e)) from e
+            logo.seek(0)
+        return logo
 
     def clean(self):
         data = super().clean()

@@ -16,6 +16,7 @@ from django.db.models import Count
 from .dashboard import load_visits
 from .general import current as general
 from .models import Complaint
+from .permissions import branch_kinds_seen, can, unapproved_hidden
 
 LOOK_BACK_DAYS = 182      # visits older than this aren't read
 NO_VISIT_WEEKS = 26       # a branch with no visit in that time counts as this many weeks
@@ -70,15 +71,19 @@ def score_branch(branch, visits, complaints, today, g):
     return {"branch": branch, "score": score, "why": why, "last": last["date"] if last else None}
 
 
-def needs_visit(branches, today):
-    """The branches (from `branches`) that need a visit most, best first, or [] when switched off."""
+def needs_visit(branches, today, user):
+    """The branches (from `branches`) that need a visit most, best first, or [] when switched off. Only from what `user`
+    may see: nothing without the quality report, and no complaints without theirs."""
     g = general()
     branches = list(branches)
-    if not g.plan_suggest or not branches:
+    if not g.plan_suggest or not branches or "quality" not in branch_kinds_seen(user):
         return []
     ids = [b.pk for b in branches]
-    visits = _by_branch(load_visits(ids, today - datetime.timedelta(days=LOOK_BACK_DAYS), today))
-    complaints = complaint_counts(ids, today - datetime.timedelta(days=g.plan_days - 1), today)
+    visits = _by_branch(load_visits(ids, today - datetime.timedelta(days=LOOK_BACK_DAYS), today,
+                                    hide=unapproved_hidden(user)))
+    complaints = {}
+    if can(user, "complaint.view"):
+        complaints = complaint_counts(ids, today - datetime.timedelta(days=g.plan_days - 1), today)
     rows = [score_branch(b, visits.get(b.pk, []), complaints.get(b.pk, 0), today, g) for b in branches]
     rows = [r for r in rows if r["score"] > 0]
     rows.sort(key=lambda r: (-r["score"], r["branch"].name))

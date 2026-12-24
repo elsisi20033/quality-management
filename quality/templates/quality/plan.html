@@ -1,9 +1,9 @@
 {% extends "quality/base.html" %}
 {% load alert_tags %}
-{% block title %}خطة الزيارات — إدارة الجودة{% endblock %}
+{% block title %}خطة الزيارات | إدارة الجودة{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>📅 خطة الزيارات</h1>
+  <div><h1>خطة الزيارات</h1>
     <p>{% if planner %}وزّع زيارات الأسبوع على اللي تحتك: مين يزور أنهي فرع وفي أنهي يوم. كل زيارة بتتعلّم «اتعملت» لوحدها أول ما المشرف يحفظ التقرير للفرع ده.{% else %}الزيارات اللي مديرك حطها لك الأسبوع ده، وإيه اللي اتعمل منها.{% endif %}</p></div>
   <nav class="week-nav">
     <a class="btn ghost sm" href="?week={{ prev|date:'Y-m-d' }}{% if who %}&who={{ who }}{% endif %}">→ الأسبوع اللي فات</a>
@@ -28,18 +28,18 @@
   <summary class="fold-head"><span class="card-title">＋ إضافة زيارات للخطة</span></summary>
   <form method="post" class="fold-body">{% csrf_token %}<input type="hidden" name="week" value="{{ start|date:'Y-m-d' }}">
     <div class="grid g3">
-      <div class="field"><label>المشرف</label><select class="input" name="who" id="planWho" required>
+      <div class="field"><label for="planWho">المشرف</label><select class="input" name="who" id="planWho" required>
         <option value="">اختار…</option>
         {% for r in rows %}<option value="{{ r.u.pk }}" data-branches="{% for b in r.branches %}{{ b.pk }}{% if not forloop.last %},{% endif %}{% endfor %}" data-kinds="{% for t in r.kinds %}{{ t.key }}{% if not forloop.last %},{% endif %}{% endfor %}">{{ r.u.first_name|default:r.u.username }}</option>{% endfor %}
       </select></div>
-      <div class="field"><label>التقرير</label><select class="input" name="report" id="planKind">
+      <div class="field"><label for="planKind">التقرير</label><select class="input" name="report" id="planKind">
         {% for t in kinds %}<option value="{{ t.key }}">{{ t.icon }} {{ t.name }}</option>{% endfor %}</select></div>
-      <div class="field"><label>ملاحظة <small class="muted">(اختياري)</small></label><input class="input" name="note" maxlength="200"></div>
+      <div class="field"><label for="f-note">ملاحظة <small class="muted">(اختياري)</small></label><input id="f-note" class="input" name="note" maxlength="200"></div>
     </div>
-    <div class="field"><label>الأيام</label><div class="pick">
+    <div class="field"><span class="lbl-t">الأيام</span><div class="pick" role="group" aria-label="الأيام">
       {% for d in days %}<label><input type="checkbox" name="day" value="{{ forloop.counter0 }}"> {{ d.name }} <small class="num">{{ d.date|date:"j/n" }}</small></label>{% endfor %}
     </div></div>
-    <div class="field"><label>الفروع</label><div class="pick" id="planBranches">
+    <div class="field"><span class="lbl-t">الفروع</span><div class="pick" role="group" aria-label="الفروع" id="planBranches">
       {% for b in branches %}<label data-b="{{ b.pk }}"><input type="checkbox" name="branch" value="{{ b.pk }}"> {{ b.name }}</label>{% endfor %}
     </div><small class="muted">بيظهر بس الفروع المسموحة للمشرف اللي اخترته. كل فرع × كل يوم = زيارة.</small></div>
     <div class="acts"><button class="btn">إضافة للخطة</button></div>
@@ -57,37 +57,37 @@
 {% for r in rows %}
 <section class="card plan-person">
   <div class="card-title">{{ r.u.first_name|default:r.u.username }}
-    {% if r.c.planned %}<span class="muted num" style="font-weight:600">{{ r.c.done }} من {{ r.c.planned }} اتعملت{% if r.c.missed %} · <b style="color:var(--bad-ink)">{{ r.c.missed }} متعملتش</b>{% endif %}</span>{% endif %}</div>
+    {% if r.c.planned %}<span class="muted num fw-600">{{ r.c.done }} من {{ r.c.planned }} اتعملت{% if r.c.missed %} · <b class="c-bad">{{ r.c.missed }} متعملتش</b>{% endif %}</span>{% endif %}</div>
   <div class="plan-week">
     {% for d in r.days %}
     <div class="plan-day{% if d.today %} today{% endif %}">
       <div class="pd-head"><b>{{ d.name }}</b> <small class="muted num">{{ d.date|date:"j/n" }}</small></div>
-      {% for p in d.plans %}<div class="pv {{ p.state }}" title="{{ p.state_label }}{% if p.note %} — {{ p.note }}{% endif %}">
+      {% for p in d.plans %}<div class="pv {{ p.state }}" title="{{ p.state_label }}{% if p.note %} · {{ p.note }}{% endif %}">
         <span class="pv-b">{% if p.t %}{{ p.t.icon }} {% endif %}{{ p.branch.name }}</span>
         <span class="badge{% if p.tone %} g-{{ p.tone }}{% endif %}">{{ p.state_label }}{% if p.state == "other_day" %} <span class="num">{{ p.done_date|date:"j/n" }}</span>{% endif %}</span>
         {% if p.note %}<small class="muted pv-note">{{ p.note }}</small>{% endif %}
         {% if planner and perm.plan.delete %}<form method="post" onsubmit="return confirm('تشيل زيارة «{{ p.branch.name|escapejs }}» من الخطة؟')">{% csrf_token %}<input type="hidden" name="week" value="{{ start|date:'Y-m-d' }}"><input type="hidden" name="kind" value="delete"><input type="hidden" name="id" value="{{ p.pk }}"><button class="pv-x" aria-label="شيل">×</button></form>{% endif %}
-      </div>{% empty %}<span class="muted pv-none">—</span>{% endfor %}
+      </div>{% empty %}<span class="muted pv-none">-</span>{% endfor %}
     </div>
     {% endfor %}
   </div>
 </section>
 {% empty %}
-<div class="card empty"><h3>مفيش حد تحتك بيعمل تقارير</h3></div>
+<div class="card empty"><h2>مفيش حد تحتك بيعمل تقارير</h2></div>
 {% endfor %}
 {% if needs_visit %}{% include "quality/_plan_need.html" %}{% endif %}
 {% with c=compliance %}{% if c.total.planned %}
 <section class="card compl" id="compliance">
-  <div class="card-title">📈 الالتزام بالخطة <span class="muted" style="font-weight:600">آخر <span class="num">{{ compliance_days }}</span> يوم ({{ c.start|date:"j/n" }} – {{ c.end|date:"j/n" }}) · الأضعف أولاً</span></div>
-  <p class="muted" style="margin:0 0 8px">النسبة = اللي اتعمل من الزيارات اللي معادها فات. «في يومها» = اتعملت في نفس اليوم المخطط.</p>
+  <div class="card-title">الالتزام بالخطة <span class="muted fw-600">آخر <span class="num">{{ compliance_days }}</span> يوم ({{ c.start|date:"j/n" }} – {{ c.end|date:"j/n" }}) · الأضعف أولاً</span></div>
+  <p class="muted m-0 mb-8">النسبة = اللي اتعمل من الزيارات اللي معادها فات. «في يومها» = اتعملت في نفس اليوم المخطط.</p>
   <div class="rank">{% for r in c.rows %}
     <div class="rank-row">
       <span class="nm">{{ r.u.first_name|default:r.u.username }}</span>
       <span class="bar {{ r.grade }}"><span style="--w:{{ r.pct|default:0 }}%"></span></span>
-      <span class="v num" dir="ltr">{% if r.pct is not None %}{{ r.pct }}%{% else %}—{% endif %}</span>
+      <span class="v num" dir="ltr">{% if r.pct is not None %}{{ r.pct }}%{% else %}-{% endif %}</span>
       <span class="badge{% if r.grade %} g-{{ r.grade }}{% endif %} num">{{ r.done }}/{{ r.done|add:r.missed }}</span>
     </div>
-    <div class="rank-sub muted num">{{ r.planned }} مخططة · {{ r.done }} اتعملت{% if r.done %} ({{ r.on_day }} في يومها){% endif %}{% if r.missed %} · <b style="color:var(--bad-ink)">{{ r.missed }} متعملتش</b>: {% for p in r.missed_list|slice:":6" %}{{ p.branch.name }} {{ p.date|date:"j/n" }}{% if not forloop.last %}، {% endif %}{% endfor %}{% if r.missed > 6 %} …{% endif %}{% endif %}{% if r.left %} · {{ r.left }} لسه جاية{% endif %}</div>
+    <div class="rank-sub muted num">{{ r.planned }} مخططة · {{ r.done }} اتعملت{% if r.done %} ({{ r.on_day }} في يومها){% endif %}{% if r.missed %} · <b class="c-bad">{{ r.missed }} متعملتش</b>: {% for p in r.missed_list|slice:":6" %}{{ p.branch.name }} {{ p.date|date:"j/n" }}{% if not forloop.last %}، {% endif %}{% endfor %}{% if r.missed > 6 %} …{% endif %}{% endif %}{% if r.left %} · {{ r.left }} لسه جاية{% endif %}</div>
   {% endfor %}</div>
 </section>{% endif %}{% endwith %}
 {% part_alerts "plan" %}

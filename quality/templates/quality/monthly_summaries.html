@@ -1,9 +1,9 @@
 {% extends "quality/base.html" %}
 {% comment %}«ملخص الشهر»: the paragraphs Claude wrote per branch, to read, edit and approve (monthly_summary.py).{% endcomment %}
-{% block title %}ملخص الشهر — إدارة الجودة{% endblock %}
+{% block title %}ملخص الشهر | إدارة الجودة{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>✍️ ملخص الشهر</h1>
+  <div><h1>ملخص الشهر</h1>
     <p>فقرة لكل فرع كتبها كلود عن الشهر. اللي توافق عليه بيظهر أول التقرير الشهري للفرع، ولو التقرير اتعمل قبل كده بيتعمل تاني بيه. الطريقة الحالية: <b>{{ ms.get_summary_mode_display }}</b> (بتتغير من <a href="{% url 'monthly' %}">التقرير الشهري</a>).</p></div>
 </div>
 
@@ -16,8 +16,8 @@
 
 {% if drafts %}
 <form method="post" class="card">{% csrf_token %}<input type="hidden" name="month" value="{{ month|date:'Y-m' }}">
-  <p style="margin:0 0 8px"><bdi class="num">{{ drafts }}</bdi> ملخص مستني موافقتك.</p>
-  <button class="btn" name="action" value="approve_all">✅ وافق على الكل زي ما هم</button>
+  <p class="m-0 mb-8"><bdi class="num">{{ drafts }}</bdi> ملخص مستني موافقتك.</p>
+  <button class="btn" name="action" value="approve_all">وافق على الكل زي ما هم</button>
 </form>
 {% endif %}
 
@@ -25,17 +25,17 @@
 <form method="post" class="card summary-card">{% csrf_token %}
   <input type="hidden" name="month" value="{{ month|date:'Y-m' }}"><input type="hidden" name="id" value="{{ s.pk }}">
   <div class="dept-item-head"><b>{{ s.branch.name }}</b>
-    {% if s.status == "approved" %}<span class="badge g-good">اتوافق عليه{% if s.approved_by %} — {{ s.approved_by.first_name|default:s.approved_by.username }}{% else %} لوحده{% endif %}</span>{% else %}<span class="badge g-mid">مستني المراجعة</span>{% endif %}
+    {% if s.status == "approved" %}<span class="badge g-good">اتوافق عليه{% if s.approved_by %} · {{ s.approved_by.first_name|default:s.approved_by.username }}{% else %} لوحده{% endif %}</span>{% else %}<span class="badge g-mid">مستني المراجعة</span>{% endif %}
     <span class="muted">كتبه كلود <bdi class="num">{{ s.written_at|date:"Y-m-d H:i" }}</bdi></span></div>
   <div class="field"><label for="sum_{{ s.pk }}">الملخص</label>
     <textarea class="input" id="sum_{{ s.pk }}" name="text" rows="5">{{ s.text }}</textarea></div>
   <div class="acts cause-acts">
-    {% if s.status == "draft" %}<button class="btn" name="action" value="approve">✅ وافق</button>{% endif %}
+    {% if s.status == "draft" %}<button class="btn" name="action" value="approve">وافق</button>{% endif %}
     <button class="btn ghost" name="action" value="save">حفظ التعديل</button>
     <button class="btn ghost danger" name="action" value="delete">شيله</button>
   </div>
 </form>
 {% empty %}
-<div class="card"><p class="muted" style="margin:0">كلود لسه مكتبش ملخص {{ month_label }}.</p></div>
+<div class="card"><p class="muted m-0">كلود لسه مكتبش ملخص {{ month_label }}.</p></div>
 {% endfor %}
 {% endblock %}

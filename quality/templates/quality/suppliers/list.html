@@ -1,22 +1,22 @@
 {% extends "quality/base.html" %}
-{% block title %}تقييم الموردين — إدارة الجودة{% endblock %}
+{% block title %}تقييم الموردين | إدارة الجودة{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>🚚 تقييم الموردين</h1><p>تقارير الاستلام: الكمية اللي وصلت واللي اترفضت وأسباب الرفض لكل مورد.</p></div>
+  <div><h1>تقييم الموردين</h1><p>تقارير الاستلام: الكمية اللي وصلت واللي اترفضت وأسباب الرفض لكل مورد.</p></div>
   {% if perm.supplier.edit %}<a class="btn" href="{% url 'supplier_new' %}">+ تقييم استلام جديد</a>{% endif %}
 </div>
 
 <form class="card filters sup-filters" method="get">
-  <div class="field"><label>المورد</label>
-    <select class="input" name="supplier"><option value="">كل الموردين</option>
+  <div class="field"><label for="f-supplier">المورد</label>
+    <select id="f-supplier" class="input" name="supplier"><option value="">كل الموردين</option>
       {% for s in suppliers %}<option value="{{ s.pk }}" {% if f.supplier == s.pk|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
     </select></div>
-  <div class="field"><label>المنتج</label>
-    <select class="input" name="product"><option value="">كل المنتجات</option>
+  <div class="field"><label for="f-product">المنتج</label>
+    <select id="f-product" class="input" name="product"><option value="">كل المنتجات</option>
       {% for p in products %}<option value="{{ p.pk }}" {% if f.product == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
     </select></div>
-  <div class="field"><label>من</label><input class="input" type="date" name="from" value="{{ start|date:'Y-m-d' }}"></div>
-  <div class="field"><label>إلى</label><input class="input" type="date" name="to" value="{{ end|date:'Y-m-d' }}"></div>
+  <div class="field"><label for="f-from">من</label><input id="f-from" class="input" type="date" name="from" value="{{ start|date:'Y-m-d' }}"></div>
+  <div class="field"><label for="f-to">إلى</label><input id="f-to" class="input" type="date" name="to" value="{{ end|date:'Y-m-d' }}"></div>
   <div class="acts"><button class="btn">عرض</button></div>
 </form>
 
@@ -71,7 +71,7 @@
 </div>
 {% if more %}<p class="muted">فيه {{ more }} تقييم تاني في الفترة دي: ضيّق الفترة أو اختار مورد علشان تشوفهم.</p>{% endif %}
 {% else %}
-<div class="card empty"><div class="ico">🚚</div><h3>مفيش تقييمات في الفترة دي</h3>
+<div class="card empty"><div class="ico">🚚</div><h2>مفيش تقييمات في الفترة دي</h2>
   <p class="muted">{% if perm.supplier.edit %}ابدأ بـ«تقييم استلام جديد».{% endif %}{% if perm.supplier_data.view %} المنتجات والموردين وأسباب الرفض بتتظبط من <a href="{% url 'supplier_data' %}">الإعدادات</a>.{% endif %}</p></div>
 {% endif %}
 {% endblock %}

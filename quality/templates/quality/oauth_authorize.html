@@ -1,5 +1,5 @@
 {% extends "quality/base.html" %}
-{% block title %}ربط Claude — إدارة الجودة{% endblock %}
+{% block title %}ربط Claude | إدارة الجودة{% endblock %}
 {% block content %}
 <div class="consent-wrap">
 <div class="card consent">
@@ -15,16 +15,19 @@
     <form method="post">{% csrf_token %}{% for k, v in p.items %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
       <button class="btn ghost" name="decision" value="deny">رجوع</button></form>
   {% else %}
-    <h1>ربط Claude بحسابك</h1>
+    {% if is_claude %}<h1>ربط Claude بحسابك</h1>
+    {% else %}<h1>تطبيق مش متأكدين منه عايز يدخل بحسابك</h1>
+    <p>التطبيق ده مش من موقع Claude: {% if on_this_device %}بيشتغل على الجهاز اللي في إيدك (زي Claude Code). وافق بس لو انت اللي شغّلته دلوقتي.{% else %}هيبعت بياناتك لـ <b dir="ltr">{{ redirect_host }}</b>. لو مش عارف العنوان ده دوس «لا».{% endif %}</p>{% endif %}
     <p><b>«{{ client.name|default:"تطبيق" }}»</b> عايز يوصل لنظام إدارة الجودة باسمك: <b>{{ user.first_name|default:user.username }}</b>.</p>
     <ul class="consent-list">
       <li>✅ يقرا التقييمات والدرجات والملاحظات والصور والتقارير</li>
       <li>✅ {% if branches|length > 6 %}كل الفروع المسموحة لك ({{ branches|length }} فرع){% else %}الفروع: {{ branches|join:"، "|default:"مفيش" }}{% endif %}</li>
-      <li>⛔ مش هيقدر يضيف أو يعدّل أو يمسح أي حاجة</li>
+      <li>⛔ مش هيقدر يضيف أو يعدّل أو يمسح أي حاجة{% if writes %} (غير اللي تعلّم عليه تحت){% endif %}</li>
     </ul>
     <p class="muted">بعد ما توافق هترجع لـ <b dir="ltr">{{ redirect_host }}</b>. الربط بيفضل شغال لحد ما تفصله أو مدير النظام يفصله.</p>
     <form method="post" class="consent-acts">{% csrf_token %}
       {% for k, v in p.items %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+      {% if writes %}<label class="check"><input type="checkbox" name="write" value="1"> يكتب كمان «ملخص الشهر» في التقرير الشهري</label>{% endif %}
       <button class="btn" name="decision" value="allow">موافق، اربط</button>
       <button class="btn ghost" name="decision" value="deny">لا</button>
     </form>

@@ -10,6 +10,7 @@ import logging
 import threading
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
 from django.db import close_old_connections, transaction
 from django.utils import timezone
@@ -26,6 +27,22 @@ _lock = threading.Lock()
 _workers = {"n": 0}   # worker threads running in this process
 
 
+class Refused(ValueError):
+    """Why a report isn't made, in words for the person who asked."""
+
+
+def _scope(user):
+    """What the person can see now (kept with the request, see `still_sees`)."""
+    from ..permissions import allowed_branches, caps_of
+    return {"branches": sorted(allowed_branches(user).values_list("pk", flat=True)), "caps": sorted(caps_of(user))}
+
+
+def still_sees(job):
+    """Does the person still see everything they saw when they asked for this file?"""
+    now = _scope(job.user)
+    return all(set(job.scope.get(k, ())) <= set(now[k]) for k in now)
+
+
 def start(user, source_key, fmt, params, base_url=""):
     """Ask for a report: keep the request and have it made in the background (the worker starts once the database
     transaction is saved, so it finds the request). Returns the ReportExport. Raises PermissionDenied when the person may not ask for it, ValueError for an
@@ -37,9 +54,14 @@ def start(user, source_key, fmt, params, base_url=""):
     params = src.clean(params)
     if not src.may(user, params):
         raise PermissionDenied
-    job = ReportExport.objects.create(user=user, source=source_key, fmt=fmt, params=params, base_url=base_url,
-                                      title=src.describe(user, params)[:200])
-    transaction.on_commit(kick)
+    title = src.describe(user, params)[:200]
+    with transaction.atomic():
+        get_user_model().objects.select_for_update().get(pk=user.pk)   # two requests at once are counted one by one
+        if user.report_exports.filter(status__in=("waiting", "working")).count() >= general().export_waiting:
+            raise Refused("عندك تقارير كتير لسه بتتجهز. استنى لما واحد منهم يخلص واطلب تاني.")
+        job = ReportExport.objects.create(user=user, source=source_key, fmt=fmt, params=params, base_url=base_url,
+                                          title=title, scope=_scope(user))
+        transaction.on_commit(kick)
     return job
 
 

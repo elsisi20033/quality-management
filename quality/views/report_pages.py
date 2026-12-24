@@ -84,15 +84,19 @@ def evaluation_list(request):
     avg = (sum(r[3] for r in rows) / len(rows)).quantize(Decimal("0.1")) if rows else None
     by_branch = {}
     for e, _, _, pct in rows:
-        by_branch.setdefault(e.branch.name, []).append(pct)
+        by_branch.setdefault((e.branch.name, e.branch_id), []).append(pct)
     branch_avgs = sorted(
-        ((name, (sum(v) / len(v)).quantize(Decimal("0.1"))) for name, v in by_branch.items()), key=lambda x: x[1]
-    )
+        ({"name": name, "pk": pk, "pct": (sum(v) / len(v)).quantize(Decimal("0.1"))} for (name, pk), v in by_branch.items()),
+        key=lambda b: b["pct"])
+    # the choices without the branch: the best and the worst branch open their own reports with the rest kept
+    same = request.GET.copy()
+    same.pop("branch", None)
     return render(request, "quality/list.html", {
         "rows": rows, "avg": avg, "branches": visible,
         "best": branch_avgs[-1] if branch_avgs else None,
         "worst": branch_avgs[0] if len(branch_avgs) > 1 else None,
-        "branch_count": len(branch_avgs),
+        "branch_count": len(branch_avgs), "same": same.urlencode(),
+        "filtered": bool(branch_id or date_from or date_to or night or status),
         "f": {"branch": branch_id or "", "from": request.GET.get("from", ""), "to": request.GET.get("to", ""),
               "sort": sort, "report": report, "status": status, "night": night},
         "statuses": STATUS_FILTERS.items(),
@@ -157,7 +161,7 @@ def evaluation_detail(request, pk):
         "can_edit": can_edit,
         "can_night": evaluation.kind == "quality" and not evaluation.deleted_at
                      and (can_edit or can(request.user, "visit_date.edit")),
-        "can_delete": may_delete(request.user, evaluation),
+        "can_delete": may_delete(request.user, evaluation) and _lock_state(request.user, evaluation) != "locked",
         **approval_context(request.user, evaluation),
         "history": list(evaluation.changes.all()) if can(request.user, "audit.view") else None,
         "place": evaluation_place(evaluation) if can(request.user, "geo.view") else None,

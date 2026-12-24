@@ -12,7 +12,7 @@ from django.views.decorators.http import require_GET, require_POST
 from ..general import current as general
 from ..models import ReportExport
 from .registry import SOURCES
-from .runner import kick, start
+from .runner import Refused, kick, start, still_sees
 
 CONTENT_TYPES = {"pdf": "application/pdf",
                  "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}
@@ -33,8 +33,15 @@ def export_start(request):
     key, fmt = request.POST.get("source") or "list", request.POST.get("fmt")
     if key not in SOURCES or fmt not in SOURCES[key].formats:
         raise Http404
-    job = start(request.user, key, fmt, request.POST, base_url=request.build_absolute_uri("/"))
-    if request.headers.get("x-requested-with") == "fetch":
+    by_script = request.headers.get("x-requested-with") == "fetch"
+    try:
+        job = start(request.user, key, fmt, request.POST, base_url=request.build_absolute_uri("/"))
+    except Refused as e:
+        if by_script:
+            return JsonResponse({"error": str(e)}, status=429)
+        messages.error(request, str(e))
+        return redirect("exports")
+    if by_script:
         return JsonResponse(_status(job))
     messages.info(request, "بنجهّز التقرير، وأول ما يجهز هيوصلك تنبيه.")
     return redirect("exports")
@@ -66,6 +73,9 @@ def export_file(request, pk):
         return redirect("exports")
     if not SOURCES[job.source].may(request.user, job.params):
         raise PermissionDenied   # lost the permission since asking
+    if job.scope and not still_sees(job):
+        messages.error(request, "صلاحياتك أو فروعك اتغيرت من ساعة ما طلبت التقرير ده، اطلبه تاني.")
+        return redirect("exports")
     try:
         f = job.file.open("rb")
     except (FileNotFoundError, ValueError):

@@ -1,18 +1,18 @@
 {% extends "quality/base.html" %}
 {% load quality_tags %}
-{% block title %}لوحة المتابعة — إدارة الجودة{% endblock %}
+{% block title %}لوحة المتابعة | إدارة الجودة{% endblock %}
 {% block content %}
 <div class="page-head">
   <div><h1>لوحة المتابعة</h1>
     <p class="num">من {{ start|date:"j F Y" }} إلى {{ end|date:"j F Y" }}</p></div>
-  <div class="head-acts">{% if perm.targets.view %}<a class="btn ghost" href="{% url 'targets' %}{% if report != 'quality' %}?report={{ report }}{% endif %}">🎯 الأهداف</a>{% endif %}{% if perm.analysis.view %}<a class="btn ghost" href="{% url 'analysis' %}{% if report != 'quality' %}?report={{ report }}{% endif %}">🔬 تحليل البنود</a>{% endif %}
-{% if perm.general.edit %}<a class="btn ghost" href="{% url 'general_settings' %}?s=dashboard" title="ترتيب أجزاء اللوحة">↕️ ترتيب اللوحة</a>{% endif %}
+  <div class="head-acts">{% if perm.targets.view %}<a class="btn ghost" href="{% url 'targets' %}{% if report != 'quality' %}?report={{ report }}{% endif %}">الأهداف</a>{% endif %}{% if perm.analysis.view %}<a class="btn ghost" href="{% url 'analysis' %}{% if report != 'quality' %}?report={{ report }}{% endif %}">تحليل البنود</a>{% endif %}
+{% if perm.general.edit %}<a class="btn ghost" href="{% url 'general_settings' %}?s=dashboard" title="ترتيب أجزاء اللوحة">ترتيب اللوحة</a>{% endif %}
   <a class="btn ghost" href="{% url 'list' %}?from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}{% if branch %}&branch={{ branch }}{% endif %}{% if report != 'quality' %}&report={{ report }}{% endif %}">التقييمات والتقارير ←</a></div>
 </div>
 {% if server_alerts %}<a class="card srv-alert{% for a in server_alerts %}{% if a.level == 'bad' %} bad{% endif %}{% endfor %}" href="{% url 'server' %}">
   <b>🖥 الجهاز عليه ضغط:</b>
   {% for a in server_alerts %}<span class="badge g-{{ a.level }}">{{ a.label }} <bdi dir="ltr" class="num">{{ a.value }}</bdi></span>{% endfor %}
-  <span class="muted" style="margin-inline-start:auto">التفاصيل ←</span>
+  <span class="muted push">التفاصيل ←</span>
 </a>{% endif %}
 {% if backup_alerts %}<a class="card srv-alert{% for a in backup_alerts %}{% if a.level == 'bad' %} bad{% endif %}{% endfor %}" href="{% url 'server' %}">
   <b>🗄 النسخ الاحتياطية:</b>
@@ -22,12 +22,12 @@
 {% if drive_alerts %}<a class="card srv-alert{% for a in drive_alerts %}{% if a.level == 'bad' %} bad{% endif %}{% endfor %}" href="{% url 'server' %}">
   <b>☁️ النسخة على جوجل درايف:</b>
   {% for a in drive_alerts %}<span class="badge g-{{ a.level }}">{{ a.text }}{% if a.expires %} (<bdi>{{ a.expires|timeuntil }}</bdi>){% endif %}</span>{% endfor %}
-  <span class="muted" style="margin-inline-start:auto">التفاصيل ←</span>
+  <span class="muted push">التفاصيل ←</span>
 </a>{% endif %}
 {% if claims %}<link rel="stylesheet" href="{% asset 'claims.css' %}">{% include "quality/claims/_card.html" %}{% endif %}
 {% if early %}{% include "quality/early/_card.html" %}{% endif %}
 {% if due %}<section class="card due-card">
-  <div class="card-title">⏰ الفروع اللي لسه معملتش</div>
+  <div class="card-title">الفروع اللي لسه معملتش</div>
   {% for d in due %}<div class="due-row">
     <div class="due-what"><b>{{ d.t.icon }} {{ d.t.name }}</b>
       <small class="muted">مطلوب {% if d.t.weekly %}لحد {{ d.t.due_label }}{% else %}لحد الساعة {{ d.due|time:"H:i" }}{% endif %}</small></div>
@@ -40,18 +40,18 @@
 
 <form class="card dash-filters" method="get">
   {% if report != "quality" %}<input type="hidden" name="report" value="{{ report }}">{% endif %}
-  <div class="field"><label>الفترة</label>
-    <select class="input" name="p" onchange="this.form.classList.toggle('custom', this.value==='custom'); if(this.value!=='custom') this.form.requestSubmit()">
+  <div class="field"><label for="f-p">الفترة</label>
+    <select id="f-p" class="input" name="p" onchange="this.form.classList.toggle('custom', this.value==='custom'); if(this.value!=='custom') this.form.requestSubmit()">
       {% for k, label in presets %}<option value="{{ k }}" {% if preset == k %}selected{% endif %}>{{ label }}</option>{% endfor %}
     </select></div>
-  <div class="field when-custom"><label>من</label><input class="input" type="date" name="from" value="{{ start|date:'Y-m-d' }}"></div>
-  <div class="field when-custom"><label>إلى</label><input class="input" type="date" name="to" value="{{ end|date:'Y-m-d' }}"></div>
-  <div class="field"><label>النوع</label>
-    <select class="input" name="type" onchange="this.form.requestSubmit()"><option value="">كل الأنواع</option>
+  <div class="field when-custom"><label for="f-from">من</label><input id="f-from" class="input" type="date" name="from" value="{{ start|date:'Y-m-d' }}"></div>
+  <div class="field when-custom"><label for="f-to">إلى</label><input id="f-to" class="input" type="date" name="to" value="{{ end|date:'Y-m-d' }}"></div>
+  <div class="field"><label for="f-type">النوع</label>
+    <select id="f-type" class="input" name="type" onchange="this.form.requestSubmit()"><option value="">كل الأنواع</option>
       {% for k, label in types %}<option value="{{ k }}" {% if type == k %}selected{% endif %}>{{ label }}</option>{% endfor %}
     </select></div>
-  <div class="field"><label>الفرع</label>
-    <select class="input" name="branch" onchange="this.form.requestSubmit()"><option value="">كل الفروع</option>
+  <div class="field"><label for="f-branch">الفرع</label>
+    <select id="f-branch" class="input" name="branch" onchange="this.form.requestSubmit()"><option value="">كل الفروع</option>
       {% for b in branch_choices %}<option value="{{ b.pk }}" {% if branch == b.pk|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
     </select></div>
   <div class="acts"><button class="btn">عرض</button>{% if preset != default_preset or type or branch %}<a class="btn ghost" href="{% url 'dashboard' %}{% if report != 'quality' %}?report={{ report }}{% endif %}">مسح</a>{% endif %}</div>
@@ -59,9 +59,9 @@
 <script>document.currentScript.previousElementSibling.classList.toggle('custom', {% if preset == "custom" %}true{% else %}false{% endif %});</script>
 
 {% if not kpi.visits %}
-<div class="card empty" style="margin-top:14px">
+<div class="card empty mt-14">
   <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div>
-  <h3>مفيش زيارات في الفترة دي</h3><p class="muted">جرّب فترة أطول أو شيل فلتر النوع/الفرع.</p>
+  <h2>مفيش زيارات في الفترة دي</h2><p class="muted">جرّب فترة أطول أو شيل فلتر النوع/الفرع.</p>
 </div>
 {% else %}
 

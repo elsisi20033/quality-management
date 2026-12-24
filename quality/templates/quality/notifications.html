@@ -1,12 +1,12 @@
 {% extends "quality/base.html" %}
-{% block title %}التنبيهات — إدارة الجودة{% endblock %}
+{% block title %}التنبيهات | إدارة الجودة{% endblock %}
 {% block content %}
 <div class="page-head">
   <div><h1>التنبيهات</h1><p>كل التنبيهات اللي وصلتك (آخر 100)، والجديد عليه علامة.<br>
     <span class="muted">على الموبايل: اسحب التنبيه لليمين يبقى مقروء، ولليسار يتمسح.</span></p></div>
   {% if items %}<div class="notif-bulk">
     <form method="post" action="{% url 'notifications_bulk' 'read' %}" id="readAll">{% csrf_token %}<button class="btn btn-ghost" type="submit"{% if not unread_here %} disabled{% endif %}>✓ علّم الكل مقروء</button></form>
-    <form method="post" action="{% url 'notifications_bulk' 'clear' %}" onsubmit="return confirm('تمسح كل التنبيهات؟ مش هترجع تاني.')">{% csrf_token %}<button class="btn btn-ghost danger" type="submit">🗑 امسح الكل</button></form>
+    <form method="post" action="{% url 'notifications_bulk' 'clear' %}" onsubmit="return confirm('تمسح كل التنبيهات؟ مش هترجع تاني.')">{% csrf_token %}<button class="btn btn-ghost danger" type="submit">امسح الكل</button></form>
   </div>{% endif %}
 </div>
 <div class="card push-card" id="pushCard" hidden>{# filled in by push.js #}
@@ -14,10 +14,10 @@
     <div class="push-txt"><b>📲 إشعارات على الموبايل</b><small class="muted" id="pushState"></small></div>
     <button type="button" class="push-sw" id="pushSwitch" role="switch" aria-checked="false" aria-label="إشعارات على الموبايل"><span></span></button>
   </div>
-  <div class="push-foot"><button type="button" class="btn btn-ghost sm" id="pushTest" hidden>🔔 ابعت إشعار تجربة</button><small class="muted" id="pushHint" role="status"></small></div>
+  <div class="push-foot"><button type="button" class="btn btn-ghost sm" id="pushTest" hidden>ابعت إشعار تجربة</button><small class="muted" id="pushHint" role="status"></small></div>
 </div>
 <details class="card phone-kinds" id="phoneKinds">
-  <summary><b>🔕 أنواع الإشعارات على الموبايل</b> <small class="muted">اختار اللي محتاجه يوصلك على الموبايل — كله شغال في الأول. الجرس هنا بيفضل يعرض كل حاجة.</small></summary>
+  <summary><b>🔕 أنواع الإشعارات على الموبايل</b> <small class="muted">اختار اللي محتاجه يوصلك على الموبايل. كله شغال في الأول. الجرس هنا بيفضل يعرض كل حاجة.</small></summary>
   <form method="post" action="{% url 'notification_kinds' %}">{% csrf_token %}
     <div class="pk-list">{% for k in phone_kinds %}
       <label class="pk-row"><input type="checkbox" name="kind" value="{{ k.code }}"{% if k.on %} checked{% endif %}>
@@ -36,16 +36,16 @@
         <span>{{ n.text }}</span><small class="muted num" dir="ltr">{{ n.created_at|date:"Y-m-d H:i" }}</small></a>
       <div class="nr-acts">
         <form method="post" action="{% url 'notification_action' n.pk n.read|yesno:'unread,read' %}">{% csrf_token %}
-          <button type="submit" class="nr-btn" data-act="toggle" title="{% if n.read %}علّمه مش مقروء{% else %}علّمه مقروء{% endif %}">{% if n.read %}↺{% else %}✓{% endif %}</button></form>
+          <button type="submit" class="nr-btn" data-act="toggle" title="{% if n.read %}علّمه مش مقروء{% else %}علّمه مقروء{% endif %}" aria-label="{% if n.read %}علّمه مش مقروء{% else %}علّمه مقروء{% endif %}">{% if n.read %}↺{% else %}✓{% endif %}</button></form>
         <form method="post" action="{% url 'notification_action' n.pk 'delete' %}">{% csrf_token %}
-          <button type="submit" class="nr-btn del" data-act="delete" title="امسح التنبيه">🗑</button></form>
+          <button type="submit" class="nr-btn del" data-act="delete" title="امسح التنبيه" aria-label="امسح التنبيه">🗑</button></form>
       </div>
     </div>
   </div>
   {% endfor %}
 </div>
 {% endif %}
-<div class="card empty" id="notifEmpty"{% if items %} hidden{% endif %}><div class="ico">🔔</div><h3>مفيش تنبيهات</h3><p class="muted">أي تنبيه يخصك هيظهر هنا.</p></div>
+<div class="card empty" id="notifEmpty"{% if items %} hidden{% endif %}><div class="ico">🔔</div><h2>مفيش تنبيهات</h2><p class="muted">أي تنبيه يخصك هيظهر هنا.</p></div>
 <script>
 (function(){
   const list = document.getElementById('notifList'); if(!list) return;

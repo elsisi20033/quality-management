@@ -14,7 +14,7 @@
 /* «بنود الإدارات» */
 .dept-filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:12px}
 .dept-filters .field{min-width:0;max-width:280px;flex:1 1 180px}
-.chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.chip.on{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
 .dept-item-head{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:8px}
 .dept-item-head > *{min-width:0;overflow-wrap:anywhere}
 .dept-answer{margin-top:10px;display:grid;gap:8px}
@@ -59,19 +59,18 @@
 /* «الإدارة المسؤولة عن البند» in «الفروع والبنود»: small, and highlighted when it isn't the branch */
 .it-more .it-dept,.mx-sec .it-dept{width:auto;max-width:100%;height:30px;padding:0 8px;font-size:13px}
 .it-dept.on{background:var(--accent-soft);border-color:var(--accent);color:var(--mid-ink);font-weight:700}
-.mx-sec-in{flex-wrap:wrap}
 /* items another department answers for, on «لوحة المتابعة» (dashboard/_owned.html, _kpi.html, _branches.html) */
 .owned-dash + .owned-dash{margin-top:14px}
 .owned-dash-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px 24px}
 .owned-dash-col{min-width:0}
 .owned-dash-sub{font-weight:800;margin:8px 0 4px}
 .owned-dash-link{margin-top:10px}
-.owned-dash-note{font-size:12.5px;margin:12px 0 0}
+.owned-dash-note{font-size:13px;margin:12px 0 0}
 .owned-weak{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
 .owned-weak:last-child{border-bottom:0}
 .grid.kpi-owned{grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr))}
 .owned-kpi{border:2px solid var(--accent)}
-.owned-chip{font-size:11.5px;padding:1px 7px;margin-inline-start:6px;white-space:nowrap}
+.owned-chip{font-size:12px;padding:1px 7px;margin-inline-start:6px;white-space:nowrap}
 /* «الاعتماد»: the departments' items in it (approval/_dept_*.html) */
 .appr-mine-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 .appr-mine-head .chips{margin-top:0}
@@ -90,7 +89,7 @@
 
 /* visits opened with no connection (offline-visits.js) */
 .kept-foot{flex-wrap:wrap;gap:6px 10px;align-items:center}
-.needs-net,.needs-net:hover{opacity:.5;cursor:not-allowed;box-shadow:none;transform:none}
+.needs-net,.needs-net:hover{opacity:.5;cursor:not-allowed;filter:none}
 .needs-net-note{flex-basis:100%;margin:0}
 .photo-later{display:inline-block;padding:10px 12px;border:1.5px dashed var(--line);border-radius:12px;color:var(--ink-2);font-size:13px}
 /* «الخطة المقترحة للأسبوع» (_plan_week.html): on a phone the branch, then the day beside the supervisor */

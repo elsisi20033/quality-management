@@ -1,6 +1,6 @@
 {# The early warnings on the dashboard (`early`: early/page.py `dashboard_card`). #}
-<section class="card due-card" style="margin-bottom:14px">
-  <div class="card-title">📉 إنذار مبكر</div>
+<section class="card due-card mb-14">
+  <div class="card-title">إنذار مبكر</div>
   {% include "quality/early/_rows.html" with rows=early.rows %}
   <a class="btn ghost sm" href="{% url 'early_warnings' %}"><span>كل الإنذارات (<bdi class="num">{{ early.total }}</bdi>)</span></a>
 </section>

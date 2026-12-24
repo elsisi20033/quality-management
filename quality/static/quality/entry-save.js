@@ -2,7 +2,7 @@
    location, and saving with or without a connection. Part 1 is entry.js, part 2 entry-photos.js. */
 (function () {
   const E = window.QAEntry;
-  const { $, items, needsNote, openNote, syncFoldAll, toast, update, photoApi } = E;
+  const { $, fold, items, needsNote, openNote, syncFoldAll, toast, update, photoApi } = E;
 
   /* ---------- drafts on the phone + saving with or without a connection ---------- */
   const Q = window.QAOffline;
@@ -110,13 +110,13 @@
     });
     (d.missing || []).forEach((id) => {
       const r = form.querySelector('[name="item_' + id + '"]');
-      if (r) { r.closest('.item').classList.add('missing'); r.closest('[data-section]').classList.remove('closed'); }
+      if (r) { r.closest('.item').classList.add('missing'); fold(r.closest('[data-section]'), false); }
     });
     const when = new Date(d.savedAt).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' });
     const box = document.createElement('div');
     box.className = 'draft-box' + (d.errors && d.errors.length ? ' warn' : '');
     box.innerHTML = '<div><b>' + (d.errors && d.errors.length ? '⚠️ التقييم ده ماتحفظش، صلّحه واحفظ تاني' : '📝 رجّعنا اللي كنت كاتبه')
-      + '</b><span class="muted"> — محفوظ على الموبايل الساعة ' + when + '</span>'
+      + '</b><span class="muted">، محفوظ على الموبايل الساعة ' + when + '</span>'
       + (d.errors && d.errors.length ? '<ul>' + d.errors.map((x) => '<li></li>').join('') + '</ul>' : '')
       + '</div><button type="button" class="btn ghost sm">تجاهل المسودة</button>';
     (d.errors || []).forEach((x, i) => { box.querySelectorAll('li')[i].textContent = x; });
@@ -187,7 +187,7 @@
         r.missing.forEach((id) => {
           const el = form.querySelector('[name="item_' + id + '"]');
           const it = el && el.closest('.item');
-          if (it) { it.classList.add('missing'); it.closest('[data-section]').classList.remove('closed'); if (needsNote(it)) openNote(it, false); }
+          if (it) { it.classList.add('missing'); fold(it.closest('[data-section]'), false); if (needsNote(it)) openNote(it, false); }
         });
         r.errors.forEach((x) => toast(x, 'error'));
         return;
@@ -208,11 +208,11 @@
     document.querySelector('.dock') && document.querySelector('.dock').remove();
     const card = document.createElement('div');
     card.className = 'card empty queued';
-    card.innerHTML = '<div class="ico">📤</div><h3>التقييم اتحفظ على الموبايل</h3>'
+    card.innerHTML = '<div class="ico">📤</div><h2>التقييم اتحفظ على الموبايل</h2>'
       + '<p class="muted">مفيش نت دلوقتي. التقييم هيترفع لوحده أول ما النت يرجع وتفتح التطبيق، وهتلاقيه في شريط فوق لحد ما يترفع.</p>'
       + '<a class="btn" href="/evaluate/">تقييم فرع تاني</a>';
     form.appendChild(card);
-    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    card.scrollIntoView({ block: 'center' });
   }
 
   E.save = save;                       // entry.js calls it when the checks pass

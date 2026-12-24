@@ -6,6 +6,7 @@ from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError
 from django.http import JsonResponse
 from django.shortcuts import redirect
+from django.utils import timezone
 
 from .. import claims
 from ..general import current as general
@@ -119,6 +120,8 @@ def entry(request):
             errors.insert(0, "اختار الفرع.")
         if not date:
             errors.insert(0, "اختار التاريخ.")
+        elif date > timezone.localdate():
+            errors.insert(0, "تاريخ التقرير مينفعش يكون بعد النهارده.")
         if branch and not items:
             errors.append(f"مفيش بنود {rtype(report).name} مربوطة بنوع «{branch.get_type_display()}».")
         bad_reading = [i for i in missing if i.measured and typed.get(i.pk)]

@@ -1,5 +1,6 @@
 """The server's resources, the system log and audit fixes."""
 import datetime
+import os
 
 from django.contrib.auth.models import User
 from django.urls import reverse
@@ -61,7 +62,8 @@ class ServerMonitorTests(LoggedIn):
         with sizes as walked:
             row = monitor.record(now)
             self.assertEqual(walked.call_count, 1)
-            self.assertIsNotNone(row.mem)
+            if os.path.exists("/proc/meminfo"):   # Linux only: Windows gives no memory reading
+                self.assertIsNotNone(row.mem)
             self.assertFalse(ResourceSample.objects.filter(pk=old.pk).exists())
             # too soon: skipped (a second worker, or a restart)
             self.assertIsNone(monitor.record(now + datetime.timedelta(seconds=30)))
@@ -70,6 +72,23 @@ class ServerMonitorTests(LoggedIn):
         self.assertIsNone(later.db_bytes)
         self.assertEqual(monitor.latest_sizes()["media_bytes"], 7)
         self.assertEqual(ResourceSample.objects.count(), 2)
+
+    def test_disks_and_folder_sizes_are_read_on_any_system(self):
+        """Also on Windows, which has no fcntl, statvfs or st_blocks."""
+        import pathlib
+        import tempfile
+
+        from .. import monitor
+        with tempfile.TemporaryDirectory() as folder:
+            (pathlib.Path(folder) / "photo.jpg").write_bytes(b"x" * 5000)
+            self.assertGreaterEqual(monitor.storage.folder_size(folder), 5000)
+            disk = monitor.disk(folder)
+            self.assertGreater(disk["total"], 0)
+            self.assertTrue(0 <= disk["pct"] <= 100)
+            self.assertEqual(disk["key"], monitor.disk(folder)["key"])
+        held = monitor.recorder._lock()
+        self.assertIsNotNone(held)
+        held.close()
 
     def test_history_chart_breaks_on_gaps(self):
         from .. import monitor
@@ -225,7 +244,7 @@ class SystemLogTests(LoggedIn):
         item.save()
         self.assertContains(self.client.get(reverse("syslog")), '<s dir="auto">بند</s> ← <b dir="auto">بند جديد</b>', html=False)
         from pathlib import Path
-        css = (Path(__file__).resolve().parents[1] / "static" / "quality" / "pages.css").read_text()
+        css = (Path(__file__).resolve().parents[1] / "static" / "quality" / "pages.css").read_text(encoding="utf-8")
         rule = css.split(".h-chg{", 1)[1].split("}", 1)[0]
         self.assertNotIn("nowrap", rule)
         self.assertIn("overflow-wrap:anywhere", rule)
@@ -341,8 +360,9 @@ class AuditFixTests(LoggedIn):
                  ("8.8.8.8, 41.1.1.1, 172.18.0.1", "172.18.0.5", "41.1.1.1"),    # Funnel -> Docker -> nginx
                  ("", "41.1.1.1", "41.1.1.1")]
         for xff, peer, want in cases:
-            req = rf.get("/", HTTP_X_FORWARDED_FOR=xff, REMOTE_ADDR=peer) if xff else rf.get("/", REMOTE_ADDR=peer)
-            self.assertEqual(client_ip(req), want, (xff, peer))
+            with self.settings(TRUSTED_PROXIES=["127.0.0.0/8", "172.18.0.0/16"]):   # as on Docker (config/proxies.py)
+                req = rf.get("/", HTTP_X_FORWARDED_FOR=xff, REMOTE_ADDR=peer) if xff else rf.get("/", REMOTE_ADDR=peer)
+                self.assertEqual(client_ip(req), want, (xff, peer))
 
     def test_system_log_viewer_cannot_change_security_settings(self):
         from ..models import BlockedIP, SecuritySettings

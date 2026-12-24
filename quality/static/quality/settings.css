@@ -31,7 +31,7 @@ details[open] > summary.set-line::after{transform:rotate(135deg)}
 .set-row .chip-chk{flex:none;max-width:100%}   /* chips keep their size and wrap to the next line */
 .set-err{color:var(--bad-ink)!important;font-weight:700}
 .set-num{display:flex;align-items:center;gap:6px;flex:none}
-.set-num input{width:76px;height:44px;padding:0 6px;text-align:center;font:inherit;font-weight:700;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+.set-num input{width:76px;height:44px;padding:0 6px;text-align:center;font:inherit;font-weight:700;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
 .set-num small{min-width:32px}
 
 /* a tick box drawn as a switch (still an ordinary tick box) */

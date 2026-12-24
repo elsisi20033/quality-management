@@ -12,6 +12,7 @@ from django.contrib.auth.decorators import login_not_required
 from django.http import FileResponse, Http404, HttpResponse
 from django.urls import reverse
 from django.views.decorators.http import require_GET
+from PIL import Image
 
 from . import general
 
@@ -25,6 +26,10 @@ ICONS = {
     "apple-touch-icon": (180, 0.80),
     "favicon-32": (32, 0.92),
 }
+
+
+# what Pillow raises for a damaged picture
+BROKEN = (OSError, ValueError, SyntaxError, Image.DecompressionBombError)
 
 
 def app_name():
@@ -49,8 +54,6 @@ def _made_folder(logo):
 
 def _trimmed(logo):
     """The logo without its empty margins, so the margins don't make it look small."""
-    from PIL import Image
-
     im = Image.open(logo).convert("RGBA")
     box = im.getchannel("A").getbbox()
     return im.crop(box) if box else im
@@ -58,8 +61,6 @@ def _trimmed(logo):
 
 def _square(logo, side, fill):
     """The logo centered on a white square."""
-    from PIL import Image
-
     canvas = Image.new("RGBA", (side, side), "white")
     im = _trimmed(logo)
     im.thumbnail((int(side * fill), int(side * fill)), Image.LANCZOS)
@@ -72,10 +73,13 @@ def icon_file(name):
     logo = _logo_path()
     if logo is None:
         return DEFAULT_ICONS / f"{name}.png"
-    out = _made_folder(logo) / f"{name}.png"
-    if not out.exists():
-        side, fill = ICONS[name]
-        _square(logo, side, fill).save(out, "PNG")
+    try:
+        out = _made_folder(logo) / f"{name}.png"
+        if not out.exists():
+            side, fill = ICONS[name]
+            _square(logo, side, fill).save(out, "PNG")
+    except BROKEN:
+        return DEFAULT_ICONS / f"{name}.png"
     return out
 
 
@@ -84,13 +88,14 @@ def _web_logo():
     logo = _logo_path()
     if logo is None:
         return None
-    web = _made_folder(logo) / "logo-web.png"
-    if not web.exists():
-        from PIL import Image
-
-        im = _trimmed(logo)
-        im.thumbnail((300, 300), Image.LANCZOS)
-        im.save(web, "PNG")
+    try:
+        web = _made_folder(logo) / "logo-web.png"
+        if not web.exists():
+            im = _trimmed(logo)
+            im.thumbnail((300, 300), Image.LANCZOS)
+            im.save(web, "PNG")
+    except BROKEN:   # a damaged file: the plain shield, not an error on every page
+        return None
     return web
 
 

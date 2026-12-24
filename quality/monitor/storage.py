@@ -1,5 +1,6 @@
 """Disks, and the size of the photos / backups folders and of the database."""
 import os
+import shutil
 from pathlib import Path
 
 from django.conf import settings
@@ -16,17 +17,25 @@ def backups_dir():
     return Path("/data/backups") if Path("/data/backups").is_dir() else Path(settings.BASE_DIR) / "backups"
 
 
+def _disk_key(path):
+    """The same for two folders on one disk. In Docker their device numbers differ, so the disk's own numbers are
+    used; Windows has no statvfs, and there the device number is enough."""
+    if not hasattr(os, "statvfs"):
+        return os.stat(path).st_dev
+    s = os.statvfs(path)
+    return s.f_blocks, s.f_frsize, s.f_files
+
+
 def disk(path):
     try:
-        s = os.statvfs(path)
+        total, used, free = shutil.disk_usage(path)
+        key = _disk_key(path)
     except OSError:
         return None
-    total, free = s.f_blocks * s.f_frsize, s.f_bavail * s.f_frsize
-    used = total - s.f_bfree * s.f_frsize
     if not total:
         return None
     pct = round(100 * used / (used + free), 1) if used + free else 0
-    return {"total": total, "used": used, "free": free, "pct": pct, "key": (s.f_blocks, s.f_frsize, s.f_files)}
+    return {"total": total, "used": used, "free": free, "pct": pct, "key": key}
 
 
 def disks():
@@ -65,7 +74,8 @@ def folder_size(path):
                 if (st.st_dev, st.st_ino) in seen:
                     continue
                 seen.add((st.st_dev, st.st_ino))
-            total += st.st_blocks * 512
+            # what the file takes on the disk; Windows doesn't say, so there it is the file's own size
+            total += st.st_blocks * 512 if hasattr(st, "st_blocks") else st.st_size
     return total if ok else None
 
 

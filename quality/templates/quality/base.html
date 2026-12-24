@@ -13,10 +13,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% asset 'base.css' %}"><link rel="stylesheet" href="{% asset 'pages.css' %}"><link rel="stylesheet" href="{% asset 'features.css' %}"><link rel="stylesheet" href="{% asset 'followup.css' %}"><link rel="stylesheet" href="{% asset 'account-menu.css' %}"><link rel="stylesheet" href="{% asset 'main-menu.css' %}">
+<link rel="stylesheet" href="{% asset 'base.css' %}"><link rel="stylesheet" href="{% asset 'pages.css' %}"><link rel="stylesheet" href="{% asset 'features.css' %}"><link rel="stylesheet" href="{% asset 'followup.css' %}"><link rel="stylesheet" href="{% asset 'util.css' %}"><link rel="stylesheet" href="{% asset 'account-menu.css' %}"><link rel="stylesheet" href="{% asset 'main-menu.css' %}">
 {% block head %}{% endblock %}
 </head>
-<body{% if user.is_authenticated %} data-user="{{ user.pk }}" data-keep-visits="{% if perm.reports %}{{ general.offline_visits|stringformat:"d" }}{% else %}0{% endif %}" data-keep-hours="{{ general.offline_hours|stringformat:"d" }}"{% if offline_copy %} data-copy="1"{% endif %}{% if offline_forms %} data-forms="{{ offline_forms }}"{% endif %}{% if perm.complaint.edit %} data-complaint-form="1"{% endif %}{% if shift %} data-shift="1" data-ping="{{ ping_seconds }}"{% endif %}{% endif %}>
+<body{% if user.is_authenticated %} data-user="{{ user.pk }}" data-keep-visits="{% if perm.reports %}{{ general.offline_visits|stringformat:"d" }}{% else %}0{% endif %}" data-keep-hours="{{ general.offline_hours|stringformat:"d" }}" data-keep-days="{{ general.offline_days|stringformat:"d" }}"{% if offline_copy %} data-copy="1"{% endif %}{% if offline_forms %} data-forms="{{ offline_forms }}"{% endif %}{% if perm.complaint.edit %} data-complaint-form="1"{% endif %}{% if shift %} data-shift="1" data-ping="{{ ping_seconds }}"{% endif %}{% endif %}>
 {% settings_back as back %}{% with u=request.resolver_match.url_name %}
 <header class="topbar"><div class="in">
   <a class="logo" href="/">{% if brand_logo %}<i class="has-img"><img src="{{ brand_logo }}" alt="الشعار"></i>{% else %}<i>
@@ -40,7 +40,7 @@
   <span class="dot-on"></span><span>في الشيفت من <b class="num">{{ shift.started_at|time:"H:i" }}</b></span>
   <span class="muted shift-where" id="shiftWhere" role="status"></span>
   <form method="post" action="{% url 'shift_end' %}" data-geo-form data-confirm="تنهي الشيفت دلوقتي؟">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
-    <button class="btn ghost sm">⏹ إنهاء الشيفت</button></form>
+    <button class="btn ghost sm">إنهاء الشيفت</button></form>
   {% else %}
   <span class="dot-off"></span><span class="muted">مش في شيفت</span>
   <form method="post" action="{% url 'shift_start' %}" data-geo-form>{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
@@ -48,7 +48,7 @@
   {% endif %}
 </div></div>{% endif %}
 
-{% if not offline_copy and messages %}<div class="toasts">{% for m in messages %}<div class="toast {{ m.tags }}">{{ m }}</div>{% endfor %}</div>{% endif %}
+{% if not offline_copy and messages %}<div class="toasts">{% for m in messages %}<div class="toast {{ m.tags }}"><span>{{ m }}</span></div>{% endfor %}</div>{% endif %}
 
 {% if not offline_copy and not must_change and request.resolver_match.url_name != "capa" and capa_todo %}
 <section class="todo-bar" aria-label="مطلوب منك"><div class="in">
@@ -61,7 +61,7 @@
   {% if capa_todo|length > 4 %}<span class="muted">و{{ capa_todo|length|add:"-4" }} كمان في «الاعتماد»</span>{% endif %}
 </div></section>
 {% endif %}
-<main>{% if back %}<a class="set-back" href="{{ back.url }}">→ الإعدادات{% if back.title %} › {{ back.title }}{% endif %}</a>{% endif %}{% block content %}{% endblock %}</main>
+<main{% if back %} data-warn-unsaved{% endif %}>{% if back %}<a class="set-back" href="{{ back.url }}">→ الإعدادات{% if back.title %} › {{ back.title }}{% endif %}</a>{% endif %}{% block content %}{% endblock %}</main>
 <script>
 // phones: the bottom nav is 1 or 2 lines tall (long labels wrap), so tell the CSS its real height;
 // sticky action bars (CAPA send/accept, entry dock) sit above it instead of under it
@@ -75,9 +75,11 @@
   // keyboard's top was, so the bottom nav floats in the middle of the page. Hide it while typing (the keyboard
   // covers it anyway), and once the keyboard is gone make Safari place it again.
   const typing=el=>el && el.matches && el.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=file]),textarea,select,[contenteditable=""],[contenteditable=true]');
+  let moved=0;   // when the page last moved: moving on its own (to a mistake, say), it isn't stopped halfway
+  addEventListener('scroll', ()=>{ moved=Date.now(); }, {passive:true});
   function replace(){
     nav.style.transform='translateZ(0)';
-    requestAnimationFrame(()=>{ nav.style.transform=''; window.scrollTo(window.scrollX, window.scrollY); set(); });
+    requestAnimationFrame(()=>{ nav.style.transform=''; if(Date.now()-moved>150) window.scrollTo(window.scrollX, window.scrollY); set(); });
   }
   addEventListener('focusin', e=>{ if(typing(e.target)) root.classList.add('kb-open'); });
   addEventListener('focusout', e=>{
@@ -105,7 +107,7 @@
   });
 })();
 </script>
-{% if user.is_authenticated %}<script src="{% asset 'account-menu.js' %}"></script><script src="{% asset 'main-menu.js' %}"></script><script src="{% asset 'offline.js' %}"></script><script src="{% asset 'offline-visits.js' %}"></script><script src="{% asset 'geo.js' %}"></script><script src="{% asset 'push.js' %}"></script><script src="{% asset 'photo-picker.js' %}"></script><script src="{% asset 'contact-pick.js' %}"></script><script src="{% asset 'exports.js' %}" data-start="{% url 'export_start' %}"></script>{% endif %}
+{% if user.is_authenticated %}<script src="{% asset 'account-menu.js' %}"></script><script src="{% asset 'main-menu.js' %}"></script><script src="{% asset 'toasts.js' %}"></script><script src="{% asset 'unsaved.js' %}"></script><script src="{% asset 'offline.js' %}"></script><script src="{% asset 'offline-visits.js' %}"></script><script src="{% asset 'geo.js' %}"></script><script src="{% asset 'push.js' %}"></script><script src="{% asset 'photo-picker.js' %}"></script><script src="{% asset 'contact-pick.js' %}"></script><script src="{% asset 'exports.js' %}" data-start="{% url 'export_start' %}"></script>{% endif %}
 {% if user.is_authenticated %}<script>
 (function(){   // "still here": once a minute while the page is visible (who's online, on the users page)
   function beat(){

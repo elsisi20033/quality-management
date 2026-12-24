@@ -377,6 +377,7 @@ class ComplaintApiOfflineTests(LoggedIn):
         r = self.sync(self.data(client_id="x2", phone="12"))
         self.assertEqual(r.status_code, 422)
         self.assertIn("رقم العميل", r.json()["errors"][0])
+        self.assertIn({"text": r.json()["errors"][0], "field": "phone"}, r.json()["fields"])   # shown next to its field
         # recorded offline two days ago: that day; a phone date out of range (or online): today
         two = timezone.localdate() - datetime.timedelta(days=2)
         self.sync(self.data(client_id="x3", offline="1", date=two.isoformat()))

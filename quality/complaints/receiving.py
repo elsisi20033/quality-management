@@ -2,10 +2,11 @@
 departments (models/departments.py), not a second list: here one of them is only switched on for complaints, and the
 jobs that hear of its complaints are chosen. Adding, renaming or deleting a department is done from «الهيكل التنظيمي»."""
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404
 
 from ..models import Branch, Complaint, Department
-from ..permissions import DEPT_PREFIX, department_choices, expand_jobs, roles
+from ..permissions import DEPT_PREFIX, can, department_choices, expand_jobs, role_of, roles
 from .telling import BRANCH, OPS, _ops_people, branch_people, job_choices
 
 
@@ -72,13 +73,20 @@ def save(request, action):
         dept.save()
         messages.success(request, f"«{dept.name}» مابقتش تستقبل شكاوى. الشكاوى القديمة بتاعتها زي ما هي.")
         return ""
+    if action not in ("add", "save"):
+        raise PermissionDenied
     if action == "add":
         start(dept)
         messages.success(request, f"«{dept.name}» بقت تستقبل شكاوى.")
     else:
         valid = {*roles(), OPS, BRANCH, *(code for code, _ in department_choices())}
         dept.replies_complaints = bool(request.POST.get("replies"))
+        old = expand_jobs(dept.complaint_roles)
         dept.complaint_roles = [c for c in request.POST.getlist("roles") if c in valid]
+        # these jobs open the department's complaints: nobody gives that to their own job
+        mine = role_of(request.user)
+        if mine in expand_jobs(dept.complaint_roles) and mine not in old and not can(request.user, "complaint.view"):
+            raise ValueError("ماينفعش تضيف وظيفتك انت: اللي يختارها لازم يكون بيشوف الشكاوى.")
         messages.success(request, f"اتحفظ مين يوصله شكاوى «{dept.name}».")
     dept.save()
     return f"#d{dept.pk}"

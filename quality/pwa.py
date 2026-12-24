@@ -10,12 +10,13 @@ from django.views.decorators.http import require_GET
 
 STATIC = Path(__file__).resolve().parent / "static" / "quality"
 # files the form needs, with the same ?v= the pages use (bump both together)
-ASSET_VERSIONS = {"base.css": "7", "pages.css": "11", "features.css": "17", "entry.js": "21", "entry-photos.js": "2", "photo-picker.js": "1",
-                  "entry-save.js": "3", "capa.css": "3", "capa.js": "6", "offline.js": "7", "offline-visits.js": "1", "geo.js": "5", "push.js": "1",
-                  "contact-pick.js": "1", "exports.js": "2", "builder.js": "1",
-                  "followup.css": "7", "order-list.js": "1", "verify.js": "2", "by-time.css": "1", "claims.css": "3", "capa-follow.css": "1",
-                  "settings.css": "3", "settings.js": "2", "account-menu.css": "1", "account-menu.js": "1",
-                  "main-menu.css": "1", "main-menu.js": "1", "menu-order.js": "1"}
+ASSET_VERSIONS = {"base.css": "8", "pages.css": "12", "features.css": "18", "entry.js": "22", "entry-photos.js": "2", "photo-picker.js": "1",
+                  "entry-save.js": "4", "capa.css": "4", "capa.js": "6", "offline.js": "9", "offline-visits.js": "2", "geo.js": "6", "push.js": "2",
+                  "contact-pick.js": "1", "exports.js": "4", "builder.js": "1",
+                  "followup.css": "8", "order-list.js": "1", "verify.js": "2", "by-time.css": "2", "claims.css": "4", "capa-follow.css": "2",
+                  "settings.css": "4", "settings.js": "2", "account-menu.css": "2", "account-menu.js": "1",
+                  "main-menu.css": "2", "main-menu.js": "1", "menu-order.js": "1",
+                  "toasts.js": "1", "unsaved.js": "1", "field-errors.js": "1", "util.css": "1"}
 SW_FILES = ["sw.js", "sw-visits.js"]   # the service worker's parts, joined in this order into /sw.js
 PRECACHE = [
     *(static(f"quality/{name}") + f"?v={v}" for name, v in ASSET_VERSIONS.items()),

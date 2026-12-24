@@ -4,6 +4,7 @@ for (quality/owned/) and the ones sent to it because of their cause (quality/cau
 from django.urls import reverse
 
 from .. import causes, owned
+from ..causes.inbox_page import seen_departments, sees_all
 from ..models import ClaimSettings, CorrectiveAction, Evaluation, report_types
 from ..permissions import allowed_branches, can, scope_reports
 
@@ -34,7 +35,7 @@ def open_items(user, branch=None):
     rows = [_row(a, reverse("capa", args=[a.evaluation_id])) for a in
             CorrectiveAction.objects.filter(evaluation__in=seen, superseded="").exclude(review="accepted")
             .select_related(*join)]
-    if can(user, "dept_items.view"):
+    if can(user, "dept_items.view") and (sees_all(user) or dept.pk in seen_departments(user)):
         inbox = reverse("approvals") + "?dstate=open#dept"
         sent = list(owned.open_actions().filter(dept=dept, evaluation__branch__in=branches).select_related(*join))
         sent += causes.open_items().filter(dept=dept, evaluation__branch__in=branches).select_related(*join)

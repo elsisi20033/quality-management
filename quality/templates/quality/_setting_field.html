@@ -1,8 +1,8 @@
 {# One field of a settings form (security.html, general.html): its label, the input, its help and errors. #}
-<div class="field" style="margin-bottom:12px">
+<div class="field mb-12">
   {% if f.field.widget.allow_multiple_selected %}
-    <label><b>{{ f.label }}</b></label>
-    <div class="chips" style="margin-top:0">{% for o in f %}<label class="chip-chk">{{ o.tag }} {{ o.choice_label }}</label>{% endfor %}</div>
+    <span class="lbl-t"><b>{{ f.label }}</b></span>
+    <div class="chips mt-0" role="group" aria-label="{{ f.label }}">{% for o in f %}<label class="chip-chk">{{ o.tag }} {{ o.choice_label }}</label>{% endfor %}</div>
   {% elif f.field.widget.input_type == "checkbox" %}
     <label style="display:flex;gap:8px;align-items:center">{{ f }} <b>{{ f.label }}</b></label>
   {% else %}<label for="{{ f.id_for_label }}"><b>{{ f.label }}</b></label>{{ f }}{% endif %}

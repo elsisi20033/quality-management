@@ -5,19 +5,20 @@ import datetime
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from .. import workflow
-from ..causes.inbox_page import answers_for, sees_all
+from ..causes.inbox_page import answers_for
 from ..models import DeptAction
-from ..permissions import allowed_branches, can, require
+from ..permissions import allowed_branches, can, require, role_of
 from .actions import accept, reject, send
 
 
 def _may_write(user, a):
-    return a.waiting_dept and can(user, "dept_items.edit") and (sees_all(user) or a.dept_id in answers_for(user))
+    return a.waiting_dept and can(user, "dept_items.edit") and (role_of(user) == "admin" or a.dept_id in answers_for(user))
 
 
 @require("dept_items.view")
@@ -36,7 +37,8 @@ def approvals_link(state=None, dept=None):
 
 
 def _get(request, pk):
-    a = get_object_or_404(DeptAction.objects.select_related("dept", "line", "evaluation__branch"), pk=pk,
+    """The item, locked till the request's save ends: sending and reviewing at the same moment wait for each other."""
+    a = get_object_or_404(DeptAction.objects.select_for_update(of=("self",)).select_related("dept", "line", "evaluation__branch"), pk=pk,
                           evaluation__deleted_at__isnull=True)
     if not allowed_branches(request.user).filter(pk=a.evaluation.branch_id).exists():
         raise PermissionDenied
@@ -57,6 +59,7 @@ def _date(text):
 
 @require_POST
 @require("dept_items.edit")
+@transaction.atomic
 def owned_item_send(request, pk):
     """The department sends its corrective action for one item."""
     a = _get(request, pk)
@@ -75,10 +78,11 @@ def owned_item_send(request, pk):
 
 
 @require_POST
+@transaction.atomic
 def owned_item_review(request, pk):
     """The quality manager accepts the department's action, or rejects it with a reason."""
     a = _get(request, pk)
-    if a.state != "sent" or not workflow.may_approve(request.user, a.evaluation):
+    if a.state != "sent" or not workflow.may_review_dept(request.user, a):
         raise PermissionDenied
     if request.POST.get("action") == "reject":
         reason = request.POST.get("reason", "").strip()[:500]

@@ -3,11 +3,11 @@
   <textarea class="input" id="dispute_reason_{{ a.pk }}" name="dispute_reason_{{ a.pk }}" rows="3" placeholder="مثلاً: الثلاجة كانت في الصيانة وقت الزيارة وده موجود في دفتر الصيانة">{{ a.dispute_reason }}</textarea></div>
 {% if r.choices %}<div class="field"><label for="dispute_rating_{{ a.pk }}">التقييم الصح في رأيك</label>
   <select class="input" id="dispute_rating_{{ a.pk }}" name="dispute_rating_{{ a.pk }}">
-    <option value="">— مدير الجودة يحدد —</option>
-    {% for o in r.choices %}<option value="{{ o.value }}" {% if a.dispute_rating == o.value %}selected{% endif %}>{{ o.value }} — {{ o.label }}</option>{% endfor %}
+    <option value="">مدير الجودة يحدد</option>
+    {% for o in r.choices %}<option value="{{ o.value }}" {% if a.dispute_rating == o.value %}selected{% endif %}>{{ o.value }}: {{ o.label }}</option>{% endfor %}
   </select></div>{% endif %}
-<div class="field"><label>صورة تثبت كلامك <span class="muted">(اختياري)</span></label>
-  <div class="thumbs">
+<div class="field"><span class="lbl-t">صورة تثبت كلامك <span class="muted">(اختياري)</span></span>
+  <div class="thumbs" role="group" aria-label="صورة تثبت كلامك (اختياري)">
     {% for p in a.dispute_photos %}<label class="thumb" title="اضغط علشان تشيلها"><img src="{{ p.image.url }}" alt="صورة الاعتراض" loading="lazy"><input type="checkbox" name="del_dphoto_{{ a.pk }}" value="{{ p.pk }}"><span class="x">شيل</span></label>{% endfor %}
     {% with pk_s=a.pk|stringformat:"d" %}{% with key="dphoto_"|add:pk_s %}{% include "quality/_photo_picker.html" with name=key max=max_photos have=a.dispute_photos|length %}{% endwith %}{% endwith %}
   </div></div>

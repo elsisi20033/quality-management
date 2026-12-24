@@ -7,8 +7,8 @@
 .me summary:hover,.me[open] summary{background:var(--surface-2)}
 .me-av{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand);font-weight:800}
 .me-txt{display:flex;flex-direction:column;line-height:1.2}
-.me-txt b{font-size:13.5px}
-.me-txt small{font-size:11.5px;color:var(--ink-2)}
+.me-txt b{font-size:13px}
+.me-txt small{font-size:12px;color:var(--ink-2)}
 .me-txt b,.me-txt small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
 @media(max-width:1180px){.me-txt{display:none}}
 
@@ -20,7 +20,7 @@
 
 /* who is signed in */
 .me-head{display:flex;align-items:center;gap:12px}
-.me-head .me-av{width:46px;height:46px;font-size:19px}
+.me-head .me-av{width:46px;height:46px;font-size:18px}
 .me-who{flex:1;min-width:0;line-height:1.5}
 .me-who b,.me-who small{display:block;overflow-wrap:anywhere}
 .me-who b{font-size:16px}
@@ -30,7 +30,7 @@
 /* the work pages: tiles */
 .me-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .me-tiles.pairs{grid-template-columns:repeat(2,minmax(0,1fr))}
-.me-menu .me-tiles a{min-height:78px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;font-size:13px;line-height:1.35;background:var(--surface-2);border:1px solid var(--line);border-radius:14px}
+.me-menu .me-tiles a{min-height:78px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;font-size:13px;line-height:1.35;background:var(--surface-2);border:1px solid var(--line);border-radius:12px}
 .me-tiles a svg{width:22px;height:22px;color:var(--brand)}
 .me-menu .me-tiles a:hover,.me-menu .me-tiles a.on{border-color:var(--brand);background:var(--brand-soft)}
 
@@ -55,8 +55,7 @@ html[data-theme="dark"] .theme-tgl .sw::after{inset-inline-start:21px}
   .topbar:has(.me[open]){z-index:60}   /* above the page's own sticky bars */
   html:has(.me[open]){overflow:hidden}
   .me[open] summary::before{content:"";position:fixed;inset:0;z-index:39;background:rgba(15,27,45,.5)}
-  .me-menu{position:fixed;top:auto;bottom:0;inset-inline:0;width:auto;max-height:88vh;max-height:88dvh;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border:0;border-radius:22px 22px 0 0;animation:me-rise .2s ease-out}
+  .me-menu{position:fixed;top:auto;bottom:0;inset-inline:0;width:auto;max-height:88vh;max-height:88dvh;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border:0;border-radius:18px 18px 0 0;animation:me-rise .2s ease-out}
   .me-rows{grid-template-columns:minmax(0,1fr)}
 }
 @keyframes me-rise{from{transform:translateY(40px);opacity:.4}}
-@media(prefers-reduced-motion:reduce){.me-menu{animation:none}}

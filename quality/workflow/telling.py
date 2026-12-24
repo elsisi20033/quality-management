@@ -76,7 +76,8 @@ def resolve(e, codes, pol=None):
         elif code.startswith(("role:", DEPT_PREFIX)):
             jobs = [code[5:]] if code.startswith("role:") else department_jobs(code)
             out += [u for u in _active() if role_of(u) in jobs and branch_allowed(u, e.branch) and sees(u, e)]
-    return [u for u in out if u]
+    # a report seen by person (a branch visit) is told only to whoever may open it
+    return [u for u in out if u and (u == e.created_by or sees(u, e))]
 
 
 def tell(e, code, text, link, pol=None, skip=None, also=()):
@@ -85,7 +86,7 @@ def tell(e, code, text, link, pol=None, skip=None, also=()):
     users = [*also, *resolve(e, route(pol, code), pol)]
     if e.status in UNAPPROVED and not e.rtype.by_chain:
         # not approved yet: the operations side hears nothing until it is, whatever the settings say
-        users = [u for u in users if u and sees_unapproved(u)]
+        users = [u for u in users if u and sees_unapproved(u, e.kind)]
     notify(users, text, link, skip=skip)
 
 

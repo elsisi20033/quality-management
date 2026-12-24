@@ -2,8 +2,8 @@
 complaint's page. `root_form`: {depts: [{dept, asked, answered}], roots}; `c`: the complaint (none on a new one).{% endcomment %}
 <div class="field"><span class="lbl-t">المشكلة مسؤولية مين؟</span>
   {% if root_form.depts %}<div class="chips cmp-pick">{% for r in root_form.depts %}<label class="chip-chk"><input type="checkbox" name="ask_dept" value="{{ r.dept.pk }}" {% if r.asked %}checked{% endif %} {% if r.answered %}disabled{% endif %}> {{ r.dept }}</label>{% endfor %}</div>
-  <p class="muted" style="margin:6px 0 0;font-size:13px">الإدارة اللي تختارها بيوصلها تنبيه على طول، وبيتطلب منها إجراء تصحيحي.</p>
-  {% else %}<p class="muted" style="margin:0">مفيش إدارات بتستقبل شكاوى لسه{% if perm.complaint_data.view %}: ضيفها من <a href="{% url 'complaint_settings' %}?tab=resp">إعدادات الشكاوى</a>{% endif %}.</p>{% endif %}</div>
+  <p class="muted m-0 mt-6 fs-13">الإدارة اللي تختارها بيوصلها تنبيه على طول، وبيتطلب منها إجراء تصحيحي.</p>
+  {% else %}<p class="muted m-0">مفيش إدارات بتستقبل شكاوى لسه{% if perm.complaint_data.view %}: ضيفها من <a href="{% url 'complaint_settings' %}?tab=resp">إعدادات الشكاوى</a>{% endif %}.</p>{% endif %}</div>
 {% if root_form.depts %}<div class="field"><label for="f-asknote">ملاحظة للإدارة</label><input class="input" id="f-asknote" name="ask_note" maxlength="300" placeholder="اختياري: عايزهم يراجعوا إيه؟"></div>{% endif %}
 {% if root_form.roots %}<div class="field"><label for="f-root">السبب الجذري</label>
   <select class="input" id="f-root" name="root_cause"><option value="">لسه متحددش</option>{% for n in root_form.roots %}<option value="{{ n }}" {% if c.root_cause == n %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>{% endif %}

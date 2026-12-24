@@ -60,11 +60,22 @@ def describe(instance):
     return f"#{instance.pk}"
 
 
+PARENTS = ("evaluation", "line", "action", "complaint", "claim")   # the links from a part to what it's part of
+
+
 def _branch_of(instance):
     """The branch the thing belongs to, to show the record only to whoever may see that branch."""
     if instance._meta.label == "quality.Branch":
         return instance.pk
-    return getattr(instance, "branch_id", None)
+    if hasattr(instance, "branch_id"):
+        return instance.branch_id
+    for name in PARENTS:   # a photo, a corrective action …: the branch of the thing it is in
+        if getattr(instance, f"{name}_id", None):
+            try:
+                return _branch_of(getattr(instance, name))
+            except models.ObjectDoesNotExist:
+                return None
+    return None
 
 
 def _keep_file(field_file):

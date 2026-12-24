@@ -92,6 +92,43 @@ class McpOAuthTests(LoggedIn):
                              content_type="application/json")
         self.assertEqual(r.status_code, 400)
 
+    def test_one_address_cannot_use_up_the_registrations(self):
+        from unittest import mock
+
+        from django.core.cache import cache
+        cache.clear()
+        body = '{"client_name": "x", "redirect_uris": ["https://claude.ai/api/mcp/auth_callback"]}'
+        with mock.patch("quality.oauth.REGISTER_PER_ADDRESS", 1):
+            codes = [self.client.post("/oauth/register", data=body, content_type="application/json",
+                                      REMOTE_ADDR=ip).status_code for ip in ("41.1.1.1", "41.1.1.1", "41.1.1.2")]
+        cache.clear()
+        self.assertEqual(codes, [201, 429, 201])
+
+    def test_page_names_claude_only_for_claudes_own_address(self):
+        from ..models import OAuthClient
+        self.client.force_login(self.user)
+        page = self.client.get("/oauth/authorize", self.auth_params()).content.decode()
+        self.assertIn("ربط Claude بحسابك", page)
+        OAuthClient.objects.create(client_id="mcp_other", name="Claude", redirect_uris=["https://evil.example/cb"])
+        page = self.client.get("/oauth/authorize", self.auth_params(
+            client_id="mcp_other", redirect_uri="https://evil.example/cb")).content.decode()
+        self.assertNotIn("ربط Claude بحسابك", page)
+        self.assertIn("evil.example", page)
+
+    def test_writing_is_given_only_when_ticked(self):
+        from ..models import OAuthCode
+        from .. import oauth
+        self.profile.role = "quality_manager"   # has «ملخص الشهر»
+        self.profile.save()
+        self.client.force_login(self.user)
+        params = self.auth_params(scope="quality.read quality.write")
+        self.client.post("/oauth/authorize", {**params, "decision": "allow"})
+        self.assertEqual(OAuthCode.objects.latest("pk").scope, oauth.SCOPE)
+        self.client.post("/oauth/authorize", {**params, "decision": "allow", "write": "1"})
+        self.assertEqual(OAuthCode.objects.latest("pk").scope, "quality.read quality.write")
+        self.client.post("/oauth/authorize", {**self.auth_params(), "decision": "allow", "write": "1"})
+        self.assertEqual(OAuthCode.objects.latest("pk").scope, oauth.SCOPE)   # not asked for
+
     def test_full_flow_and_refresh(self):
         from .. import oauth
         self.client.force_login(self.user)
@@ -160,7 +197,7 @@ class ClaudeIdentityTests(LoggedIn):
         class R(io.BytesIO):
             def __enter__(self): return self
             def __exit__(self, *a): return False
-        return mock.patch("urllib.request.urlopen", return_value=R(json.dumps(doc).encode()))
+        return mock.patch("quality.oauth._open", return_value=R(json.dumps(doc).encode()))
 
     def test_claude_url_client_and_other_hosts_refused(self):
         from .. import oauth

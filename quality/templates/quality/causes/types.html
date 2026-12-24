@@ -1,9 +1,9 @@
 {% extends "quality/base.html" %}
 {% comment %}«أنواع الأسباب»: the cause types of the corrective action and the department each sends its items to (causes/types_page.py).{% endcomment %}
-{% block title %}أنواع الأسباب — إدارة الجودة{% endblock %}
+{% block title %}أنواع الأسباب | إدارة الجودة{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>🧭 أنواع الأسباب</h1>
+  <div><h1>أنواع الأسباب</h1>
     <p>مدير الفرع بيختار من القائمة دي نوع السبب لكل بند في الإجراء التصحيحي. لو النوع ليه إدارة، البند بيتبعت للإدارة دي ترد عليه وتقفله من «بنود الإدارات». تشغيل القائمة ومدة رد الإدارة من <a href="{% url 'approval_settings' %}">إعدادات الاعتماد</a>.</p></div>
 </div>
 
@@ -16,7 +16,7 @@
       <input class="input" id="ct_name_{{ t.pk }}" name="name" value="{{ t.name }}" maxlength="80" required {% if not can_edit %}disabled{% endif %}></div>
     <div class="field"><label for="ct_dept_{{ t.pk }}">الإدارة المسؤولة</label>
       <select class="input" id="ct_dept_{{ t.pk }}" name="department" {% if not can_edit %}disabled{% endif %}>
-        <option value="">— الفرع نفسه (مفيش إدارة) —</option>
+        <option value="">الفرع نفسه (مفيش إدارة)</option>
         {% for d in departments %}<option value="{{ d.pk }}" {% if t.department_id == d.pk %}selected{% endif %}>{{ d.full_name }}</option>{% endfor %}
       </select></div>
     <div class="field"><label for="ct_help_{{ t.pk }}">شرح قصير</label>
@@ -29,7 +29,7 @@
       <button class="btn sm ghost danger" name="action" value="delete" formnovalidate>مسح</button>
     </div>{% endif %}
   </form>
-  {% empty %}<p class="muted" style="margin:0">القائمة فاضية: مدير الفرع مش هيتطلب منه نوع السبب.</p>{% endfor %}
+  {% empty %}<p class="muted m-0">القائمة فاضية: مدير الفرع مش هيتطلب منه نوع السبب.</p>{% endfor %}
 </div>
 
 {% if can_edit %}
@@ -38,7 +38,7 @@
   <form method="post" class="grid g3">{% csrf_token %}
     <div class="field"><label for="ct_new_name">الاسم</label><input class="input" id="ct_new_name" name="name" maxlength="80" required placeholder="مثلاً: ثلج"></div>
     <div class="field"><label for="ct_new_dept">الإدارة المسؤولة</label>
-      <select class="input" id="ct_new_dept" name="department"><option value="">— الفرع نفسه (مفيش إدارة) —</option>
+      <select class="input" id="ct_new_dept" name="department"><option value="">الفرع نفسه (مفيش إدارة)</option>
         {% for d in departments %}<option value="{{ d.pk }}">{{ d.full_name }}</option>{% endfor %}</select></div>
     <div class="field"><label for="ct_new_help">شرح قصير</label><input class="input" id="ct_new_help" name="help" maxlength="200"></div>
     <div class="acts cause-acts"><button class="btn" name="action" value="add">إضافة</button></div>

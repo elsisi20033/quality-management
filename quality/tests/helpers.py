@@ -57,6 +57,14 @@ class LoggedIn(TestCase):
         self.client.force_login(self.admin_user)
 
 
+def make_user(name, role, password="Old-pass-123", **profile):
+    """A user in the job `role` (its own permissions unless `caps` is given)."""
+    from ..models import Profile
+    user = User.objects.create_user(name, password=password)
+    Profile.objects.create(user=user, role=role, **profile)
+    return user
+
+
 def legacy(old, role="", has_team=False):
     """The permissions a job / user with the old permission list `old` gets in the matrix (as migration 0029)."""
     import importlib

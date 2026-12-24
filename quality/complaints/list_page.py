@@ -150,6 +150,8 @@ def _export(qs, start, end, who=False, show_phone=False):
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Font, PatternFill
 
+    from ..excel import add_row
+
     wb = Workbook()
     ws = wb.active
     ws.title = "الشكاوى"
@@ -182,7 +184,7 @@ def _export(qs, start, end, who=False, show_phone=False):
                    "\n".join(f"{r.department.name}: {r.text}" for r in c.dept_replies.all())])
         if not who:
             del row[recorder]
-        ws.append(row)
+        add_row(ws, row)
     for row in ws.iter_rows(min_row=2):
         row[1].number_format = "dd/mm/yyyy"
         row[13].alignment = Alignment(wrap_text=True, vertical="top")

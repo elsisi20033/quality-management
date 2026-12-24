@@ -1,21 +1,21 @@
 {% extends "quality/base.html" %}
 {% comment %}«الإنذار المبكر»: the branches whose rating dropped or whose complaints rose (early/page.py).{% endcomment %}
-{% block title %}الإنذار المبكر — إدارة الجودة{% endblock %}
+{% block title %}الإنذار المبكر | إدارة الجودة{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>📉 الإنذار المبكر</h1>
+  <div><h1>الإنذار المبكر</h1>
     <p>الفروع اللي تقييمها نزل أو شكاويها زادت عن المعتاد. الإنذار بيقفل لوحده لما الفرع يرجع لمستواه.</p></div>
-  {% if perm.early.edit %}<div class="head-acts"><a class="btn ghost" href="{% url 'early_settings' %}">⚙️ الإعدادات</a></div>{% endif %}
+  {% if perm.early.edit %}<div class="head-acts"><a class="btn ghost" href="{% url 'early_settings' %}">الإعدادات</a></div>{% endif %}
 </div>
 
 <section class="card">
   <div class="card-title">محتاجة متابعة دلوقتي</div>
-  {% if not s.enabled %}<p class="muted" style="margin:0">الإنذار المبكر مقفول.</p>
+  {% if not s.enabled %}<p class="muted m-0">الإنذار المبكر مقفول.</p>
   {% elif open %}{% include "quality/early/_rows.html" with rows=open %}
-  {% else %}<p class="muted" style="margin:0">✓ مفيش فرع عليه إنذار دلوقتي.</p>{% endif %}
+  {% else %}<p class="muted m-0">✓ مفيش فرع عليه إنذار دلوقتي.</p>{% endif %}
 </section>
 
-{% if ended %}<section class="card" style="margin-top:14px">
+{% if ended %}<section class="card mt-14">
   <div class="card-title">إنذارات خلصت في آخر <bdi class="num">{{ s.ended_days }}</bdi> يوم</div>
   {% include "quality/early/_rows.html" with rows=ended %}
 </section>{% endif %}

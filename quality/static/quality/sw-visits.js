@@ -3,7 +3,7 @@
    (quality/offline_visits.py). Copies belong to one person: they go when someone else signs in, on signing out, and
    when the sign-in page opens. */
 const VISITS_CACHE = 'qa-visits-' + VERSION;   // copies point at this version's CSS/JS, so they go together
-const KEPT = '/offline/kept.json';             // what is kept: {owner, limit, at, visits: [{url, branch, …, savedAt}]}
+const KEPT = '/offline/kept.json';             // what is kept: {owner, limit, days, at, visits: [{url, branch, …, savedAt}]}
 const OFFLINE_LIST = '/offline/';
 const isVisit = (path) => /^\/evaluations\/\d+\/$/.test(path);
 
@@ -43,10 +43,10 @@ async function keptFor(owner) {
 const openedFirst = (visits) => visits.filter((v) => v.openedAt).sort((a, b) => b.openedAt - a.openedAt);
 
 // every page asks for this; it does something only when the copies are old, or the number to keep changed
-async function renewVisits({ owner, limit, hours }) {
+async function renewVisits({ owner, limit, hours, days }) {
   if (!limit) { await forgetVisits(); return; }
   const kept = await keptFor(owner);
-  if (kept.limit === limit && Date.now() - kept.at < hours * 3600 * 1000) return;
+  if (kept.limit === limit && kept.days === days && Date.now() - kept.at < hours * 3600 * 1000) return;
   const opened = openedFirst(kept.visits);
   let list;
   try {
@@ -68,7 +68,7 @@ async function renewVisits({ owner, limit, hours }) {
     else if (result === 'later') { all = false; if (old) now.push(old); }
   }
   // cut off half way: `at` stays old, so the next page tries again
-  await saveVisits({ owner, limit, at: all ? Date.now() : 0, visits: now });
+  await saveVisits({ owner, limit, days, at: all ? Date.now() : 0, visits: now });
 }
 
 // writes the list and drops the pages that aren't on it
@@ -116,6 +116,12 @@ self.addEventListener('message', (event) => {
 
 // with no connection (called by sw.js): the visit's copy, else the list of what is kept; undefined when nothing is
 async function keptPage(path) {
+  const kept = await readKept();
+  if (!kept) return undefined;
+  // too old («الإعدادات العامة»): this phone may have been away since the person lost the permission
+  const old = (at) => Date.now() - (at || 0) > (kept.days || 14) * 864e5;
+  if (kept.visits.every((v) => old(v.savedAt)) && old(kept.at)) { await forgetVisits(); return undefined; }
   const cache = await caches.open(VISITS_CACHE);
-  return (isVisit(path) && await cache.match(path)) || cache.match(OFFLINE_LIST);
+  const visit = isVisit(path) && kept.visits.find((v) => v.url === path);
+  return (visit && !old(visit.savedAt) && await cache.match(path)) || cache.match(OFFLINE_LIST);
 }

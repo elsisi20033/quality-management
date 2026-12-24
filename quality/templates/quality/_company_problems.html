@@ -1,12 +1,12 @@
 <div class="g-table-wrap"><table class="table co-prob">
   <thead><tr><th>البند</th><th>الفروع</th><th>نسبة المشكلة</th><th>المقترح</th></tr></thead>
   <tbody>{% for it in rows %}<tr>
-    <td>{% if link and it.key %}<a href="?{% if report != 'quality' %}report={{ report }}&{% endif %}p={{ preset }}{% if preset == 'custom' %}&from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}{% endif %}{% if type %}&type={{ type }}{% endif %}&item={{ it.key|urlencode }}#item"><b title="{{ it.full }}">{{ it.label }}</b></a>{% else %}<b title="{{ it.full }}">{{ it.label }}</b>{% endif %}<div class="muted" style="font-size:12.5px">{{ it.section }}</div></td>
+    <td>{% if link and it.key %}<a href="?{% if report != 'quality' %}report={{ report }}&{% endif %}p={{ preset }}{% if preset == 'custom' %}&from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}{% endif %}{% if type %}&type={{ type }}{% endif %}&item={{ it.key|urlencode }}#item"><b title="{{ it.full }}">{{ it.label }}</b></a>{% else %}<b title="{{ it.full }}">{{ it.label }}</b>{% endif %}<div class="muted fs-13">{{ it.section }}</div></td>
     <td><b class="num">{{ it.branches_n }}</b> <span class="muted">فرع (<bdi dir="ltr" class="num">{{ it.share }}%</bdi>)</span>
-      <div class="muted hide-sm" style="font-size:12.5px">{{ it.branch_names|join:"، " }}</div></td>
-    <td style="white-space:nowrap"><bdi dir="ltr" class="num"><b>{{ it.fail_rate }}%</b></bdi><div class="muted num" style="font-size:12.5px">{{ it.bad }} من {{ it.seen }}</div></td>
+      <div class="muted hide-sm fs-13">{{ it.branch_names|join:"، " }}</div></td>
+    <td style="white-space:nowrap"><bdi dir="ltr" class="num"><b>{{ it.fail_rate }}%</b></bdi><div class="muted num fs-13">{{ it.bad }} من {{ it.seen }}</div></td>
     <td><span class="badge g-{% if it.advice == 'procedure' %}bad{% else %}mid{% endif %}" title="{{ it.advice_why }}" style="white-space:nowrap">{{ it.advice_label }}</span>
-      <div class="muted hide-sm" style="font-size:12.5px;margin-top:4px">{{ it.advice_why }}</div></td>
+      <div class="muted hide-sm fs-13 mt-4">{{ it.advice_why }}</div></td>
   </tr>{% endfor %}</tbody>
 </table></div>
-<p class="muted show-sm" style="font-size:12.5px">🛠 مراجعة الإجراء: بتحصل في أغلب الزيارات، فغالباً الطريقة نفسها محتاجة تتغيّر. 🎓 تدريب: متفرقة، تدريب قصير للفروع دي يكفي.</p>
+<p class="muted show-sm fs-13">🛠 مراجعة الإجراء: بتحصل في أغلب الزيارات، فغالباً الطريقة نفسها محتاجة تتغيّر. 🎓 تدريب: متفرقة، تدريب قصير للفروع دي يكفي.</p>

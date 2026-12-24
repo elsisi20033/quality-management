@@ -9,6 +9,7 @@ ENV="${1:?usage: deploy/sqlite-to-docker.sh prod|staging}"
 DC=(deploy/docker.sh "$ENV")
 PY=.venv/bin/python
 OUT="backups/sqlite-export-$(date +%Y%m%d-%H%M%S)"
+umask 077   # the export holds every account
 mkdir -p "$OUT"
 
 COUNTS='
@@ -43,6 +44,7 @@ echo "5) compare row counts"
 "${DC[@]}" exec -T web python manage.py shell -c "$COUNTS" > "$OUT/counts-$ENV.txt"
 if diff "$OUT/counts-sqlite.txt" "$OUT/counts-$ENV.txt"; then
   echo "OK — same row counts:"; cat "$OUT/counts-$ENV.txt"
+  rm -f "$OUT/data.json" "$OUT/db.sqlite3"   # it is all in PostgreSQL now, and db.sqlite3 is still in its place
 else
   echo "row counts differ (see above)" >&2; exit 1
 fi

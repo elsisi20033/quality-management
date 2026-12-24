@@ -132,7 +132,8 @@ class ReportPhotosTests(LoggedIn):
         self.assertTrue(ph["src"].startswith("file://") and Path(ph["src"][7:]).exists())
         self.assertIn(b"/Subtype /Image", r.content)
         # deleting the photo removes its cached thumbnail too
-        LinePhoto.objects.all().delete()
+        with self.captureOnCommitCallbacks(execute=True):   # the files go once the delete is saved
+            LinePhoto.objects.all().delete()
         self.assertFalse(Path(ph["src"][7:]).exists())
 
     def test_long_note_shown_in_full_in_pdf(self):
@@ -259,7 +260,8 @@ class TrashTests(LoggedIn):
     def test_purge_deletes_files(self):
         self.delete_as_qm()
         path = Path(LinePhoto.objects.get().image.path)
-        self.client.post(reverse("evaluation_purge", args=[self.e.pk]))
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse("evaluation_purge", args=[self.e.pk]))
         self.assertFalse(Evaluation.all_objects.exists())
         self.assertFalse(path.exists())
 

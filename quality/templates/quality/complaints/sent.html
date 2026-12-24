@@ -1,17 +1,17 @@
 {% extends "quality/base.html" %}
 {% comment %}Right after a complaint is saved: what's next — send the WhatsApp message, copy it, or record another one.
 {% endcomment %}
-{% block title %}اتسجلت الشكوى {{ c.pk }} — إدارة الجودة{% endblock %}
+{% block title %}اتسجلت الشكوى {{ c.pk }} | إدارة الجودة{% endblock %}
 {% block content %}
 <div class="card cmp-sent">
   <div class="cmp-sent-head">
     <span class="cmp-sent-ico" aria-hidden="true">✓</span>
     <div><h1>اتسجلت الشكوى رقم <bdi class="num">{{ c.pk }}</bdi></h1>
-      <p class="muted">{{ c.branch }} · {{ c.customer|default:"—" }} · {{ c.type }}{% if told %} · اتبلّغ: {{ told|join:"، " }}{% endif %}</p></div>
+      <p class="muted">{{ c.branch }} · {{ c.customer|default:"-" }} · {{ c.type }}{% if told %} · اتبلّغ: {{ told|join:"، " }}{% endif %}</p></div>
   </div>
   {% if staff_note %}<div class="note-box forced">⚠️ {{ staff_note }}</div>{% endif %}
   <p style="margin:12px 0 8px;font-weight:700">ابعت الرسالة لجروب الفرع:</p>
   {% include "quality/complaints/_wa_msg.html" with sent=True %}
-  <p style="margin:14px 0 0"><a href="{% url 'complaint_detail' c.pk %}">فتح الشكوى ←</a></p>
+  <p class="m-0 mt-14"><a href="{% url 'complaint_detail' c.pk %}">فتح الشكوى ←</a></p>
 </div>
 {% endblock %}

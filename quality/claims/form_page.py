@@ -6,7 +6,7 @@ from ..images import InvalidImage, shrink
 from ..models import Branch, Claim, ClaimSettings, ClaimUrgency
 from ..permissions import allowed_branches, require
 from .charge import find_item, item_groups
-from .common import ready_kinds, route_departments
+from .common import MOST_TEXT, ready_kinds, route_departments
 from .flow import open_claim
 
 TEXTS = ("equipment", "problem", "interim")
@@ -60,6 +60,8 @@ def claim_new(request):
             errors.append("اكتب المعدة أو المكان اللي فيه العطل." if kind == "maintenance" else "اكتب الموضوع أو الصنف.")
         if not d["problem"]:
             errors.append("اكتب المشكلة.")
+        if len(d["problem"]) > MOST_TEXT or len(d["interim"]) > MOST_TEXT:
+            errors.append(f"الكلام طويل. أقصى حاجة {MOST_TEXT} حرف.")
         if urgencies and urgency is None:
             errors.append("اختار درجة الاستعجال.")
         files = request.FILES.getlist("photos")

@@ -77,11 +77,13 @@ def builder(request):
 
 def _file(request, fmt):
     """The report's file made while the person waits (when «في الخلفية» is off, or the page's script didn't run)."""
+    from ..exports import made_now
     from ..views.export import pdf_response, xlsx_response
     if not export.may(request.user, request.GET):
         raise PermissionDenied
-    content, name = export.make(request.user, fmt, request.GET, request.build_absolute_uri("/"))
-    return pdf_response(content, name) if fmt == "pdf" else xlsx_response(content, name)
+    answer = pdf_response if fmt == "pdf" else xlsx_response
+    return made_now(request, lambda: answer(
+        *export.make(request.user, fmt, request.GET, request.build_absolute_uri("/"))))
 
 
 @require("builder.view")

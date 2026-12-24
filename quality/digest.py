@@ -20,6 +20,7 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 
+from . import pdf
 from . import alerts
 from .insights import plan_compliance
 from .models import (WEEK_ORDER, WEEKDAYS, Branch, DigestSettings, Evaluation, Notification, ReminderSent,
@@ -132,14 +133,13 @@ def build(start, ds, now=None):
 
 
 def render_pdf(start, ds, by=None, now=None):
-    from weasyprint import HTML
     data = build(start, ds, now)
     title = "التقرير الأسبوعي للإدارة"
     html = render_to_string("quality/digest_pdf.html", {
         **data, "report_title": title, "scope": f"{start:%d/%m} – {data['end']:%d/%m/%Y}",
         "generated_by": (by.first_name or by.username) if by else "النظام (تلقائي)", **brand_logo()})
     base = getattr(settings, "BASE_DIR", ".")
-    return HTML(string=html, base_url=str(base)).write_pdf(), data
+    return pdf.make(html, str(base)), data
 
 
 def make(start, by=None, notify=True, now=None):

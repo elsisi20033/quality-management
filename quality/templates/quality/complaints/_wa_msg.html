@@ -3,9 +3,9 @@
 Included by complaints/detail.html and complaints/sent.html.{% endcomment %}
 <div class="cmp-msg" id="waMsg">{{ msg }}</div>
 <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-  <a class="btn" style="background:#1f8f4e" href="{{ wa_link }}" target="_blank" rel="noopener">📲 ابعتها واتساب</a>
-  <button type="button" class="btn ghost" id="copyMsg">📋 نسخ الرسالة</button>
-  {% if sent %}<a class="btn ghost" href="{% url 'complaint_new' %}">➕ شكوى جديدة</a>{% endif %}
+  <a class="btn" style="background:#1a7a42;color:#fff" href="{{ wa_link }}" target="_blank" rel="noopener">ابعتها واتساب</a>
+  <button type="button" class="btn ghost" id="copyMsg">نسخ الرسالة</button>
+  {% if sent %}<a class="btn ghost" href="{% url 'complaint_new' %}">شكوى جديدة</a>{% endif %}
 </div>
 <script>
 (function(){

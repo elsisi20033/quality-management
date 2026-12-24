@@ -20,6 +20,12 @@ class InvalidImage(ValueError):
     pass
 
 
+def check_pixels(img):
+    """Refuses a picture too big to open (Pillow itself only warns until it is twice this size)."""
+    if img.width * img.height > Image.MAX_IMAGE_PIXELS:
+        raise InvalidImage("أبعاد الصورة أكبر من المسموح")
+
+
 def shrink(upload):
     """Return (ContentFile jpeg, original_size). Raises InvalidImage."""
     from .general import current
@@ -29,8 +35,9 @@ def shrink(upload):
         raise InvalidImage(f"الصورة أكبر من {s.upload_mb} ميجا")
     try:
         img = Image.open(upload)
+        check_pixels(img)
         img.load()
-    except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
+    except (UnidentifiedImageError, OSError, ValueError, SyntaxError, Image.DecompressionBombError):
         raise InvalidImage("الملف مش صورة صالحة")
 
     img = ImageOps.exif_transpose(img)  # respect phone rotation, then drop EXIF (location etc.)

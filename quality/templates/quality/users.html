@@ -1,6 +1,6 @@
 {% extends "quality/base.html" %}
 {% load quality_tags %}
-{% block title %}المستخدمين — إدارة الجودة{% endblock %}
+{% block title %}المستخدمين | إدارة الجودة{% endblock %}
 {% block content %}
 <div class="page-head">
   <div><h1>المستخدمين والصلاحيات</h1><p>كل مستخدم له وظيفة بصلاحيات افتراضية، وتقدر تزوّد أو تشيل صلاحيات لأي مستخدم من صفحته</p></div>
@@ -12,18 +12,18 @@
   <a class="card org-link online-link" href="?online=1"><span class="dot-on"></span> <b class="num">{{ online_count }}</b> متصل دلوقتي</a>
 </div>
 
-<form method="get" class="card filters user-filters" style="margin-top:14px">
-  <div class="field"><label>بحث</label><input class="input" type="search" name="q" value="{{ f.q }}" placeholder="الاسم أو اسم الدخول أو الكود…"></div>
-  <div class="field"><label>الإدارة</label><select class="input" name="dept" onchange="this.form.requestSubmit()"><option value="">كل الإدارات</option>
+<form method="get" class="card filters user-filters mt-14">
+  <div class="field"><label for="f-q">بحث</label><input id="f-q" class="input" type="search" name="q" value="{{ f.q }}" placeholder="الاسم أو اسم الدخول أو الكود…"></div>
+  <div class="field"><label for="f-dept">الإدارة</label><select id="f-dept" class="input" name="dept" onchange="this.form.requestSubmit()"><option value="">كل الإدارات</option>
     {% for d in departments %}<option value="{{ d.pk }}" {% if f.dept == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.full_name }}</option>{% endfor %}</select></div>
-  <div class="field"><label>الوظيفة</label><select class="input" name="role" onchange="this.form.requestSubmit()"><option value="">كل الوظايف</option>
+  <div class="field"><label for="f-role">الوظيفة</label><select id="f-role" class="input" name="role" onchange="this.form.requestSubmit()"><option value="">كل الوظايف</option>
     {% for code, name in roles %}<option value="{{ code }}" {% if f.role == code %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
-  <div class="field"><label>الفرع</label><select class="input" name="branch" onchange="this.form.requestSubmit()"><option value="">كل الفروع</option>
+  <div class="field"><label for="f-branch">الفرع</label><select id="f-branch" class="input" name="branch" onchange="this.form.requestSubmit()"><option value="">كل الفروع</option>
     {% for b in branches %}<option value="{{ b.pk }}" {% if f.branch == b.pk|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>
-  <div class="field"><label>الحساب</label><select class="input" name="status" onchange="this.form.requestSubmit()"><option value="">الكل</option>
+  <div class="field"><label for="f-status">الحساب</label><select id="f-status" class="input" name="status" onchange="this.form.requestSubmit()"><option value="">الكل</option>
     <option value="active" {% if f.status == "active" %}selected{% endif %}>نشط</option>
     <option value="off" {% if f.status == "off" %}selected{% endif %}>موقوف</option></select></div>
-  <div class="field"><label>الاتصال</label><select class="input" name="online" onchange="this.form.requestSubmit()"><option value="">الكل</option>
+  <div class="field"><label for="f-online">الاتصال</label><select id="f-online" class="input" name="online" onchange="this.form.requestSubmit()"><option value="">الكل</option>
     <option value="1" {% if f.online == "1" %}selected{% endif %}>متصل دلوقتي</option></select></div>
   <div class="acts"><button class="btn">عرض</button>{% if filtered %}<a class="btn ghost" href="{% url 'users' %}">مسح</a>{% endif %}</div>
 </form>
@@ -41,11 +41,11 @@
       {% if p.must_change_password and u.is_active %}<span class="badge g-mid" title="لسه داخل بكلمة السر المؤقتة">مؤقتة</span>{% endif %}
     </div>
     <div class="presence{% if r.online %} on{% endif %}">
-      {% if r.online %}<span class="dot-on"></span> متصل دلوقتي{% if p.activity %} — <b>{{ p.activity }}</b>{% endif %}
+      {% if r.online %}<span class="dot-on"></span> متصل دلوقتي{% if p.activity %} · <b>{{ p.activity }}</b>{% endif %}
       {% elif p.last_seen %}<span class="dot-off"></span> آخر ظهور من {{ p.last_seen|timesince }}{% if p.activity %} <span class="muted">({{ p.activity }})</span>{% endif %}
       {% else %}<span class="dot-off"></span> مش متصل{% endif %}
     </div>
-    <div class="chips" style="margin-top:0">
+    <div class="chips mt-0">
       {% if p.employee_code %}<span class="chip">كود <bdi>{{ p.employee_code }}</bdi></span>{% endif %}
       <span class="chip role-{{ r.role|default:'none' }}">{% if r.role %}{{ r.role|role_label }}{% else %}بدون وظيفة{% endif %}</span>{% if r.dept %}<span class="chip">{{ r.dept }}</span>{% endif %}{% if r.mcp %}<span class="chip" title="يقدر يربط Claude">🤖 MCP</span>{% endif %}
       {% if r.custom %}<span class="chip" title="صلاحيات متعدّلة عن الدور">✅ صلاحيات مخصصة</span>{% endif %}
@@ -57,7 +57,7 @@
         <button class="btn sm {% if u.is_active %}ghost warn{% else %}ghost{% endif %}">{% if u.is_active %}إيقاف{% else %}تفعيل{% endif %}</button></form>{% else %}<span>(انت)</span>{% endif %}</div>
   </div>
   {% endwith %}{% empty %}
-  <div class="card empty"><h3>مفيش مستخدمين{% if filtered %} بالفلتر ده{% endif %}</h3></div>
+  <div class="card empty"><h2>مفيش مستخدمين{% if filtered %} بالفلتر ده{% endif %}</h2></div>
   {% endfor %}
 </div>
 <script>

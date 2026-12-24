@@ -1,7 +1,7 @@
 {% comment %}«الخطة المقترحة للأسبوع» on the visit plan (plan_week.py): each proposed visit may be unticked, moved to another day or
 given to another supervisor before it is added.{% endcomment %}
 <details class="card fold plan-add" id="plan-week">
-  <summary class="fold-head"><span class="card-title">✨ خطة مقترحة للأسبوع <span class="muted" style="font-weight:600"><bdi class="num">{{ proposed|length }}</bdi> زيارة</span></span></summary>
+  <summary class="fold-head"><span class="card-title">خطة مقترحة للأسبوع <span class="muted" style="font-weight:600"><bdi class="num">{{ proposed|length }}</bdi> زيارة</span></span></summary>
   <form method="post" class="fold-body">{% csrf_token %}<input type="hidden" name="week" value="{{ start|date:'Y-m-d' }}"><input type="hidden" name="kind" value="suggested">
     <p class="muted" style="margin:0 0 8px">معمولة من «الفروع اللي محتاجة زيارة»: الأحوج الأول. شيل العلامة من اللي مش عايزه، وغيّر اليوم أو المشرف، وبعدين ضيفها. مفيش حاجة بتتحط في الخطة قبل ما تدوس.</p>
     {% for r in proposed %}{% with n=forloop.counter0 %}

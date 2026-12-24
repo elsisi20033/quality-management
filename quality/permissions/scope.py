@@ -21,7 +21,7 @@ def own_branches(user, qs=None):
 
 def allowed_branches(user, qs=None):
     """Branches the user may see: their own, plus those of everyone in the jobs under theirs in the chart."""
-    from ..models import Branch, Profile
+    from ..models import Branch
 
     qs = Branch.objects.all() if qs is None else qs
     if not user.is_authenticated or role_of(user) is None:
@@ -31,16 +31,20 @@ def allowed_branches(user, qs=None):
     profile = getattr(user, "profile", None)
     if profile and profile.all_branches:
         return qs
-    below = descendants(role_of(user))
-    if not below:
+    if not descendants(role_of(user)):
         return own_branches(user, qs)
-    team = list(Profile.objects.filter(role__in=below, user__is_active=True).select_related("user"))
-    if any(p.all_branches or "view_all" in caps_of(p.user) for p in team):
-        return qs
     pks = set(profile.branches.values_list("pk", flat=True)) if profile else set()
-    for p in team:
-        pks.update(p.branches.values_list("pk", flat=True))
-    return qs.filter(pk__in=pks)
+    return qs.filter(pk__in=pks | set(team_branches(role_of(user)).values_list("pk", flat=True)))
+
+
+def team_branches(role):
+    """The branches of everyone in the jobs under the job `role` in the chart."""
+    from ..models import Branch, Profile
+
+    team = list(Profile.objects.filter(role__in=descendants(role), user__is_active=True).select_related("user"))
+    if any(p.all_branches or "view_all" in caps_of(p.user) for p in team):
+        return Branch.objects.all()
+    return Branch.objects.filter(profiles__in=team).distinct()
 
 
 def visit_authors(user):
@@ -91,14 +95,19 @@ def scope_reports(user, qs):
 UNAPPROVED = ("pending", "returned")
 
 
-def sees_unapproved(user):
-    """May see reports before their approval (and their rejections): «التقارير قبل الاعتماد», and whoever may
-    approve a report seen by branch (so they can see what waits on them). Everyone else only sees a report once
-    it's approved."""
+def unapproved_hidden(user):
+    """The report types whose reports this user doesn't see before their approval (or after they are sent back):
+    none for «التقارير قبل الاعتماد»; else every type seen by branch that they can't approve themselves (so they can
+    see what waits on them). This is the `hide` of the dashboards."""
     if role_of(user) == "admin" or can(user, "pending.view"):
-        return True
+        return frozenset()
     chain = set(chain_kinds())
-    return any(can(user, report_cap(k, "approve")) for k in _report_keys() if k not in chain)
+    return frozenset(k for k in _report_keys() if k not in chain and not can(user, report_cap(k, "approve")))
+
+
+def sees_unapproved(user, kind):
+    """May see reports of this type before their approval (see unapproved_hidden)."""
+    return kind not in unapproved_hidden(user)
 
 
 def unapproved_q(prefix=""):
@@ -109,8 +118,10 @@ def unapproved_q(prefix=""):
 
 
 def hide_unapproved(user, qs, prefix=""):
-    """`qs` without the reports `user` may not see yet (see sees_unapproved)."""
-    return qs if sees_unapproved(user) else qs.exclude(unapproved_q(prefix))
+    """`qs` without the reports `user` may not see yet (see unapproved_hidden)."""
+    from django.db.models import Q
+    hidden = unapproved_hidden(user)
+    return qs.exclude(Q(**{f"{prefix}status__in": UNAPPROVED, f"{prefix}kind__in": hidden})) if hidden else qs
 
 
 def sees_visits(user):

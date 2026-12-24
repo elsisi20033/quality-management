@@ -1,15 +1,15 @@
 {% extends "quality/base.html" %}
 {% load quality_tags %}
-{% block title %}الهيكل التنظيمي — إدارة الجودة{% endblock %}
+{% block title %}الهيكل التنظيمي | إدارة الجودة{% endblock %}
 {% block content %}
 <div class="page-head">
   <div><h1>الهيكل التنظيمي</h1><p>كل وظيفة تحت اللي بتتبعه. المدير بيشوف فروع اللي تحته، وتنبيهاتهم بتوصله.</p></div>
   <div class="acts">{% if perm.jobs.edit %}<a class="btn" href="{% url 'job_new' %}">+ وظيفة جديدة</a>{% endif %} {% if perm.users.view %}<a class="btn ghost" href="{% url 'users' %}">المستخدمين</a>{% endif %}</div>
 </div>
 
-<div class="card" style="margin-bottom:14px">
-  <div class="card-title">🏢 الإدارات <span class="chip num">{{ departments|length }}</span>
-    {% if perm.jobs.edit %}<a class="btn ghost sm" style="margin-inline-start:auto" href="{% url 'department_new' %}">+ إدارة جديدة</a>{% endif %}</div>
+<div class="card mb-14">
+  <div class="card-title">الإدارات <span class="chip num">{{ departments|length }}</span>
+    {% if perm.jobs.edit %}<a class="btn ghost sm push" href="{% url 'department_new' %}">+ إدارة جديدة</a>{% endif %}</div>
   <div class="grid g2">
     {% for d in departments %}
     <div class="card" style="{% if shown and shown.pk == d.dept.pk %}border-color:var(--brand);{% endif %}{% if not d.dept.active %}opacity:.6{% endif %}">
@@ -17,19 +17,19 @@
       {% if d.dept.parent %}<span class="chip">تحت {{ d.dept.parent.name }}</span>{% endif %}{% if d.dept.cost_only %}<span class="chip">💰 بند تكلفة</span>{% endif %}
       {% if not d.dept.active %}<span class="chip">متوقفة</span>{% endif %}
       {% if perm.jobs.view %}<a class="btn ghost sm" style="float:left" href="{% url 'department_edit' d.dept.pk %}">تعديل</a>{% endif %}
-      {% if perm.departments.view and d.dept.active %}<a class="btn ghost sm" style="float:left" href="{% url 'department_board' d.dept.pk %}">📊 اللوحة</a>{% endif %}
+      {% if perm.departments.view and d.dept.active %}<a class="btn ghost sm" style="float:left" href="{% url 'department_board' d.dept.pk %}">اللوحة</a>{% endif %}
       {% if d.dept.help %}<div class="muted">{{ d.dept.help }}</div>{% endif %}
-      {% if d.dept.cost_only %}<div class="muted" style="margin-top:6px">مش إدارة: بيتحسب عليها تكلفة الشكاوى بس، ومفيش وظايف ولا بنود بتروح لها.</div>
-      {% else %}<div class="muted" style="margin-top:6px"><bdi>{{ d.jobs|length }}</bdi> وظيفة · <bdi>{{ d.people }}</bdi> شخص</div>
-      {% for h in d.heads %}<div style="margin-top:4px">👤 مدير الإدارة: <b>{{ h.role.name }}</b>{% if h.people %} ({% for m in h.people %}{{ m.u.first_name|default:m.u.username }}{% if not forloop.last %}، {% endif %}{% endfor %}){% endif %}</div>{% endfor %}
+      {% if d.dept.cost_only %}<div class="muted mt-6">مش إدارة: بيتحسب عليها تكلفة الشكاوى بس، ومفيش وظايف ولا بنود بتروح لها.</div>
+      {% else %}<div class="muted mt-6"><bdi>{{ d.jobs|length }}</bdi> وظيفة · <bdi>{{ d.people }}</bdi> شخص</div>
+      {% for h in d.heads %}<div class="mt-4">👤 مدير الإدارة: <b>{{ h.role.name }}</b>{% if h.people %} ({% for m in h.people %}{{ m.u.first_name|default:m.u.username }}{% if not forloop.last %}، {% endif %}{% endfor %}){% endif %}</div>{% endfor %}
       <div class="org-caps">{% for j in d.jobs %}<span class="cap">{{ j.name }}</span>{% empty %}<span class="muted">مفيش وظايف فيها لسه</span>{% endfor %}</div>{% endif %}
     </div>
-    {% empty %}<p class="muted" style="margin:0">مفيش إدارات لسه.</p>{% endfor %}
+    {% empty %}<p class="muted m-0">مفيش إدارات لسه.</p>{% endfor %}
   </div>
-  <p class="muted" style="margin:10px 0 0">كل وظيفة بتتحط في إدارتها من صفحة الوظيفة. مدير الإدارة هو الوظيفة اللي فوق باقي وظايفها في الهيكل، وبيشوف كل اللي تحته في «فريقي». اللي من غير إدارة (زي مدير النظام) فوق كل الإدارات. اضغط على اسم الإدارة تشوف وظايفها بس.</p>
+  <p class="muted m-0 mt-10">كل وظيفة بتتحط في إدارتها من صفحة الوظيفة. مدير الإدارة هو الوظيفة اللي فوق باقي وظايفها في الهيكل، وبيشوف كل اللي تحته في «فريقي». اللي من غير إدارة (زي مدير النظام) فوق كل الإدارات. اضغط على اسم الإدارة تشوف وظايفها بس.</p>
 </div>
 
-{% if shown %}<p style="margin:0 0 8px">بتشوف وظايف إدارة <b>{{ shown }}</b> بس · <a href="{% url 'org' %}">الهيكل كله</a></p>{% endif %}
+{% if shown %}<p class="m-0 mb-8">بتشوف وظايف إدارة <b>{{ shown }}</b> بس · <a href="{% url 'org' %}">الهيكل كله</a></p>{% endif %}
 <div class="card org">
   {% for n in tree %}
   <div class="org-node" style="--d:{{ n.depth }}">
@@ -43,11 +43,11 @@
     {% if n.role.help %}<div class="muted org-help">{{ n.role.help }}</div>{% endif %}
     <div class="org-caps">{% if n.role.code == "admin" %}<span class="cap">كل الصلاحيات</span>{% else %}{% for c in n.caps %}<span class="cap">{{ c }}</span>{% empty %}<span class="muted">عرض بس</span>{% endfor %}{% endif %}</div>
     {% if n.people %}<div class="org-people">
-      {% for m in n.people %}<a class="person{% if m.online %} on{% endif %}" {% if perm.users.view %}href="{% url 'user_edit' m.u.pk %}"{% endif %} title="{% if m.online %}متصل — {{ m.activity }}{% else %}مش متصل{% endif %}">
-        <span class="{% if m.online %}dot-on{% else %}dot-off{% endif %}"></span>{{ m.u.first_name|default:m.u.username }}</a>{% endfor %}
+      {% for m in n.people %}{% if perm.users.view %}<a class="person{% if m.online %} on{% endif %}" href="{% url 'user_edit' m.u.pk %}" title="{% if m.online %}متصل: {{ m.activity }}{% else %}مش متصل{% endif %}">
+        <span class="{% if m.online %}dot-on{% else %}dot-off{% endif %}"></span>{{ m.u.first_name|default:m.u.username }}</a>{% else %}<a class="person">{{ m.u.first_name|default:m.u.username }}</a>{% endif %}{% endfor %}
     </div>{% endif %}
   </div>
   {% endfor %}
 </div>
-<p class="muted" style="margin-top:10px">🟢 متصل دلوقتي · اضغط على اسم الوظيفة تعدّل اسمها وصلاحياتها ومكانها، أو على الشخص تفتح صفحته.</p>
+<p class="muted mt-10">🟢 متصل دلوقتي · اضغط على اسم الوظيفة تعدّل اسمها وصلاحياتها ومكانها، أو على الشخص تفتح صفحته.</p>
 {% endblock %}

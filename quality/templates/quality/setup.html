@@ -1,18 +1,18 @@
 {% extends "quality/base.html" %}
 {% load alert_tags quality_tags %}
-{% block title %}الفروع والبنود — إدارة الجودة{% endblock %}
+{% block title %}الفروع والبنود | إدارة الجودة{% endblock %}
 {% block content %}
 <div class="page-head">
   <div><h1>الفروع والبنود</h1><p>كل فرع له نوع، وكل بند بيتربط بالأنواع اللي يخصها بدرجته في كل نوع</p></div>
 </div>
 {% include "quality/_report_tabs.html" with base="" add_tab=True %}
-{% if perm.rtypes.edit %}<details class="card fold" id="rtype-new"{% if adding %} open{% endif %} style="margin-bottom:14px">
+{% if perm.rtypes.edit %}<details class="card fold mb-14" id="rtype-new"{% if adding %} open{% endif %}>
   <summary class="fold-head"><span class="card-title">＋ تقرير جديد</span>
     <span class="muted fold-hint">نوع تقرير جديد جنب الجودة والصيانة والزيارات: بالدرجات أو تشيك ليست</span><span class="chev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></span></summary>
   {% include "quality/_rtype_form.html" with t=None %}
 </details>{% endif %}
-{% if perm.rtypes.edit and tab_types|length > 1 and not adding %}<details class="card fold" id="rtype-order" style="margin-bottom:14px">
-  <summary class="fold-head"><span class="card-title">↕️ ترتيب التقارير</span>
+{% if perm.rtypes.edit and tab_types|length > 1 and not adding %}<details class="card fold mb-14" id="rtype-order">
+  <summary class="fold-head"><span class="card-title">ترتيب التقارير</span>
     <span class="muted fold-hint">اسحب التقرير أو استخدم الأسهم: الترتيب ده هو اللي بيظهر في كل الصفحات</span><span class="chev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></span></summary>
   <form method="post" class="fold-body">{% csrf_token %}<input type="hidden" name="report" value="{{ report }}"><input type="hidden" name="kind" value="rtype_order">
     <ol class="rt-order" data-rt-order>
@@ -27,13 +27,13 @@
 </details>
 <script src="{% asset 'order-list.js' %}"></script>{% endif %}
 {% if not adding and perm.rtypes.view %}
-<details class="card fold" id="rtype" style="margin-bottom:14px">
-  <summary class="fold-head"><span class="card-title">⚙️ إعدادات «{{ rt.name }}»</span>
+<details class="card fold mb-14" id="rtype">
+  <summary class="fold-head"><span class="card-title">إعدادات «{{ rt.name }}»</span>
     <span class="muted fold-hint">{% if rt.checklist %}تشيك ليست{% else %}بالدرجات{% endif %} · {% for v, l in rt_periods %}{% if v == rt.period %}{{ l }}{% endif %}{% endfor %}{% if not rt.active %} · <b>موقوف</b>{% endif %}</span><span class="chev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></span></summary>
   {% include "quality/_rtype_form.html" with t=rt %}
 </details>
 {% endif %}
-{% if report == "maintenance" %}<div class="note-box" style="margin-bottom:14px">🛠 بنود <b>تقرير الصيانة الأسبوعي</b>: منفصلة عن بنود الجودة، وليها درجاتها لكل نوع. التقرير بيتعمل مرة واحدة لكل فرع في الأسبوع (من السبت للجمعة).</div>{% elif report == "visit" %}<div class="note-box" style="margin-bottom:14px">🏬 بنود <b>زيارات الفروع</b>: لمديري الفروع والتشغيل (أو اللي بينوب عنهم)، مالهاش علاقة بالجودة. كل بند بيتقيّم من 3 (3 ممتاز، 2 مقبول، 1 ضعيف)، والدرجة اللي هنا هي وزن البند في النسبة. كل شخص له زيارة واحدة للفرع في اليوم.</div>{% elif rt.checklist %}<div class="note-box" style="margin-bottom:14px">☑️ بنود <b>{{ rt.name }}</b> (تشيك ليست): كل بند بيتعلّم «تم» أو «لم يتم» من غير درجات. علّم ✓ تحت أنواع الفروع اللي البند بيظهر فيها.</div>{% elif report != "quality" %}<div class="note-box" style="margin-bottom:14px">{{ rt.icon }} بنود <b>{{ rt.name }}</b>: منفصلة عن باقي التقارير، وليها درجاتها لكل نوع فرع.</div>{% endif %}
+{% if report == "maintenance" %}<div class="note-box mb-14">🛠 بنود <b>تقرير الصيانة الأسبوعي</b>: منفصلة عن بنود الجودة، وليها درجاتها لكل نوع. التقرير بيتعمل مرة واحدة لكل فرع في الأسبوع (من السبت للجمعة).</div>{% elif report == "visit" %}<div class="note-box mb-14">🏬 بنود <b>زيارات الفروع</b>: لمديري الفروع والتشغيل (أو اللي بينوب عنهم)، مالهاش علاقة بالجودة. كل بند بيتقيّم من 3 (3 ممتاز، 2 مقبول، 1 ضعيف)، والدرجة اللي هنا هي وزن البند في النسبة. كل شخص له زيارة واحدة للفرع في اليوم.</div>{% elif rt.checklist %}<div class="note-box mb-14">☑️ بنود <b>{{ rt.name }}</b> (تشيك ليست): كل بند بيتعلّم «تم» أو «لم يتم» من غير درجات. علّم ✓ تحت أنواع الفروع اللي البند بيظهر فيها.</div>{% elif report != "quality" %}<div class="note-box mb-14">{{ rt.icon }} بنود <b>{{ rt.name }}</b>: منفصلة عن باقي التقارير، وليها درجاتها لكل نوع فرع.</div>{% endif %}
 
 {% if perm.items.view %}
 <div class="grid g4">
@@ -44,8 +44,8 @@
   {% endfor %}
 </div>
 
-{% if not rt.checklist %}<details class="card fold" id="scales" data-fold style="margin-top:14px">
-  <summary class="fold-head"><span class="card-title">⭐ طرق التقييم <span class="badge g-good num">{{ scales|length }}</span></span>
+{% if not rt.checklist %}<details class="card fold mt-14" id="scales" data-fold>
+  <summary class="fold-head"><span class="card-title">طرق التقييم <span class="badge g-good num">{{ scales|length }}</span></span>
     <span class="muted fold-hint">الافتراضية لـ{{ report_label }}: <b>{{ default_scale.name }}</b> · كل بند ممكن ياخد طريقة خاصة بيه</span><span class="chev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></span></summary>
   <div class="fold-body">
   <div class="hint">كل طريقة تقييم هي شوية اختيارات، كل اختيار ليه <b>رقم</b> (من 0 لـ 9) و<b>اسم</b>. أعلى رقم بياخد درجة البند كاملة، والباقي بالنسبة
@@ -53,8 +53,8 @@
     التعديل بيتطبق على التقييمات الجديدة بس، والقديمة بتفضل زي ما اتسجلت.</div>
 
   <form method="post" class="scale-default">{% csrf_token %}<input type="hidden" name="report" value="{{ report }}"><input type="hidden" name="kind" value="scale_default">
-    <label>الطريقة الافتراضية لبنود {{ report_label }}</label>
-    <select class="input sm" name="scale">{% for sc in scales %}<option value="{{ sc.pk }}" {% if sc.pk == default_scale.pk %}selected{% endif %}>{{ sc.name }}</option>{% endfor %}</select>
+    <label for="f-scale">الطريقة الافتراضية لبنود {{ report_label }}</label>
+    <select id="f-scale" class="input sm" name="scale">{% for sc in scales %}<option value="{{ sc.pk }}" {% if sc.pk == default_scale.pk %}selected{% endif %}>{{ sc.name }}</option>{% endfor %}</select>
     {% if perm.items.edit %}<button class="btn sm">حفظ</button>{% endif %}
   </form>
 
@@ -101,48 +101,48 @@
   </div>
 </details>{% endif %}
 
-{% if perm.items.edit %}<details class="card fold" id="add-item" data-fold style="margin-top:14px">
-  <summary class="fold-head"><span class="card-title">➕ إضافة بند {% if report == "maintenance" %}صيانة {% elif report == "visit" %}زيارة {% elif report != "quality" %}«{{ rt.name }}» {% endif %}واحد</span>
+{% if perm.items.edit %}<details class="card fold mt-14" id="add-item" data-fold>
+  <summary class="fold-head"><span class="card-title">إضافة بند {% if report == "maintenance" %}صيانة {% elif report == "visit" %}زيارة {% elif report != "quality" %}«{{ rt.name }}» {% endif %}واحد</span>
     <span class="muted fold-hint">{% if rt.checklist %}البند وقسمه وأنواع الفروع اللي يظهر فيها{% else %}البند وقسمه وطريقة تقييمه ودرجته في كل نوع{% endif %}</span><span class="chev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></span></summary>
   <form method="post" class="fold-body add-item">{% csrf_token %}<input type="hidden" name="report" value="{{ report }}"><input type="hidden" name="kind" value="item_add">
-    <div class="field"><label>نص البند</label><textarea class="input" name="name" rows="2" maxlength="500" required placeholder="هل الثلاجة نضيفة ومفيهاش ثلج متراكم؟"></textarea></div>
+    <div class="field"><label for="f-name">نص البند</label><textarea id="f-name" class="input" name="name" rows="2" maxlength="500" required placeholder="هل الثلاجة نضيفة ومفيهاش ثلج متراكم؟"></textarea></div>
     <div class="grid g3">
-      <div class="field"><label>القسم</label><input class="input" name="section" list="sectionsList" maxlength="150" placeholder="سلامة الغذاء"></div>
-      <div class="field"><label>اسم مختصر (للتقارير)</label><input class="input" name="short" maxlength="120"></div>
-      {% if not rt.checklist %}<div class="field"><label>طريقة التقييم</label>
-        <select class="input" name="scale"><option value="">الافتراضية ({{ default_scale.name }})</option>
+      <div class="field"><label for="f-section">القسم</label><input id="f-section" class="input" name="section" list="sectionsList" maxlength="150" placeholder="سلامة الغذاء"></div>
+      <div class="field"><label for="f-short">اسم مختصر (للتقارير)</label><input id="f-short" class="input" name="short" maxlength="120"></div>
+      {% if not rt.checklist %}<div class="field"><label for="f-scale-2">طريقة التقييم</label>
+        <select id="f-scale-2" class="input" name="scale"><option value="">الافتراضية ({{ default_scale.name }})</option>
           {% for sc in scales %}<option value="{{ sc.pk }}">{{ sc.name }}</option>{% endfor %}</select></div>{% endif %}
     </div>
-    {% if rt.checklist %}<div class="field"><label>البند بيظهر في</label>
-      <div class="add-scores">{% for t, label in types %}<label><span>{{ label }}</span><input class="mx-chk" type="checkbox" name="score_{{ t }}" value="1" checked></label>{% endfor %}</div></div>
-    {% else %}<div class="field"><label>الدرجة في كل نوع (فاضية = البند مش بيظهر في النوع ده)</label>
-      <div class="add-scores">{% for t, label in types %}<label><span>{{ label }}</span><input class="input sm num" name="score_{{ t }}" inputmode="decimal" placeholder="—"></label>{% endfor %}</div></div>{% endif %}
+    {% if rt.checklist %}<div class="field"><span class="lbl-t">البند بيظهر في</span>
+      <div class="add-scores" role="group" aria-label="البند بيظهر في">{% for t, label in types %}<label><span>{{ label }}</span><input class="mx-chk" type="checkbox" name="score_{{ t }}" value="1" checked></label>{% endfor %}</div></div>
+    {% else %}<div class="field"><span class="lbl-t">الدرجة في كل نوع (فاضية = البند مش بيظهر في النوع ده)</span>
+      <div class="add-scores" role="group" aria-label="الدرجة في كل نوع (فاضية = البند مش بيظهر في النوع ده)">{% for t, label in types %}<label><span>{{ label }}</span><input class="input sm num" name="score_{{ t }}" inputmode="decimal" placeholder="-"></label>{% endfor %}</div></div>{% endif %}
     <button class="btn">إضافة البند</button>
   </form>
 </details>
 
-<details class="card fold" id="paste" data-fold style="margin-top:14px">
-  <summary class="fold-head"><span class="card-title">📋 إضافة بنود {% if report == "maintenance" %}صيانة {% elif report == "visit" %}زيارة {% elif report != "quality" %}«{{ rt.name }}» {% endif %}من الإكسيل</span>
+<details class="card fold mt-14" id="paste" data-fold>
+  <summary class="fold-head"><span class="card-title">إضافة بنود {% if report == "maintenance" %}صيانة {% elif report == "visit" %}زيارة {% elif report != "quality" %}«{{ rt.name }}» {% endif %}من الإكسيل</span>
     <span class="muted fold-hint">لصق بنود لنوع معيّن</span><span class="chev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></span></summary>
   <div class="fold-body">
   <div class="hint">{% if rt.checklist %}انسخ من الإكسيل الأعمدة: <code>البند</code> <code>القسم</code> والزقهم هنا (من غير درجات).{% else %}انسخ من الإكسيل الأعمدة: <code>البند</code> <code>الدرجة</code> <code>القسم</code> (أو <code>البند</code> <code>القسم</code> <code>الدرجة</code>) والزقهم هنا.{% endif %}
     أي بند <b>بنفس الاسم والقسم</b> موجود قبل كده هيتربط بالنوع ده ويبقى <b>مشترك</b> من غير ما يتكرر.</div>
   <form method="post">{% csrf_token %}<input type="hidden" name="report" value="{{ report }}"><input type="hidden" name="kind" value="items">
-    <div class="field" style="max-width:260px;margin-bottom:10px"><label>البنود دي تخص</label>
-      <select class="input" name="type" required>
+    <div class="field" style="max-width:260px;margin-bottom:10px"><label for="f-type">البنود دي تخص</label>
+      <select id="f-type" class="input" name="type" required>
         <option value="">اختار النوع…</option>
         {% for t, label in types %}<option value="{{ t }}">{{ label }}</option>{% endfor %}
       </select></div>
     <textarea class="input" name="text" rows="6" placeholder="هل يتم تخزين المنتجات طبقا لقاعدة FIFO ؟	6	سلامة الغذاء"></textarea>
-    {% if perm.items.delete %}<label class="check" style="margin-top:12px"><input type="checkbox" name="replace"> استبدال بنود النوع ده بالقايمة دي (أي بند مش في القايمة هيتشال من النوع ده بس، والتقييمات القديمة مش هتتأثر)</label>{% endif %}
-    <button class="btn" style="margin-top:12px">إضافة البنود</button>
+    {% if perm.items.delete %}<label class="check mt-12"><input type="checkbox" name="replace"> استبدال بنود النوع ده بالقايمة دي (أي بند مش في القايمة هيتشال من النوع ده بس، والتقييمات القديمة مش هتتأثر)</label>{% endif %}
+    <button class="btn mt-12">إضافة البنود</button>
   </form>
   </div>
 </details>{% endif %}
 
 {% if rows %}
-<details class="card fold" id="matrix" data-fold style="margin-top:14px">
-  <summary class="fold-head"><span class="card-title">🔗 {% if report == "maintenance" %}بنود الصيانة{% elif report == "visit" %}بنود الزيارة{% elif report != "quality" %}بنود «{{ rt.name }}»{% else %}البنود{% endif %} وربطها بالأنواع <span class="badge g-good num">{{ rows|length }} بند</span> <span class="badge g-mid num">{{ shared_count }} مشترك</span></span>
+<details class="card fold mt-14" id="matrix" data-fold>
+  <summary class="fold-head"><span class="card-title">{% if report == "maintenance" %}بنود الصيانة{% elif report == "visit" %}بنود الزيارة{% elif report != "quality" %}بنود «{{ rt.name }}»{% else %}البنود{% endif %} وربطها بالأنواع <span class="badge g-good num">{{ rows|length }} بند</span> <span class="badge g-mid num">{{ shared_count }} مشترك</span></span>
     <span class="muted fold-hint">{% if rt.checklist %}✓ تحت النوع = البند يظهر فيه{% else %}الدرجة تحت النوع = البند يظهر فيه · فاضية = ميظهرش{% endif %} · والاسم المختصر بيظهر في تقارير PDF</span><span class="chev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></span></summary>
   <form method="post" class="fold-body">{% csrf_token %}<input type="hidden" name="report" value="{{ report }}"><input type="hidden" name="kind" value="matrix">
   <div class="mx-filter">
@@ -188,13 +188,13 @@
               {% for d in departments %}<option value="{{ d.pk }}" {% if r.item.department_id == d.pk %}selected{% endif %}>📥 مسؤولية {{ d.name }}</option>{% endfor %}
             </select>{% endif %}
             <span class="it-range" title="بند بقراءة (زي حرارة التلاجة): المشرف يكتب الرقم والتقييم بيطلع لوحده. سيبهم فاضيين لو البند بيتقيّم عادي">🌡 قراءة من
-              <input class="input sm num" name="min_{{ r.item.pk }}" value="{{ r.item.min_value|default_if_none:''|floatformat:'-2' }}" inputmode="decimal" placeholder="—" aria-label="أقل قيمة مسموحة">
-              لـ <input class="input sm num" name="max_{{ r.item.pk }}" value="{{ r.item.max_value|default_if_none:''|floatformat:'-2' }}" inputmode="decimal" placeholder="—" aria-label="أعلى قيمة مسموحة">
+              <input class="input sm num" name="min_{{ r.item.pk }}" value="{{ r.item.min_value|default_if_none:''|floatformat:'-2' }}" inputmode="decimal" placeholder="-" aria-label="أقل قيمة مسموحة">
+              لـ <input class="input sm num" name="max_{{ r.item.pk }}" value="{{ r.item.max_value|default_if_none:''|floatformat:'-2' }}" inputmode="decimal" placeholder="-" aria-label="أعلى قيمة مسموحة">
               <input class="input sm" name="unit_{{ r.item.pk }}" value="{{ r.item.unit }}" maxlength="12" placeholder="°م" aria-label="الوحدة" list="unitsList"></span>
           </div>
           <div class="it-deleted">هيتحذف لما تضغط «حفظ»</div></td>
         {% for t, sc in r.cells %}
-        <td class="c">{% if rt.checklist %}<input class="mx-chk" type="checkbox" name="s_{{ r.item.pk }}_{{ t }}" value="1" {% if sc is not None %}checked{% endif %} aria-label="{{ r.item.name }} في {{ t }}">{% else %}<input class="input sm num mx-in{% if sc is not None %} on{% endif %}" name="s_{{ r.item.pk }}_{{ t }}" value="{% if sc is not None %}{{ sc|floatformat:'-2' }}{% endif %}" inputmode="decimal" placeholder="—" aria-label="درجة {{ r.item.name }} في {{ t }}">{% endif %}</td>
+        <td class="c">{% if rt.checklist %}<input class="mx-chk" type="checkbox" name="s_{{ r.item.pk }}_{{ t }}" value="1" {% if sc is not None %}checked{% endif %} aria-label="{{ r.item.name }} في {{ t }}">{% else %}<input class="input sm num mx-in{% if sc is not None %} on{% endif %}" name="s_{{ r.item.pk }}_{{ t }}" value="{% if sc is not None %}{{ sc|floatformat:'-2' }}{% endif %}" inputmode="decimal" placeholder="-" aria-label="درجة {{ r.item.name }} في {{ t }}">{% endif %}</td>
         {% endfor %}
       </tr>
       {% endfor %}
@@ -210,8 +210,8 @@
 {% endif %}
 {% endif %}
 
-{% if perm.branches.view %}<details class="card fold" id="branches" data-fold style="margin-top:14px">
-  <summary class="fold-head"><span class="card-title">🏬 الفروع <span class="badge g-good num">{{ branches|length }}</span></span>
+{% if perm.branches.view %}<details class="card fold mt-14" id="branches" data-fold>
+  <summary class="fold-head"><span class="card-title">الفروع <span class="badge g-good num">{{ branches|length }}</span></span>
     <span class="muted fold-hint">إضافة وتعديل ومسح الفروع</span><span class="chev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></span></summary>
   <div class="fold-body">
   {% if perm.branches.edit %}<form method="post" class="br-add">{% csrf_token %}<input type="hidden" name="report" value="{{ report }}"><input type="hidden" name="kind" value="branch_add">
@@ -251,8 +251,8 @@
     </div>
     {% endfor %}
   </div>
-  <p class="muted" style="margin:10px 0 0">📍 <b>الموقع</b>: من خرائط جوجل اضغط ضغطة طويلة على الفرع وانسخ الرقمين (أو الصق اللينك)، أو اضغط 📍 وانت واقف في الفرع. الرقم الصغير جنبه نصف القطر بالمتر (اللي جوّاه يعتبر في الفرع). الموقع بيُستخدم في خريطة الفريق وفي التأكد إن التقييم اتعمل في الفرع.</p>
-  <p class="muted" style="margin:10px 0 0">الفرع اللي عليه تقييمات مينفعش يتمسح علشان التقارير القديمة متبوظش، لكن ممكن توقفه فمايظهرش في التقييم الجديد.</p>
+  <p class="muted m-0 mt-10">📍 <b>الموقع</b>: من خرائط جوجل اضغط ضغطة طويلة على الفرع وانسخ الرقمين (أو الصق اللينك)، أو اضغط 📍 وانت واقف في الفرع. الرقم الصغير جنبه نصف القطر بالمتر (اللي جوّاه يعتبر في الفرع). الموقع بيُستخدم في خريطة الفريق وفي التأكد إن التقييم اتعمل في الفرع.</p>
+  <p class="muted m-0 mt-10">الفرع اللي عليه تقييمات مينفعش يتمسح علشان التقارير القديمة متبوظش، لكن ممكن توقفه فمايظهرش في التقييم الجديد.</p>
   {% endif %}
   </div>
 </details>{% endif %}

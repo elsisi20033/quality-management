@@ -13,10 +13,12 @@ import datetime
 import hashlib
 import json
 import secrets
+import urllib.request
 from urllib.parse import urlencode, urlparse
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_not_required
+from django.core.cache import cache
 from django.db import transaction
 from django.http import HttpResponseRedirect, JsonResponse
 from django.shortcuts import render
@@ -26,9 +28,12 @@ from django.views.decorators.http import require_GET, require_POST
 
 from . import brand
 from .models import OAuthClient, OAuthCode, OAuthToken
-from .permissions import allowed_branches, can_mcp, role_of
+from .permissions import allowed_branches, can, can_mcp, role_of
+from .security import client_ip
 
 SCOPE = "quality.read"
+WRITE_SCOPE = "quality.write"   # save_monthly_summary only; asked for and shown on its own on the consent page
+SCOPES = [SCOPE, WRITE_SCOPE]
 CODE_TTL = datetime.timedelta(minutes=10)
 ACCESS_TTL = datetime.timedelta(hours=1)
 REFRESH_TTL = datetime.timedelta(days=30)
@@ -55,6 +60,7 @@ def _json(data, status=200):
 
 
 REGISTER_PER_HOUR = 50   # new Claude connections set up per hour, all users together
+REGISTER_PER_ADDRESS = 10   # and from one address, so one caller can't use them all up
 
 
 def _err(code, desc, status=400):
@@ -78,7 +84,7 @@ def _redirect_ok(uri):
 @require_GET
 def protected_resource(request):
     return _json({"resource": resource_url(), "authorization_servers": [issuer()],
-                  "scopes_supported": [SCOPE], "bearer_methods_supported": ["header"],
+                  "scopes_supported": SCOPES, "bearer_methods_supported": ["header"],
                   "resource_name": brand.app_name()})
 
 
@@ -91,7 +97,7 @@ def authorization_server(request):
         "authorization_endpoint": base + "/oauth/authorize",
         "token_endpoint": base + "/oauth/token",
         "registration_endpoint": base + "/oauth/register",
-        "scopes_supported": [SCOPE],
+        "scopes_supported": SCOPES,
         "response_types_supported": ["code"],
         "grant_types_supported": ["authorization_code", "refresh_token"],
         "code_challenge_methods_supported": ["S256"],
@@ -114,9 +120,14 @@ def register(request):
     if not isinstance(uris, list) or not uris or len(uris) > 5 or not all(
             isinstance(u, str) and len(u) < 500 and _redirect_ok(u) for u in uris):
         return _err("invalid_redirect_uri", "redirect_uris must be https (or http://localhost) URLs")
-    # anyone may register, so: forget registrations that never connected, and cap new ones per hour for the
-    # whole server (not per address: X-Forwarded-For is the caller's to choose)
+    # anyone may register, so: forget registrations that never connected, and cap new ones per hour, for one
+    # address and for the whole server
+    # shortcut: the count per address is kept in each server process, move it to the database if it's ever abused
     now = timezone.now()
+    key = f"oauth-register:{client_ip(request)}:{now:%Y%m%d%H}"
+    cache.add(key, 0, 3600)
+    if cache.incr(key) > REGISTER_PER_ADDRESS:
+        return _err("too_many_requests", "registration limit reached, try again later", 429)
     OAuthClient.objects.filter(client_id__startswith="mcp_", created_at__lt=now - datetime.timedelta(days=1),
                                tokens__isnull=True, oauthcode__isnull=True).delete()
     if OAuthClient.objects.filter(client_id__startswith="mcp_",
@@ -127,7 +138,7 @@ def register(request):
     return _json({
         "client_id": client.client_id, "client_id_issued_at": int(client.created_at.timestamp()),
         "client_name": name, "redirect_uris": uris, "token_endpoint_auth_method": "none",
-        "grant_types": ["authorization_code", "refresh_token"], "response_types": ["code"], "scope": SCOPE,
+        "grant_types": ["authorization_code", "refresh_token"], "response_types": ["code"], "scope": " ".join(SCOPES),
     }, 201)
 
 
@@ -155,14 +166,21 @@ def get_client(client_id):
     return _fetch_cimd(client_id)
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None   # the address was checked; one it sends us to wasn't
+
+
+_open = urllib.request.build_opener(_NoRedirect).open
+
+
 def _fetch_cimd(url, refresh=None):
-    import urllib.request
     u = urlparse(url)
     if u.scheme != "https" or not _cimd_host_ok(u.hostname) or u.port not in (None, 443) or len(url) > 500:
         return None
     try:
         req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "quality-app-oauth"})
-        with urllib.request.urlopen(req, timeout=5) as resp:
+        with _open(req, timeout=5) as resp:
             doc = json.loads(resp.read(65536))
     except Exception:
         return None
@@ -206,20 +224,26 @@ def authorize(request):
         return _back(p["redirect_uri"], error="invalid_target", state=p["state"])
 
     allowed = can_mcp(request.user)
+    # writing is offered only when the app asked for it and the person may do it themselves
+    writes = WRITE_SCOPE in p["scope"].split() and can(request.user, "digest.edit")
     if request.method == "POST":
         if request.POST.get("decision") != "allow" or not allowed:
             return _back(p["redirect_uri"], error="access_denied", state=p["state"])
         code = secrets.token_urlsafe(32)
         OAuthCode.objects.create(
             code_hash=_h(code), client=client, user=request.user, redirect_uri=p["redirect_uri"],
-            code_challenge=p["code_challenge"], scope=SCOPE, resource=resource_url(),
+            code_challenge=p["code_challenge"],
+            scope=" ".join(SCOPES) if writes and request.POST.get("write") == "1" else SCOPE, resource=resource_url(),
             expires_at=timezone.now() + CODE_TTL)
         return _back(p["redirect_uri"], code=code, state=p["state"], iss=issuer())
 
     branches = list(allowed_branches(request.user).values_list("name", flat=True))
+    host = urlparse(p["redirect_uri"]).hostname
     return render(request, "quality/oauth_authorize.html", {
+        # anyone can register an app under any name: only the address it goes back to says it is Claude
+        "is_claude": _cimd_host_ok(host), "on_this_device": host in ("localhost", "127.0.0.1", "::1"), "writes": writes,
         "client": client, "p": p, "allowed": allowed, "branches": branches,
-        "redirect_host": urlparse(p["redirect_uri"]).hostname, "role": role_of(request.user),
+        "redirect_host": host, "role": role_of(request.user),
     })
 
 
@@ -237,7 +261,7 @@ def _issue(token=None, **fields):
             setattr(token, k, v)
         token.save()
     return _json({"access_token": access, "token_type": "Bearer", "expires_in": int(ACCESS_TTL.total_seconds()),
-                  "refresh_token": refresh, "scope": SCOPE})
+                  "refresh_token": refresh, "scope": token.scope or SCOPE})
 
 
 def _pkce_ok(verifier, challenge):

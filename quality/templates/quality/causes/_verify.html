@@ -1,9 +1,9 @@
 {% comment %}«اتنفذ فعلاً؟»: the branch's earlier corrective actions, checked in this visit (causes/verify.py).
 Saved by verify.js, which keeps it on the phone when there is no connection.{% endcomment %}
 {% load quality_tags %}
-<form method="post" action="{% url 'capa_verify' e.pk %}" class="card verify-card" id="verifyForm" data-visit="{{ e.pk }}" data-branch="{{ e.branch }}" data-date="{{ e.date|date:'Y-m-d' }}" style="margin-top:14px">{% csrf_token %}
-  <div class="card-title">🔎 اتنفذ فعلاً؟ <span class="muted" style="font-weight:600">الإجراءات التصحيحية من الزيارات اللي فاتت{% if verify_left %} — لسه <bdi class="num">{{ verify_left }}</bdi>{% endif %}</span></div>
-  <p class="muted" style="margin:0 0 6px">علّم على كل إجراء حسب اللي شفته في الفرع. «متنفذش» بيبلّغ مدير الفرع.</p>
+<form method="post" action="{% url 'capa_verify' e.pk %}" class="card verify-card mt-14" id="verifyForm" data-visit="{{ e.pk }}" data-branch="{{ e.branch }}" data-date="{{ e.date|date:'Y-m-d' }}">{% csrf_token %}
+  <div class="card-title">اتنفذ فعلاً؟ <span class="muted fw-600">الإجراءات التصحيحية من الزيارات اللي فاتت{% if verify_left %}، لسه <bdi class="num">{{ verify_left }}</bdi>{% endif %}</span></div>
+  <p class="muted m-0 mb-6">علّم على كل إجراء حسب اللي شفته في الفرع. «متنفذش» بيبلّغ مدير الفرع.</p>
   {% for a in verify_rows %}
   <div class="verify-row" data-action="{{ a.pk }}">
     <div>
@@ -17,10 +17,10 @@ Saved by verify.js, which keeps it on the phone when there is no connection.{% e
         <label class="chip-chk"><input type="radio" name="verify_{{ a.pk }}" value="not_done" {% if a.verify == "not_done" %}checked{% endif %}> ❌ متنفذش</label>
         <label class="chip-chk"><input type="radio" name="verify_{{ a.pk }}" value="" {% if not a.verify %}checked{% endif %}> لسه</label>
       </div>
-      <input class="input" name="verify_note_{{ a.pk }}" value="{{ a.verify_note }}" maxlength="300" placeholder="ملاحظة (اختياري)" aria-label="ملاحظة على {{ a.line.item_name }}" style="margin-top:6px">
+      <input class="input mt-6" name="verify_note_{{ a.pk }}" value="{{ a.verify_note }}" maxlength="300" placeholder="ملاحظة (اختياري)" aria-label="ملاحظة على {{ a.line.item_name }}">
     </div>
   </div>
   {% endfor %}
-  <div class="acts" style="margin-top:10px"><button class="btn">حفظ</button></div>
+  <div class="acts mt-10"><button class="btn">حفظ</button></div>
 </form>
 <script src="{% asset 'verify.js' %}" defer></script>

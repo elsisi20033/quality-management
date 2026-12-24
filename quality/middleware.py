@@ -2,7 +2,7 @@ import ipaddress
 import time
 
 from django.conf import settings
-from django.http import Http404
+from django.http import Http404, HttpResponse
 
 
 def _from_internet(request):
@@ -27,6 +27,51 @@ class PublicHostGuard:
         request.is_public_host = public
         if request.path.startswith("/admin/") and (public or _from_internet(request)):
             raise Http404
+        return self.get_response(request)
+
+
+class SecureCookies:
+    """The session and CSRF cookies are sent over HTTPS only when they were given over HTTPS. Decided per answer,
+    because the same app is also opened on the internal network over plain http."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        if request.is_secure():
+            for name in (settings.SESSION_COOKIE_NAME, settings.CSRF_COOKIE_NAME):
+                if name in response.cookies:
+                    response.cookies[name]["secure"] = True
+        return response
+
+
+class SmallUntilSignedIn:
+    """Refuses a big upload from someone who isn't signed in, before anything reads it: the pages open to everybody
+    (sign in, an invitation, connecting Claude) only take a few lines. The big limits in settings.py are for photos."""
+
+    MOST = 1024 * 1024
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if not request.user.is_authenticated and int(request.META.get("CONTENT_LENGTH") or 0) > self.MOST:
+            return HttpResponse("الطلب أكبر من المسموح.", status=413, content_type="text/plain; charset=utf-8")
+        return self.get_response(request)
+
+
+class SavedBySamePerson:
+    """What was saved on a phone with no connection is uploaded only by the account that saved it (offline.js sends
+    who that was): after somebody else signs in on that phone it stays there, waiting."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        owner = request.headers.get("X-Saved-By")
+        if owner and request.user.is_authenticated and owner != str(request.user.pk):
+            return HttpResponse("محفوظ من حساب تاني.", status=409, content_type="text/plain; charset=utf-8")
         return self.get_response(request)
 
 

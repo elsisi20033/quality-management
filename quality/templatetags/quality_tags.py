@@ -12,6 +12,14 @@ def get(mapping, key):
 
 
 @register.filter
+def css_text(value):
+    """Text for a quoted string inside <style>: every character that could end the string or the tag is written as
+    its CSS code, so a name someone typed stays a name."""
+    from django.utils.safestring import mark_safe
+    return mark_safe("".join(c if c.isalnum() or c in " ._-–—·:،" else f"\\{ord(c):x} " for c in str(value)))
+
+
+@register.filter
 def grade(pct):
     """good / mid / bad, by the grades in «الإعدادات العامة»."""
     from ..general import grade as grade_of

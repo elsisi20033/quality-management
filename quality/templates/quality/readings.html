@@ -1,12 +1,12 @@
 {% extends "quality/base.html" %}
-{% block title %}القراءات — إدارة الجودة{% endblock %}
+{% block title %}القراءات | إدارة الجودة{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>🌡 القراءات</h1>
+  <div><h1>القراءات</h1>
     <p class="muted">الأرقام اللي المشرفين بيكتبوها (زي حرارة التلاجة والفريزر)، لكل فرع على مدار الوقت، قدام المسموح.</p></div>
 </div>
 {% if not items %}
-<div class="card empty"><h3>مفيش بنود بقراءة لسه</h3>
+<div class="card empty"><h2>مفيش بنود بقراءة لسه</h2>
   <p class="muted">من «الفروع والبنود» حط لأي بند «🌡 قراءة من … لـ …» (مثلاً حرارة التلاجة من 0 لـ 5 °م، أو الفريزر لـ ‎-18)، والمشرف هيكتب الرقم بدل ما يختار تقييم.</p>
   {% if perm.items.edit %}<a class="btn" href="{% url 'setup' %}#matrix">الفروع والبنود</a>{% endif %}</div>
 {% else %}
@@ -16,13 +16,13 @@
   <span class="seg-links">{% for code, label in periods %}<button class="btn sm {% if code != period %}ghost{% endif %}" name="period" value="{{ code }}">{{ label }}</button>{% endfor %}</span>
 </form>
 
-<div class="grid g3" style="margin-top:14px">
+<div class="grid g3 mt-14">
   <div class="stat"><div class="lbl">قراءات</div><div class="val num">{{ total }}</div><div class="sub num">من {{ start|date:"j/n" }} لـ {{ end|date:"j/n" }}</div></div>
-  <div class="stat"><div class="lbl">برّه المسموح</div><div class="val num">{% if out_pct is not None %}{{ out_pct }}%{% else %}—{% endif %}</div><div class="sub num">{{ out }} قراءة</div></div>
+  <div class="stat"><div class="lbl">برّه المسموح</div><div class="val num">{% if out_pct is not None %}{{ out_pct }}%{% else %}-{% endif %}</div><div class="sub num">{{ out }} قراءة</div></div>
   <div class="stat"><div class="lbl">المسموح</div><div class="val num" dir="auto">{{ range }}</div><div class="sub">{{ item.label }}</div></div>
 </div>
 
-{% if not panels %}<div class="card empty" style="margin-top:14px"><p class="muted">مفيش قراءات للبند ده في المدة دي.</p></div>{% endif %}
+{% if not panels %}<div class="card empty mt-14"><p class="muted">مفيش قراءات للبند ده في المدة دي.</p></div>{% endif %}
 <div class="read-grid">
 {% for p in panels %}
 <figure class="card read-panel">
@@ -48,14 +48,14 @@
 </div>
 <p class="muted read-key">المساحة الخضرا = المسموح · <span class="r-key ok">●</span> قراءة في المسموح · <span class="r-key out">◆</span> برّه المسموح (مكتوب رقمها) · دوس على أي نقطة تفتح الزيارة.</p>
 
-{% if rows %}<details class="card" style="margin-top:14px"><summary class="card-title">كل القراءات في جدول <span class="badge num">{{ rows|length }}</span></summary>
+{% if rows %}<details class="card mt-14"><summary class="card-title">كل القراءات في جدول <span class="badge num">{{ rows|length }}</span></summary>
   <div class="table-wrap"><table class="table">
     <thead><tr><th>التاريخ</th><th>الفرع</th><th>القراءة</th><th>المسموح وقتها</th><th></th><th>المشرف</th></tr></thead>
     <tbody>{% for r in rows %}{% with l=r.line %}<tr>
       <td class="num"><a href="{% url 'detail' l.evaluation.pk %}#line-{{ l.pk }}">{{ l.evaluation.date|date:"Y-m-d" }}</a>{% if l.evaluation.night %} 🌙{% endif %}</td>
       <td>{{ l.evaluation.branch }}</td><td class="num" dir="ltr"><b>{{ l.value_label }}</b></td><td class="num" dir="auto">{{ l.range_label }}</td>
       <td>{% if r.ok %}<span class="badge g-good">✓</span>{% else %}<span class="badge g-bad">✗ برّه</span>{% endif %}</td>
-      <td>{% firstof l.evaluation.created_by.first_name l.evaluation.created_by.username "—" %}</td>
+      <td>{% firstof l.evaluation.created_by.first_name l.evaluation.created_by.username "-" %}</td>
     </tr>{% endwith %}{% endfor %}</tbody>
   </table></div>
 </details>{% endif %}

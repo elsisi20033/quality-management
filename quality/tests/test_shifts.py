@@ -313,5 +313,5 @@ class GeoHelpReportsTests(ApprovalSetup):
         # rule it showed (empty) even when the phone gave its location
         from pathlib import Path
         static = Path(__file__).resolve().parent.parent / "static" / "quality"
-        css = "".join((static / name).read_text() for name in ("base.css", "pages.css", "features.css"))
+        css = "".join((static / name).read_text(encoding="utf-8") for name in ("base.css", "pages.css", "features.css"))
         self.assertIn(".geo-help[hidden]{display:none}", css)

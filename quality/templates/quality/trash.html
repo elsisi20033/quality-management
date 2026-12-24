@@ -1,6 +1,6 @@
 {% extends "quality/base.html" %}
 {% load quality_tags %}
-{% block title %}المحذوفات — إدارة الجودة{% endblock %}
+{% block title %}المحذوفات | إدارة الجودة{% endblock %}
 {% block content %}
 <div class="page-head"><div><h1>المحذوفات</h1><p>أي حاجة اتمسحت في البرنامج: التقييمات، الشكاوى، الموردين، المستخدمين، الفروع والإعدادات. تقدر ترجّعها زي ما كانت، أو تمسحها نهائياً.</p></div></div>
 {% if rows or records %}{% if rows %}
@@ -8,7 +8,7 @@
   {% for e, pct in rows %}
   <div class="trash-row">
     <a class="tr-main" href="{% url 'detail' e.pk %}">
-      <b>{% if e.kind == "maintenance" %}<span class="badge maint">🛠 صيانة</span> {% elif e.kind == "visit" %}<span class="badge maint">🏬 زيارة</span> {% elif e.kind != "quality" %}<span class="badge maint">{{ e.rtype.label }}</span> {% endif %}{{ e.branch.name }} — <span class="num" dir="ltr">{{ e.date|date:"Y-m-d" }}</span></b>
+      <b>{% if e.kind == "maintenance" %}<span class="badge maint">🛠 صيانة</span> {% elif e.kind == "visit" %}<span class="badge maint">🏬 زيارة</span> {% elif e.kind != "quality" %}<span class="badge maint">{{ e.rtype.label }}</span> {% endif %}{{ e.branch.name }} · <span class="num" dir="ltr">{{ e.date|date:"Y-m-d" }}</span></b>
       <span class="badge g-{{ pct|grade }} num">{{ pct }}%</span>
       <small class="muted">مسحه <b>{{ e.deleted_by_label|default:"مستخدم محذوف" }}</b> <span class="num" dir="ltr">{{ e.deleted_at|date:"Y-m-d H:i" }}</span>{% if e.created_by %} · أدخله {{ e.created_by.first_name|default:e.created_by.username }}{% endif %}</small>
     </a>
@@ -27,6 +27,6 @@ document.querySelectorAll('form.purge').forEach(f=>f.addEventListener('submit',e
 {% endif %}
 {% if records %}{% include "quality/trash/_records.html" %}{% endif %}
 {% else %}
-<div class="card empty"><div class="ico">🗑</div><h3>مفيش حاجة ممسوحة</h3><p class="muted">أي حاجة تتمسح هتظهر هنا.</p></div>
+<div class="card empty"><div class="ico">🗑</div><h2>مفيش حاجة ممسوحة</h2><p class="muted">أي حاجة تتمسح هتظهر هنا.</p></div>
 {% endif %}
 {% endblock %}

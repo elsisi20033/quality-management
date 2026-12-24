@@ -1,11 +1,11 @@
 {% extends "quality/base.html" %}
 {% load alert_tags quality_tags %}
 {% comment %}«الإعدادات › البلاغات» (claims/setup_page.py).{% endcomment %}
-{% block title %}البلاغات — الإعدادات{% endblock %}
+{% block title %}البلاغات: الإعدادات{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% asset 'settings.css' %}"><link rel="stylesheet" href="{% asset 'claims.css' %}">{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>🛠 البلاغات</h1><p>مين يفتح بلاغ ومين يرد عليه بيتحددوا من صلاحيات <a href="{% url 'org' %}">الوظايف</a>.</p></div>
+  <div><h1>البلاغات</h1><p>مين يفتح بلاغ ومين يرد عليه بيتحددوا من صلاحيات <a href="{% url 'org' %}">الوظايف</a>.</p></div>
   {% if perm.claim.view %}<div class="head-acts"><a class="btn ghost" href="{% url 'claims' %}">البلاغات</a></div>{% endif %}
 </div>
 {% if form.errors or urgencies.total_error_count %}<div class="note-box forced">⚠️ فيه حاجات محتاجة تتصلّح تحت.</div>{% endif %}
@@ -19,7 +19,7 @@
   </section>
   {% endfor %}
   <section class="card set-sec">
-    <div class="card-title">🚦 درجات الاستعجال</div>
+    <div class="card-title">درجات الاستعجال</div>
     {{ urgencies.management_form }}
     {% for u in urgencies %}<div class="clm-urg">{{ u.id }}
       <label class="wide"><span>الاسم</span>{{ u.name }}</label>
@@ -30,7 +30,7 @@
       {% for f in u %}{% for e in f.errors %}<div class="field-err">{{ f.label }}: {{ e }}</div>{% endfor %}{% endfor %}
     </div>{% endfor %}
   </section>
-  <div class="capa-bar"><button class="btn">💾 حفظ الإعدادات</button></div>
+  <div class="capa-bar"><button class="btn">حفظ الإعدادات</button></div>
 </form>
 {% part_alerts "claims" %}
 {% endblock %}

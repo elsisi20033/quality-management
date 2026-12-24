@@ -13,8 +13,8 @@ from .dashboard import PRESETS, _avg, grade, load_visits, period
 from .insights import Targets, mark
 from .models import Branch, Complaint, Department, report_types
 from .owned import branch_levels
-from .permissions import (DEPT_PREFIX, allowed_branches, can, department_jobs, roles, role_of, sees_report,
-                          sees_unapproved)
+from .permissions import (DEPT_PREFIX, allowed_branches, branch_kinds_seen, can, department_jobs, roles, role_of,
+                          unapproved_hidden)
 
 
 def summary(dept, start, end, branches, kinds=None, complaints=None, hide=True):
@@ -31,7 +31,7 @@ def summary(dept, start, end, branches, kinds=None, complaints=None, hide=True):
         reports.append({"t": t, "count": len(visits), "avg": avg, "grade": grade(avg), **mark(avg, Targets(key).get())})
     # the items it answers for in the branches' reports (e.g. delivery in the quality report: quality/owned/):
     # a row of their own next to its reports, and each branch's level on the board
-    owned = branch_levels(dept, branches, start, end, hide)
+    owned = branch_levels(dept, branches, start, end, hide, kinds)
     if owned:
         reports.append({"t": SimpleNamespace(label="📥 بنود مسؤوليتها في تقارير الفروع",
                                              name="بنود مسؤوليتها في تقارير الفروع"),
@@ -53,13 +53,13 @@ def board_page(request, pk):
     if not can(request.user, "departments.view"):
         raise PermissionDenied
     preset, start, end = period(request.GET, timezone.localdate())
-    kinds = [k for k, t in report_types().items() if sees_report(request.user, t)]
+    kinds = branch_kinds_seen(request.user)   # not visits seen by person: the numbers here are by branch
     complaints = None
     if can(request.user, "complaint.view"):
         from .complaints import scoped
         complaints = scoped(request.user)
     data = summary(dept, start, end, allowed_branches(request.user).filter(active=True), kinds, complaints,
-                   hide=not sees_unapproved(request.user))
+                   hide=unapproved_hidden(request.user))
     return render(request, "quality/department_board.html", {
         **data, "preset": preset, "presets": PRESETS.items(), "start": start, "end": end,
         "departments": Department.in_order().filter(active=True),

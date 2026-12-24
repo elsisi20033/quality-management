@@ -1,6 +1,6 @@
 {% comment %}The after-fix photo of an item that was sent before its fix date (inside capa/_item_read.html). Its button
    sends the page's form to its own address (`formaction`).{% endcomment %}
-<div class="field capa-late"><label>ضيف صورة بعد التصحيح</label>
-  <div class="thumbs">{% with pk_s=a.pk|stringformat:"d" %}{% with key="late_"|add:pk_s %}{% include "quality/_photo_picker.html" with name=key max=max_photos %}{% endwith %}{% endwith %}</div>
+<div class="field capa-late"><span class="lbl-t">ضيف صورة بعد التصحيح</span>
+  <div class="thumbs" role="group" aria-label="ضيف صورة بعد التصحيح">{% with pk_s=a.pk|stringformat:"d" %}{% with key="late_"|add:pk_s %}{% include "quality/_photo_picker.html" with name=key max=max_photos %}{% endwith %}{% endwith %}</div>
   <button class="btn" formaction="{% url 'capa_late_photo' e.pk a.pk %}">حفظ الصورة</button>
 </div>

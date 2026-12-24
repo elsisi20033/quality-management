@@ -1,12 +1,12 @@
 {# the report: how many rows, a chart when grouped, then the table (one block per row on a phone) #}
 <section class="card b-result" id="bResult">
   <div class="card-title">النتيجة
-    <span class="muted" style="font-weight:600"><bdi class="num">{{ result.count }}</bdi> صف · من <bdi class="num">{{ spec.start|date:"Y-m-d" }}</bdi> لـ <bdi class="num">{{ spec.end|date:"Y-m-d" }}</bdi></span></div>
+    <span class="muted fw-600"><bdi class="num">{{ result.count }}</bdi> صف · من <bdi class="num">{{ spec.start|date:"Y-m-d" }}</bdi> لـ <bdi class="num">{{ spec.end|date:"Y-m-d" }}</bdi></span></div>
   {% if result.truncated %}<p class="hint">⚠ البيانات أكتر من <bdi class="num">{{ result.count }}</bdi> صف، فالتقرير اتقطع. ضيّق الفترة أو زوّد فلتر.</p>{% endif %}
   {% if not result.count %}
-    <div class="empty"><h3>مفيش بيانات بالاختيارات دي</h3><p class="muted">جرّب فترة أطول أو شيل فلتر.</p></div>
+    <div class="empty"><h2>مفيش بيانات بالاختيارات دي</h2><p class="muted">جرّب فترة أطول أو شيل فلتر.</p></div>
   {% elif not result.headers %}
-    <div class="empty"><h3>اختار عمود واحد على الأقل</h3></div>
+    <div class="empty"><h2>اختار عمود واحد على الأقل</h2></div>
   {% else %}
     {% if result.chart %}
     <p class="muted">📊 الرسم: {{ result.chart_label }}{% if result.chart|length < result.rows|length %} (أول <bdi class="num">{{ result.chart|length }}</bdi>){% endif %}</p>
@@ -19,7 +19,7 @@
     </div>
     {% endif %}
     {% if result.summary %}
-    <div class="chips b-summary" style="margin:0 0 12px">{% for name, cell in result.summary %}<span class="chip">{{ name }}: <b class="num"><bdi>{{ cell.text }}</bdi></b></span>{% endfor %}</div>
+    <div class="chips b-summary m-0 mb-12">{% for name, cell in result.summary %}<span class="chip">{{ name }}: <b class="num"><bdi>{{ cell.text }}</bdi></b></span>{% endfor %}</div>
     {% endif %}
     <div class="g-table-wrap"><table class="table stack b-table">
       <thead><tr>{% for h in result.headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>

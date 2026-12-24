@@ -81,7 +81,8 @@ def settings_page(request):
     here = reverse("complaint_settings") + f"?tab={tab}"
     if request.method == "POST":
         what, action = request.POST.get("what", ""), request.POST.get("action", "")
-        if not can(request.user, "complaint_data.delete" if action == "delete" else "complaint_data.edit"):
+        deletes = action == "delete" and what in ("option", "type", "cause", "resp")   # the rest only saves
+        if not can(request.user, "complaint_data.delete" if deletes else "complaint_data.edit"):
             raise PermissionDenied
         try:
             with transaction.atomic():

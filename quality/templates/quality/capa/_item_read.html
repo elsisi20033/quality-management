@@ -3,32 +3,32 @@
   {% if a.dispute != "open" and not a.superseded %}<dl class="capa-read">
     {% if a.mode == "dept" %}
     <dt>الرد</dt><dd>🏢 المشكلة تبع إدارة تانية</dd>
-    <dt>الإدارة المسؤولة</dt><dd><b>{{ a.picked_dept.name|default:"—" }}</b></dd>
-    <dt>أسباب إنها تخص الإدارة</dt><dd>{{ a.dept_reason|default:"—"|linebreaksbr }}</dd>
+    <dt>الإدارة المسؤولة</dt><dd><b>{{ a.picked_dept.name|default:"-" }}</b></dd>
+    <dt>أسباب إنها تخص الإدارة</dt><dd>{{ a.dept_reason|default:"-"|linebreaksbr }}</dd>
     {% else %}
     {% if a.cause_type %}<dt>نوع السبب</dt><dd>{{ a.cause_type.name }}</dd>{% endif %}
-    <dt>السبب</dt><dd>{{ a.cause|default:"—"|linebreaksbr }}</dd>
+    <dt>السبب</dt><dd>{{ a.cause|default:"-"|linebreaksbr }}</dd>
     {% if a.root_cause %}<dt>السبب الجذري</dt><dd>{{ a.root_cause|linebreaksbr }}</dd>{% endif %}
-    <dt>الإجراء الفوري</dt><dd>{{ a.immediate|default:"—"|linebreaksbr }}</dd>
-    <dt>الإجراء الوقائي</dt><dd>{{ a.preventive|default:"—"|linebreaksbr }}</dd>
-    <dt>المسؤول · موعد التنفيذ</dt><dd>{{ a.owner|default:"—" }} · <span class="num">{{ a.due|date:"Y-m-d"|default:"—" }}</span></dd>
+    <dt>الإجراء الفوري</dt><dd>{{ a.immediate|default:"-"|linebreaksbr }}</dd>
+    <dt>الإجراء الوقائي</dt><dd>{{ a.preventive|default:"-"|linebreaksbr }}</dd>
+    <dt>المسؤول · موعد التنفيذ</dt><dd>{{ a.owner|default:"-" }} · <span class="num">{{ a.due|date:"Y-m-d"|default:"-" }}</span></dd>
     {% endif %}
-    {% if a.dept %}<dt>📥 {{ a.dept.name }}</dt><dd>{% if a.dept_done_at %}{{ a.dept_reply|linebreaksbr }} <span class="muted">— {{ a.dept_by.get_full_name|default:a.dept_by.username|default:"" }} <bdi class="num">{{ a.dept_done_at|date:"Y-m-d" }}</bdi></span>{% else %}<span class="badge g-mid">لسه مستني رد الإدارة</span>{% endif %}</dd>{% endif %}
-    {% if a.mode != "dept" %}<dt>دليل التنفيذ</dt><dd>{% if a.fix_photos %}<div class="thumbs">{% for p in a.fix_photos %}<a href="{{ p.image.url }}" data-lightbox><img src="{{ p.image.url }}" alt="بعد التصحيح" loading="lazy"></a>{% endfor %}</div>{% elif a.photo_owed %}<span class="badge g-mid">الصورة مطلوبة يوم <bdi class="num">{{ a.due|date:"Y-m-d" }}</bdi></span>{% else %}—{% endif %}</dd>{% endif %}
+    {% if a.dept %}<dt>📥 {{ a.dept.name }}</dt><dd>{% if a.dept_done_at %}{{ a.dept_reply|linebreaksbr }} <span class="muted">- {{ a.dept_by.get_full_name|default:a.dept_by.username|default:"" }} <bdi class="num">{{ a.dept_done_at|date:"Y-m-d" }}</bdi></span>{% else %}<span class="badge g-mid">لسه مستني رد الإدارة</span>{% endif %}</dd>{% endif %}
+    {% if a.mode != "dept" %}<dt>دليل التنفيذ</dt><dd>{% if a.fix_photos %}<div class="thumbs">{% for p in a.fix_photos %}<a href="{{ p.image.url }}" data-lightbox><img src="{{ p.image.url }}" alt="بعد التصحيح" loading="lazy"></a>{% endfor %}</div>{% elif a.photo_owed %}<span class="badge g-mid">الصورة مطلوبة يوم <bdi class="num">{{ a.due|date:"Y-m-d" }}</bdi></span>{% else %}-{% endif %}</dd>{% endif %}
   </dl>{% endif %}
   {% if late_photo and a.photo_owed %}{% include "quality/capa/_late_photo.html" %}{% endif %}
   {% if reviewer and a.dispute == "open" %}
   <div class="capa-dispute-review" data-dreview>
-    <label class="chk"><input type="radio" name="dispute_ok_{{ a.pk }}" value="1"> قبول الاعتراض — التقييم يبقى</label>
+    <label class="chk"><input type="radio" name="dispute_ok_{{ a.pk }}" value="1"> قبول الاعتراض: التقييم يبقى</label>
     <select class="input" name="dispute_new_{{ a.pk }}" aria-label="التقييم الجديد">
-      {% for o in r.choices %}<option value="{{ o.value }}" {% if a.dispute_rating == o.value %}selected{% endif %}>{{ o.value }} — {{ o.label }}</option>{% endfor %}
+      {% for o in r.choices %}<option value="{{ o.value }}" {% if a.dispute_rating == o.value %}selected{% endif %}>{{ o.value }}: {{ o.label }}</option>{% endfor %}
     </select>
     <label class="chk"><input type="radio" name="dispute_ok_{{ a.pk }}" value="0"> رفض الاعتراض (البند يرجع لمدير الفرع يكتب إجراء)</label>
     <textarea class="input" name="dispute_reply_{{ a.pk }}" rows="2" placeholder="سبب رفض الاعتراض، مثلاً: الصورة واضحة إن الثلاجة متسخة" hidden></textarea>
   </div>
   {% elif counter and a.dispute == "open" %}
   <div class="capa-review">
-    <label class="chk"><input type="checkbox" name="counter_{{ a.pk }}" value="1" data-bad> ⚖ أرفض الاعتراض — البند متقيّم صح</label>
+    <label class="chk"><input type="checkbox" name="counter_{{ a.pk }}" value="1" data-bad> ⚖ أرفض الاعتراض: البند متقيّم صح</label>
     <textarea class="input" name="counter_why_{{ a.pk }}" rows="2" placeholder="ليه البند سليم، مثلاً: الصورة واضحة إن الثلاجة متسخة" hidden></textarea>
   </div>
   {% elif reviewer and not a.settled or ops and a.dispute != "open" and not a.settled %}

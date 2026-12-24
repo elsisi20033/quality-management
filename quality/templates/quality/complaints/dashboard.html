@@ -1,6 +1,6 @@
 {% extends "quality/base.html" %}
 {% load quality_tags %}
-{% block title %}لوحة الشكاوى — إدارة الجودة{% endblock %}
+{% block title %}لوحة الشكاوى | إدارة الجودة{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% asset 'by-time.css' %}">{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -28,14 +28,14 @@
 <script>document.currentScript.previousElementSibling.classList.toggle('custom', {% if preset == "custom" %}true{% else %}false{% endif %});</script>
 
 {% if not kpi.total %}
-<div class="card empty" style="margin-top:14px">
+<div class="card empty mt-14">
   <div class="ico">💬</div>
-  <h3>مفيش شكاوى في الفترة دي</h3>
+  <h2>مفيش شكاوى في الفترة دي</h2>
   <p class="muted">{% if kpi.prev_total %}الفترة اللي قبلها كان فيها <bdi class="num">{{ kpi.prev_total }}</bdi> شكوى. {% endif %}جرّب فترة أطول أو شيل فلتر الفرع.</p>
 </div>
 {% else %}
 
-<div class="grid g4" style="margin-top:14px">
+<div class="grid g4 mt-14">
   <a class="card stat cmp-stat" href="{% url 'complaints' %}?{{ query }}">
     <div class="lbl">عدد الشكاوى</div><div class="val num">{{ kpi.total }}</div>
     <div class="sub">{% if kpi.change %}{% if kpi.change.same %}زي الفترة اللي فاتت{% else %}<span class="badge {% if kpi.change.worse %}g-bad{% else %}g-good{% endif %}">{% if kpi.change.worse %}▲ زيادة{% else %}▼ أقل{% endif %} <bdi class="num">{{ kpi.change.pct }}%</bdi></span> عن الفترة اللي فاتت (<bdi class="num">{{ kpi.prev_total }}</bdi>){% endif %}{% else %}<bdi class="num">{{ kpi.per_day }}</bdi> في اليوم{% endif %}</div></a>
@@ -48,14 +48,14 @@
     <div class="sub">في الفترة دي</div></div>
 </div>
 
-<div class="card">
+<div class="card mt-14">
   <div class="card-title">المراحل</div>
   <div class="cmp-stages">{% for k, label, n in stages %}<a class="cmp-stage{% if n and k != 'done' %} on{% endif %}" href="{% url 'complaints' %}?{{ query }}&stage={{ k }}"><b class="num">{{ n }}</b><span>{{ label }}</span></a>{% endfor %}</div>
 </div>
 
-<div class="grid g2 dash-cols">
+<div class="grid g2 dash-cols mt-14">
   <section class="card">
-    <div class="card-title">الفروع <span class="muted" style="font-weight:600">الأكتر شكاوى أولاً</span></div>
+    <div class="card-title">الفروع <span class="muted fw-600">الأكتر شكاوى أولاً</span></div>
     <div class="rank">
       {% for r in rows %}
       <a class="rank-row" href="{% url 'complaints' %}?from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}&branch={{ r.branch.pk }}">
@@ -75,7 +75,7 @@
     <div class="cmp-trend" role="img" aria-label="عدد الشكاوى {% if trend.unit == 'week' %}كل أسبوع{% else %}كل شهر{% endif %}">
       {% for b in trend.buckets %}<div class="col" title="{{ b.label }}: {{ b.n }} شكوى"><b class="num">{{ b.n|default:"" }}</b><span style="--h:{{ b.h }}%"></span><small class="num">{{ b.label }}</small></div>{% endfor %}
     </div>
-    <div class="card-title" style="margin-top:16px">طريقة الطلب</div>
+    <div class="card-title mt-16">طريقة الطلب</div>
     {% for r in by_channel %}<div class="sup-reason"><span>{{ r.name }}</span><b class="num">{{ r.n }}</b><div class="bar"><span style="--w:{{ r.width }}%"></span></div></div>{% endfor %}
   </section>
 </div>
@@ -96,11 +96,11 @@
     {% for r in drivers %}<a class="sup-reason" href="{% url 'complaints' %}?{{ query }}&counted=1&driver={{ r.name|urlencode }}"><span>{{ r.name }}{% if r.cost %} <span class="muted">(<bdi class="num">{{ r.cost|floatformat:"-2" }}</bdi>)</span>{% endif %}</span><b class="num">{{ r.n }}</b><div class="bar bad"><span style="--w:{{ r.width }}%"></span></div></a>{% endfor %}</div>{% endif %}
   <div class="card"><div class="card-title">حسب الإدارة</div>
     {% for r in by_dept %}<a class="sup-reason" href="{% url 'complaints' %}?{{ query }}&dept={{ r.name|urlencode }}"><span>{{ r.name }}</span><b class="num">{{ r.n }}</b><div class="bar mid"><span style="--w:{{ r.width }}%"></span></div></a>{% endfor %}
-    {% if by_charge %}<div class="card-title" style="margin-top:16px">التعويض اتحمّل على</div>
+    {% if by_charge %}<div class="card-title mt-16">التعويض اتحمّل على</div>
     {% for r in by_charge %}<div class="sup-reason"><span>{{ r.name }} <span class="muted">(<bdi class="num">{{ r.n }}</bdi>)</span></span><b class="num">{{ r.cost|floatformat:"-2" }}</b><div class="bar {% if r.key == 'branch' %}bad{% else %}mid{% endif %}"><span style="--w:{{ r.width }}%"></span></div></div>{% endfor %}
-    {% if kpi.unverified %}<p class="muted" style="margin:6px 0 0;font-size:13px"><bdi class="num">{{ kpi.unverified }}</bdi> ترضية عميل — شكوى غير مؤكدة (مش محسوبة على الفروع)</p>{% endif %}{% endif %}
-    {% if repeat %}<div class="card-title" style="margin-top:16px">عملاء اشتكوا أكتر من مرة</div>
-    <table class="table"><tbody>{% for r in repeat %}<tr><td><a href="{% url 'complaints' %}?{{ query }}&same={{ r.ref }}">{{ r.name|default:"—" }}</a> <bdi class="num muted" dir="ltr">{{ r.phone }}</bdi></td><td class="num">{{ r.n }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+    {% if kpi.unverified %}<p class="muted m-0 mt-6 fs-13"><bdi class="num">{{ kpi.unverified }}</bdi> ترضية عميل، شكوى غير مؤكدة (مش محسوبة على الفروع)</p>{% endif %}{% endif %}
+    {% if repeat %}<div class="card-title mt-16">عملاء اشتكوا أكتر من مرة</div>
+    <table class="table"><tbody>{% for r in repeat %}<tr><td><a href="{% url 'complaints' %}?{{ query }}&same={{ r.ref }}">{{ r.name|default:"من غير اسم" }}</a> <bdi class="num muted" dir="ltr">{{ r.phone }}</bdi></td><td class="num">{{ r.n }}</td></tr>{% endfor %}</tbody></table>{% endif %}
   </div>
 </div>
 {% endif %}

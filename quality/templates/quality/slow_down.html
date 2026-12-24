@@ -1,10 +1,10 @@
 {% extends "quality/base.html" %}
 {# Shown for a few seconds when pages are opened too fast (auto_use.py); the browser then opens the page by itself. #}
-{% block title %}استنى شوية — إدارة الجودة{% endblock %}
+{% block title %}استنى شوية | إدارة الجودة{% endblock %}
 {% block content %}
 <div class="card empty">
   <div class="ico" aria-hidden="true">⏳</div>
-  <h3>استنى شوية</h3>
+  <h1>استنى شوية</h1>
   <p class="muted">الصفحات اتفتحت بسرعة كبيرة. الصفحة هتفتح لوحدها بعد <bdi>{{ seconds }}</bdi> ثانية، وحسابك شغال عادي.</p>
 </div>
 {% endblock %}

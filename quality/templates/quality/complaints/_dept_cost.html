@@ -1,10 +1,10 @@
 {% comment %}The compensation paid for each responsible department (complaints/list_page.py `_dept_cost_rows`), on the
    complaints dashboard and list. Needs `dept_cost`; `link` = the list's address with the page's filter (each row
    opens that department's complaints).{% endcomment %}
-<div class="card"><div class="card-title">💸 تكلفة التعويض حسب الإدارة</div>
+<div class="card"><div class="card-title">تكلفة التعويض حسب الإدارة</div>
   {% for r in dept_cost %}{% if r.dept %}<a class="sup-reason" href="{{ link }}&dept={{ r.dept|urlencode }}">{% else %}<div class="sup-reason">{% endif %}
     <span>{{ r.name }} <span class="muted">(<bdi class="num">{{ r.n }}</bdi> شكوى · <bdi class="num">{{ r.share }}%</bdi>)</span></span>
     <b><bdi class="num">{{ r.cost|floatformat:"-2" }}</bdi> جنيه</b>
     <div class="bar bad"><span style="--w:{{ r.width }}%"></span></div>{% if r.dept %}</a>{% else %}</div>{% endif %}
-  {% empty %}<p class="muted" style="margin:0">مفيش تعويض اتدفع في الفترة دي.</p>{% endfor %}
+  {% empty %}<p class="muted m-0">مفيش تعويض اتدفع في الفترة دي.</p>{% endfor %}
 </div>

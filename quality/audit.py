@@ -408,6 +408,9 @@ def connect():
 
 # ── the page ───────────────────────────────────────────────────────────────────────────────────────────────────
 
+PER_PAGE = 30   # what a phone can scroll through
+
+
 @require("syslog.view")
 def log_page(request):
     from .models import AuditEntry
@@ -430,7 +433,7 @@ def log_page(request):
             rows = rows.filter(at__date__lte=datetime.date.fromisoformat(until))
     except ValueError:
         pass
-    page = Paginator(rows.select_related("user"), 100).get_page(request.GET.get("page"))
+    page = Paginator(rows.select_related("user"), PER_PAGE).get_page(request.GET.get("page"))
     used_areas = AuditEntry.objects.values_list("area", flat=True).distinct()
     people = (get_user_model().objects.filter(pk__in=AuditEntry.objects.exclude(user=None).values("user"))
               .order_by("first_name", "username"))

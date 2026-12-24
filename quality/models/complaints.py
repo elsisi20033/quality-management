@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from .branches import Branch
 from .departments import Department
-from .evaluations import _delete_photo_file
+from .evaluations import _delete_photo_file, erase_file
 from .general import _num
 
 # ── شكاوى العملاء ────────────────────────────────────────────────────────────────────────────────────────────
@@ -374,7 +374,7 @@ class ComplaintVideo(models.Model):
 def _delete_video_file(sender, instance, **kwargs):
     # the file goes when the row goes (also when the whole complaint is deleted)
     if instance.file:
-        instance.file.delete(save=False)
+        erase_file(instance.file)
 
 
 post_delete.connect(_delete_video_file, sender=ComplaintVideo)

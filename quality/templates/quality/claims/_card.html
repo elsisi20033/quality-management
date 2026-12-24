@@ -1,6 +1,6 @@
 {# The claims waiting on this person, on the dashboard (`claims`: claims/page.py `dashboard_card`). #}
 <a class="card clm-card" href="{% url 'claims' %}{% if claims.approve or claims.info %}?tab=approve{% elif claims.charge %}?tab=charge{% elif claims.fixed and not claims.open %}?tab=fixed{% endif %}">
-  <b>🛠 البلاغات</b>
+  <b>البلاغات</b>
   {% if claims.approve %}<span class="badge g-mid">مستني موافقتك <bdi class="num">{{ claims.approve }}</bdi></span>{% endif %}
   {% if claims.info %}<span class="badge g-bad">محتاج تفاصيل منك <bdi class="num">{{ claims.info }}</bdi></span>{% endif %}
   {% if claims.charge %}<span class="badge g-mid">مستني تحديد البند والتحميل <bdi class="num">{{ claims.charge }}</bdi></span>{% endif %}

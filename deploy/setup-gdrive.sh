@@ -48,7 +48,11 @@ else
   echo
   read -r -p "   Paste it here: " TOKEN
   case "$TOKEN" in *refresh_token*) ;; *) echo "that is not the token line (no refresh_token in it)" >&2; exit 1;; esac
-  rclone config create "$REMOTE" drive scope=drive.file token="$TOKEN" config_is_local=false >/dev/null
+  # written into the file, never on a command line (where `ps` would show it), as gdrive-relink.sh does
+  CONF="$(rclone config file | tail -1)"
+  ( umask 077; mkdir -p "$(dirname "$CONF")"
+    printf '\n[%s]\ntype = drive\nscope = drive.file\ntoken = %s\n' "$REMOTE" "$TOKEN" >> "$CONF" )
+  unset TOKEN
 fi
 
 echo "== checking access"

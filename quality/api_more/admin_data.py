@@ -55,11 +55,11 @@ def data_approval_settings(bqs, user=None):
 def data_trash(bqs, limit=100, offset=0, user=None):
     """Reports moved to «المحذوفات» (newest deletion first). Needs «المحذوفات: يشوف»."""
     from ..models import Evaluation
-    from ..permissions import allowed_branches
+    from ..permissions import scope_reports
     _need(user, "trash.view")
     qs = Evaluation.all_objects.filter(deleted_at__isnull=False).select_related("branch", "created_by", "deleted_by")
     if user is not None:
-        qs = qs.filter(branch__in=allowed_branches(user))
+        qs = scope_reports(user, qs)   # the same reports as the page
     qs = qs.order_by("-deleted_at")
     limit, offset, rows = _page(qs, limit, offset)
     return {"count": qs.count(), "limit": limit, "offset": offset, "results": [{

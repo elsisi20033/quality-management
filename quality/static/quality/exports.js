@@ -45,6 +45,7 @@
     a.textContent = job.status === 'done' ? 'افتحه' : 'تقاريري';
     if (job.status === 'done' && job.fmt === 'PDF') a.target = '_blank';
     el.appendChild(a);
+    el.setAttribute('role', 'status');
     const x = document.createElement('button');
     x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', 'اقفل');
     x.addEventListener('click', () => { el.remove(); closed.add(job.check); forget(job.check); });
@@ -69,7 +70,8 @@
     params.forEach((v, k) => { if (k !== 'csrfmiddlewaretoken') body.append(k, v); });
     return fetch(START, { method: 'POST', body, credentials: 'same-origin',
                           headers: { 'X-CSRFToken': csrf(), 'X-Requested-With': 'fetch' } })
-      .then(r => r.ok ? r.json() : Promise.reject(r.status)).then(job => {
+      .then(r => r.ok || r.status === 429 ? r.json() : Promise.reject(r.status)).then(job => {
+        if (!job.check) { alert(job.error); return; }   // too many of this person's reports are waiting
         keep(load().concat([{ check: job.check }]));
         show(job);
         setTimeout(() => follow(job.check), EVERY);

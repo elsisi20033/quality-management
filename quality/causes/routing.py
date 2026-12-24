@@ -56,6 +56,8 @@ def route_accepted(e, pol=None):
 
 def _send(a, dept, e, pol):
     """Item `a` of visit `e` now waits on `dept`, and its people are told."""
+    if a.dept_done_at:   # another department answered it before: its answer stays in the report's history
+        workflow._log(e, a.dept_by, "dept_answer_moved", f"{_item_name(a)}: {a.dept.name}: {a.dept_reply}")
     _clear(a)
     a.dept, a.dept_at = dept, timezone.now()
     a.save()
@@ -66,15 +68,19 @@ def _send(a, dept, e, pol):
 
 
 def answer(a, user, reply):
-    """The department closes item `a` with its answer; the branch manager and the approver are told."""
+    """The department closes item `a` with its answer; the branch manager and the approver are told. False when
+    someone else answered it first."""
     e = a.evaluation
     a.dept_reply, a.dept_done_at, a.dept_by = reply, timezone.now(), user
-    a.save(update_fields=["dept_reply", "dept_done_at", "dept_by"])
+    if not type(a).objects.filter(pk=a.pk, dept_id=a.dept_id, dept_done_at__isnull=True).update(
+            dept_reply=reply, dept_done_at=a.dept_done_at, dept_by=user):
+        return False
     pol = workflow.policy(e.kind)
     text = workflow.alert("dept_done", الإدارة=a.dept.name, البند=_item_name(a), الزيارة=workflow.name(e),
                           الرد=reply[:120])
     people = [*workflow.branch_managers(e.branch, pol), *workflow.approvers(e.branch, pol, e)]
     workflow.notify(people, text, workflow.url(e), skip=user)
+    return True
 
 
 def deadline(a, pol):

@@ -1,6 +1,6 @@
 {# filter rows: field, comparison, value. builder.js fills the comparisons and values of the field chosen and adds rows #}
 <section class="card b-step">
-  <div class="card-title">3. الفلاتر <span class="muted" style="font-weight:600">اختياري: مثلاً نوع المشكلة = تأخير، أو النسبة ≤ 75</span></div>
+  <div class="card-title">3. الفلاتر <span class="muted fw-600">اختياري: مثلاً نوع المشكلة = تأخير، أو النسبة ≤ 75</span></div>
   {{ field_info|json_script:"bFields" }}
   <div class="b-filters" id="bFilters">
     {% for key, op, value in filter_rows %}

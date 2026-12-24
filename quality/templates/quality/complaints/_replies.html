@@ -2,12 +2,12 @@
 form for its people. `replies`; `reply_depts`: the departments this person may write for.{% endcomment %}
 {% if replies or reply_depts %}
 <div class="card" id="replies">
-  <div class="card-title">💬 رد الإدارة على الشكوى</div>
-  {% if replies %}<dl class="cmp-kv">{% for r in replies %}<dt>{{ r.department }}</dt><dd><div style="white-space:pre-line;overflow-wrap:anywhere">{{ r.text }}</div><span class="muted">{% firstof r.by.get_full_name r.by.username "—" %} · <bdi class="num">{{ r.at|date:"d/m H:i" }}</bdi></span></dd>{% endfor %}</dl>{% endif %}
-  {% if reply_depts %}<form method="post" style="margin-top:10px">{% csrf_token %}<input type="hidden" name="step" value="reply">
+  <div class="card-title">رد الإدارة على الشكوى</div>
+  {% if replies %}<dl class="cmp-kv">{% for r in replies %}<dt>{{ r.department }}</dt><dd><div style="white-space:pre-line;overflow-wrap:anywhere">{{ r.text }}</div><span class="muted">{% firstof r.by.get_full_name r.by.username "-" %} · <bdi class="num">{{ r.at|date:"d/m H:i" }}</bdi></span></dd>{% endfor %}</dl>{% endif %}
+  {% if reply_depts %}<form class="mt-10" method="post">{% csrf_token %}<input type="hidden" name="step" value="reply">
     {% if reply_depts|length == 1 %}<input type="hidden" name="reply_dept" value="{{ reply_depts.0.pk }}">
     {% else %}<div class="field"><label for="rd">باسم إدارة</label><select class="input" id="rd" name="reply_dept">{% for d in reply_depts %}<option value="{{ d.pk }}">{{ d }}</option>{% endfor %}</select></div>{% endif %}
     <div class="field"><label for="rt">{% if replies %}رد تاني{% else %}ردكم على الشكوى{% endif %}</label><textarea class="input" id="rt" name="reply_text" rows="3" required placeholder="إيه اللي حصل من ناحيتكم؟"></textarea></div>
-    <button class="btn">📨 ابعت الرد</button></form>{% endif %}
+    <button class="btn">ابعت الرد</button></form>{% endif %}
 </div>
 {% endif %}

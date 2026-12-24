@@ -262,6 +262,9 @@ class FunnelSecurityTests(TestCase):
         User.objects.create_superuser("root", "", "x")
         self.client.force_login(User.objects.get(username="root"))
         self.assertEqual(self.client.get("/admin/", HTTP_HOST="box.tail1.ts.net").status_code, 404)
+        with self.settings(DEBUG=False):   # the 404 page itself opens, though nobody's sign-in was read yet
+            self.assertContains(self.client.get("/admin/", HTTP_HOST="box.tail1.ts.net"), "الصفحة دي مش موجودة",
+                                status_code=404)
         self.assertEqual(self.client.get("/admin/").status_code, 200)
         self.assertEqual(self.client.get(reverse("list"), HTTP_HOST="box.tail1.ts.net").status_code, 200)
 
@@ -438,7 +441,7 @@ class CustomPermissionTests(LoggedIn):
 
     def test_users_reached_from_settings_and_clean_title(self):
         r = self.client.get(reverse("users"))
-        self.assertContains(r, "<title>المستخدمين — إدارة الجودة</title>", html=False)
+        self.assertContains(r, "<title>المستخدمين | إدارة الجودة</title>", html=False)
         nav = r.content.decode().split('<nav class="nav">')[1].split("</nav>")[0]
         self.assertNotIn(reverse("users"), nav)
         self.assertIn(reverse("settings"), nav)

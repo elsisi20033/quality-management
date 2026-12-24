@@ -9,11 +9,11 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from ..models import CHARGE_CHOICES, UNVERIFIED_LABEL, Branch, Complaint, ComplaintType
+from ..models import CHARGE_CHOICES, UNVERIFIED_LABEL, Branch, ComplaintType
 from ..permissions import allowed_branches, can, require
 from . import followup, replies, responsibility
 from .answering import asked_of
-from .common import options, scoped
+from .common import may_change, options, scoped
 from .message import whatsapp
 from .phone import sees_phone
 from .telling import charge_askers
@@ -38,10 +38,11 @@ def complaint_detail(request, pk):
     if c is None:
         raise Http404
     in_branch = allowed_branches(user).filter(pk=c.branch_id).exists()
+    changes = may_change(user, c)
     may = {
-        "edit": can(user, "complaint.edit"),
-        "delete": can(user, "complaint.delete"),
-        "feedback": can(user, "complaint_feedback.edit"),   # قسم الفيدباك والمتابعة
+        "edit": can(user, "complaint.edit") and changes,
+        "delete": can(user, "complaint.delete") and changes,
+        "feedback": can(user, "complaint_feedback.edit") and changes,   # قسم الفيدباك والمتابعة
         "capa": c.capa_required and can(user, "complaint.capa") and in_branch,
         "charge": can(user, "complaint_charge.edit") and in_branch,
         "safety": followup.may_safety(user, c),
@@ -99,7 +100,7 @@ def complaint_detail(request, pk):
         return render(request, "quality/complaints/sent.html", {
             "c": c, "msg": msg, "wa_link": "https://wa.me/?text=" + quote(msg), "told": followup.told_names(c),
             "staff_note": _staff_note(c)})
-    history = list(Complaint.objects.filter(phone=c.phone).exclude(pk=c.pk).select_related("branch")
+    history = list(scoped(user).filter(phone=c.phone).exclude(pk=c.pk).select_related("branch")
                    .order_by("-date", "-id")[:10])
     msg = whatsapp(c, history=sum(1 for h in history if (h.date, h.pk) < (c.date, c.pk)), show_phone=show_phone)
     from urllib.parse import quote
@@ -130,6 +131,8 @@ def _charge_choices(c):
 @require("complaint.delete")
 def complaint_delete(request, pk):
     c = get_object_or_404(scoped(request.user), pk=pk)
+    if not may_change(request.user, c):
+        raise PermissionDenied
     if request.method != "POST":
         return redirect("complaint_detail", pk=pk)
     label = f"رقم {c.pk} ({c.branch} — {c.date:%Y-%m-%d})"

@@ -24,6 +24,7 @@ from ..permissions import (
     role_of,
     roles,
 )
+from .access import close_account
 from .delegation import _delegation_context
 from .rules import _guard_admin, _outranks
 from .user_form import UserForm, _initial, tidy_code
@@ -169,11 +170,7 @@ def user_toggle(request, pk):
             return redirect(back) if back == "users" else redirect("user_edit", pk=pk)
         target.is_active = False
         target.save(update_fields=["is_active"])
-        # end any open sessions of that user right away
-        from django.contrib.sessions.models import Session
-        for s in Session.objects.all():
-            if s.get_decoded().get("_auth_user_id") == str(target.pk):
-                s.delete()
+        close_account(target)
         messages.success(request, f"تم إيقاف «{name}». مش هيقدر يدخل، وتقييماته القديمة بتفضل باسمه.")
     else:
         target.is_active = True

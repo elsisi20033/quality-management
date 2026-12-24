@@ -4,6 +4,9 @@ import os
 
 bind = os.environ.get("APP_BIND", "0.0.0.0:8000")      # LAN + local Tailscale Funnel proxy
 workers = int(os.environ.get("APP_WORKERS", min(4, multiprocessing.cpu_count() + 1)))
+# threads: a visitor on a slow line keeps one thread busy, not a whole worker
+worker_class = "gthread"
+threads = int(os.environ.get("APP_THREADS", 4))
 timeout = 120                 # PDF reports with photos can take a few seconds
 graceful_timeout = 20
 max_requests = 1000           # recycle workers now and then

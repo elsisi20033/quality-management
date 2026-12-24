@@ -10,6 +10,7 @@ from decimal import Decimal
 
 from django.db.models import Max
 
+from .dates import day_of
 from .insights import Targets, company_problems, few_visits, mark
 from .labels import auto_short
 from .permissions import unapproved_q
@@ -53,10 +54,7 @@ def _avg(values):
 
 
 def _parse(value):
-    try:
-        return datetime.date.fromisoformat(value or "")
-    except ValueError:
-        return None
+    return day_of(value)
 
 
 def period(params, today):
@@ -79,15 +77,20 @@ def period(params, today):
     return preset, today - datetime.timedelta(days=89), today
 
 
+def hides(hide, kind):
+    """Are the unapproved visits of this report type left out? (`hide` as in load_visits)"""
+    return hide is True or bool(hide) and kind in hide
+
+
 def load_visits(branch_ids, start, end, kind="quality", hide=False, dept=None):
     """Visits (oldest first) with their lines, read as plain values (one query). `hide`: leave out the visits not
-    approved yet (for the operations side, see permissions.sees_unapproved). The branch's lines only: the items of
+    approved yet: True, or the report types to do it for (permissions.unapproved_hidden). The branch's lines only: the items of
     another department (quality/owned/) are left out, or, with `dept` (its id), only that department's are read."""
     rows = (EvaluationLine.objects
             .filter(evaluation__branch_id__in=branch_ids, evaluation__date__gte=start, evaluation__date__lte=end,
                     evaluation__deleted_at__isnull=True, evaluation__kind=kind))
     rows = rows.filter(department_id=dept) if dept else rows.filter(department__isnull=True)
-    if hide:
+    if hides(hide, kind):
         rows = rows.exclude(unapproved_q("evaluation__"))
     rows = (rows.order_by("evaluation__date", "evaluation_id", "id")
             .values_list("evaluation_id", "evaluation__date", "evaluation__branch_id",
@@ -227,7 +230,7 @@ def build(branches_qs, params, today, hide=False, kinds=None):
     for v in visits:
         per_branch[v["branch"]].append(v)
     last_qs = Evaluation.objects.filter(branch_id__in=ids, kind=report, date__lte=end)
-    if hide:
+    if hides(hide, report):
         last_qs = last_qs.exclude(unapproved_q())
     last_ever = dict(last_qs
                      .values("branch_id").annotate(d=Max("date")).values_list("branch_id", "d"))

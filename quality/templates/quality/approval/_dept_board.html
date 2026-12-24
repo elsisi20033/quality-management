@@ -1,5 +1,5 @@
 {% load quality_tags %}{% comment %}«الاعتماد › متابعة الإجراء التصحيحي»: «لكل إدارة», the departments' items are outside the branches' percentage, so they are followed here (approval/dept_part.board).{% endcomment %}
-<p class="card-title" style="margin-top:14px">لكل إدارة <span class="muted" style="font-weight:600">(بنود الإدارات مابتدخلش في نسبة الفرع)</span></p>
+<p class="card-title mt-14">لكل إدارة <span class="muted fw-600">(بنود الإدارات مابتدخلش في نسبة الفرع)</span></p>
 <div class="table-wrap"><table class="table">
   <thead><tr><th>الإدارة</th><th>اتبعتلها</th><th>في وقتها</th><th>اتأخرت</th><th>لسه متأخرة</th><th>ميعادها لسه</th><th>اترفضت</th><th>% في وقتها</th></tr></thead>
   <tbody>{% for r in board.depts %}<tr>
@@ -7,6 +7,6 @@
     <td class="num">{{ r.total }}</td><td class="num">{{ r.on_time }}</td><td class="num">{{ r.late }}</td>
     <td class="num">{% if r.open_late %}<span class="badge g-bad">{{ r.open_late }}</span>{% else %}0{% endif %}</td>
     <td class="num">{{ r.waiting }}</td><td class="num">{{ r.returned }}</td>
-    <td class="num">{% if r.pct is not None %}<span class="badge g-{{ r.pct|ontime_grade }}">{{ r.pct }}%</span>{% else %}—{% endif %}</td>
+    <td class="num">{% if r.pct is not None %}<span class="badge g-{{ r.pct|ontime_grade }}">{{ r.pct }}%</span>{% else %}-{% endif %}</td>
   </tr>{% endfor %}</tbody>
 </table></div>

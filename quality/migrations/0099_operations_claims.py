@@ -9,9 +9,11 @@ from django.db import migrations, models
 DEPARTMENTS = ["الإنتاج", "المخازن", "المشتريات"]
 
 
-def _give(apps, role, caps):
-    """Adds the permissions to a job, and to its people whose permissions were picked by hand."""
-    for row in [role, *apps.get_model("quality", "Profile").objects.filter(role=role.code).exclude(caps=None)]:
+def _give(apps, role, caps, needs=None):
+    """Adds the permissions to a job, and, when `needs` is given, to its people whose permissions were picked by hand
+    and have `needs` already. The others keep exactly what was picked for them."""
+    people = apps.get_model("quality", "Profile").objects.filter(role=role.code).exclude(caps=None)
+    for row in [role, *(p for p in people if needs and needs in p.caps)]:
         row.caps = [*row.caps, *(c for c in caps if c not in row.caps)]
         row.save(update_fields=["caps"])
 
@@ -34,7 +36,7 @@ def start_approving(apps):
     managers = {m.pk for r in by_pk.values() if "claim.edit" in r.caps for m in _above(r, by_pk)}
     for pk in managers:
         if "claim.view" in by_pk[pk].caps:
-            _give(apps, by_pk[pk], ["claim.approve"])
+            _give(apps, by_pk[pk], ["claim.approve"], needs="claim.view")
 
 
 def start(apps, schema_editor):

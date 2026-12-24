@@ -1,6 +1,6 @@
 {% extends "quality/base.html" %}
 {% load quality_tags %}
-{% block title %}{% if obj %}تعديل {{ obj.first_name|default:obj.username }}{% else %}مستخدم جديد{% endif %} — إدارة الجودة{% endblock %}
+{% block title %}{% if obj %}تعديل {{ obj.first_name|default:obj.username }}{% else %}مستخدم جديد{% endif %} | إدارة الجودة{% endblock %}
 {% block content %}
 <div class="page-head">
   <div><h1>{% if obj %}تعديل «{{ obj.first_name|default:obj.username }}»{% else %}مستخدم جديد{% endif %}</h1>
@@ -8,15 +8,15 @@
   <a class="btn ghost" href="{% url 'users' %}">رجوع</a>
 </div>
 
-<form method="post" class="grid g2" style="align-items:start" novalidate autocomplete="off">{% csrf_token %}
+<form data-warn-unsaved method="post" class="grid g2 a-start" novalidate autocomplete="off">{% csrf_token %}
   <div class="card">
-    <div class="card-title">👤 بيانات الحساب</div>
+    <div class="card-title">بيانات الحساب</div>
     {% for f in account_fields %}{% with name=f.name %}
     {% if name == 'password' and not obj %}
-    <label class="check" style="margin-bottom:12px"><input type="checkbox" name="invite" id="id_invite"{% if form.invite.value %} checked{% endif %}>
+    <label class="check mb-12"><input type="checkbox" name="invite" id="id_invite"{% if form.invite.value %} checked{% endif %}>
       <span><b>{{ form.invite.label }}</b><br><span class="muted">من غير كلمة سر: بعد الحفظ هتظهرلك صفحة تبعتله منها لينك على واتساب، يفتحه ويختار كلمة السر بنفسه ويدخل على طول.</span></span></label>
     {% endif %}
-    <div class="field" style="margin-bottom:12px"{% if name == 'password' %} id="pwField"{% endif %}><label for="{{ f.id_for_label }}">{{ f.label }}</label>
+    <div class="field mb-12"{% if name == 'password' %} id="pwField"{% endif %}><label for="{{ f.id_for_label }}">{{ f.label }}</label>
       <input class="input" id="{{ f.id_for_label }}" name="{{ f.html_name }}"{% if name == 'phone' %} inputmode="tel" placeholder="01xxxxxxxxx (للواتساب)" data-contact-pick{% endif %}
         type="{% if name == 'password' %}password{% else %}text{% endif %}"
         value="{% if name != 'password' %}{{ f.value|default:'' }}{% endif %}"
@@ -24,7 +24,7 @@
         {% if name == 'password' %}autocomplete="new-password"{% endif %}>
       {% if name == "employee_code" %}<div class="muted">سيبه فاضي لو مالوش كود.</div>{% endif %}
       {% if name == "password" %}
-      <div class="pw-tools"><button type="button" class="btn ghost sm" id="genPw">🎲 اعمل كلمة سر مؤقتة</button>
+      <div class="pw-tools"><button type="button" class="btn ghost sm" id="genPw">اعمل كلمة سر مؤقتة</button>
         <button type="button" class="btn ghost sm" id="showPw">إظهار</button></div>
       <div class="muted">{% if obj %}سيبها فاضية لو مش عايز تغيّرها. لو كتبت كلمة سر جديدة هتظهرلك صفحة تبعتها منها على واتساب، وهيطلب منه يغيّرها أول ما يدخل.{% else %}كلمة سر مؤقتة: بعد الحفظ هتظهرلك صفحة تبعتها منها على واتساب، وهيطلب منه يغيّرها أول ما يدخل.{% endif %}</div>{% endif %}
       {% for e in f.errors %}<div class="field-err">{{ e }}</div>{% endfor %}
@@ -34,14 +34,14 @@
     <div class="acct-state">الحالة: {% if obj.is_active %}<span class="badge g-good">نشط</span>{% else %}<span class="badge g-bad">موقوف</span>{% endif %}
       {% if awaiting_signup %}<span class="badge g-mid">مستني التسجيل</span>{% endif %}</div>
     {% if awaiting_signup and can_save %}
-    <p class="muted" style="margin:8px 0 0">لسه مفتحش لينك الدعوة ومختارش كلمة سر. تقدر تبعتله لينك جديد (القديم هيبطل يشتغل)، أو تكتبله كلمة سر مؤقتة فوق.</p>
-    <button class="btn ghost sm" style="margin-top:8px" formaction="{% url 'user_invite' obj.pk %}" formnovalidate>🔗 لينك دعوة جديد</button>
+    <p class="muted m-0 mt-8">لسه مفتحش لينك الدعوة ومختارش كلمة سر. تقدر تبعتله لينك جديد (القديم هيبطل يشتغل)، أو تكتبله كلمة سر مؤقتة فوق.</p>
+    <button class="btn ghost sm mt-8" formaction="{% url 'user_invite' obj.pk %}" formnovalidate>لينك دعوة جديد</button>
     {% endif %}
     {% else %}<input type="hidden" name="is_active" value="on">{% endif %}
   </div>
 
-  <div class="card" style="grid-column:1/-1">
-    <div class="card-title">🛡️ الوظيفة والصلاحيات <a class="muted" style="font-size:13px;font-weight:600;margin-inline-start:auto" href="{% url 'org' %}"{% if not perm.jobs.view %} hidden{% endif %}>الهيكل التنظيمي ←</a></div>
+  <div class="card span-all">
+    <div class="card-title">الوظيفة والصلاحيات <a class="muted fs-13 fw-600 push" href="{% url 'org' %}"{% if not perm.jobs.view %} hidden{% endif %}>الهيكل التنظيمي ←</a></div>
     <div class="role-list">
       {% for value, label in form.fields.role.choices %}
       <label class="role-opt"><input type="radio" name="role" value="{{ value }}" {% if form.role.value == value %}checked{% endif %}>
@@ -50,19 +50,19 @@
     </div>
     {% for e in form.role.errors %}<div class="field-err">{{ e }}</div>{% endfor %}
 
-    <div style="margin-top:16px">
-      <div class="card-title" style="font-size:15px;margin-bottom:4px">✅ الصلاحيات</div>
-      <p class="muted" style="margin:0 0 10px" id="capsNote">بتتعلّم تلقائي حسب الوظيفة اللي فوق، وتقدر تزوّد أو تشيل أي صلاحية للمستخدم ده بس.</p>
-      <p class="muted" style="margin:0 0 10px" id="adminAll" hidden>مدير النظام عنده كل الصلاحيات.</p>
+    <div class="mt-16">
+      <div class="card-title fs-15 mb-4">الصلاحيات</div>
+      <p class="muted m-0 mb-10" id="capsNote">بتتعلّم تلقائي حسب الوظيفة اللي فوق، وتقدر تزوّد أو تشيل أي صلاحية للمستخدم ده بس.</p>
+      <p class="muted m-0 mb-10" id="adminAll" hidden>مدير النظام عنده كل الصلاحيات.</p>
       <input type="hidden" name="caps_sent" value="1">
       {% include "quality/_cap_matrix.html" with user_mode=True %}
-      <div class="field" style="margin-top:14px"><label for="id_home">🏠 الصفحة الأساسية (اللي بيفتح عليها بعد الدخول)</label>{{ form.home }}</div>
+      <div class="field mt-14"><label for="id_home">الصفحة الأساسية (اللي بيفتح عليها بعد الدخول)</label>{{ form.home }}</div>
       {% for e in form.caps.errors %}<div class="field-err">{{ e }}</div>{% endfor %}
     </div>
 
-    <div id="scope" style="margin-top:16px">
-      <div class="card-title" style="font-size:15px;margin-bottom:8px">🏬 الفروع المسموحة</div>
-      <label class="check" style="margin-bottom:10px"><input type="checkbox" name="all_branches" id="allBranches" {% if form.all_branches.value %}checked{% endif %}> كل الفروع (بما فيها أي فرع يتضاف بعدين)</label>
+    <div class="mt-16" id="scope">
+      <div class="card-title fs-15 mb-8">الفروع المسموحة</div>
+      <label class="check mb-10"><input type="checkbox" name="all_branches" id="allBranches" {% if form.all_branches.value %}checked{% endif %}> كل الفروع (بما فيها أي فرع يتضاف بعدين)</label>
       <div class="branch-checks" id="branchChecks">
         {% for b in form.fields.branches.queryset %}
         <label class="bcheck"><input type="checkbox" name="branches" value="{{ b.pk }}" {% if b.pk in selected_branches %}checked{% endif %}><span>{{ b.name }}<small>{{ b.get_type_display }}</small></span></label>
@@ -70,26 +70,26 @@
       </div>
       {% for e in form.branches.errors %}<div class="field-err">{{ e }}</div>{% endfor %}
     </div>
-    <p class="muted" id="scopeAll" hidden style="margin-top:16px">🏬 بيشوف كل الفروع (صلاحية «يشوف كل الفروع» متعلّمة).</p>
+    <p class="muted mt-16" id="scopeAll" hidden>🏬 بيشوف كل الفروع (صلاحية «يشوف كل الفروع» متعلّمة).</p>
 
-    <div style="margin-top:16px">
-      <div class="card-title" style="font-size:15px;margin-bottom:8px">🤖 ربط Claude (MCP)</div>
+    <div class="mt-16">
+      <div class="card-title fs-15 mb-8">ربط Claude (MCP)</div>
       <label class="check"><input type="checkbox" name="mcp_access" {% if form.mcp_access.value %}checked{% endif %}> يقدر يربط Claude بالنظام من لينك الـMCP ويدخل بحسابه</label>
-      <p class="muted" style="margin:6px 0 0">بيشوف نفس الفروع المسموحة له بس، وللقراية بس (مش بيعدّل حاجة). مدير النظام مسموح له دايماً.</p>
+      <p class="muted m-0 mt-6">بيشوف نفس الفروع المسموحة له بس، وللقراية بس (مش بيعدّل حاجة). مدير النظام مسموح له دايماً.</p>
     </div>
 
     {% if is_admin_actor %}
-    <div style="margin-top:16px">
-      <div class="card-title" style="font-size:15px;margin-bottom:8px">🌍 الدخول من</div>
+    <div class="mt-16">
+      <label class="card-title fs-15 mb-8" for="countryRule">الدخول من</label>
       <select class="input" name="country_rule" id="countryRule">
         {% for code, label in form.fields.country_rule.choices %}<option value="{{ code }}" {% if form.country_rule.value|default:"" == code %}selected{% endif %}>{{ label }}</option>{% endfor %}
       </select>
-      <div id="countryList" style="margin-top:8px">
+      <div class="mt-8" id="countryList">
         <input class="input" name="countries" dir="ltr" placeholder="EG, SA" value="{{ form.countries.value|default:'' }}">
-        <p class="muted" style="margin:6px 0 0">كود الدولة بالإنجليزي وبينهم فاصلة: EG = مصر، SA = السعودية، AE = الإمارات، KW = الكويت.</p>
+        <p class="muted m-0 mt-6">كود الدولة بالإنجليزي وبينهم فاصلة: EG = مصر، SA = السعودية، AE = الإمارات، KW = الكويت.</p>
       </div>
       {% for e in form.countries.errors %}<div class="field-err">{{ e }}</div>{% endfor %}
-      <p class="muted" style="margin:6px 0 0">«زي إعدادات النظام» = الدول اللي في صفحة «الحماية وسجل الدخول». «من أي دولة» = استثناء (مسافر مثلاً). مدير النظام مسموح له من أي دولة دايماً.</p>
+      <p class="muted m-0 mt-6">«زي إعدادات النظام» = الدول اللي في صفحة «الحماية وسجل الدخول». «من أي دولة» = استثناء (مسافر مثلاً). مدير النظام مسموح له من أي دولة دايماً.</p>
     </div>
     <script>
       (function () {
@@ -105,29 +105,29 @@
 </form>
 
 {% if obj %}
-<div class="card" style="margin-top:14px" id="substitute">
-  <div class="card-title">🔁 البديل وقت الغياب</div>
-  {% for d in delegations %}<p style="margin:0 0 6px">بديله <b>{{ d.substitute.first_name|default:d.substitute.username }}</b> <span class="num muted"><bdi>{{ d.start|date:"Y-m-d" }}</bdi> لحد <bdi>{{ d.end|date:"Y-m-d" }}</bdi></span>{% if d.start <= today %} <span class="badge g-good">شغال دلوقتي</span>{% endif %}</p>
-  {% empty %}<p class="muted" style="margin:0">مفيش بديل محدد.</p>{% endfor %}
-  {% for d in acting_for %}<p class="muted" style="margin:6px 0 0">هو نفسه بديل «{{ d.absent.first_name|default:d.absent.username }}» <span class="num"><bdi>{{ d.start|date:"Y-m-d" }}</bdi> لحد <bdi>{{ d.end|date:"Y-m-d" }}</bdi></span></p>{% endfor %}
-  {% if perm.substitutes.view %}<a class="btn ghost" style="margin-top:10px" href="{% url 'substitutes' %}?who={{ obj.pk }}">🔁 بديل الإجازات</a>{% endif %}
+<div class="card mt-14" id="substitute">
+  <div class="card-title">البديل وقت الغياب</div>
+  {% for d in delegations %}<p class="m-0 mb-6">بديله <b>{{ d.substitute.first_name|default:d.substitute.username }}</b> <span class="num muted"><bdi>{{ d.start|date:"Y-m-d" }}</bdi> لحد <bdi>{{ d.end|date:"Y-m-d" }}</bdi></span>{% if d.start <= today %} <span class="badge g-good">شغال دلوقتي</span>{% endif %}</p>
+  {% empty %}<p class="muted m-0">مفيش بديل محدد.</p>{% endfor %}
+  {% for d in acting_for %}<p class="muted m-0 mt-6">هو نفسه بديل «{{ d.absent.first_name|default:d.absent.username }}» <span class="num"><bdi>{{ d.start|date:"Y-m-d" }}</bdi> لحد <bdi>{{ d.end|date:"Y-m-d" }}</bdi></span></p>{% endfor %}
+  {% if perm.substitutes.view %}<a class="btn ghost mt-10" href="{% url 'substitutes' %}?who={{ obj.pk }}">بديل الإجازات</a>{% endif %}
 </div>
 {% endif %}
 
 {% if obj and perm.users.edit or obj and perm.users.delete %}
 <div class="card danger-zone">
-  {% if perm.users.edit %}<div class="card-title">⏸ إيقاف / تفعيل الحساب</div>
-  <p class="muted" style="margin:0 0 12px">{% if obj.is_active %}الإيقاف بيمنعه من الدخول فوراً (حتى لو داخل دلوقتي)، وتقييماته وبياناته بتفضل زي ما هي، وتقدر تفعّله تاني في أي وقت.{% else %}الحساب ده موقوف ومش بيقدر يدخل. التفعيل بيرجّعه بنفس الدور والفروع.{% endif %}</p>
+  {% if perm.users.edit %}<div class="card-title">إيقاف / تفعيل الحساب</div>
+  <p class="muted m-0 mb-12">{% if obj.is_active %}الإيقاف بيمنعه من الدخول فوراً (حتى لو داخل دلوقتي)، وتقييماته وبياناته بتفضل زي ما هي، وتقدر تفعّله تاني في أي وقت.{% else %}الحساب ده موقوف ومش بيقدر يدخل. التفعيل بيرجّعه بنفس الدور والفروع.{% endif %}</p>
   <form method="post" action="{% url 'user_toggle' obj.pk %}" id="toggleUser">{% csrf_token %}<input type="hidden" name="next" value="edit">
     {% if obj.is_active %}<button class="btn warn-solid">إيقاف الحساب</button>{% else %}<button class="btn">تفعيل الحساب</button>{% endif %}
   </form>{% endif %}
   {% if perm.users.delete %}{% if perm.users.edit %}<hr class="dz-sep">{% endif %}
-  <div class="card-title">🗑 مسح المستخدم</div>
+  <div class="card-title">مسح المستخدم</div>
   {% if delete_blockers %}
-    <p class="muted" style="margin:0 0 8px">مينفعش تمسح الحساب ده:</p>
+    <p class="muted m-0 mb-8">مينفعش تمسح الحساب ده:</p>
     <ul class="blockers">{% for b in delete_blockers %}<li>{{ b }}</li>{% endfor %}</ul>
   {% else %}
-    <p class="muted" style="margin:0 0 12px">المسح نهائي ومش هيرجع. لو عايز تمنعه من الدخول بس، استخدم زرار «إيقاف الحساب» اللي فوق.</p>
+    <p class="muted m-0 mb-12">المسح نهائي ومش هيرجع. لو عايز تمنعه من الدخول بس، استخدم زرار «إيقاف الحساب» اللي فوق.</p>
     <form method="post" action="{% url 'user_delete' obj.pk %}" id="delUser">{% csrf_token %}
       <button class="btn danger-solid">مسح «{{ obj.first_name|default:obj.username }}» نهائياً</button>
     </form>

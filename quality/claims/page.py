@@ -9,8 +9,8 @@ from ..permissions import allowed_branches, can, require, scope_reports
 from .buttons import actions
 from .charge import charge_departments, item_groups
 from .common import may_confirm, may_work, ready_kinds, route_departments, visible, workable
-from .who_agrees import approvers
-from .who_charges import chargeable, chargers, waits_for_quality
+from .who_agrees import _agrees, approvers, how_many
+from .who_charges import _charges, chargeable, chargers, waits_for_quality
 from .others import open_items
 
 MOST_ROWS = 200
@@ -90,9 +90,9 @@ def dashboard_card(user):
         return None
     mine, ours = visible(user), workable(user)
     card = {
-        "approve": sum(1 for c in mine.filter(state="approve") if user in approvers(c)),
+        "approve": how_many(user, mine.filter(state="approve"), _agrees),
         "info": mine.filter(state="info", opened_by=user).count(),
-        "charge": (sum(1 for c in _in_tab(mine, "charge") if user in chargers(c))
+        "charge": (how_many(user, _in_tab(mine, "charge"), _charges)
                    if can(user, "claim_charge.edit") else 0),
         "open": _in_tab(ours, "open").count(),
         "late": ours.filter(state__in=Claim.WITH_DEPT, deadline__lt=timezone.now()).count(),

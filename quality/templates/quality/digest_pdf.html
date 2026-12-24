@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>{{ report_title }} — {{ scope }}</title>
+<title>{{ report_title }} · {{ scope }}</title>
 {% include "quality/_pdf_style.html" %}
 <style>
   .sec-title { border-bottom: 2.5pt solid #D72445; padding-bottom: 4pt; margin: 14pt 0 8pt; }
@@ -31,8 +31,8 @@
   {% for s in sections %}{% with k=s.d.kpi %}<tr>
     <td class="item-label">{{ s.t.name }}</td>
     <td class="c num">{{ k.visits }}</td>
-    <td>{% if k.avg is not None %}<span class="bar"><span class="bg-{{ k.avg|grade }}" style="width:{{ k.avg|stringformat:'s' }}%"></span></span><b class="num {{ k.avg|grade }}">{{ k.avg }}%</b>{% else %}—{% endif %}</td>
-    <td class="c num">{% if k.delta is not None %}<b class="ltr {% if k.delta >= 0 %}delta-up{% else %}delta-down{% endif %}">{% if k.delta > 0 %}+{% endif %}{{ k.delta }}</b>{% else %}—{% endif %}</td>
+    <td>{% if k.avg is not None %}<span class="bar"><span class="bg-{{ k.avg|grade }}" style="width:{{ k.avg|stringformat:'s' }}%"></span></span><b class="num {{ k.avg|grade }}">{{ k.avg }}%</b>{% else %}-{% endif %}</td>
+    <td class="c num">{% if k.delta is not None %}<b class="ltr {% if k.delta >= 0 %}delta-up{% else %}delta-down{% endif %}">{% if k.delta > 0 %}+{% endif %}{{ k.delta }}</b>{% else %}-{% endif %}</td>
     <td class="c num">{{ k.visited }} من {{ k.branches }}</td>
     <td class="c num {% if k.below %}bad{% endif %}">{{ k.below }}</td>
     <td class="c num {% if k.recurring %}bad{% endif %}">{{ k.recurring }}</td>
@@ -61,7 +61,7 @@
 
 {# ---------- problems across the company ---------- #}
 {% for s in sections %}{% if s.d.company %}
-<h3 class="sec">مشاكل على مستوى الشركة — {{ s.t.name }}</h3>
+<h3 class="sec">مشاكل على مستوى الشركة: {{ s.t.name }}</h3>
 <table class="grid">
   <thead><tr><th>البند</th><th class="c">الفروع</th><th class="c">نسبة المشكلة</th><th>المقترح</th></tr></thead>
   {% for it in s.d.company %}<tr>
@@ -95,7 +95,7 @@
     <td class="c num">{{ r.c.planned }}</td>
     <td class="c num good">{{ r.c.done }}{% if r.c.pct is not None %} <span class="muted">({{ r.c.pct }}%)</span>{% endif %}</td>
     <td class="c num {% if r.c.missed %}bad{% endif %}">{{ r.c.missed }}</td>
-    <td class="c num">{% if r.month.pct is not None %}<b class="{{ r.month.grade }}">{{ r.month.pct }}%</b> <span class="muted">({{ r.month.done }} من {{ r.month.done|add:r.month.missed }})</span>{% else %}—{% endif %}</td>
+    <td class="c num">{% if r.month.pct is not None %}<b class="{{ r.month.grade }}">{{ r.month.pct }}%</b> <span class="muted">({{ r.month.done }} من {{ r.month.done|add:r.month.missed }})</span>{% else %}-{% endif %}</td>
     <td class="note">{% for p in r.missed %}{{ p.branch.name }} <span class="num">{{ p.date|date:"j/n" }}</span>{% if not forloop.last %}، {% endif %}{% endfor %}</td>
   </tr>{% endfor %}
 </table>
@@ -117,7 +117,7 @@
   {% for m in approval.capa_late %}<tr>
     <td class="item-label">{{ m.name }}</td>
     <td class="note">{{ m.branches|join:"، " }}</td>
-    <td class="c num">{% if m.pct is not None %}<b class="{{ m.pct|grade }}">{{ m.pct }}%</b>{% else %}—{% endif %}</td>
+    <td class="c num">{% if m.pct is not None %}<b class="{{ m.pct|grade }}">{{ m.pct }}%</b>{% else %}-{% endif %}</td>
     <td class="c num {% if m.late %}mid{% endif %}">{{ m.late }}</td>
     <td class="c num {% if m.open_late %}bad{% endif %}">{{ m.open_late }}</td>
     <td class="c num {% if m.missed %}bad{% endif %}">{{ m.missed }}</td>
@@ -140,7 +140,7 @@
       <td class="item-label">{{ r.branch.name }}</td>
       <td class="c num">{{ r.visits }}</td>
       <td><span class="bar"><span class="bg-{{ r.grade }}" style="width:{{ r.avg|stringformat:'s' }}%"></span></span><b class="num {{ r.grade }}">{{ r.avg }}%</b></td>
-      <td class="c num">{% if r.t_status %}<span class="pill {{ r.t_tone }}">{{ r.t_sign }} {{ r.target|floatformat:"-1" }}%</span>{% else %}—{% endif %}</td>
+      <td class="c num">{% if r.t_status %}<span class="pill {{ r.t_tone }}">{{ r.t_sign }} {{ r.target|floatformat:"-1" }}%</span>{% else %}-{% endif %}</td>
       <td class="c num">{{ r.last }}% <span class="muted">{{ r.last_date|date:"j/n" }}</span></td>
       <td class="c num {% if r.recurring %}bad{% endif %}">{{ r.recurring }}</td>
       <td class="c num">{{ r.open }}</td>
@@ -156,7 +156,7 @@
     {% for x in d.sections %}<tr>
       <td class="item-label">{{ x.name }}</td>
       <td><span class="bar"><span class="bg-{{ x.grade }}" style="width:{{ x.pct|stringformat:'s' }}%"></span></span><b class="num {{ x.grade }}">{{ x.pct }}%</b></td>
-      <td class="c num">{% if x.t_status %}<span class="pill {{ x.t_tone }}">{{ x.t_sign }} {{ x.target|floatformat:"-1" }}%</span>{% else %}—{% endif %}</td>
+      <td class="c num">{% if x.t_status %}<span class="pill {{ x.t_tone }}">{{ x.t_sign }} {{ x.target|floatformat:"-1" }}%</span>{% else %}-{% endif %}</td>
     </tr>{% endfor %}
   </table>
   {% endif %}

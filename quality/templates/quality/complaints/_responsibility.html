@@ -2,27 +2,27 @@
 supervisors), then each department asked with its corrective action (complaints/responsibility.py).{% endcomment %}
 {% if root_form or c.root_cause or c.root_note or c.waiting_root %}
 <div class="card" id="cause">
-  <div class="card-title">🎯 المسؤولية والسبب الجذري{% if c.waiting_root %} <span class="badge g-bad">السبب الجذري مطلوب</span>{% endif %}</div>
+  <div class="card-title">المسؤولية والسبب الجذري{% if c.waiting_root %} <span class="badge g-bad">السبب الجذري مطلوب</span>{% endif %}</div>
   {% if root_form %}
   <form method="post">{% csrf_token %}<input type="hidden" name="step" value="cause">
     {% include "quality/complaints/_responsibility_fields.html" %}
-    <button class="btn">💾 حفظ المسؤولية والسبب</button></form>
+    <button class="btn">حفظ المسؤولية والسبب</button></form>
   {% elif c.waiting_root %}<p class="muted">مستني مدير أو مشرف الكول سنتر يحدد السبب الجذري.</p>
-  {% else %}<dl class="cmp-kv"><dt>السبب الجذري</dt><dd>{% if c.root_cause %}<b>{{ c.root_cause }}</b>{% endif %}{% if c.root_note %}<div style="white-space:pre-line">{{ c.root_note }}</div>{% endif %}</dd></dl>{% endif %}
+  {% else %}<dl class="cmp-kv"><dt>السبب الجذري</dt><dd>{% if c.root_cause %}<b>{{ c.root_cause }}</b>{% endif %}{% if c.root_note %}<div class="pre-line">{{ c.root_note }}</div>{% endif %}</dd></dl>{% endif %}
 </div>
 {% endif %}
 
 {% for r in dept_actions %}
 <div class="card" id="dept{{ r.a.pk }}">
-  <div class="card-title">🛠 إجراء {{ r.a.department.name }} التصحيحي <span class="badge {% if r.a.action %}g-good{% else %}g-bad{% endif %}">{% if r.a.action %}اتكتب{% else %}مطلوب{% endif %}</span></div>
+  <div class="card-title">إجراء {{ r.a.department.name }} التصحيحي <span class="badge {% if r.a.action %}g-good{% else %}g-bad{% endif %}">{% if r.a.action %}اتكتب{% else %}مطلوب{% endif %}</span></div>
   <dl class="cmp-kv"><dt>اتطلب</dt><dd><span class="muted num">{{ r.a.asked_at|date:"d/m H:i" }}</span></dd>
-    {% if r.a.note %}<dt>ملاحظة الكول سنتر</dt><dd style="white-space:pre-line">{{ r.a.note }}</dd>{% endif %}
-    {% if r.a.action %}<dt>السبب</dt><dd style="white-space:pre-line">{{ r.a.cause }}</dd><dt>الإجراء</dt><dd style="white-space:pre-line">{{ r.a.action }}</dd>
-    <dt>كتبه</dt><dd>{% firstof r.a.written_by.get_full_name r.a.written_by.username "—" %} <span class="muted num">{{ r.a.written_at|date:"d/m H:i" }}</span></dd>{% endif %}</dl>
-  {% if r.may_write %}<form method="post" style="margin-top:10px">{% csrf_token %}<input type="hidden" name="step" value="dept_action"><input type="hidden" name="dept_action" value="{{ r.a.pk }}">
+    {% if r.a.note %}<dt>ملاحظة الكول سنتر</dt><dd class="pre-line">{{ r.a.note }}</dd>{% endif %}
+    {% if r.a.action %}<dt>السبب</dt><dd class="pre-line">{{ r.a.cause }}</dd><dt>الإجراء</dt><dd class="pre-line">{{ r.a.action }}</dd>
+    <dt>كتبه</dt><dd>{% firstof r.a.written_by.get_full_name r.a.written_by.username "-" %} <span class="muted num">{{ r.a.written_at|date:"d/m H:i" }}</span></dd>{% endif %}</dl>
+  {% if r.may_write %}<form class="mt-10" method="post">{% csrf_token %}<input type="hidden" name="step" value="dept_action"><input type="hidden" name="dept_action" value="{{ r.a.pk }}">
     <div class="field"><label for="dc{{ r.a.pk }}">سبب المشكلة</label><textarea class="input" id="dc{{ r.a.pk }}" name="dept_cause" rows="2" required>{{ r.a.cause }}</textarea></div>
     <div class="field"><label for="da{{ r.a.pk }}">الإجراء التصحيحي</label><textarea class="input" id="da{{ r.a.pk }}" name="dept_text" rows="2" required>{{ r.a.action }}</textarea></div>
-    <button class="btn">💾 حفظ الإجراء</button></form>
+    <button class="btn">حفظ الإجراء</button></form>
   {% elif not r.a.action %}<p class="muted">مستني {{ r.a.department.name }} تكتب السبب والإجراء التصحيحي.</p>{% endif %}
 </div>
 {% endfor %}

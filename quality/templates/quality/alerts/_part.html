@@ -1,8 +1,8 @@
 {# The alerts of one part ({% part_alerts "key" %}, quality/alerts/page.py): each one on / off, who gets it, its text #}
 {% if part %}
 <div class="card alerts-part" id="alerts-{{ part.key }}">
-  {% if show_title %}<div class="card-title">🔔 تنبيهات {{ part.title }}</div>{% endif %}
-  <p class="muted" style="margin:0 0 6px">{{ part.help }} دوس على أي تنبيه عشان {% if edit %}توقفه أو تغيّر مين يوصله ونصه{% else %}تشوف تفاصيله{% endif %}.</p>
+  {% if show_title %}<div class="card-title">تنبيهات {{ part.title }}</div>{% endif %}
+  <p class="muted m-0 mb-6">{{ part.help }} دوس على أي تنبيه عشان {% if edit %}توقفه أو تغيّر مين يوصله ونصه{% else %}تشوف تفاصيله{% endif %}.</p>
   {% for r in rows %}
   <details class="alert-row{% if not r.on %} off{% endif %}" id="al-{{ part.key }}-{{ r.a.code }}">
     <summary>
@@ -13,7 +13,7 @@
     <form method="post" action="{% url 'alert_save' %}">
       <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
       <input type="hidden" name="key" value="{{ r.a.key }}"><input type="hidden" name="next" value="{{ next }}">
-      <p class="muted" style="margin:0 0 8px">بيتبعت: {{ r.a.when }}</p>
+      <p class="muted m-0 mb-8">بيتبعت: {{ r.a.when }}</p>
       <label class="chip-chk"><input type="checkbox" name="on" value="1" {% if r.on %}checked{% endif %} {% if not edit %}disabled{% endif %}> التنبيه شغال</label>
       {% include "quality/alerts/_who.html" %}
       <div class="field"><label for="t-{{ part.key }}-{{ r.a.code }}">نص التنبيه</label>
@@ -22,7 +22,7 @@
         {% if r.a.fields %}<small class="muted" style="display:block">ممكن تكتب بين القوسين وهتتملى لوحدها: {% for f, label in r.a.fields %}<b>{{ "{" }}{{ f }}{{ "}" }}</b> {{ label }}{% if not forloop.last %}، {% endif %}{% endfor %}</small>{% endif %}
       </div>
       {% if edit %}<div style="gap:8px;display:flex;flex-wrap:wrap">
-        <button class="btn" name="action" value="save">💾 حفظ التنبيه</button>
+        <button class="btn" name="action" value="save">حفظ التنبيه</button>
         {% if r.changed %}<button class="btn ghost" name="action" value="reset" formnovalidate>↩ رجّعه زي الأول</button>{% endif %}
       </div>{% endif %}
     </form>

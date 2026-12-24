@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>{{ report_title }} — {{ scope }}</title>
+<title>{{ report_title }} · {{ scope }}</title>
 {% include "quality/_pdf_style.html" %}
 </head>
 <body>
@@ -19,7 +19,7 @@
 </div>
 
 {% if not reports %}
-  <div class="empty"><h3>مفيش زيارات في الفترة دي</h3><p>جرّب فترة تانية أو فرع تاني.</p></div>
+  <div class="empty"><h2>مفيش زيارات في الفترة دي</h2><p>جرّب فترة تانية أو فرع تاني.</p></div>
 {% endif %}
 
 {% if reports and not single %}
@@ -65,7 +65,7 @@
     <td><div class="kpi"><div class="l">متوسط الاسكور</div><div class="v num {{ s.avg|grade }}">{{ s.avg }}%</div><div class="s">أعلى {{ s.best.pct }}% · أقل {{ s.worst.pct }}%</div></div></td>
     <td><div class="kpi"><div class="l">آخر زيارة</div><div class="v num {{ s.last|grade }}">{{ s.last }}%</div>{% with lv=r.visits|last %}<div class="s num">{{ lv.date|date:"j/n/Y" }}</div>{% endwith %}</div></td>
     <td><div class="kpi"><div class="l">التغيّر</div>
-      <div class="v num {% if s.delta is None %}{% elif s.delta >= 0 %}good{% else %}bad{% endif %}">{% if s.delta is None %}—{% else %}<span class="ltr">{% if s.delta > 0 %}+{% endif %}{{ s.delta }}</span>{% endif %}</div>
+      <div class="v num {% if s.delta is None %}{% elif s.delta >= 0 %}good{% else %}bad{% endif %}">{% if s.delta is None %}-{% else %}<span class="ltr">{% if s.delta > 0 %}+{% endif %}{{ s.delta }}</span>{% endif %}</div>
       <div class="s">{% if s.delta is None %}زيارة واحدة بس{% else %}من أول لآخر زيارة{% endif %}</div></div></td>
   </tr></table>
 
@@ -92,7 +92,7 @@
       <td class="num">{{ v.date|date:"j/n/Y" }} <span class="muted">{{ v.date|date:"l" }}</span>{% if v.e.night %} <span class="muted">🌙 ليلية</span>{% endif %}</td>
       <td>{{ v.by }}</td>
       <td><span class="bar"><span class="bg-{{ v.pct|grade }}" style="width:{{ v.pct|stringformat:'s' }}%"></span></span><b class="num {{ v.pct|grade }}">{{ v.pct }}%</b> <span class="muted num">({{ v.score|floatformat:"-2" }} من {{ v.max|floatformat:"-2" }})</span></td>
-      <td class="c num">{% if v.problems %}{{ v.problems }}{% if v.zeros %} <span class="bad">({{ v.zeros }} غير مطابق)</span>{% endif %}{% else %}<span class="good">—</span>{% endif %}</td>
+      <td class="c num">{% if v.problems %}{{ v.problems }}{% if v.zeros %} <span class="bad">({{ v.zeros }} غير مطابق)</span>{% endif %}{% else %}<span class="good">-</span>{% endif %}</td>
     </tr>
     {% endfor %}
   </table>
@@ -103,9 +103,9 @@
     <thead><tr><th>القسم</th>{% if s.visits > 1 %}<th class="c">أول زيارة</th>{% endif %}<th class="c">آخر زيارة</th>{% if s.visits > 1 %}<th class="c">التغيّر</th>{% endif %}</tr></thead>
     {% for sec in r.sections %}
     <tr><td class="item-label">{{ sec.name }}</td>
-      {% if s.visits > 1 %}<td class="c num">{% if sec.first is not None %}{{ sec.first }}%{% else %}—{% endif %}</td>{% endif %}
-      <td class="c num {{ sec.last|grade }}"><b>{% if sec.last is not None %}{{ sec.last }}%{% else %}—{% endif %}</b></td>
-      {% if s.visits > 1 %}<td class="c num">{% if sec.delta is None %}—{% elif sec.delta > 0 %}<b class="delta-up">▲ {{ sec.delta }}</b>{% elif sec.delta < 0 %}<b class="delta-down">▼ {{ sec.delta|cut:"-" }}</b>{% else %}<span class="muted">=</span>{% endif %}</td>{% endif %}
+      {% if s.visits > 1 %}<td class="c num">{% if sec.first is not None %}{{ sec.first }}%{% else %}-{% endif %}</td>{% endif %}
+      <td class="c num {{ sec.last|grade }}"><b>{% if sec.last is not None %}{{ sec.last }}%{% else %}-{% endif %}</b></td>
+      {% if s.visits > 1 %}<td class="c num">{% if sec.delta is None %}-{% elif sec.delta > 0 %}<b class="delta-up">▲ {{ sec.delta }}</b>{% elif sec.delta < 0 %}<b class="delta-down">▼ {{ sec.delta|cut:"-" }}</b>{% else %}<span class="muted">=</span>{% endif %}</td>{% endif %}
     </tr>
     {% endfor %}
   </table>
@@ -130,7 +130,7 @@
     <span class="trail" style="margin-right:8pt"><span class="t1"></span></span> جزئي
     <span class="trail" style="margin-right:8pt"><span class="t0"></span></span> غير مطابق
     <span class="trail" style="margin-right:8pt"><span class="tn"></span></span> مش متقيّم
-    — الدواير بترتيب الزيارات من اليمين (الأقدم) للشمال (الأحدث).
+   ، الدواير بترتيب الزيارات من اليمين (الأقدم) للشمال (الأحدث).
     <b class="bad">متكررة</b>: ظهرت في زيارتين أو أكتر ولسه موجودة · <b class="mid">مفتوحة</b>: أول مرة تظهر في آخر زيارة · <b class="good">اتحلّت</b>: بقت مطابقة في آخر زيارة.
   </div>
   {% endif %}
@@ -141,7 +141,7 @@
   <div class="ph-block">
     <div class="ph-title">{{ p.label }} <span class="pill {{ p.status_tone }}">{{ p.status_label }}</span> <span class="item-sec">· {{ p.section }}</span></div>
     {% for ph in p.photos %}<div class="ph"><img src="{{ ph.src }}" alt="">
-      <div class="cap"><span class="dot t{{ ph.tone }}"></span><span class="num">{{ ph.date|date:"j/n/Y" }}</span>{% if ph.label %} · {{ ph.label }}{% endif %}{% if ph.note %} — {{ ph.note }}{% endif %}</div>
+      <div class="cap"><span class="dot t{{ ph.tone }}"></span><span class="num">{{ ph.date|date:"j/n/Y" }}</span>{% if ph.label %} · {{ ph.label }}{% endif %}{% if ph.note %} · {{ ph.note }}{% endif %}</div>
     </div>{% endfor %}
   </div>
   {% endfor %}

@@ -2,14 +2,14 @@
 {% load quality_tags %}
 {% for o in owned %}
 <section class="card owned-dash">
-  <div class="card-title" style="flex-wrap:wrap">{{ o.dept.icon|default:"📥" }} {{ o.dept.name }} في الفروع <span class="muted" style="font-weight:600">الأضعف أولاً</span></div>
+  <div class="card-title" style="flex-wrap:wrap">{{ o.dept.icon|default:"📥" }} {{ o.dept.name }} في الفروع <span class="muted fw-600">الأضعف أولاً</span></div>
   <div class="owned-dash-cols">
     <div class="owned-dash-col">
       {% for r in o.rows %}
       <div class="owned-rank">
         <div class="owned-rank-top"><b>{{ r.branch }}</b><span><b class="num" dir="ltr">{{ r.avg }}%</b> <span class="badge g-{{ r.grade }}">{% if r.grade == "good" %}ممتاز{% elif r.grade == "mid" %}مقبول{% else %}ضعيف{% endif %}</span></span></div>
         <span class="bar {{ r.grade }}"><span style="--w:{{ r.avg|stringformat:'s' }}%"></span></span>
-        <small class="muted"><bdi class="num">{{ r.count }}</bdi> زيارة{% if r.open %} · إجراءات {{ o.dept.name }}: <b><bdi class="num">{{ r.open }}</bdi> مفتوح</b>{% if r.late %} · <b style="color:var(--bad-ink)"><bdi class="num">{{ r.late }}</bdi> متأخر</b>{% endif %}{% endif %}</small>
+        <small class="muted"><bdi class="num">{{ r.count }}</bdi> زيارة{% if r.open %} · إجراءات {{ o.dept.name }}: <b><bdi class="num">{{ r.open }}</bdi> مفتوح</b>{% if r.late %} · <b class="c-bad"><bdi class="num">{{ r.late }}</bdi> متأخر</b>{% endif %}{% endif %}</small>
       </div>
       {% endfor %}
       {% if o.open and perm.dept_items.view %}<a class="btn ghost owned-dash-link" href="{% url 'owned_items' %}">بنود {{ o.dept.name }} المفتوحة ← بنود الإدارات</a>{% endif %}
@@ -19,7 +19,7 @@
       {% for it in o.weak %}
       <div class="owned-weak">
         <div style="min-width:0"><b title="{{ it.name }}">{{ it.label }}</b>
-          <div class="muted" style="font-size:12.5px">{{ it.section }}{% if it.branch_names %} · <bdi class="num">{{ it.branch_names|length }}</bdi> فرع{% endif %}</div></div>
+          <div class="muted fs-13">{{ it.section }}{% if it.branch_names %} · <bdi class="num">{{ it.branch_names|length }}</bdi> فرع{% endif %}</div></div>
         <span class="chip g-bad">ضيّع <bdi class="num">{{ it.lost|floatformat:"-1" }}</bdi> درجة</span>
       </div>
       {% empty %}<p class="muted">مفيش بند ضيّع درجات في الفترة دي 👏</p>{% endfor %}

@@ -6,6 +6,7 @@ from decimal import Decimal, InvalidOperation
 
 from django.db.models import Q
 
+from ..dates import day_of
 from ..models import (
     Branch,
     Complaint,
@@ -46,10 +47,7 @@ def _money(value):
 
 
 def _date(value):
-    try:
-        return datetime.date.fromisoformat(value or "")
-    except ValueError:
-        return None
+    return day_of(value)
 
 
 def _time(value):
@@ -71,6 +69,13 @@ def scoped(user):
         q |= Q(safety=True)
     return Complaint.objects.filter(q).select_related("branch", "created_by").prefetch_related(
         "dept_actions__department")
+
+
+def may_change(user, c):
+    """May this person change complaint `c` itself (edit, delete, its photos, the feedback call)? On top of the
+    permission: it is on one of their branches, or they recorded it. Seeing it for the food-safety pool or for a
+    department isn't enough."""
+    return c.created_by_id == user.pk or allowed_branches(user).filter(pk=c.branch_id).exists()
 
 
 def form_branches(user):

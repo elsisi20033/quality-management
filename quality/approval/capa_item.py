@@ -16,7 +16,7 @@ from django.views.decorators.http import require_POST
 from .. import causes, workflow
 from ..general import current as general
 from ..images import InvalidImage, shrink
-from ..models import ActionPhoto, CauseType
+from ..models import ActionPhoto, CauseType, Evaluation
 from .decide import _visit
 
 TEXT_FIELDS = ("cause", "immediate", "preventive", "owner", "root_cause")
@@ -95,17 +95,23 @@ def apply_fields(post, a, user, disputer, pol):
         touch(a, user)
 
 
+def _changed(a, user):
+    a.updated_by, a.updated_at = user, timezone.now()
+    if a.review == "accepted":   # what was accepted isn't what is written now: the reviewer reads it again
+        a.review = ""
+
+
 def touch(a, user):
     """Marks item `a` as changed now by `user`."""
-    a.updated_by, a.updated_at = user, timezone.now()
+    _changed(a, user)
     a.save()
 
 
 def touch_only(a, user):
     """As `touch`, without writing the answers again: a photo takes a while to go up, and the answer picked or typed
     meanwhile was saved by another request."""
-    a.updated_by, a.updated_at = user, timezone.now()
-    a.save(update_fields=["updated_by", "updated_at"])
+    _changed(a, user)
+    a.save(update_fields=["updated_by", "updated_at", "review"])
 
 
 def add_photos(a, uploads, errors, for_dispute=False):
@@ -130,10 +136,14 @@ def add_photos(a, uploads, errors, for_dispute=False):
     return added
 
 
-def drop_photos(post, a):
-    """Takes away the photos marked «شيل» on item `a`; says whether there were any."""
+def drop_photos(post, a, disputer):
+    """Takes away the photos marked «شيل» on item `a`; says whether there were any. The photos of an objection stay
+    unless this person may object and it hasn't been answered yet."""
     drop = {int(x) for x in post.getlist(f"del_aphoto_{a.pk}") + post.getlist(f"del_dphoto_{a.pk}") if x.isdigit()}
-    return bool(drop and a.photos.filter(pk__in=drop).delete()[0])
+    photos = a.photos.filter(pk__in=drop)
+    if not (disputer and a.dispute in ("", "open")):
+        photos = photos.filter(for_dispute=False)
+    return bool(drop and photos.delete()[0])
 
 
 def _date(raw):
@@ -193,8 +203,10 @@ def state_of(a, missing):
 
 
 def _writer_visit(request, pk):
-    """The visit, when this person may write its corrective action now (else PermissionDenied)."""
+    """The visit, when this person may write its corrective action now (else PermissionDenied). Its row is locked
+    till the save ends, so it can't be sent or reviewed in the middle."""
     e = _visit(request, pk)
+    e.status = Evaluation.objects.select_for_update().get(pk=e.pk).status
     if e.status not in ("capa", "capa_returned") or not workflow.may_write_capa(request.user, e):
         raise PermissionDenied
     request.user.on_behalf_of = workflow.on_behalf(request.user, e, "capa")
@@ -208,17 +220,20 @@ def _item_json(e, a):
 
 
 @require_POST
+@transaction.atomic
 def capa_item_save(request, pk, aid):
     """Saves the answers of one item (and takes away the photos marked «شيل»), and says what it still needs."""
     e = _writer_visit(request, pk)
     a = get_object_or_404(e.actions.select_related("line"), pk=aid, superseded="", unanswered=False)
-    apply_fields(request.POST, a, request.user, workflow.may_dispute(request.user, e), workflow.policy(e.kind))
-    if drop_photos(request.POST, a):
+    disputer = workflow.may_dispute(request.user, e)
+    apply_fields(request.POST, a, request.user, disputer, workflow.policy(e.kind))
+    if drop_photos(request.POST, a, disputer):
         touch(a, request.user)
     return JsonResponse(_item_json(e, a))
 
 
 @require_POST
+@transaction.atomic
 def capa_photo_add(request, pk, aid):
     """Uploads one photo of one item (after the fix, or `kind=dispute` with the objection), right when it is taken."""
     e = _writer_visit(request, pk)
@@ -246,6 +261,7 @@ def shared_values(actions):
 
 
 @require_POST
+@transaction.atomic
 def capa_shared(request, pk):
     """«لكل البنود»: one owner and date for every item that had none, or had the old shared one (an item changed
     on its own keeps its own)."""
@@ -259,17 +275,16 @@ def capa_shared(request, pk):
     old_owner, old_due = shared_values(actions)
     old_owner = request.POST.get("old_owner", old_owner).strip()
     old_due = _date(request.POST["old_due"]) if "old_due" in request.POST else old_due
-    with transaction.atomic():
-        for a in actions:
-            if a.dispute == "open":
-                continue
-            before = (a.owner, a.due)
-            if owner and a.owner in ("", old_owner):
-                a.owner = owner
-            if due and a.due in (None, old_due):
-                a.due = due
-            if (a.owner, a.due) != before:
-                touch(a, request.user)
+    for a in actions:
+        if a.dispute == "open":
+            continue
+        before = (a.owner, a.due)
+        if owner and a.owner in ("", old_owner):
+            a.owner = owner
+        if due and a.due in (None, old_due):
+            a.due = due
+        if (a.owner, a.due) != before:
+            touch(a, request.user)
     return JsonResponse({"items": [_item_json(e, a) for a in actions]})
 
 

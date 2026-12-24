@@ -15,6 +15,8 @@ def visible(user):
     out = []
     for r in SavedReport.objects.select_related("owner"):
         if r.source in sources and (r.owner_id == user.pk or r.everyone or role in (r.roles or [])):
+            if r.owner_id != user.pk:   # what the owner filtered by may be something this person can't see
+                r.query = clean_query(user, r.query)[1]
             out.append(r)
     return out
 

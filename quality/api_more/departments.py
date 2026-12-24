@@ -3,7 +3,7 @@ on «الاعتماد»)."""
 from django.utils import timezone
 
 from ..api import ApiError, _as_int, _branch, _user
-from ..permissions import allowed_branches, can, sees_report, sees_unapproved
+from ..permissions import allowed_branches, branch_kinds_seen, can, unapproved_hidden
 from .common import _need, _page, _range
 
 ITEM_STATES = ("open", "sent", "done")
@@ -18,7 +18,7 @@ def _report_row(r):
 def _department(dept, start, end, user, kinds, complaints):
     from ..department_board import summary
     s = summary(dept, start, end, allowed_branches(user).filter(active=True), kinds, complaints,
-                hide=not sees_unapproved(user))
+                hide=unapproved_hidden(user))
     owned = s["owned"]
     out = {"id": dept.pk, "name": dept.name, "under": dept.parent.name if dept.parent else None,
            "cost_line_only": dept.cost_only, "people": s["people"], "reports": [_report_row(r) for r in s["reports"]],
@@ -35,11 +35,11 @@ def data_departments(bqs, date_from=None, date_to=None, user=None):
     """Each working department between two dates (default: this month so far): its reports against their targets, the
     items it answers for in the branches' reports, its complaints and people. Needs «لوحات الإدارات: يشوف»."""
     from ..complaints import scoped
-    from ..models import Department, report_types
+    from ..models import Department
     _need(user, "departments.view")
     today = timezone.localdate()
     start, end = _range(date_from or today.replace(day=1), date_to or today)
-    kinds = [k for k, t in report_types().items() if sees_report(user, t)]
+    kinds = branch_kinds_seen(user)
     complaints = scoped(user) if can(user, "complaint.view") else None
     return {"from": start, "to": end, "results": [_department(d, start, end, user, kinds, complaints)
                                                   for d in Department.in_order().filter(active=True)]}

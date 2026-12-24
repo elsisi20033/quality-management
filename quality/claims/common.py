@@ -5,6 +5,8 @@ from ..causes.inbox_page import answers_for, own_department, seen_departments
 from ..models import Claim, ClaimSettings, Department
 from ..permissions import allowed_branches, branch_allowed, can, role_of
 
+MOST_TEXT = 4000   # letters in a claim's problem; only against someone filling the database
+
 
 def _maintenance_ready(s):
     """The maintenance department is chosen (without it a claim has nobody to count on)."""
@@ -87,7 +89,6 @@ def may_work(user, claim):
 
 def may_confirm(user, claim):
     """May say it is really solved or not: whoever opened it, or may open one for the branch; never the people who
-    answer it (they would confirm their own work), except the system admin."""
-    if user.pk == claim.opened_by_id:
-        return can(user, "claim.edit")
-    return may_open(user, claim.branch) and (role_of(user) == "admin" or not may_work(user, claim))
+    answer it (they would confirm their own work, also when they opened it), except the system admin."""
+    asks = can(user, "claim.edit") if user.pk == claim.opened_by_id else may_open(user, claim.branch)
+    return asks and (role_of(user) == "admin" or not may_work(user, claim))

@@ -1,12 +1,12 @@
 {% comment %}«الاعتماد» for a department's people: what they sent and the quality manager hasn't reviewed yet, and their department's month (approval/dept_part.py).{% endcomment %}
-<details class="card" style="margin-top:14px">
+<details class="card mt-14">
   <summary class="card-title">مستنية مدير الجودة <span class="badge num">{{ dept.sent|length }}</span></summary>
-  <p class="muted" style="margin:0 0 6px">البنود اللي بعتها ولسه ماتراجعتش. لما تتقبل بتتقفل، ولو اترفضت بترجع فوق في «مطلوب منك».</p>
+  <p class="muted m-0 mb-6">البنود اللي بعتها ولسه ماتراجعتش. لما تتقبل بتتقفل، ولو اترفضت بترجع فوق في «مطلوب منك».</p>
   {% for a in dept.sent %}<div class="q-row"><span class="q-main"><b>{{ a.line.item_name }}</b><span class="muted">{{ a.evaluation.branch.name }} · بعته <bdi class="num">{{ a.sent_at|date:"j/n H:i" }}</bdi></span></span></div>
-  {% empty %}<p class="muted" style="margin:0">مفيش حاجة مستنية.</p>{% endfor %}
+  {% empty %}<p class="muted m-0">مفيش حاجة مستنية.</p>{% endfor %}
 </details>
 {% with m=dept.numbers.month %}
-<div class="card dept-month" style="margin-top:14px">
+<div class="card dept-month mt-14">
   <div><b>{% if dept.dept %}{{ dept.dept.name }}{% else %}الإدارة{% endif %} الشهر ده</b>
     <div class="muted"><bdi class="num">{{ m.total }}</bdi> بند · <bdi class="num">{{ m.on_time }}</bdi> في وقتها{% if m.pct is not None %} · <bdi class="num">{{ m.pct }}%</bdi>{% endif %} (الهدف <bdi class="num">{{ dept.numbers.goal }}%</bdi>)</div></div>
   {% if perm.departments.view and dept.dept %}<a class="btn ghost" href="{% url 'department_board' dept.dept.pk %}">التفاصيل لكل فرع</a>{% endif %}

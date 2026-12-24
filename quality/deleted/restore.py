@@ -9,9 +9,13 @@ from django.db import IntegrityError, connection, transaction
 from django.db.models import Q
 
 from .. import audit
-from ..permissions import allowed_branches, can
+from ..permissions import allowed_branches, can, role_of
 
 log = logging.getLogger(__name__)
+
+# what decides who may do what: only a system admin brings it back (its own page checks who may give what)
+ADMIN_ONLY = {"auth.user", "quality.role", "quality.delegation", "quality.apitoken"}
+NOT_YOURS = "ده بيرجّع صلاحيات أو حساب، فمدير النظام بس اللي يقدر يرجّعه."
 
 CLASH = ("مينفعش يرجع: فيه حاجة اتغيرت من ساعة ما اتمسح. ممكن يكون فيه حاجة جديدة بنفس الاسم أو الكود، "
          "أو حاجة كان مربوط بيها اتمسحت هي كمان (رجّعها الأول).")
@@ -70,6 +74,8 @@ def _drop_kept_files(record):
 def restore(record, user):
     """Save it back as it was. Returns "" when it came back, or why it couldn't."""
     from django.apps import apps
+    if role_of(user) != "admin" and ADMIN_ONLY & {row["model"].lower() for row in record.objects_data}:
+        return NOT_YOURS
     tables = sorted({apps.get_model(row["model"])._meta.db_table for row in record.objects_data})
     try:
         with transaction.atomic():

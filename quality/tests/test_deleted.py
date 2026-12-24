@@ -56,7 +56,8 @@ class DeletedThingsTests(LoggedIn):
         from ..models import Complaint, ComplaintPhoto
         c, photo = self.make_complaint()
         name, path = photo.image.name, Path(photo.image.path)
-        self.client.post(reverse("complaint_delete", args=[c.pk]))
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse("complaint_delete", args=[c.pk]))
         self.assertFalse(Complaint.objects.exists())
         self.assertFalse(path.exists())
         record = DeletedRecord.objects.get()   # the complaint and its photo: one thing to restore

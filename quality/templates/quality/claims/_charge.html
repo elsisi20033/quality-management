@@ -1,8 +1,8 @@
 {% load quality_tags %}{% comment %}The quality team's decision: which item the claim affects and who its score counts on (claims/charge.py). Open while
 nothing is decided, folded behind a button after that.{% endcomment %}
 <section class="card clm-do">
-  {% if not c.charge %}<div class="card-title">⚖️ حدد البند، ويتحمّل على مين</div>{% endif %}
-  <details class="clm-charge"{% if not c.charge %} open{% endif %}><summary class="btn ghost"{% if not c.charge %} hidden{% endif %}>⚖️ تغيير البند أو التحميل</summary>
+  {% if not c.charge %}<div class="card-title">حدد البند، ويتحمّل على مين</div>{% endif %}
+  <details class="clm-charge"{% if not c.charge %} open{% endif %}><summary class="btn ghost"{% if not c.charge %} hidden{% endif %}>تغيير البند أو التحميل</summary>
   <form method="post" action="{% url 'claim_act' c.pk %}">{% csrf_token %}<input type="hidden" name="do" value="charge">
     <div class="field"><label for="c-it">البند المتأثر *</label>
       <select class="input" id="c-it" name="item" required><option value="">اختار البند</option>

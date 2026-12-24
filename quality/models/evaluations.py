@@ -3,7 +3,7 @@ made to it."""
 from decimal import Decimal
 
 from django.conf import settings
-from django.db import models
+from django.db import models, transaction
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
 from django.utils import timezone
@@ -279,15 +279,25 @@ class LinePhoto(models.Model):
         ordering = ["id"]
 
 
+def erase_file(file):
+    """Removes an uploaded file from the disk once the change is really saved: a save that fails and is undone keeps
+    its files."""
+    storage, name = file.storage, file.name
+    transaction.on_commit(lambda: storage.delete(name))
+
+
 @receiver(post_delete, sender=LinePhoto)
 def _delete_photo_file(sender, instance, **kwargs):
     # remove the file from disk once the DB row is gone (also on cascade deletes)
     if instance.image:
         from pathlib import Path
         stem = Path(instance.image.name).stem
-        instance.image.delete(save=False)
-        for thumb in (Path(settings.MEDIA_ROOT) / "thumbs").glob(f"{stem}_*.jpg"):
-            thumb.unlink(missing_ok=True)
+        erase_file(instance.image)
+
+        def erase_thumbs():
+            for thumb in (Path(settings.MEDIA_ROOT) / "thumbs").glob(f"{stem}_*.jpg"):
+                thumb.unlink(missing_ok=True)
+        transaction.on_commit(erase_thumbs)
 
 
 class EvaluationChange(models.Model):

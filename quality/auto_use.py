@@ -12,6 +12,7 @@ import statistics
 
 from django.contrib.auth import get_user_model
 from django.shortcuts import render
+from django.core.cache import cache
 from django.utils import timezone
 
 from . import geo
@@ -38,6 +39,21 @@ def is_page(request):
     if dest == "empty" and request.headers.get("Sec-Fetch-Mode") == "navigate":
         return True    # a page the service worker (sw.js) passes on: it arrives as "empty", but it's still a page
     return dest in (None, "document", "iframe")   # programs that send no Sec-Fetch header count too
+
+
+def hidden_pages(request, response, user):
+    """Too many whole pages in a minute by requests that say they aren't the person's own browsing (is_page is False
+    because of their headers)? A program can send any header, so these have a limit of their own, far above what the
+    app's own scripts ask for (SecuritySettings.hidden_pages_min)."""
+    if (request.method != "GET" or request.path.startswith(NOT_PAGES) or response.status_code != 200 or response.streaming
+            or not response.content[:40].lstrip().lower().startswith(b"<!doctype html")):
+        return False
+    key = f"hidden-pages:{user.pk}:{timezone.now():%Y%m%d%H%M}"
+    cache.add(key, 0, 120)
+    count, most = cache.incr(key), security.current().hidden_pages_min
+    if count == most + 1:   # once a minute, not at every request
+        start_wait(user, f"أكتر من {most} صفحة في الدقيقة من ورا المتصفح", request)
+    return count > most
 
 
 # ── too fast: a short wait ──────────────────────────────────────────────────────────────────────────────────────
@@ -130,7 +146,9 @@ def looks_automatic(user, now=None):
 def stop(user, reason, request=None):
     """Stop the account (it can't log in until a system admin turns it on again) and tell the admins."""
     User = get_user_model()
-    User.objects.filter(pk=user.pk).update(is_active=False)   # signed out everywhere: inactive users have no session
+    User.objects.filter(pk=user.pk).update(is_active=False)
+    from .accounts import close_account
+    close_account(user)
     from . import audit
     audit.note("users", "مستخدم", user.username, f"اتوقف تلقائي: {reason}")
     security._event("bot", request, user, note=reason[:300])

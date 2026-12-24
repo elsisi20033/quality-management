@@ -1,23 +1,23 @@
 {# The departments that receive complaints and who hears of them (complaints/receiving.py). `ed`: may change them. #}
 <div class="card">
   <div class="card-title">الإدارات اللي بتستقبل شكاوى</div>
-  <p class="muted" style="margin:0 0 10px">دي نفس إدارات الشركة{% if perm.jobs.view %}: الإضافة وتغيير الاسم من <a href="{% url 'org' %}">الوظايف والإدارات</a>{% else %}، ومدير النظام هو اللي بيضيفها ويغيّر اسمها{% endif %}. هنا بتختار مين يوصله إشعار شكاوى كل إدارة. الإشعار بيروح بس للفروع اللي يشوفوها. ولما الكول سنتر يحدد المسؤولية على إدارة، الوظايف دي هي اللي بيوصلها التنبيه وبتكتب الإجراء التصحيحي (اللي مش ماسك فروع بيع، زي الإنتاج والمخازن، بيوصله لكل الفروع). «مديرين التشغيل» = اللي فوق مدير الفرع في الهيكل، كل فرع ومديرينه.</p>
+  <p class="muted m-0 mb-10">دي نفس إدارات الشركة{% if perm.jobs.view %}: الإضافة وتغيير الاسم من <a href="{% url 'org' %}">الوظايف والإدارات</a>{% else %}، ومدير النظام هو اللي بيضيفها ويغيّر اسمها{% endif %}. هنا بتختار مين يوصله إشعار شكاوى كل إدارة. الإشعار بيروح بس للفروع اللي يشوفوها. ولما الكول سنتر يحدد المسؤولية على إدارة، الوظايف دي هي اللي بيوصلها التنبيه وبتكتب الإجراء التصحيحي (اللي مش ماسك فروع بيع، زي الإنتاج والمخازن، بيوصله لكل الفروع). «مديرين التشغيل» = اللي فوق مدير الفرع في الهيكل، كل فرع ومديرينه.</p>
   {% for dpt in depts %}
   <form method="post" class="cmp-dept" id="d{{ dpt.pk }}">{% csrf_token %}
     <input type="hidden" name="tab" value="resp"><input type="hidden" name="what" value="dept"><input type="hidden" name="pk" value="{{ dpt.pk }}">
     <b>{{ dpt }}</b>{% if not dpt.active %} <span class="chip">متوقفة</span>{% endif %}
     {% include "quality/alerts/_people.html" with field="roles" choices=jobs chosen=dpt.complaint_roles edit=ed %}
-    <label class="chip-chk" style="margin-top:8px"><input type="checkbox" name="replies" value="1" {% if dpt.replies_complaints %}checked{% endif %} {% if not ed %}disabled{% endif %}> الوظايف دي تقدر ترد على الشكوى</label>
+    <label class="chip-chk mt-8"><input type="checkbox" name="replies" value="1" {% if dpt.replies_complaints %}checked{% endif %} {% if not ed %}disabled{% endif %}> الوظايف دي تقدر ترد على الشكوى</label>
     {% if not dpt.complaint_roles %}<div class="note-box forced">⚠️ مفيش وظايف مختارة: إشعار شكاوى «{{ dpt.name }}» مش هيوصل لحد.</div>
     {% elif not dpt.reaches %}<div class="note-box forced">⚠️ مفيش حد شغال في الوظايف دي لسه.</div>
-    {% else %}<p class="muted" style="margin:8px 0 0">بيوصل لـ <b class="num">{{ dpt.reaches }}</b> شخص ({{ dpt.role_names|join:"، " }}).</p>{% endif %}
+    {% else %}<p class="muted m-0 mt-8">بيوصل لـ <b class="num">{{ dpt.reaches }}</b> شخص ({{ dpt.role_names|join:"، " }}).</p>{% endif %}
     {% if ed %}<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
       <button class="btn sm" name="action" value="save">حفظ</button>
       <button class="btn sm ghost" name="action" value="stop" formnovalidate>متستقبلش شكاوى</button>
     </div>{% endif %}
   </form>
   {% empty %}<p class="muted">مفيش إدارة بتستقبل شكاوى لسه.</p>{% endfor %}
-  {% if ed and other_depts %}<form method="post" class="sup-add-row" style="margin-top:14px">{% csrf_token %}
+  {% if ed and other_depts %}<form method="post" class="sup-add-row mt-14">{% csrf_token %}
     <input type="hidden" name="tab" value="resp"><input type="hidden" name="what" value="dept"><input type="hidden" name="action" value="add">
     <div class="field"><label for="nd">إدارة تانية تستقبل شكاوى</label><select class="input" id="nd" name="pk">{% for d in other_depts %}<option value="{{ d.pk }}">{{ d }}</option>{% endfor %}</select></div>
     <div class="acts"><button class="btn">+ إضافة</button></div>

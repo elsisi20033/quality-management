@@ -1,20 +1,20 @@
 {% extends "quality/base.html" %}
 {% load alert_tags %}
-{% block title %}إعدادات الشكاوى — الإعدادات{% endblock %}
+{% block title %}إعدادات الشكاوى: الإعدادات{% endblock %}
 {% block content %}
 {% with ed=perm.complaint_data.edit dl=perm.complaint_data.delete %}
 <div class="page-head">
-  <div><h1>💬 إعدادات الشكاوى</h1><p>كل القوايم اللي في شاشة الشكوى. الشكاوى القديمة بتفضل بالاسم اللي اتحفظت بيه حتى لو غيّرته. أي اختيار اتستخدم في شكوى بيتوقف بدل ما يتمسح. الفروع بتيجي من «الفروع والبنود» (فروع البيع النشطة).</p></div>
+  <div><h1>إعدادات الشكاوى</h1><p>كل القوايم اللي في شاشة الشكوى. الشكاوى القديمة بتفضل بالاسم اللي اتحفظت بيه حتى لو غيّرته. أي اختيار اتستخدم في شكوى بيتوقف بدل ما يتمسح. الفروع بتيجي من «الفروع والبنود» (فروع البيع النشطة).</p></div>
 </div>
 <nav class="rtabs" aria-label="أقسام إعدادات الشكاوى">{% for k, icon, title in tabs %}<a class="{% if k == tab %}on{% endif %}" href="?tab={{ k }}">{{ icon }} {{ title }}</a>{% endfor %}</nav>
 
 {% if tab == "types" %}
 <div class="card">
   <div class="card-title">أنواع المشاكل</div>
-  <div class="chips" style="margin-top:0">
+  <div class="chips mt-0">
     {% for t in types %}<a class="chip{% if cur and t.pk == cur.pk %} cmp-on{% endif %}{% if not t.active %} cmp-off{% endif %}" href="?tab=types&t={{ t.pk }}#type">{{ t.name }} <small class="num muted">{{ t.used }}</small></a>{% endfor %}
   </div>
-  {% if ed %}<form method="post" class="sup-add-row" style="margin-top:12px">{% csrf_token %}
+  {% if ed %}<form method="post" class="sup-add-row mt-12">{% csrf_token %}
     <input type="hidden" name="tab" value="types"><input type="hidden" name="what" value="type"><input type="hidden" name="action" value="add">
     <div class="field"><label for="nt">نوع مشكلة جديد</label><input class="input" id="nt" name="name" required></div>
     <div class="acts"><button class="btn">+ إضافة</button></div>
@@ -35,31 +35,31 @@
       <label class="chip-chk"><input type="checkbox" name="safety_pool" value="1" {% if cur.safety_pool %}checked{% endif %} {% if not ed %}disabled{% endif %}> يروح لمشرفين الجودة (سلامة غذاء)</label>
       <label class="chip-chk"><input type="checkbox" name="needs_root" value="1" {% if cur.needs_root %}checked{% endif %} {% if not ed %}disabled{% endif %}> السبب الجذري مطلوب (الشكوى الجديدة مش بتخلص من غيره)</label>
     </div>
-    <div class="field" style="margin-top:10px"><label for="tsn">ملاحظة تظهر للكول سنتر مع النوع ده</label>
+    <div class="field mt-10"><label for="tsn">ملاحظة تظهر للكول سنتر مع النوع ده</label>
       <textarea class="input" id="tsn" name="staff_note" rows="2" {% if not ed %}disabled{% endif %}>{{ cur.staff_note }}</textarea>
-      <p class="muted" style="margin:6px 0 0;font-size:13px">بتظهر وهو بيسجّل الشكوى، وبعد الحفظ، وفي صفحة الشكوى. لو فاضية مبيظهرش حاجة.</p></div>
-    <div class="grid g2" style="margin-top:10px">
+      <p class="muted m-0 mt-6 fs-13">بتظهر وهو بيسجّل الشكوى، وبعد الحفظ، وفي صفحة الشكوى. لو فاضية مبيظهرش حاجة.</p></div>
+    <div class="grid g2 mt-10">
       <div class="field"><label for="tmc">أقصى عدد أسباب في الشكوى</label><input class="input num" id="tmc" name="max_causes" type="number" min="1" max="10" value="{{ cur.max_causes }}" required {% if not ed %}disabled{% endif %}></div>
       <div class="field"><label for="tmr">أقصى عدد متسببين في الشكوى</label><input class="input num" id="tmr" name="max_responsibles" type="number" min="1" max="10" value="{{ cur.max_responsibles }}" required {% if not ed %}disabled{% endif %}></div>
     </div>
-    <p class="muted" style="margin:6px 0 0;font-size:13px"><bdi>1</bdi> = سبب واحد ومتسبب واحد بس. أكتر من كده: شاشة الشكوى بتسمح تختار «أسباب تانية» و«متسببين تانيين» جنب الأساسي، والإدارات بتاعتهم بتتبلّغ كمان (المسؤول الأساسي هو اللي بيحدد مركز التكلفة).</p>
-    <p class="muted" style="margin:6px 0 0;font-size:13px">«يروح لمشرفين الجودة»: الفرع وكل مشرفين الجودة بيتبلّغوا، واحد منهم ياخدها ويحدد المشكلة قائمة ولا لأ، ولو قائمة بيتطلب إجراء تصحيحي من الفرع.</p>
-    <div class="card-title" style="margin-top:16px">المسؤولين المسموح بيهم مع النوع ده</div>
-    <p class="muted" style="margin:0 0 8px">اللي متعلم عليه بس هو اللي يظهر في شاشة الشكوى لما يختاروا «{{ cur.name }}».</p>
-    <div class="chips" style="margin-top:0">
+    <p class="muted m-0 mt-6 fs-13"><bdi>1</bdi> = سبب واحد ومتسبب واحد بس. أكتر من كده: شاشة الشكوى بتسمح تختار «أسباب تانية» و«متسببين تانيين» جنب الأساسي، والإدارات بتاعتهم بتتبلّغ كمان (المسؤول الأساسي هو اللي بيحدد مركز التكلفة).</p>
+    <p class="muted m-0 mt-6 fs-13">«يروح لمشرفين الجودة»: الفرع وكل مشرفين الجودة بيتبلّغوا، واحد منهم ياخدها ويحدد المشكلة قائمة ولا لأ، ولو قائمة بيتطلب إجراء تصحيحي من الفرع.</p>
+    <div class="card-title mt-16">المسؤولين المسموح بيهم مع النوع ده</div>
+    <p class="muted m-0 mb-8">اللي متعلم عليه بس هو اللي يظهر في شاشة الشكوى لما يختاروا «{{ cur.name }}».</p>
+    <div class="chips mt-0">
       {% for r in responsibles %}<label class="chip-chk"><input type="checkbox" name="resp" value="{{ r.pk }}" {% if r.pk in cur.resp_ids %}checked{% endif %} {% if not ed %}disabled{% endif %}> {{ r.name }}{% if not r.active %} (متوقف){% endif %}</label>{% endfor %}
     </div>
-    <details class="cmp-items" style="margin-top:16px"{% if cur.item_ids %} open{% endif %}>
-      <summary class="card-title">بنود الجودة المرتبطة <span class="muted" style="font-weight:600">(<bdi class="num">{{ cur.item_ids|length }}</bdi>)</span></summary>
-      <p class="muted" style="margin:0 0 8px">لما تيجي شكوى «{{ cur.name }}» على فرع، البنود دي بتتعلّم «💬 فيه شكوى» في الزيارة الجاية للفرع.</p>
+    <details class="cmp-items mt-16"{% if cur.item_ids %} open{% endif %}>
+      <summary class="card-title">بنود الجودة المرتبطة <span class="muted fw-600">(<bdi class="num">{{ cur.item_ids|length }}</bdi>)</span></summary>
+      <p class="muted m-0 mb-8">لما تيجي شكوى «{{ cur.name }}» على فرع، البنود دي بتتعلّم «💬 فيه شكوى» في الزيارة الجاية للفرع.</p>
       <input type="hidden" name="items_set" value="1">
       {% regroup quality_items by section as item_groups %}
       {% for g in item_groups %}<div class="muted" style="margin-top:8px;font-weight:700">{{ g.grouper|default:"من غير قسم" }}</div>
-      <div class="chips" style="margin-top:4px">{% for it in g.list %}<label class="chip-chk"><input type="checkbox" name="item" value="{{ it.pk }}" {% if it.pk in cur.item_ids %}checked{% endif %} {% if not ed %}disabled{% endif %}> {{ it.label }}</label>{% endfor %}</div>
+      <div class="chips mt-4">{% for it in g.list %}<label class="chip-chk"><input type="checkbox" name="item" value="{{ it.pk }}" {% if it.pk in cur.item_ids %}checked{% endif %} {% if not ed %}disabled{% endif %}> {{ it.label }}</label>{% endfor %}</div>
       {% endfor %}
     </details>
     {% if ed or dl %}<div class="sup-save" style="gap:8px;display:flex">
-      {% if ed %}<button class="btn" name="action" value="save">💾 حفظ النوع</button>{% endif %}
+      {% if ed %}<button class="btn" name="action" value="save">حفظ النوع</button>{% endif %}
       {% if dl %}<button class="btn ghost danger" name="action" value="delete" formnovalidate data-del="نوع «{{ cur.name }}»{% if cur.used %} (موجود في {{ cur.used }} شكوى، فهيتوقف بس){% endif %}">مسح</button>{% endif %}
     </div>{% endif %}
   </form>
@@ -67,16 +67,16 @@
 
 <div class="card">
   <div class="card-title">الأسباب الأولية لـ«{{ cur.name }}»</div>
-  <p class="muted" style="margin:0 0 8px">«المسؤول الافتراضي» بيتختار لوحده في شاشة الشكوى لما يختاروا السبب (ويقدروا يغيّروه). لو فاضي: المسؤول الأكتر مع السبب ده في الشكاوى اللي فاتت.</p>
+  <p class="muted m-0 mb-8">«المسؤول الافتراضي» بيتختار لوحده في شاشة الشكوى لما يختاروا السبب (ويقدروا يغيّروه). لو فاضي: المسؤول الأكتر مع السبب ده في الشكاوى اللي فاتت.</p>
   {% if cur.cause_rows %}
   <table class="table sup-tbl">
     <thead><tr><th>السبب</th><th>المسؤول الافتراضي</th><th>الترتيب</th><th>نشط</th><th>شكاوى</th><th></th></tr></thead>
     <tbody>{% for x, n in cur.cause_rows %}
       <tr id="c{{ x.pk }}"{% if not x.active %} class="off"{% endif %}>
         <td>{% if ed %}<input class="input sm cmp-name" form="fc{{ x.pk }}" name="name" value="{{ x.name }}" required aria-label="السبب">{% else %}{{ x.name }}{% endif %}</td>
-        <td>{% if ed %}<select class="input sm" form="fc{{ x.pk }}" name="responsible" aria-label="المسؤول الافتراضي"><option value="">— (الأكتر في الشكاوى)</option>{% for r in cur.responsibles.all %}<option value="{{ r.pk }}" {% if x.responsible_id == r.pk %}selected{% endif %}>{{ r.name }}</option>{% endfor %}</select>{% else %}{{ x.responsible|default:"—" }}{% endif %}</td>
+        <td>{% if ed %}<select class="input sm" form="fc{{ x.pk }}" name="responsible" aria-label="المسؤول الافتراضي"><option value="">(الأكتر في الشكاوى)</option>{% for r in cur.responsibles.all %}<option value="{{ r.pk }}" {% if x.responsible_id == r.pk %}selected{% endif %}>{{ r.name }}</option>{% endfor %}</select>{% else %}{{ x.responsible|default:"-" }}{% endif %}</td>
         <td>{% if ed %}<input class="input sm num ord" form="fc{{ x.pk }}" name="order" value="{{ x.order }}" inputmode="numeric" aria-label="الترتيب">{% else %}{{ x.order }}{% endif %}</td>
-        <td>{% if ed %}<input type="checkbox" form="fc{{ x.pk }}" name="active" value="1" {% if x.active %}checked{% endif %} aria-label="نشط">{% elif x.active %}✓{% else %}—{% endif %}</td>
+        <td>{% if ed %}<input type="checkbox" form="fc{{ x.pk }}" name="active" value="1" {% if x.active %}checked{% endif %} aria-label="نشط">{% elif x.active %}✓{% else %}-{% endif %}</td>
         <td class="num">{{ n }}</td>
         <td class="sup-row-acts">
           {% if ed %}<button class="btn sm" form="fc{{ x.pk }}" name="action" value="save">حفظ</button>{% endif %}
@@ -86,7 +86,7 @@
   </table>
   {% for x, n in cur.cause_rows %}<form method="post" id="fc{{ x.pk }}" hidden>{% csrf_token %}<input type="hidden" name="tab" value="types"><input type="hidden" name="what" value="cause"><input type="hidden" name="type" value="{{ cur.pk }}"><input type="hidden" name="pk" value="{{ x.pk }}"></form>{% endfor %}
   {% else %}<p class="muted">مفيش أسباب لسه: ضيف سبب علشان النوع يتسجل بيه.</p>{% endif %}
-  {% if ed %}<form method="post" class="sup-add-row" style="margin-top:12px">{% csrf_token %}
+  {% if ed %}<form method="post" class="sup-add-row mt-12">{% csrf_token %}
     <input type="hidden" name="tab" value="types"><input type="hidden" name="what" value="cause"><input type="hidden" name="type" value="{{ cur.pk }}"><input type="hidden" name="action" value="add">
     <div class="field"><label for="nc">سبب جديد</label><input class="input" id="nc" name="name" required></div>
     <div class="acts"><button class="btn">+ إضافة</button></div>
@@ -99,16 +99,16 @@
 
 <div class="card">
   <div class="card-title">المسؤولين</div>
-  <p class="muted" style="margin:0 0 10px">كل مسؤول تبع إدارة، والإدارة دي هي اللي بتظهر في الشكوى ويوصلها الإشعار. «يطلب اسم المندوب»: خانة اسم المندوب تظهر لما يختاروه.</p>
+  <p class="muted m-0 mb-10">كل مسؤول تبع إدارة، والإدارة دي هي اللي بتظهر في الشكوى ويوصلها الإشعار. «يطلب اسم المندوب»: خانة اسم المندوب تظهر لما يختاروه.</p>
   <table class="table sup-tbl">
     <thead><tr><th>المسؤول</th><th>الإدارة</th><th>اسم المندوب</th><th>الترتيب</th><th>نشط</th><th>شكاوى</th><th></th></tr></thead>
     <tbody>{% for r in resps %}
       <tr id="r{{ r.pk }}"{% if not r.active %} class="off"{% endif %}>
         <td>{% if ed %}<input class="input sm cmp-name" form="fr{{ r.pk }}" name="name" value="{{ r.name }}" required aria-label="المسؤول">{% else %}{{ r.name }}{% endif %}</td>
-        <td>{% if ed %}<select class="input sm" form="fr{{ r.pk }}" name="department" aria-label="الإدارة"><option value="">—</option>{% for dpt in depts %}<option value="{{ dpt.pk }}" {% if r.department_id == dpt.pk %}selected{% endif %}>{{ dpt.name }}</option>{% endfor %}</select>{% else %}{{ r.department|default:"—" }}{% endif %}</td>
-        <td>{% if ed %}<input type="checkbox" form="fr{{ r.pk }}" name="asks_driver" value="1" {% if r.asks_driver %}checked{% endif %} aria-label="يطلب اسم المندوب">{% elif r.asks_driver %}✓{% else %}—{% endif %}</td>
+        <td>{% if ed %}<select class="input sm" form="fr{{ r.pk }}" name="department" aria-label="الإدارة"><option value="">-</option>{% for dpt in depts %}<option value="{{ dpt.pk }}" {% if r.department_id == dpt.pk %}selected{% endif %}>{{ dpt.name }}</option>{% endfor %}</select>{% else %}{{ r.department|default:"-" }}{% endif %}</td>
+        <td>{% if ed %}<input type="checkbox" form="fr{{ r.pk }}" name="asks_driver" value="1" {% if r.asks_driver %}checked{% endif %} aria-label="يطلب اسم المندوب">{% elif r.asks_driver %}✓{% else %}-{% endif %}</td>
         <td>{% if ed %}<input class="input sm num ord" form="fr{{ r.pk }}" name="order" value="{{ r.order }}" inputmode="numeric" aria-label="الترتيب">{% else %}{{ r.order }}{% endif %}</td>
-        <td>{% if ed %}<input type="checkbox" form="fr{{ r.pk }}" name="active" value="1" {% if r.active %}checked{% endif %} aria-label="نشط">{% elif r.active %}✓{% else %}—{% endif %}</td>
+        <td>{% if ed %}<input type="checkbox" form="fr{{ r.pk }}" name="active" value="1" {% if r.active %}checked{% endif %} aria-label="نشط">{% elif r.active %}✓{% else %}-{% endif %}</td>
         <td class="num">{{ r.used }}</td>
         <td class="sup-row-acts">
           {% if ed %}<button class="btn sm" form="fr{{ r.pk }}" name="action" value="save">حفظ</button>{% endif %}
@@ -117,11 +117,11 @@
       </tr>{% endfor %}</tbody>
   </table>
   {% for r in resps %}<form method="post" id="fr{{ r.pk }}" hidden>{% csrf_token %}<input type="hidden" name="tab" value="resp"><input type="hidden" name="what" value="resp"><input type="hidden" name="pk" value="{{ r.pk }}"></form>{% endfor %}
-  {% if ed %}<form method="post" class="sup-add-row" style="margin-top:12px">{% csrf_token %}
+  {% if ed %}<form method="post" class="sup-add-row mt-12">{% csrf_token %}
     <input type="hidden" name="tab" value="resp"><input type="hidden" name="what" value="resp"><input type="hidden" name="action" value="add">
     <div class="field"><label for="nr">مسؤول جديد</label><input class="input" id="nr" name="name" required></div>
-    <div class="field"><label for="nrd">الإدارة</label><select class="input" id="nrd" name="department"><option value="">—</option>{% for dpt in depts %}<option value="{{ dpt.pk }}">{{ dpt.name }}</option>{% endfor %}</select></div>
-    <label class="chip-chk" style="margin-bottom:8px"><input type="checkbox" name="asks_driver" value="1"> يطلب اسم المندوب</label>
+    <div class="field"><label for="nrd">الإدارة</label><select class="input" id="nrd" name="department"><option value="">-</option>{% for dpt in depts %}<option value="{{ dpt.pk }}">{{ dpt.name }}</option>{% endfor %}</select></div>
+    <label class="chip-chk mb-8"><input type="checkbox" name="asks_driver" value="1"> يطلب اسم المندوب</label>
     <div class="acts"><button class="btn">+ إضافة</button></div>
   </form>{% endif %}
 </div>
@@ -136,15 +136,15 @@
 {% for l in lists %}
 <div class="card">
   <div class="card-title">{{ l.title }}</div>
-  {% if l.help %}<p class="muted" style="margin:0 0 10px">{{ l.help }}</p>{% endif %}
+  {% if l.help %}<p class="muted m-0 mb-10">{{ l.help }}</p>{% endif %}
   <table class="table sup-tbl">
     <thead><tr><th>الاسم</th>{% if l.flag %}<th>{{ l.flag }}</th>{% endif %}<th>الترتيب</th><th>نشط</th><th>شكاوى</th><th></th></tr></thead>
     <tbody>{% for o in l.rows %}
       <tr id="o{{ o.pk }}"{% if not o.active %} class="off"{% endif %}>
         <td>{% if ed %}<input class="input sm cmp-name" form="fo{{ o.pk }}" name="name" value="{{ o.name }}" required aria-label="الاسم">{% else %}{{ o.name }}{% endif %}</td>
-        {% if l.flag %}<td>{% if ed %}<input type="checkbox" form="fo{{ o.pk }}" name="flag" value="1" {% if o.flag %}checked{% endif %} aria-label="{{ l.flag }}">{% elif o.flag %}✓{% else %}—{% endif %}</td>{% endif %}
+        {% if l.flag %}<td>{% if ed %}<input type="checkbox" form="fo{{ o.pk }}" name="flag" value="1" {% if o.flag %}checked{% endif %} aria-label="{{ l.flag }}">{% elif o.flag %}✓{% else %}-{% endif %}</td>{% endif %}
         <td>{% if ed %}<input class="input sm num ord" form="fo{{ o.pk }}" name="order" value="{{ o.order }}" inputmode="numeric" aria-label="الترتيب">{% else %}{{ o.order }}{% endif %}</td>
-        <td>{% if ed %}<input type="checkbox" form="fo{{ o.pk }}" name="active" value="1" {% if o.active %}checked{% endif %} aria-label="نشط">{% elif o.active %}✓{% else %}—{% endif %}</td>
+        <td>{% if ed %}<input type="checkbox" form="fo{{ o.pk }}" name="active" value="1" {% if o.active %}checked{% endif %} aria-label="نشط">{% elif o.active %}✓{% else %}-{% endif %}</td>
         <td class="num">{{ o.used }}</td>
         <td class="sup-row-acts">
           {% if ed %}<button class="btn sm" form="fo{{ o.pk }}" name="action" value="save">حفظ</button>{% endif %}
@@ -153,10 +153,10 @@
       </tr>{% empty %}<tr><td colspan="6" class="muted">القايمة فاضية.</td></tr>{% endfor %}</tbody>
   </table>
   {% for o in l.rows %}<form method="post" id="fo{{ o.pk }}" hidden>{% csrf_token %}<input type="hidden" name="tab" value="{{ tab }}"><input type="hidden" name="what" value="option"><input type="hidden" name="kind" value="{{ l.kind }}"><input type="hidden" name="pk" value="{{ o.pk }}"></form>{% endfor %}
-  {% if ed %}<form method="post" class="sup-add-row" style="margin-top:12px">{% csrf_token %}
+  {% if ed %}<form method="post" class="sup-add-row mt-12">{% csrf_token %}
     <input type="hidden" name="tab" value="{{ tab }}"><input type="hidden" name="what" value="option"><input type="hidden" name="kind" value="{{ l.kind }}"><input type="hidden" name="action" value="add">
     <div class="field"><label for="no{{ l.kind }}">إضافة لـ«{{ l.title }}»</label><input class="input" id="no{{ l.kind }}" name="name" required></div>
-    {% if l.flag %}<label class="chip-chk" style="margin-bottom:8px"><input type="checkbox" name="flag" value="1"> {{ l.flag }}</label>{% endif %}
+    {% if l.flag %}<label class="chip-chk mb-8"><input type="checkbox" name="flag" value="1"> {{ l.flag }}</label>{% endif %}
     <div class="acts"><button class="btn">+ إضافة</button></div>
   </form>{% endif %}
 </div>

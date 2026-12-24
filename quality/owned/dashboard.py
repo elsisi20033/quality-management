@@ -11,8 +11,9 @@ department did in the same period, on the same branches and the same report:
 Nothing here is shown when no item of the report belongs to a department."""
 import datetime
 
-from ..dashboard import _avg, grade, load_visits
+from ..dashboard import _avg, grade, load_visits, hides
 from ..models import Branch, Department, EvaluationLine, Item
+from ..permissions import unapproved_q
 from .actions import open_actions
 
 D0 = 0
@@ -41,14 +42,16 @@ def dashboard_parts(data, hide=False):
         if not visits:
             continue
         prev = load_visits(ids, prev_start, prev_end, report, hide, dept=dept.pk)
-        out.append(_one(dept, visits, prev, names, ids, report))
+        out.append(_one(dept, visits, prev, names, ids, report, hide))
     _mark_rows(data.get("rows") or [], out)
     return out
 
 
-def _one(dept, visits, prev, names, ids, report):
+def _one(dept, visits, prev, names, ids, report, hide):
     """One department's numbers on the dashboard."""
     actions = open_actions().filter(dept=dept, evaluation__branch_id__in=ids, evaluation__kind=report)
+    if hides(hide, report):   # a report sent back keeps its actions open
+        actions = actions.exclude(unapproved_q("evaluation__"))
     waiting, late = {}, {}
     for branch_id, is_late in actions.values_list("evaluation__branch_id", "late_sent"):
         waiting[branch_id] = waiting.get(branch_id, 0) + 1
