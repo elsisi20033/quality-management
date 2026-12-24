@@ -1,0 +1,4 @@
+{% comment %}the dashboard's links: beside the title on a wide screen, under the numbers on a phone (`where` = desk-acts / phone-acts){% endcomment %}
+<div class="head-acts {{ where }}">{% if perm.targets.view %}<a class="btn ghost" href="{% url 'targets' %}{% if report != 'quality' %}?report={{ report }}{% endif %}">الأهداف</a>{% endif %}{% if perm.analysis.view %}<a class="btn ghost" href="{% url 'analysis' %}{% if report != 'quality' %}?report={{ report }}{% endif %}">تحليل البنود</a>{% endif %}
+{% if perm.general.edit %}<a class="btn ghost" href="{% url 'general_settings' %}?s=dashboard" title="ترتيب أجزاء اللوحة">ترتيب اللوحة</a>{% endif %}
+  <a class="btn ghost" href="{% url 'list' %}?from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}{% if branch %}&branch={{ branch }}{% endif %}{% if report != 'quality' %}&report={{ report }}{% endif %}">التقييمات والتقارير ←</a></div>

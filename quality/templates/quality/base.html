@@ -121,5 +121,7 @@
 })();
 </script>{% endif %}
 {% block foot %}{% endblock %}
+<script>/* a phone starts these folds closed (the filters), so the results are on the first screen */
+if(matchMedia('(max-width:720px)').matches)document.querySelectorAll('details[data-phone-fold]').forEach(function(d){d.open=false});</script>
 </body>
 </html>

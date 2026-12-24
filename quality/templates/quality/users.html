@@ -14,6 +14,8 @@
 
 <form method="get" class="card filters user-filters mt-14">
   <div class="field"><label for="f-q">بحث</label><input id="f-q" class="input" type="search" name="q" value="{{ f.q }}" placeholder="الاسم أو اسم الدخول أو الكود…"></div>
+  <details class="phone-fold user-more" data-phone-fold open><summary>فلتر: الإدارة، الوظيفة، الفرع، الحساب{% if f.dept or f.role or f.branch or f.status or f.online %} · شغال{% endif %}</summary>
+  <div class="user-filters">
   <div class="field"><label for="f-dept">الإدارة</label><select id="f-dept" class="input" name="dept" onchange="this.form.requestSubmit()"><option value="">كل الإدارات</option>
     {% for d in departments %}<option value="{{ d.pk }}" {% if f.dept == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.full_name }}</option>{% endfor %}</select></div>
   <div class="field"><label for="f-role">الوظيفة</label><select id="f-role" class="input" name="role" onchange="this.form.requestSubmit()"><option value="">كل الوظايف</option>
@@ -26,6 +28,8 @@
   <div class="field"><label for="f-online">الاتصال</label><select id="f-online" class="input" name="online" onchange="this.form.requestSubmit()"><option value="">الكل</option>
     <option value="1" {% if f.online == "1" %}selected{% endif %}>متصل دلوقتي</option></select></div>
   <div class="acts"><button class="btn">عرض</button>{% if filtered %}<a class="btn ghost" href="{% url 'users' %}">مسح</a>{% endif %}</div>
+  </div>
+  </details>
 </form>
 <p class="muted" style="margin:10px 2px">{{ rows|length }} مستخدم{% if filtered %} حسب الفلتر{% endif %}</p>
 

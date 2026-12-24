@@ -12,6 +12,7 @@
 
 {% include "quality/_report_tabs.html" with base="" %}
 
+<details class="phone-fold" data-phone-fold open><summary>الفلتر والبحث: من <bdi>{{ start|date:"j/n" }}</bdi> لحد <bdi>{{ end|date:"j/n" }}</bdi>{% if f.branch or f.type or f.dept or f.stage or f.q %} · فيه فلتر شغال{% endif %}</summary>
 <form class="card filters sup-filters" method="get">
   <div class="field"><label for="f-branch">الفرع</label><select id="f-branch" class="input" name="branch"><option value="">كل الفروع</option>
     {% for b in branches %}<option value="{{ b.pk }}" {% if f.branch == b.pk|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>
@@ -28,6 +29,7 @@
   {% for k, v in f.time_keep.items %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
   <div class="acts"><button class="btn">عرض</button></div>
 </form>
+</details>
 {% if f.time_words %}<div class="chips mb-12">{% for w in f.time_words %}<span class="chip">{{ w }}</span>{% endfor %}<a class="chip" href="?from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}{% if f.branch %}&branch={{ f.branch|urlencode }}{% endif %}">✕ شيل الفلتر ده</a></div>{% endif %}
 
 {% if total %}
