@@ -1,0 +1,10 @@
+{% extends "quality/base.html" %}
+{# A form sent from a page opened before the last sign-in (quality/csrf_failure.py). #}
+{% block title %}الصفحة قديمة | إدارة الجودة{% endblock %}
+{% block content %}
+<div class="card empty">
+  <h1>الصفحة دي كانت مفتوحة من قبل آخر تسجيل دخول</h1>
+  <p class="muted">اللي بعتّه متحفظش. ارجع للصفحة وحدّثها، وبعدين جرّب تاني.</p>
+  <a class="btn" href="/">الرجوع للرئيسية</a>
+</div>
+{% endblock %}

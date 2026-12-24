@@ -26,7 +26,8 @@
     {% if form.country_message %}<div class="form-err">🌍 {{ form.country_message }}</div>
     {% elif request.login_limited %}<div class="form-err">محاولات دخول غلط كتير. استنى شوية وجرّب تاني.</div>
     {% elif form.non_field_errors %}<div class="form-err">اسم الدخول أو كلمة السر غلط، أو الحساب موقوف.</div>{% endif %}
-    {% if next and not form.errors %}<div class="note-box m-0 mb-14">سجّل دخولك علشان تكمل.</div>{% endif %}
+    {% if request.GET.expired and not form.errors %}<div class="note-box m-0 mb-14">الصفحة كانت قديمة واتحدّثت. سجّل دخولك تاني.</div>
+    {% elif next and not form.errors %}<div class="note-box m-0 mb-14">سجّل دخولك علشان تكمل.</div>{% endif %}
     <div class="field"><label for="id_username">اسم الدخول</label>
       <input class="input" type="text" name="username" id="id_username" value="{{ form.username.value|default:'' }}" autocomplete="username" autocapitalize="none" autofocus required dir="ltr"></div>
     <div class="field mt-12"><label for="id_password">كلمة السر</label>
@@ -38,5 +39,19 @@
   <p class="muted center">نسيت كلمة السر؟ كلّم مدير النظام.</p>
   <p class="muted" style="text-align:center;font-size:.85em"><a href="{% url 'privacy' %}">سياسة الخصوصية / Privacy policy</a></p>
 </main>
+<script>
+// a double tap on «دخول» sends the form once: the second one would arrive with the token from before the sign-in
+(function(){
+  const form=document.querySelector('.auth-card'), button=form.querySelector('.btn');
+  function ready(){ button.disabled=false; button.textContent='دخول'; }
+  form.addEventListener('submit', function(e){
+    if(button.disabled){ e.preventDefault(); return; }
+    button.disabled=true; button.textContent='جاري الدخول…';
+    setTimeout(ready, 10000);   // a weak connection: they can try again
+  });
+  // «back» to a copy the browser kept: its token is old, so get a fresh page
+  addEventListener('pageshow', function(e){ if(e.persisted) location.reload(); });
+})();
+</script>
 </body>
 </html>
