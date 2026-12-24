@@ -21,12 +21,14 @@
 
   let clientId = Q ? Q.uid() : '';
   const branchName = () => { const o = $('branch').selectedOptions[0]; return o ? o.textContent.trim() : ''; };
-  const report = ['maintenance', 'visit'].includes(form.dataset.report) ? form.dataset.report : 'quality';
-  // maintenance and visit drafts are kept apart from the quality evaluation of the same branch and day,
+  const report = form.dataset.report || 'quality';
+  // each report's drafts are kept apart from the other reports of the same branch and day,
   // and a night quality visit from the day's visit of the same branch
   const isNight = () => !!(nightBox && nightBox.checked);
-  const draftKey = (night = isNight()) => ({ maintenance: 'm|', visit: 'v|' }[report] || '') + $('branch').value + '|'
-    + $('date').value + (report === 'quality' && night ? '|n' : '');
+  const DRAFT_PREFIX = { quality: '', maintenance: 'm|', visit: 'v|' };   // any other report: its key
+  const plainKey = () => $('branch').value + '|' + $('date').value;
+  const draftKey = (night = isNight()) => (DRAFT_PREFIX[report] ?? report + '|') + plainKey()
+    + (report === 'quality' && night ? '|n' : '');
 
   // a branch has one quality visit by day and one at night. On a saved visit the box switches to the day's other
   // visit (a new one, or the one saved); its own mark is changed from its page. On a new visit it sets the mark,
@@ -83,7 +85,16 @@
       const old = await Q.getDraft(draftKey(false));
       if (old && old.entries && old.entries.some(([k, v]) => k === 'night' && v === '1')) d = old;
     }
-    if (!d || !d.entries) return;
+    const isMine = (x) => !!(x && x.entries) && (x.entries.find(([k]) => k === 'report') || [])[1] === report;
+    if (!d && !(report in DRAFT_PREFIX)) {   // kept before each report had its own drafts: under the quality visit's key
+      const old = await Q.getDraft(plainKey());
+      if (isMine(old)) {
+        d = old;
+        await Q.saveDraft(draftKey(), old);
+        await Q.deleteDraft(plainKey());
+      }
+    }
+    if (!isMine(d)) return;
     clientId = d.clientId || clientId;
     // the draft is a full snapshot: a rating missing from it was cleared, so clear it here too
     form.querySelectorAll('.item input[type="radio"]:checked').forEach((r) => { r.checked = false; });
