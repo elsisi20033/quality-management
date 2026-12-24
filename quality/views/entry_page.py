@@ -115,9 +115,9 @@ def entry(request):
                 except InvalidImage as exc:
                     errors.append(f"«{item.name}» — {up.name}: {exc}")
 
-        # a fault the branch reported before the visit: the supervisor says whether it is the same problem
+        # a fault the branch reported before the visit: the same problem, unless the supervisor says it is another one
         reported = claims.covering(branch, report, claims.visit_start(existing, date, request.POST), existing)
-        claim_answers, claimed, unanswered = claims.read_answers(request.POST, items, ratings, reported)
+        claim_answers, claimed = claims.read_answers(request.POST, items, ratings, claims.by_item(reported, existing))
 
         if not branch:
             errors.insert(0, "اختار الفرع.")
@@ -138,9 +138,6 @@ def entry(request):
         if no_photo:
             errors.append(f"فيه {len(no_photo)} بند فيه خطأ ومن غير صورة، صوّر الخطأ في كل بند منهم.")
             missing = missing + [i for i in no_photo if i not in missing]
-        if unanswered and not offline:   # a copy filled in with no connection may not have asked: it stays the branch's
-            errors.append(f"فيه {len(unanswered)} بند الفرع مبلّغ عنه: حدد هي نفس المشكلة ولا مشكلة تانية.")
-            missing = missing + [i for i in unanswered if i not in missing]
         if existing and report == "quality" and night != existing.night and existing.clashes(night=night):
             errors.insert(0, _night_clash_text(night))
         if branch and date and not existing and _taken(branch, date, report, request.user, night):

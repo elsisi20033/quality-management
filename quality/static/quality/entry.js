@@ -21,16 +21,14 @@
   /* ---------- a fault the branch reported before the visit (quality/claims/) ---------- */
   const isProblem = (el) => { const c = ratingOf(el); return !!c && c.hasAttribute('data-problem'); };
   const claimAnswer = (el) => { const c = el.querySelector('[data-claim] input:checked'); return c ? c.value : ''; };
-  // confirmed as the same problem: its score is maintenance's, so it leaves the branch's total
+  // the same problem (marked from the start on the claim's own item): its score is maintenance's, so it leaves the branch's total
   const onMaintenance = (el) => isProblem(el) && !['', '0'].includes(claimAnswer(el));
-  const needsClaim = (el) => isProblem(el) && !!el.querySelector('[data-claim][data-must]') && !claimAnswer(el);
   function showClaims() {
     items.forEach((el) => {
       const ask = el.querySelector('[data-claim]');
       if (!ask) return;
       ask.hidden = !isProblem(el);
       ask.querySelector('[data-claim-says]').hidden = !onMaintenance(el);
-      if (!needsClaim(el)) el.classList.remove('need-claim');
     });
   }
 
@@ -233,10 +231,7 @@
     if (noNote.length) problems.push(noNote.length + ' بند تقييمه أقل من 2 ومن غير ملاحظة');
     const noPhoto = items.filter(needsPhoto);
     if (noPhoto.length) problems.push(noPhoto.length + ' بند تقييمه 0 أو 1 ومن غير صورة');
-    const noClaim = items.filter(needsClaim);
-    if (noClaim.length) problems.push(noClaim.length + ' بند الفرع مبلّغ عنه: حدد نفس المشكلة ولا لأ');
-    noClaim.forEach((el) => el.classList.add('need-claim'));
-    const missing = items.filter((el) => noClaim.includes(el) || unrated.includes(el) || noNote.includes(el) || noPhoto.includes(el));
+    const missing = items.filter((el) => unrated.includes(el) || noNote.includes(el) || noPhoto.includes(el));
     e.preventDefault();
     document.querySelectorAll('.toast.error').forEach((t) => t.remove());   // the last try's mistakes
     if (!problems.length) { E.save(); return; }

@@ -12,6 +12,6 @@ nothing is decided, folded behind a button after that.{% endcomment %}
       <label class="chip-chk"><input type="radio" name="charge" value="branch" required{% if c.charge == "branch" %} checked{% endif %}> <span>الفرع</span></label>
       {% for d in charge_departments %}<label class="chip-chk"><input type="radio" name="charge" value="{{ d.pk }}"{% if c.charge_dept_id == d.pk %} checked{% endif %}> <span>{{ d }}</span></label>{% endfor %}</div></div>
     <div class="field"><label for="c-cn">ملاحظة</label><textarea class="input" id="c-cn" name="note" rows="2" maxlength="200"></textarea></div>
-    <p class="muted">الدرجة بتتنقل لما المشرف يأكد نفس المشكلة في الزيارة. التقارير اللي اتحفظت قبل كده مش بتتغيّر.</p>
+    <p class="muted">البلاغ بيظهر في الزيارة على البند ده بس، ودرجته بتتحسب على اللي تختاره لحد ما الإدارة تحل المشكلة. التقارير اللي اتحفظت قبل كده مش بتتغيّر.</p>
     <button class="btn">حفظ</button></form></details>
 </section>

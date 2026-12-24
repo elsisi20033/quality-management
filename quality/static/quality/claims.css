@@ -42,7 +42,6 @@ main > .card + .card{margin-top:14px}
 .clm-ask legend{font-weight:700;font-size:14px;padding:0 6px}
 .clm-ask .chip-chk{min-height:40px;border-radius:12px;justify-self:start;overflow-wrap:anywhere;min-width:0;max-width:100%}
 .clm-ask .chip-chk span{min-width:0}
-.item.need-claim .clm-ask{border:2px solid var(--bad)}
 .clm-mark{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--accent-soft);color:var(--mid-ink);text-decoration:none}
 /* the quality team's decision: its button only shows once something is decided */
 .clm-do .clm-charge{margin-top:0}
