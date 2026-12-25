@@ -36,7 +36,7 @@
 <div class="card danger-zone">
   <div class="card-title">مسح الإدارة</div>
   <p class="muted m-0 mb-12">الوظايف اللي فيها مش هتتمسح، هتبقى من غير إدارة.</p>
-  <form method="post" action="{% url 'department_delete' obj.pk %}" onsubmit="return confirm('مسح إدارة «{{ obj.name|escapejs }}»؟')">{% csrf_token %}
+  <form method="post" action="{% url 'department_delete' obj.pk %}"{% if not general.easy_undo %} onsubmit="return confirm('مسح إدارة «{{ obj.name|escapejs }}»؟')"{% endif %}>{% csrf_token %}
     <button class="btn danger-solid">مسح الإدارة</button></form>
 </div>
 {% endif %}

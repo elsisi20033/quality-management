@@ -7,6 +7,7 @@ from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
+from .. import undo
 from ..models import (
     COMPLAINT_BAND_CHOICES,
     COMPLAINT_OPTION_FLAGS,
@@ -261,4 +262,4 @@ def _delete(request, obj, used):
         messages.warning(request, f"«{obj.name}» موجود في {used} شكوى، فاتوقف بدل ما يتمسح.")
     else:
         obj.delete()
-        messages.success(request, f"اتمسح «{obj.name}».")
+        undo.deleted(request, f"اتمسح «{obj.name}».")

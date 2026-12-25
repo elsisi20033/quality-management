@@ -26,7 +26,7 @@
       <a href="{% url 'builder' %}?{{ r.query }}&saved={{ r.pk }}"><b>{{ r.name }}</b>
         <span class="muted">{% for s in sources %}{% if s.key == r.source %}{{ s.icon }} {{ s.label }}{% endif %}{% endfor %}{% if r.owner_id != user.pk %} · من {{ r.owner.first_name|default:r.owner.username }}{% endif %}</span></a>
       {% if r.owner_id == user.pk %}
-      <form method="post" action="{% url 'builder_delete' r.pk %}" onsubmit="return confirm('تمسح التقرير «{{ r.name|escapejs }}»؟ هيروح المحذوفات.')">{% csrf_token %}<button class="btn ghost b-x" aria-label="امسح">🗑</button></form>
+      <form method="post" action="{% url 'builder_delete' r.pk %}"{% if not general.easy_undo %} onsubmit="return confirm('تمسح التقرير «{{ r.name|escapejs }}»؟ هيروح المحذوفات.')"{% endif %}>{% csrf_token %}<button class="btn ghost b-x" aria-label="امسح">🗑</button></form>
       {% endif %}
     </div>
     {% endfor %}

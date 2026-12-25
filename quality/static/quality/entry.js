@@ -247,5 +247,5 @@
     if (target) target.scrollIntoView({ block: 'center' });
   });
 
-  Object.assign(E, { $, fold, items, needsNote, openNote, syncFoldAll, toast, update });
+  Object.assign(E, { $, fold, items, needsNote, needsPhoto, openNote, syncFoldAll, toast, update });
 })();

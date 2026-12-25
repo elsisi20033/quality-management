@@ -17,6 +17,8 @@ UNKNOWN = "بيستخدم البرنامج"
 PAGES = {
     # reports (quality, maintenance, visits …)
     "dashboard": "على اللوحة",
+    "quick_search": "بيدوّر على حاجة في البرنامج",
+    "dashboard_details": "بيشوف تفاصيل رقم في اللوحة",
     "list": "بيتصفح التقييمات",
     "capa": "في الإجراء التصحيحي",
     "critical_line": "بيشوف بند حرج",
@@ -103,6 +105,7 @@ ACTIONS = {
     "builder_save", "builder_delete",   # «صانع التقارير»: saving / deleting a saved report
     # buttons on a report
     "evaluation_change_date", "evaluation_night", "evaluation_delete", "evaluation_restore", "evaluation_purge",
+    "undo",   # «تراجع» on the message after a delete (undo.py)
     "deleted_restore", "deleted_purge",   # the trash's buttons for everything else deleted
     "evaluation_decide", "line_photo_delete",
     # the corrective action page saves one item, one photo or the owner and date of all items as it is written

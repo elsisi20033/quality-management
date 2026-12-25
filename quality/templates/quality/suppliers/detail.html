@@ -48,9 +48,9 @@
 {% if r.updated_by and r.updated_at|date:"YmdHi" != r.created_at|date:"YmdHi" %}
 <p class="muted">آخر تعديل: {{ r.updated_by.first_name|default:r.updated_by.username }} <span class="num" dir="ltr">{{ r.updated_at|date:"Y-m-d H:i" }}</span></p>
 {% endif %}
-<script>
+{% if not general.easy_undo %}<script>
 document.querySelectorAll('form[data-confirm]').forEach(f=>f.addEventListener('submit',e=>{
   if(!confirm(f.dataset.confirm)) e.preventDefault();
 }));
-</script>
+</script>{% endif %}
 {% endblock %}

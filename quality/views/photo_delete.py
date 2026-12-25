@@ -5,7 +5,7 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 
-from .. import workflow
+from .. import undo, workflow
 from ..models import Evaluation, LinePhoto
 from .entry_form import _lock_state, _need_photo
 from .entry_save import _record_change, _snapshot
@@ -41,5 +41,5 @@ def _delete(request, photo, e, back):
     photo.delete()   # the file goes with it (post_delete)
     reason = "مسح صورة اترفعت بالغلط" if _lock_state(request.user, e) == "reason" else ""
     _record_change(e, request.user, False, before, reason)
-    messages.success(request, f"اتمسحت الصورة من «{line.item_name[:60]}».")
+    undo.deleted(request, f"اتمسحت الصورة من «{line.item_name[:60]}».", photo_of=e)
     return back

@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.db import IntegrityError, transaction
 from django.db.models import Max
 
+from . import undo
 from .models import LOCATION_TYPES, REPORT_LABELS, Item, ItemScope, RatingScale
 
 MAX_OPTIONS = 10
@@ -96,8 +97,8 @@ def handle(request, kind, report):
                 return "#scales"
             n = scale.items.filter(active=True).count()
             scale.delete()
-            messages.success(request, f"اتمسحت «{scale.name}»." + (f" الـ{n} بند اللي كانوا عليها رجعوا للطريقة "
-                                                                  "الافتراضية." if n else ""))
+            undo.deleted(request, f"اتمسحت «{scale.name}»." + (f" الـ{n} بند اللي كانوا عليها رجعوا للطريقة "
+                                                               "الافتراضية." if n else ""))
         return "#scales"
     if kind == "scale_default":
         scale = RatingScale.objects.filter(pk=post.get("scale")).first()

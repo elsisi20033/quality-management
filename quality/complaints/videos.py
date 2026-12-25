@@ -4,10 +4,10 @@ on the complaint's page).
 How many, how big and which kinds are allowed is set in «الإعدادات › الإعدادات العامة › الصور والفيديو»
 (GeneralSettings.videos_complaint / video_mb / video_kinds). A video is kept as it was recorded: the server has no
 tool to shrink videos, so it only checks the size and that the file really is a video of an allowed kind."""
-from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect
 
+from .. import undo
 from ..general import current as general
 from ..models import ComplaintVideo
 from ..permissions import require
@@ -76,5 +76,5 @@ def complaint_video_delete(request, pk):
         video.delete()   # the file goes with it (post_delete)
         c.refresh_documented()
         log(c, request.user, f"مسح فيديو من الشكوى (فاضل {c.videos.count()})")
-        messages.success(request, "اتمسح الفيديو.")
+        undo.deleted(request, "اتمسح الفيديو.", photo_of=c)
     return redirect("complaint_detail", pk=c.pk)

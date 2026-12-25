@@ -9,6 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .. import claims, workflow
+from ..insights import goal_text
 from ..models import (
     Branch,
     Evaluation,
@@ -52,6 +53,7 @@ def _save_entry(request, branch, date, items, ratings, item_notes, new_photos, d
             evaluation = Evaluation.objects.create(branch=branch, date=date, kind=report, created_by=request.user,
                                                    night=bool(night))
         before = _snapshot(evaluation)
+        evaluation.percent_before = None if created else before["percent"]   # for _entry_saved
         previous = "" if created else evaluation.status
         evaluation.notes = request.POST.get("notes", "").strip()
         if night is not None:
@@ -156,13 +158,16 @@ def _entry_saved(request, evaluation, as_json, created, duplicate=False):
     else:
         text = "تم حفظ التقييم." if created else "تم تحديث تقييم موجود لنفس الفرع والتاريخ."
     url = reverse("detail", args=[evaluation.pk])
+    goal = "" if duplicate else goal_text(evaluation, evaluation.percent_before)
+    if goal:
+        text = f"{text} {goal}"
     if as_json:
-        if request.POST.get("offline") != "1":
-            messages.success(request, text)   # shown on the detail page the script opens next
+        if request.POST.get("offline") != "1":   # shown on the detail page the script opens next
+            messages.success(request, text, extra_tags="goal" if goal else "")
         return JsonResponse({"ok": True, "id": evaluation.pk, "url": url, "created": created,
                              "duplicate": duplicate, "branch": evaluation.branch.name,
                              "date": evaluation.date.isoformat()})
-    messages.success(request, text)
+    messages.success(request, text, extra_tags="goal" if goal else "")
     return redirect(url)
 
 

@@ -164,9 +164,9 @@
 {% endif %}
 <p class="muted">كل تعديل هنا بيتسجل في «سجل النظام».</p>
 {% endwith %}
-<script>
+{% if not general.easy_undo %}<script>
 document.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',e=>{
   if(!confirm('تمسح '+b.dataset.del+'؟')) e.preventDefault();
 }));
-</script>
+</script>{% endif %}
 {% endblock %}

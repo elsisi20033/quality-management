@@ -1,0 +1,8 @@
+{# The box itself, once at the end of every page. Its results come from quality/quick_search.py. #}
+<dialog class="srch" id="searchBox" aria-label="بحث">
+  <form action="{% url 'quick_search' %}" role="search">
+    <input class="input" type="search" name="q" maxlength="80" autocomplete="off" enterkeyhint="search" aria-label="بحث" placeholder="فرع، تقرير، شكوى، أو صفحة">
+    <button type="button" class="btn ghost" data-close>قفل</button>
+  </form>
+  <div class="srch-out" role="status" data-hint="اكتب اسم الفرع، أو رقم الشكوى، أو تاريخ زي 25/12"></div>
+</dialog>

@@ -6,7 +6,7 @@ app can't stay out of the API and Claude unnoticed."""
 
 IN_API = {
     # reports
-    "dashboard": "api_dashboard", "list": "api_evaluations", "capa": "api_actions", "critical_line": "api_critical_item",
+    "dashboard": "api_dashboard", "dashboard_details": "api_item_analysis", "list": "api_evaluations", "capa": "api_actions", "critical_line": "api_critical_item",
     "approvals": "api_approvals", "approval_settings": "api_approval_settings", "cause_types": "api_settings",
     "trash": "api_deleted_items",
     "report_pdf": "api_report", "report_xlsx": "api_report", "plan": "api_plan", "analysis": "api_item_analysis",
@@ -40,6 +40,7 @@ NOT_IN_API = {
     "user_share": "sends someone their sign-in details", "invite": OWN, "password_change": OWN,
     "menu_order": OWN,
     "exports": "files the person asked for: their numbers are in the reports", "export_file": "same as exports",
+    "quick_search": "a way to the other pages: what it finds is in their own endpoints",
     "settings": "only links to the settings pages", "notification_kinds": OWN,
     "offline_page": "the visits kept on the person's phone: the same visits are in api_evaluations",
     "help": "a guide", "privacy": "a text", "api_docs": "the API's own page",

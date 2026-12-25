@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% asset 'base.css' %}"><link rel="stylesheet" href="{% asset 'pages.css' %}"><link rel="stylesheet" href="{% asset 'features.css' %}"><link rel="stylesheet" href="{% asset 'followup.css' %}"><link rel="stylesheet" href="{% asset 'util.css' %}"><link rel="stylesheet" href="{% asset 'account-menu.css' %}"><link rel="stylesheet" href="{% asset 'main-menu.css' %}">
+<link rel="stylesheet" href="{% asset 'base.css' %}"><link rel="stylesheet" href="{% asset 'pages.css' %}"><link rel="stylesheet" href="{% asset 'features.css' %}"><link rel="stylesheet" href="{% asset 'followup.css' %}"><link rel="stylesheet" href="{% asset 'util.css' %}"><link rel="stylesheet" href="{% asset 'account-menu.css' %}"><link rel="stylesheet" href="{% asset 'main-menu.css' %}"><link rel="stylesheet" href="{% asset 'easier.css' %}">
 {% block head %}{% endblock %}
 {% include "quality/_motion.html" %}
 </head>
@@ -25,6 +25,7 @@
   </i>{% endif %}{{ app_name|default:"إدارة الجودة" }}</a>
   {% if user.is_authenticated %}
   {% if not must_change %}{% include "quality/menu/_nav.html" %}{% endif %}
+  {% if not must_change and general.easy_search %}{% include "quality/search/_box.html" %}{% endif %}
   {% if not must_change %}<a class="bell{% if unread %} has{% endif %}" href="{% url 'notifications' %}" title="التنبيهات" aria-label="التنبيهات{% if unread %} ({{ unread }} جديد){% endif %}">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
     {% if unread %}<b class="num">{{ unread|stringformat:"d" }}</b>{% endif %}</a>{% endif %}
@@ -49,7 +50,8 @@
   {% endif %}
 </div></div>{% endif %}
 
-{% if not offline_copy and messages %}<div class="toasts">{% for m in messages %}<div class="toast {{ m.tags }}"><span>{{ m }}</span></div>{% endfor %}</div>{% endif %}
+{% if not offline_copy %}{% undo_offer as undo %}{% if messages or undo %}<div class="toasts">{% for m in messages %}<div class="toast {{ m.tags }}"><span>{{ m }}</span></div>{% endfor %}
+{% if undo %}<div class="toast stay undo" data-seconds="{{ undo.seconds|stringformat:"d" }}"><span>{{ undo.text }}</span><form method="post" action="{% url 'undo' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button>تراجع</button></form></div>{% endif %}</div>{% endif %}{% endif %}
 
 {% if not offline_copy and not must_change and request.resolver_match.url_name != "capa" and capa_todo %}
 <section class="todo-bar" aria-label="مطلوب منك"><div class="in">
@@ -108,6 +110,7 @@
   });
 })();
 </script>
+{% if user.is_authenticated and not must_change and general.easy_search %}{% include "quality/search/_dialog.html" %}<script src="{% asset 'quick-search.js' %}"></script>{% endif %}
 {% if user.is_authenticated %}<script src="{% asset 'account-menu.js' %}"></script><script src="{% asset 'main-menu.js' %}"></script><script src="{% asset 'toasts.js' %}"></script>{% motion_on as motion %}{% if motion %}<script src="{% asset 'live-filter.js' %}"></script>{% endif %}<script src="{% asset 'photo-viewer.js' %}"></script><script src="{% asset 'unsaved.js' %}"></script><script src="{% asset 'offline.js' %}"></script><script src="{% asset 'offline-visits.js' %}"></script><script src="{% asset 'geo.js' %}"></script><script src="{% asset 'push.js' %}"></script><script src="{% asset 'photo-picker.js' %}"></script><script src="{% asset 'contact-pick.js' %}"></script><script src="{% asset 'exports.js' %}" data-start="{% url 'export_start' %}"></script>{% endif %}
 {% if user.is_authenticated %}<script>
 (function(){   // "still here": once a minute while the page is visible (who's online, on the users page)

@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
 
+from .. import undo
 from ..complaints import receiving as complaint_departments
 from ..models import Department, Item
 from ..permissions import FREE_CAPS, all_caps, can, cap_matrix, caps_of, require, role_of
@@ -104,6 +105,6 @@ def department_delete(request, pk):
             messages.warning(request, f"إدارة «{dept.name}» موجودة في \u2068{used}\u2069 شكوى، فاتوقفت بدل ما تتمسح.")
             return redirect("org")
         dept.delete()
-        messages.success(request, f"اتمسحت إدارة «{dept.name}»، ووظايفها بقت من غير إدارة.")
+        undo.deleted(request, f"اتمسحت إدارة «{dept.name}»، ووظايفها بقت من غير إدارة.")
         return redirect("org")
     return redirect("department_edit", pk=pk)

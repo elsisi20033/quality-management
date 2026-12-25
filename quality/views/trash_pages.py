@@ -7,7 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
-from .. import alerts, deleted
+from .. import alerts, deleted, undo
 from ..models import Evaluation, EvaluationChange, LinePhoto, Notification
 from ..permissions import (
     can,
@@ -88,7 +88,7 @@ def evaluation_delete(request, pk):
                            البيان=label, النسبة=pct)
         if text:
             _tell_deleted(request.user, evaluation, text)
-    messages.success(request, f"اتمسح {_what(evaluation)} «{label}».")
+    undo.deleted(request, f"اتمسح {_what(evaluation)} «{label}».", report=evaluation)
     return redirect(reverse("list") + ("" if evaluation.kind == "quality" else f"?report={evaluation.kind}"))
 
 
@@ -107,23 +107,31 @@ def trash(request):
     return render(request, "quality/trash.html", {"rows": rows, "records": records})
 
 
-@require("trash.edit")
-def evaluation_restore(request, pk):
-    evaluation = _trashed(request, pk)
-    if request.method != "POST":
-        return redirect("trash")
+def bring_back(evaluation, user):
+    """Take a report out of the trash. Returns "" when it came back, or why it can't."""
     if evaluation.clashes():
         when = ("في نفس الأسبوع" if evaluation.is_maintenance
                 else "لنفس الشخص في نفس اليوم" if evaluation.is_visit
                 else ("بالليل في نفس اليوم" if evaluation.night else "بالنهار في نفس اليوم")
                 if evaluation.kind == "quality" else "في نفس اليوم")
-        messages.error(request, f"مينفعش يرجع: فيه {evaluation.kind_label} تاني لنفس الفرع {when} "
-                                f"({_eval_label(evaluation)}). امسح التاني أو غيّر تاريخه الأول.")
-        return redirect("trash")
+        return (f"مينفعش يرجع: فيه {evaluation.kind_label} تاني لنفس الفرع {when} "
+                f"({_eval_label(evaluation)}). امسح التاني أو غيّر تاريخه الأول.")
     with transaction.atomic():
         evaluation.deleted_at, evaluation.deleted_by, evaluation.deleted_by_label = None, None, ""
         evaluation.save(update_fields=["deleted_at", "deleted_by", "deleted_by_label"])
-        _log_status(evaluation, request.user, "restored")
+        _log_status(evaluation, user, "restored")
+    return ""
+
+
+@require("trash.edit")
+def evaluation_restore(request, pk):
+    evaluation = _trashed(request, pk)
+    if request.method != "POST":
+        return redirect("trash")
+    error = bring_back(evaluation, request.user)
+    if error:
+        messages.error(request, error)
+        return redirect("trash")
     messages.success(request, f"رجع {_what(evaluation)} «{_eval_label(evaluation)}».")
     return redirect("detail", pk=evaluation.pk)
 

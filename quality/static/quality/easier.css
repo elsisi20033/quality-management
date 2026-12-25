@@ -1,0 +1,54 @@
+/* «تسهيل الاستخدام»: the search box, «تراجع», approving from the list, the next item, the target mark and the pages
+   behind the dashboard's numbers. Their switches are in «الإعدادات › تسهيل الاستخدام». */
+
+/* ===== The search box (search/_dialog.html, quick-search.js) ===== */
+.srch{width:min(560px,calc(100vw - 24px));max-height:min(70dvh,560px);margin:70px auto auto;padding:0;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:inherit;box-shadow:var(--shadow-lg);overflow:hidden}
+.srch[open]{display:flex;flex-direction:column}
+.srch::backdrop{background:rgba(15,27,45,.45)}
+.srch form,.srch-page{display:flex;gap:8px;padding:12px}
+.srch form{border-bottom:1px solid var(--line)}
+.srch .input,.srch-page .input{flex:1;min-width:0;font-size:16px}
+.srch .srch-out{padding:4px 16px 14px;overflow-y:auto;overscroll-behavior:contain}
+.srch-out[aria-busy=true]{opacity:.6}
+.srch-out h2{margin:12px 0 0;font-size:13px;color:var(--muted)}
+.srch-out .q-row{min-height:44px}
+.srch-out .q-main{min-width:0}
+
+/* room for the icon on a small phone; a long app name (it is a setting) is cut, not the page made wider */
+@media(max-width:720px){.topbar .in{gap:6px}.topbar .logo{min-width:0;overflow:hidden}.topbar .logo i{flex:none}}
+
+/* and on a laptop: closer together, and the person's name only when the screen is wide enough for it */
+@media(min-width:1181px){.topbar .in{gap:8px}}
+@media(max-width:1400px){.topbar .in:has(.srch-open) .me-txt{display:none}}
+@media(min-width:961px) and (max-width:1023px){.topbar .in:has(.srch-open) .nav a{padding-inline:6px}}
+
+/* ===== «تراجع» on the message after a delete ===== */
+.toast.undo{max-width:calc(100vw - 24px);background:#0f5132}
+.toast.undo span{min-width:0;overflow-wrap:anywhere}
+.toast.undo form{margin:0;flex:none}
+.toast.undo button{min-height:44px;margin-block:-8px;padding:0 14px;border:1px solid currentColor;border-radius:12px;background:none;color:inherit;font:inherit;font-weight:800;cursor:pointer}
+
+/* ===== The branch reached its target: once, after saving ===== */
+.toast.goal{max-width:calc(100vw - 24px);font-size:16px;padding:14px 20px}
+.toast.goal::before{content:"";flex:none;width:28px;height:28px;border-radius:50%;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath fill-rule='evenodd' d='M14 0a14 14 0 1 0 0 28a14 14 0 0 0 0-28zM12 20.5l-6-6 2.2-2.2 3.8 3.8 8-8 2.2 2.2z'/%3E%3C/svg%3E") center/contain;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath fill-rule='evenodd' d='M14 0a14 14 0 1 0 0 28a14 14 0 0 0 0-28zM12 20.5l-6-6 2.2-2.2 3.8 3.8 8-8 2.2 2.2z'/%3E%3C/svg%3E") center/contain}
+
+/* ===== Approving from the list (_approval_row.html, quick-approve.js) ===== */
+.q-ok{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);overflow:hidden}
+.q-ok:last-child{border-bottom:0}
+.q-ok .q-row{flex:1;min-width:0;border-bottom:0;touch-action:pan-y;transition:transform .2s}
+.q-ok .q-main{min-width:0}
+.q-ok .ok-form{display:none;margin:0;flex:none}
+.q-ok.asking .ok-form{display:block}
+.q-ok.asking [data-ask]{display:none}
+
+/* ===== The next item of the report's form (entry-next.js) ===== */
+.next-item{margin-top:10px}
+.dock .btn.ready{outline:3px solid var(--accent);outline-offset:2px}
+
+/* ===== The numbers of the dashboard that open their details ===== */
+.mx-c a{display:block;margin:-10px -12px;padding:10px 12px;color:inherit;text-decoration:none}
+.mx-c a:hover bdi,.mx-c a:focus-visible bdi{text-decoration:underline}
+.dd-item{border-top:1px solid var(--line)}
+.dd-item summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:8px 0;cursor:pointer}
+.dd-name{display:flex;flex-direction:column;min-width:0}
+.dd-item .q-row{padding-inline:10px}

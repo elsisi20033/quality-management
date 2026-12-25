@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from . import alerts, audit, brand, builder, causes, claims, exports, complaints, general_page, hub, insights, main_menu_page, monitor, monthly, monthly_summary, offline_visits, owned, push, pwa, suppliers, accounts, analysis, api, api_more, approval, department_board, digest, early, errors, readings, oauth, plans, presence, security, tracking, views
+from . import alerts, audit, brand, builder, causes, claims, exports, complaints, general_page, hub, insights, main_menu_page, monitor, monthly, monthly_summary, offline_visits, owned, push, pwa, quick_search, suppliers, accounts, analysis, api, api_more, approval, dashboard_details, department_board, digest, early, errors, readings, oauth, plans, presence, security, tracking, undo, views
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -13,6 +13,7 @@ urlpatterns = [
     path("brand/<str:name>.png", brand.icon, name="brand_icon"),
     path("evaluate/", views.entry, name="entry"),
     path("dashboard/", views.dashboard_view, name="dashboard"),
+    path("dashboard/details/", dashboard_details.dashboard_details, name="dashboard_details"),
     path("evaluations/", views.evaluation_list, name="list"),
     path("evaluations/<int:pk>/", views.evaluation_detail, name="detail"),
     path("evaluations/<int:pk>/date/", views.evaluation_change_date, name="evaluation_change_date"),
@@ -38,6 +39,8 @@ urlpatterns = [
     path("departments/items/<int:pk>/answer/", causes.dept_item_answer, name="dept_item_answer"),
     path("evaluations/<int:pk>/verify/", causes.capa_verify, name="capa_verify"),
     path("trash/", views.trash, name="trash"),
+    path("search/", quick_search.quick_search, name="quick_search"),
+    path("undo/", undo.undo, name="undo"),
     path("trash/<int:pk>/restore/", views.deleted_restore, name="deleted_restore"),
     path("trash/<int:pk>/purge/", views.deleted_purge, name="deleted_purge"),
     path("plan/", plans.plan, name="plan"),

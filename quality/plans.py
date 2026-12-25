@@ -11,7 +11,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
-from . import alerts
+from . import alerts, undo
 from .general import current as general
 from .insights import plan_compliance
 from .models import WEEKDAYS, Branch, Evaluation, Notification, PlannedVisit, report_types, week_start
@@ -178,7 +178,7 @@ def _post(request, people, start):
         p = PlannedVisit.objects.filter(pk=request.POST.get("id"), assignee__in=people).first()
         if p:
             p.delete()
-            messages.success(request, f"اتشالت زيارة {p.branch.name} من الخطة.")
+            undo.deleted(request, f"اتشالت زيارة {p.branch.name} من الخطة.")
         return
     if action == "copy":
         return _copy(request, people, start)

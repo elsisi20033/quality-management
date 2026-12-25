@@ -42,9 +42,9 @@
   <div class="empty"><div class="ico">{{ spec.icon }}</div><h2>مفيش {{ spec.title }} لسه</h2></div>
   {% endif %}
 </div>
-<script>
+{% if not general.easy_undo %}<script>
 document.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',e=>{
   if(!confirm('تمسح '+b.dataset.del+'؟')) e.preventDefault();
 }));
-</script>
+</script>{% endif %}
 {% endblock %}

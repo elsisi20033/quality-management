@@ -3,7 +3,7 @@ month's numbers."""
 import datetime
 
 from django.core.exceptions import PermissionDenied
-from django.db.models import Count, Sum
+from django.db.models import Count, Sum, prefetch_related_objects
 from django.shortcuts import render
 from django.utils import timezone
 
@@ -85,6 +85,10 @@ def approvals(request):
         open_, mine = [e for e in open_ if e.kind == report], [e for e in mine if e.kind == report]
     for e in open_:
         e.left = workflow.time_left_label(e.deadline) if e.deadline else ""
+    waiting = [e for e in mine if e.status == "pending"]
+    prefetch_related_objects(waiting, "lines")
+    for e in waiting:   # accepted from the list: its percentage has to be in sight
+        e.pct = e.totals()[2]
     period = request.GET.get("period", "month")
     period = period if period in dict(BOARD_PERIODS) else "month"
     groups = [(code, label, [e for e in open_ if e.status == code])

@@ -28,7 +28,7 @@ def home(request):
 
 
 def dashboard_view(request):
-    from .. import dashboard, dashboard_layout, claims, early, owned
+    from .. import dashboard, dashboard_details, dashboard_layout, claims, early, owned
     from ..complaints import complaints_instead
     if go := complaints_instead(request, "dashboard"):   # the «💬 الشكاوى» tab
         return go
@@ -39,6 +39,7 @@ def dashboard_view(request):
         branches = branches.none()
     data = dashboard.build(branches, request.GET, timezone.localdate(), hide=unapproved_hidden(request.user),
                            kinds=kinds)
+    data["same"] = dashboard_details.same_view(data)   # for the links behind the numbers
     data["capa"] = _capa_follow(request.user, data)
     data["owned"] = owned.dashboard_parts(data, hide=unapproved_hidden(request.user))   # e.g. delivery items
     data["moved"] = owned.dashboard_moved(data, request.user, hide=unapproved_hidden(request.user))   # from the claims

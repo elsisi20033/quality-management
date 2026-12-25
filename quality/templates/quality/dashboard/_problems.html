@@ -6,7 +6,7 @@
   <div class="g-table-wrap"><table class="table">
     <thead><tr><th>الفرع</th><th>البند</th><th>القسم</th><th>ظهرت</th><th>آخر تقييم</th></tr></thead>
     <tbody>{% for p in problems %}<tr>
-      <td>{{ p.branch.name }}</td><td><b title="{{ p.full }}">{{ p.label }}</b></td><td class="muted">{{ p.section }}</td>
+      <td>{{ p.branch.name }}</td><td><a href="{% url 'dashboard_details' %}?{{ same }}branch={{ p.branch.pk }}&item={{ p.key|urlencode:'' }}"><b title="{{ p.full }}">{{ p.label }}</b></a></td><td class="muted">{{ p.section }}</td>
       <td class="num">{{ p.times }} من {{ p.seen }}</td>
       <td><span class="badge g-{% if p.last == 0 %}bad{% else %}mid{% endif %} num">{{ p.last }}</span></td>
     </tr>{% endfor %}</tbody>

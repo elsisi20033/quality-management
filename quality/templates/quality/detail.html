@@ -177,7 +177,7 @@
   {% endfor %}
 </details>
 {% endif %}
-{% if can_delete and not e.deleted_at %}
+{% if can_delete and not e.deleted_at and not general.easy_undo %}
 <script>
 document.getElementById('delEval').addEventListener('submit',e=>{
   if(!confirm('مسح {{ e.what|escapejs }} «{{ e.branch.name|escapejs }}» بتاريخ {{ e.date|date:"Y-m-d" }}؟\n\nهيختفي من التقييمات والتقارير.')) e.preventDefault();
@@ -186,7 +186,7 @@ document.getElementById('delEval').addEventListener('submit',e=>{
 {% endif %}
 {# for the list of visits kept on the phone (offline-visits.js) #}
 {% if visit_info %}{{ visit_info|json_script:"visitInfo" }}{% endif %}
-{% if can_edit %}<script>
+{% if can_edit and not general.easy_undo %}<script>
 document.querySelectorAll('form.ph-del').forEach(f=>f.addEventListener('submit',e=>{ if(!confirm(f.dataset.confirm)) e.preventDefault(); }));
 </script>{% endif %}
 {% endblock %}

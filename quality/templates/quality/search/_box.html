@@ -1,0 +1,4 @@
+{# «البحث من أي صفحة»: the icon in the top bar and the box it opens (quick-search.js). Without the script it is a link. #}
+{% load quality_tags %}
+<a class="bell srch-open" href="{% url 'quick_search' %}" title="بحث" aria-label="بحث" data-search>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></a>

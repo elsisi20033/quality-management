@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from .. import undo
 from ..general import current as general
 from ..models import SavedReport
 from ..permissions import allowed_branches, can, require, role_choices
@@ -125,5 +126,5 @@ def builder_delete(request, pk):
     """Delete one's own saved report (kept in «المحذوفات»)."""
     report = get_object_or_404(SavedReport, pk=pk, owner=request.user)
     report.delete()
-    messages.success(request, f"اتمسح التقرير «{report.name}».")
+    undo.deleted(request, f"اتمسح التقرير «{report.name}».")
     return redirect("builder")

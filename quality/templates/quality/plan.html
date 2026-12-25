@@ -66,7 +66,7 @@
         <span class="pv-b">{% if p.t %}{{ p.t.icon }} {% endif %}{{ p.branch.name }}</span>
         <span class="badge{% if p.tone %} g-{{ p.tone }}{% endif %}">{{ p.state_label }}{% if p.state == "other_day" %} <span class="num">{{ p.done_date|date:"j/n" }}</span>{% endif %}</span>
         {% if p.note %}<small class="muted pv-note">{{ p.note }}</small>{% endif %}
-        {% if planner and perm.plan.delete %}<form method="post" onsubmit="return confirm('تشيل زيارة «{{ p.branch.name|escapejs }}» من الخطة؟')">{% csrf_token %}<input type="hidden" name="week" value="{{ start|date:'Y-m-d' }}"><input type="hidden" name="kind" value="delete"><input type="hidden" name="id" value="{{ p.pk }}"><button class="pv-x" aria-label="شيل">×</button></form>{% endif %}
+        {% if planner and perm.plan.delete %}<form method="post"{% if not general.easy_undo %} onsubmit="return confirm('تشيل زيارة «{{ p.branch.name|escapejs }}» من الخطة؟')"{% endif %}>{% csrf_token %}<input type="hidden" name="week" value="{{ start|date:'Y-m-d' }}"><input type="hidden" name="kind" value="delete"><input type="hidden" name="id" value="{{ p.pk }}"><button class="pv-x" aria-label="شيل">×</button></form>{% endif %}
       </div>{% empty %}<span class="muted pv-none">-</span>{% endfor %}
     </div>
     {% endfor %}
