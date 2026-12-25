@@ -204,7 +204,8 @@ def general_settings(request):
     if request.method == "POST" and not can(request.user, "general.edit"):
         raise PermissionDenied
     only = _chosen_sections(request)
-    form = GeneralForm(request.POST or None, request.FILES or None, instance=s, only=only)
+    sent = request.method == "POST"   # a section with only a switch, turned off, sends no field at all
+    form = GeneralForm(request.POST if sent else None, request.FILES if sent else None, instance=s, only=only)
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "اتحفظت الإعدادات.")
