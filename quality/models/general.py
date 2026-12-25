@@ -52,6 +52,11 @@ class GeneralSettings(models.Model):
     logo = models.ImageField("اللوجو", upload_to="brand/", blank=True,
                              help_text="صورة PNG أو JPG. منها بتتعمل أيقونة البرنامج على الموبايل. "
                                        "من غيرها بيظهر شعار البرنامج العادي.")
+    # the movement of the pages (motion.css, motion.js, live-filter.js)
+    motion = models.BooleanField(
+        "حركة الواجهة", default=True,
+        help_text="الزراير بترد على اللمس، والصفحات والأرقام بتتحرك، والفلتر بيغيّر النتيجة من غير تحميل الصفحة. "
+                  "اللي قافل الحركة من إعدادات جهازه مش هتظهرله.")
     # grades of a report's percentage (dashboard, reports, PDF, Excel, API)
     grade_good = _num("«ممتاز» من", 90, 1, 100, "النسبة دي أو أكتر = ممتاز (أخضر).")
     grade_mid = _num("«مقبول» من", 75, 0, 100, "من النسبة دي لحد «ممتاز» = مقبول (أصفر)، وأقل منها = ضعيف (أحمر).")

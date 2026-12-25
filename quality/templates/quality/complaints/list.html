@@ -13,7 +13,7 @@
 {% include "quality/_report_tabs.html" with base="" %}
 
 <details class="phone-fold" data-phone-fold open><summary>الفلتر والبحث: من <bdi>{{ start|date:"j/n" }}</bdi> لحد <bdi>{{ end|date:"j/n" }}</bdi>{% if f.branch or f.type or f.dept or f.stage or f.q %} · فيه فلتر شغال{% endif %}</summary>
-<form class="card filters sup-filters" method="get">
+<form class="card filters sup-filters" method="get" data-live>
   <div class="field"><label for="f-branch">الفرع</label><select id="f-branch" class="input" name="branch"><option value="">كل الفروع</option>
     {% for b in branches %}<option value="{{ b.pk }}" {% if f.branch == b.pk|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>
   <div class="field"><label for="f-type">نوع المشكلة</label><select id="f-type" class="input" name="type"><option value="">الكل</option>

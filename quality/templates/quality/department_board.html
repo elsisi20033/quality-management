@@ -7,7 +7,7 @@
     <p>تقارير الإدارة قدام أهدافها، والشكاوى اللي راحت لها، من <bdi>{{ start|date:"j/n/Y" }}</bdi> لـ<bdi>{{ end|date:"j/n/Y" }}</bdi></p></div>
   {% if perm.jobs.view %}<a class="btn ghost" href="{% url 'org' %}?dept={{ dept.pk }}">وظايف الإدارة</a>{% endif %}
 </div>
-<form method="get" class="card filters user-filters">
+<form method="get" data-live class="card filters user-filters">
   <div class="field"><label for="f-dept">الإدارة</label><select id="f-dept" class="input" onchange="location.href=this.value">
     {% for d in departments %}<option value="{% url 'department_board' d.pk %}?p={{ preset }}" {% if d.pk == dept.pk %}selected{% endif %}>{{ d.full_name }}</option>{% endfor %}</select></div>
   <div class="field"><label for="f-p">الفترة</label><select id="f-p" class="input" name="p" onchange="this.form.requestSubmit()">

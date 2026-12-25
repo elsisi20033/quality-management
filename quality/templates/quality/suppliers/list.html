@@ -6,7 +6,7 @@
   {% if perm.supplier.edit %}<a class="btn" href="{% url 'supplier_new' %}">+ تقييم استلام جديد</a>{% endif %}
 </div>
 
-<form class="card filters sup-filters" method="get">
+<form class="card filters sup-filters" method="get" data-live>
   <div class="field"><label for="f-supplier">المورد</label>
     <select id="f-supplier" class="input" name="supplier"><option value="">كل الموردين</option>
       {% for s in suppliers %}<option value="{{ s.pk }}" {% if f.supplier == s.pk|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>{% endfor %}

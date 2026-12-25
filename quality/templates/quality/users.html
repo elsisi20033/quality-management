@@ -12,7 +12,7 @@
   <a class="card org-link online-link" href="?online=1"><span class="dot-on"></span> <b class="num">{{ online_count }}</b> متصل دلوقتي</a>
 </div>
 
-<form method="get" class="card filters user-filters mt-14">
+<form method="get" data-live class="card filters user-filters mt-14">
   <div class="field"><label for="f-q">بحث</label><input id="f-q" class="input" type="search" name="q" value="{{ f.q }}" placeholder="الاسم أو اسم الدخول أو الكود…"></div>
   <details class="phone-fold user-more" data-phone-fold open><summary>فلتر: الإدارة، الوظيفة، الفرع، الحساب{% if f.dept or f.role or f.branch or f.status or f.online %} · شغال{% endif %}</summary>
   <div class="user-filters">

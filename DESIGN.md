@@ -3,8 +3,17 @@
 How the app looks, and why. Read it before changing a template or a CSS file. The values themselves live in
 `quality/static/quality/base.css` (light) and the dark block of `pages.css`; this file says which one to use.
 
-Dial: ENERGY 1 / RHYTHM 1 / MOTION 1. It is a work tool, used on a phone, often one-handed in a kitchen or a shop:
+Dial: ENERGY 1 / RHYTHM 1 / MOTION 2. It is a work tool, used on a phone, often one-handed in a kitchen or a shop:
 calm, the same shape on every page, and nothing moves unless the person did something.
+
+## Movement
+
+- One place: `motion.css` and `motion.js`, on every page through `_motion.html`, while «حركة الواجهة» is on in
+  «الإعدادات العامة». A new page gets it by using the existing classes (`btn`, `card`, `bar`, `ring`, `stat`, `q-row` …).
+- Short (up to 0.3s for touch and pages, 0.8s for a chart filling up), only `transform`, `scale` and `opacity`, never in
+  a loop except the ring in a button that is saving. Nothing moves for a person who turned movement off on their device.
+- A filter form (`method="get"`) gets `data-live`: the result changes without loading the page (`live-filter.js`).
+  Only on a page whose scripts are inside its content or listen on `document`, because the content is replaced.
 
 ## Colours: each has one meaning
 

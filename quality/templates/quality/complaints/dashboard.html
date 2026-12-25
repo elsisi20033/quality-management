@@ -11,7 +11,7 @@
 </div>
 {% include "quality/_report_tabs.html" with base="" %}
 
-<form class="card dash-filters" method="get">
+<form class="card dash-filters" method="get" data-live>
   <div class="field"><label for="d-p">الفترة</label>
     <select class="input" id="d-p" name="p" onchange="this.form.classList.toggle('custom', this.value==='custom'); if(this.value!=='custom') this.form.requestSubmit()">
       {% for k, label in presets %}<option value="{{ k }}" {% if preset == k %}selected{% endif %}>{{ label }}</option>{% endfor %}

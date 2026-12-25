@@ -1,0 +1,3 @@
+{% comment %} The movement of the interface, in a page's <head> after its other styles (motion.css, motion.js): only while
+   «حركة الواجهة» is on in «الإعدادات العامة». {% endcomment %}
+{% load quality_tags %}{% motion_on as motion %}{% if motion %}<link rel="stylesheet" href="{% asset 'motion.css' %}"><script src="{% asset 'motion.js' %}"></script>{% endif %}

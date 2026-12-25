@@ -15,6 +15,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{% asset 'base.css' %}"><link rel="stylesheet" href="{% asset 'pages.css' %}"><link rel="stylesheet" href="{% asset 'features.css' %}"><link rel="stylesheet" href="{% asset 'followup.css' %}"><link rel="stylesheet" href="{% asset 'util.css' %}"><link rel="stylesheet" href="{% asset 'account-menu.css' %}"><link rel="stylesheet" href="{% asset 'main-menu.css' %}">
 {% block head %}{% endblock %}
+{% include "quality/_motion.html" %}
 </head>
 <body{% if user.is_authenticated %} data-user="{{ user.pk }}" data-keep-visits="{% if perm.reports %}{{ general.offline_visits|stringformat:"d" }}{% else %}0{% endif %}" data-keep-hours="{{ general.offline_hours|stringformat:"d" }}" data-keep-days="{{ general.offline_days|stringformat:"d" }}"{% if offline_copy %} data-copy="1"{% endif %}{% if offline_forms %} data-forms="{{ offline_forms }}" data-reports="{{ offline_reports }}" data-pages-min="{{ offline_pages_min|stringformat:"d" }}"{% endif %}{% if perm.complaint.edit %} data-complaint-form="1"{% endif %}{% if shift %} data-shift="1" data-ping="{{ ping_seconds }}"{% endif %}{% endif %}>
 {% settings_back as back %}{% with u=request.resolver_match.url_name %}
@@ -107,7 +108,7 @@
   });
 })();
 </script>
-{% if user.is_authenticated %}<script src="{% asset 'account-menu.js' %}"></script><script src="{% asset 'main-menu.js' %}"></script><script src="{% asset 'toasts.js' %}"></script><script src="{% asset 'photo-viewer.js' %}"></script><script src="{% asset 'unsaved.js' %}"></script><script src="{% asset 'offline.js' %}"></script><script src="{% asset 'offline-visits.js' %}"></script><script src="{% asset 'geo.js' %}"></script><script src="{% asset 'push.js' %}"></script><script src="{% asset 'photo-picker.js' %}"></script><script src="{% asset 'contact-pick.js' %}"></script><script src="{% asset 'exports.js' %}" data-start="{% url 'export_start' %}"></script>{% endif %}
+{% if user.is_authenticated %}<script src="{% asset 'account-menu.js' %}"></script><script src="{% asset 'main-menu.js' %}"></script><script src="{% asset 'toasts.js' %}"></script>{% motion_on as motion %}{% if motion %}<script src="{% asset 'live-filter.js' %}"></script>{% endif %}<script src="{% asset 'photo-viewer.js' %}"></script><script src="{% asset 'unsaved.js' %}"></script><script src="{% asset 'offline.js' %}"></script><script src="{% asset 'offline-visits.js' %}"></script><script src="{% asset 'geo.js' %}"></script><script src="{% asset 'push.js' %}"></script><script src="{% asset 'photo-picker.js' %}"></script><script src="{% asset 'contact-pick.js' %}"></script><script src="{% asset 'exports.js' %}" data-start="{% url 'export_start' %}"></script>{% endif %}
 {% if user.is_authenticated %}<script>
 (function(){   // "still here": once a minute while the page is visible (who's online, on the users page)
   function beat(){

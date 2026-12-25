@@ -10,7 +10,7 @@
   <p class="muted">من «الفروع والبنود» حط لأي بند «🌡 قراءة من … لـ …» (مثلاً حرارة التلاجة من 0 لـ 5 °م، أو الفريزر لـ ‎-18)، والمشرف هيكتب الرقم بدل ما يختار تقييم.</p>
   {% if perm.items.edit %}<a class="btn" href="{% url 'setup' %}#matrix">الفروع والبنود</a>{% endif %}</div>
 {% else %}
-<form class="card read-filter" method="get">
+<form class="card read-filter" method="get" data-live>
   <label class="field"><span>البند</span>
     <select class="input" name="item" onchange="this.form.submit()">{% for i in items %}<option value="{{ i.pk }}"{% if i.pk == item.pk %} selected{% endif %}>{{ i.label }} ({{ i.range_label }})</option>{% endfor %}</select></label>
   <span class="seg-links">{% for code, label in periods %}<button class="btn sm {% if code != period %}ghost{% endif %}" name="period" value="{{ code }}">{{ label }}</button>{% endfor %}</span>

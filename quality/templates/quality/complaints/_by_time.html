@@ -1,7 +1,7 @@
 {# «تحليل الوقت والتاريخ» of the complaints dashboard. t: what complaints/by_time.py worked out #}
 <section class="card" id="by-time">
   <div class="card-title">تحليل الوقت والتاريخ</div>
-  <nav class="chips mt-0" aria-label="التحليل بأنهي وقت">
+  <nav class="chips mt-0" data-live aria-label="التحليل بأنهي وقت">
     {% for k, label in t.choices %}<a class="chip{% if k == t.by %} cmp-on{% endif %}" {% if k == t.by %}aria-current="true"{% endif %} href="?p={{ preset }}&from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}{% if branch %}&branch={{ branch }}{% endif %}&by={{ k }}#by-time">حسب {{ label }}</a>{% endfor %}
   </nav>
   {% if t.peak_part or t.peak_day %}<p class="bt-peak">{% if t.peak_part %}أكتر وقت فيه شكاوى: <b>{{ t.peak_part }}</b>{% endif %}{% if t.peak_part and t.peak_day %} · {% endif %}{% if t.peak_day %}أكتر يوم: <b>{{ t.peak_day }}</b>{% endif %}</p>{% endif %}

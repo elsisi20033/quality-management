@@ -19,7 +19,7 @@
 
 <details class="phone-fold mt-14"{% if filtered %} open{% endif %}><summary>الفلتر والترتيب{% if not rt.by_chain and perm.export.view %} وتقرير PDF{% endif %}</summary>
 <script>if(innerWidth>720) document.currentScript.parentNode.open=true;</script>
-<form class="card filters" method="get">
+<form class="card filters" method="get" data-live>
   {% if report != "quality" %}<input type="hidden" name="report" value="{{ report }}">{% endif %}
   {% if not rt.by_chain %}<p class="muted filters-hint">اختار الفرع والفترة واضغط «تقرير PDF» أو «إكسيل». لو الفترة فاضية، التقرير هيكون من أول الشهر لحد النهارده.</p>{% endif %}
   <div class="field"><label for="f-branch">الفرع</label>
