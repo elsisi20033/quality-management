@@ -1,9 +1,11 @@
 """The quality team's part of a claim (quality/claims/charge.py): they are told when a department gets it, they choose the
 item it affects and who its score counts on, and the visit follows what they chose."""
+import datetime
 from importlib import import_module
 
 from django.apps import apps
 from django.urls import reverse
+from django.utils import timezone
 
 from .. import claims
 from ..models import Branch, Claim, ClaimSettings, Role
@@ -53,9 +55,9 @@ class ChargeStepsTests(ChargeSetup):
         c = self.make_claim()
         self.decide(c, who=self.insp, item=self.b.pk, charge=self.store.pk, note="التخزين غلط")
         self.assertEqual((c.item, c.charge, c.charge_dept, c.charged_by), (self.b, "dept", self.store, self.insp))
-        self.assertEqual((c.state, c.charged_to), ("new", "المخازن"))   # the repair goes on with maintenance
+        self.assertEqual((c.state, c.charged_to), ("new", "المخازن"))
         for user in (self.maint, self.bm, self.keeper):   # keeper: the department it was put on
-            self.assertIn("يتحمّل على المخازن", self.notes(user)[0])
+            self.assertTrue([n for n in self.notes(user) if "يتحمّل على المخازن" in n], user)
         self.client.force_login(self.keeper)
         self.assertContains(self.client.get(reverse("claim_detail", args=[c.pk])), "التخزين غلط")
         self.assertIsNone(claims.dashboard_card(self.qm))
@@ -98,6 +100,61 @@ class ChargeStepsTests(ChargeSetup):
         claims.give_back(c, self.keeper, "دي مشتريات")
         claims.route(c, self.ops, self.buying)
         self.assertEqual(c.charge, "branch")
+
+
+class HandOverTests(ChargeSetup):
+    """The claim goes to the department it counts on, which answers it (charge.hand_over)."""
+
+    def test_a_maintenance_claim_goes_to_the_department_it_counts_on(self):
+        c = self.make_claim()
+        Claim.objects.filter(pk=c.pk).update(late_step=1)
+        self.decide(c, charge=self.buying.pk)
+        self.assertEqual((c.dept, c.state, c.state_label, c.late_step), (self.buying, "new", "مستني رد المشتريات", 0))
+        self.assertGreater(c.deadline, timezone.now())   # its time to answer starts again
+        self.assertIn("بلاغ جديد", self.notes(self.buyer)[0])
+        self.assertIn("لإدارة المشتريات", self.notes(self.maint)[0])
+        self.assertTrue(claims.may_work(self.buyer, c))
+        self.assertFalse(claims.may_work(self.maint, c))
+        self.client.force_login(self.buyer)
+        page = self.client.get(reverse("claim_detail", args=[c.pk]))
+        self.assertContains(page, "رد المشتريات")
+        self.assertEqual(page.context["others"], [])   # maintenance's own list isn't theirs
+
+    def test_it_comes_back_when_the_decision_changes(self):
+        for charge in (self.dept.pk, "branch"):
+            c = self.make_claim()
+            self.decide(c, charge=self.buying.pk)
+            self.decide(c, charge=charge)
+            self.assertEqual((c.dept, c.side), (None, "الصيانة"))
+            self.assertTrue(claims.may_work(self.maint, c))
+
+    def test_an_operations_claim_moves_too_and_stays_put_on_the_branch(self):
+        c = self.make_routed()
+        self.decide(c, charge=self.buying.pk)
+        self.assertEqual(c.dept, self.buying)
+        self.decide(c)
+        self.assertEqual(c.dept, self.buying)
+
+    def test_a_department_that_answered_keeps_it(self):
+        c = self.make_claim()
+        claims.work(c, self.maint, "working", due=self.date + datetime.timedelta(days=9))
+        self.decide(c, charge=self.buying.pk)
+        self.assertEqual((c.dept, c.charge_dept, c.state), (None, self.buying, "working"))
+
+    def test_the_department_may_say_it_isnt_theirs(self):
+        c = self.make_claim()
+        self.decide(c, charge=self.buying.pk)
+        self.act(c, self.buyer, do="give_back", reason="ده عطل")
+        self.assertEqual((c.state, c.dept, c.charge), ("approve", None, ""))
+        self.act(c, self.ops, do="route")
+        self.assertEqual((c.state, c.side), ("new", "الصيانة"))
+
+    def test_switched_off_it_stays_with_maintenance(self):
+        ClaimSettings.objects.update(charge_moves=False)
+        c = self.make_claim()
+        self.decide(c, charge=self.buying.pk)
+        self.assertEqual((c.dept, c.charge_dept), (None, self.buying))
+        self.assertTrue(claims.may_work(self.maint, c))
 
 
 class ChargeScoreTests(ChargeSetup):

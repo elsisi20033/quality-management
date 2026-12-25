@@ -25,7 +25,7 @@ def actions(user, claim):
     if claim.state == "info" and claim.opened_by_id == user.pk and can(user, "claim.edit"):
         out.add("details")
     if claim.with_dept and may_work(user, claim):
-        out |= {"work"} if claim.is_maintenance else {"work", "give_back"}
+        out |= {"work", "give_back"} if claim.dept_id else {"work"}   # maintenance has nobody to give its own back to
     if may_charge(user, claim):
         out.add("charge")
     if claim.state == "fixed" and may_confirm(user, claim):

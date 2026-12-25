@@ -55,8 +55,11 @@ def is_missing_department():
 
 
 def handler_id(claim, s=None):
-    """The id of the department that answers `claim` (None: not sent to one yet)."""
-    return (s or ClaimSettings.get()).department_id if claim.is_maintenance else claim.dept_id
+    """The id of the department that answers `claim` (None: not sent to one yet). A maintenance claim has a `dept` only
+    when it was handed to another department (charge.hand_over)."""
+    if claim.is_maintenance and not claim.dept_id:
+        return (s or ClaimSettings.get()).department_id
+    return claim.dept_id
 
 
 def charge_id(claim):
@@ -74,12 +77,12 @@ def workable(user):
     own department (and the system admin)."""
     if not can(user, "claim_work.edit"):
         return Claim.objects.none()
-    mine = Q(kind="maintenance", branch__in=allowed_branches(user)) | Q(dept__isnull=False)
+    mine = Q(kind="maintenance", dept__isnull=True, branch__in=allowed_branches(user)) | Q(dept__isnull=False)
     if own_department(user):
         depts = answers_for(user)
         ours = Q(dept__in=depts)
         if ClaimSettings.get().department_id in depts:
-            ours |= Q(kind="maintenance")
+            ours |= Q(kind="maintenance", dept__isnull=True)
         mine &= ours
     elif role_of(user) != "admin":
         mine &= ~Q(kind="staff")
