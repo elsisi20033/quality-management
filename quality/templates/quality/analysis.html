@@ -8,7 +8,7 @@
 </div>
 {% include "quality/_report_tabs.html" with base="" %}
 
-<form class="card dash-filters" method="get">
+<form class="card dash-filters" method="get" data-live>
   {% if report != "quality" %}<input type="hidden" name="report" value="{{ report }}">{% endif %}
   {% if sel %}<input type="hidden" name="item" value="{{ sel.key }}">{% endif %}
   <div class="field"><label for="f-p">الفترة</label>
@@ -80,7 +80,7 @@
 {% if sel %}
 <section class="card dash-row" id="item">
   <div class="card-title">بند: {{ sel.label }}</div>
-  <form method="get" class="an-pick">
+  <form method="get" data-live class="an-pick">
     {% if report != "quality" %}<input type="hidden" name="report" value="{{ report }}">{% endif %}
     <input type="hidden" name="p" value="{{ preset }}">{% if preset == "custom" %}<input type="hidden" name="from" value="{{ start|date:'Y-m-d' }}"><input type="hidden" name="to" value="{{ end|date:'Y-m-d' }}">{% endif %}
     {% if type %}<input type="hidden" name="type" value="{{ type }}">{% endif %}

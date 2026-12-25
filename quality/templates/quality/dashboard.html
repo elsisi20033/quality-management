@@ -37,7 +37,7 @@
 {% if perm.complaint.view %}{% url "complaint_dashboard" as cmp_tab %}{% endif %}{% include "quality/_report_tabs.html" with base="" %}
 
 <details class="phone-fold" data-phone-fold open><summary>الفلتر: {% for k, label in presets %}{% if preset == k %}{{ label }}{% endif %}{% endfor %} · {% for k, label in types %}{% if type == k %}{{ label }}{% endif %}{% endfor %}{% if not type %}كل الأنواع{% endif %} · {% for b in branch_choices %}{% if branch == b.pk|stringformat:"s" %}{{ b.name }}{% endif %}{% endfor %}{% if not branch %}كل الفروع{% endif %}</summary>
-<form class="card dash-filters" method="get">
+<form class="card dash-filters" method="get" data-live>
   {% if report != "quality" %}<input type="hidden" name="report" value="{{ report }}">{% endif %}
   <div class="field"><label for="f-p">الفترة</label>
     <select id="f-p" class="input" name="p" onchange="this.form.classList.toggle('custom', this.value==='custom'); if(this.value!=='custom') this.form.requestSubmit()">

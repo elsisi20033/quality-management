@@ -10,13 +10,14 @@ from django.views.decorators.http import require_GET
 
 STATIC = Path(__file__).resolve().parent / "static" / "quality"
 # files the form needs, with the same ?v= the pages use (bump both together)
-ASSET_VERSIONS = {"base.css": "9", "pages.css": "14", "features.css": "20", "entry.js": "23", "entry-photos.js": "3", "photo-picker.js": "3", "photo-viewer.js": "1",
-                  "entry-save.js": "5", "capa.css": "4", "capa.js": "7", "offline.js": "10", "offline-visits.js": "3", "geo.js": "6", "push.js": "2",
+ASSET_VERSIONS = {"base.css": "9", "pages.css": "14", "features.css": "20", "entry.js": "24", "entry-photos.js": "3", "photo-picker.js": "3", "photo-viewer.js": "1",
+                  "entry-save.js": "6", "capa.css": "4", "capa.js": "7", "offline.js": "10", "offline-visits.js": "3", "geo.js": "6", "push.js": "2",
                   "contact-pick.js": "1", "exports.js": "4", "builder.js": "1",
                   "followup.css": "9", "order-list.js": "1", "verify.js": "2", "by-time.css": "2", "claims.css": "6", "claims-form.js": "1", "capa-follow.css": "2",
                   "settings.css": "4", "settings.js": "2", "account-menu.css": "2", "account-menu.js": "1",
                   "main-menu.css": "2", "main-menu.js": "1", "menu-order.js": "1",
-                  "toasts.js": "1", "unsaved.js": "1", "field-errors.js": "1", "util.css": "1"}
+                  "toasts.js": "1", "unsaved.js": "1", "field-errors.js": "1", "util.css": "1",
+                  "motion.css": "1", "motion.js": "1", "live-filter.js": "1"}
 SW_FILES = ["sw.js", "sw-visits.js"]   # the service worker's parts, joined in this order into /sw.js
 PRECACHE = [
     *(static(f"quality/{name}") + f"?v={v}" for name, v in ASSET_VERSIONS.items()),

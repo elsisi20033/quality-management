@@ -7,9 +7,9 @@
     <p>فقرة لكل فرع كتبها كلود عن الشهر. اللي توافق عليه بيظهر أول التقرير الشهري للفرع، ولو التقرير اتعمل قبل كده بيتعمل تاني بيه. الطريقة الحالية: <b>{{ ms.get_summary_mode_display }}</b> (بتتغير من <a href="{% url 'monthly' %}">التقرير الشهري</a>).</p></div>
 </div>
 
-<form method="get" class="dept-filters">
+<form method="get" data-live class="dept-filters">
   <div class="field"><label for="sum_month">الشهر</label>
-    <select class="input" id="sum_month" name="month" onchange="this.form.submit()">
+    <select class="input" id="sum_month" name="month" onchange="this.form.requestSubmit()">
       {% for m, label in months %}<option value="{{ m|date:'Y-m' }}" {% if m == month %}selected{% endif %}>{{ label }}</option>{% endfor %}
     </select></div>
 </form>

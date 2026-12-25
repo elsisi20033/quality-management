@@ -79,6 +79,8 @@
     if (g) el.classList.add(g);
   }
 
+  const showNumber = window.QACount || ((el, text) => { el.textContent = text; });   // motion.js counts up to it
+
   function update() {
     flagNotes();
     showClaims();
@@ -86,7 +88,7 @@
     const pct = t.max ? (t.score / t.max) * 100 : 0;
     const progress = t.count ? (t.done / t.count) * 100 : 0;
 
-    $('pct').textContent = pct.toFixed(1) + '%';
+    showNumber($('pct'), pct.toFixed(1) + '%');
     $('score').textContent = fmt(t.score);
     $('max').textContent = fmt(t.max);
     $('done').textContent = t.done;
@@ -98,7 +100,7 @@
     if (ring) {
       ring.style.setProperty('--p', pct.toFixed(1));
       setGrade(ring, t.done ? grade(pct) : null);
-      $('ringPct').textContent = Math.round(pct) + '%';
+      showNumber($('ringPct'), Math.round(pct) + '%');
       $('ringDone').textContent = t.done;
       $('ringTotal').textContent = t.count;
     }

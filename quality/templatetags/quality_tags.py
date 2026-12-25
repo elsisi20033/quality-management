@@ -90,6 +90,13 @@ def asset(name):
 
 
 @register.simple_tag
+def motion_on():
+    """Whether the interface moves («حركة الواجهة» in «الإعدادات العامة»)."""
+    from ..general import current
+    return current().motion
+
+
+@register.simple_tag
 def export_background():
     """Whether the PDF / Excel buttons ask for the report in the background (a setting of «الإعدادات العامة»):
     the buttons then carry data-export, which exports.js picks up."""

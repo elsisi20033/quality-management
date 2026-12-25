@@ -1,0 +1,55 @@
+/* The movement of the interface, for every page. Loaded only while «حركة الواجهة» is on («الإعدادات العامة»), through
+   _motion.html; its script is motion.js. Everything is short, and is about something the person just did or opened.
+   A person who turned movement off on their own device gets none (base.css stops it there). */
+
+/* ===== Touch: what is pressed goes down a little ===== */
+/* `scale` and not `transform`: some of these are placed with a transform of their own */
+:is(.btn,.xbtn,.chip,.chip-chk,.it-btn,.tip,.nav a,.nav-more,.bell,.seg label,.add-photo):active{scale:.95}
+:is(a.card,a.ev,a.cmp-row,a.sup-row,a.q-row,a.todo-item,.section-head):active{scale:.985}
+:is(.chip,.chip-chk,.it-btn,.tip,.nav-more,.bell,a.card,a.cmp-row,a.sup-row,a.q-row,a.todo-item,.section-head){transition:scale .15s,background-color .15s,border-color .15s}
+
+/* the rating just chosen (motion.js adds the class) */
+.seg label.pop{animation:mo-pop .3s cubic-bezier(.3,1.5,.5,1)}
+@keyframes mo-pop{from{scale:.86}}
+
+/* a button whose form is on its way: a turning ring, and no second press */
+.btn.busy,.btn.saved{pointer-events:none}
+.btn.busy::before{content:"";flex:none;width:18px;height:18px;border-radius:50%;border:3px solid currentColor;border-top-color:transparent;animation:mo-turn .7s linear infinite}
+.btn.busy > svg{display:none}
+@keyframes mo-turn{to{rotate:1turn}}
+.btn.saved path{stroke-dasharray:24;animation:mo-draw .3s ease-out backwards}
+@keyframes mo-draw{from{stroke-dashoffset:24}}
+
+/* ===== What opens or arrives ===== */
+:is(.grid.cards,.grid.g3,.grid.g4,.sup-stats) > *{animation:mo-rise .32s cubic-bezier(.2,.8,.2,1) backwards}
+:is(a.cmp-row,a.sup-row,a.q-row){animation:mo-rise .32s cubic-bezier(.2,.8,.2,1) backwards}
+/* one after the other, only for the first few: nobody waits for a long list */
+:is(.grid > *,a.cmp-row,a.sup-row,a.q-row):nth-child(2){animation-delay:.04s}
+:is(.grid > *,a.cmp-row,a.sup-row,a.q-row):nth-child(3){animation-delay:.08s}
+:is(.grid > *,a.cmp-row,a.sup-row,a.q-row):nth-child(4){animation-delay:.12s}
+:is(.grid > *,a.cmp-row,a.sup-row,a.q-row):nth-child(n+5){animation-delay:.16s}
+@keyframes mo-rise{from{opacity:0;translate:0 12px}}
+.section:not(.closed) > .items,dialog[open]{animation:mo-rise .22s ease-out}
+
+/* ===== Bars, rings and charts fill up to their value ===== */
+.bar > span{transform-origin:right;animation:mo-fill .6s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes mo-fill{from{transform:scaleX(0)}}
+:is(.cmp-trend .col,.bt-hours a) > span{transform-origin:bottom;animation:mo-grow .6s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes mo-grow{from{transform:scaleY(0)}}
+.ring{animation:mo-ring .8s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes mo-ring{from{--p:0}}
+.trend .line{animation:mo-line .8s ease-out backwards}
+@keyframes mo-line{from{clip-path:inset(-20px 100% -20px -20px)}to{clip-path:inset(-20px)}}
+
+/* a filter working (live-filter.js): the old result fades until the new one is here */
+main > *{transition:opacity .15s}
+main[aria-busy=true] > :not(.page-head,:has([data-live]),[data-live]){opacity:.45}
+
+/* ===== From page to page (browsers that can; the others open the page as usual) ===== */
+@media(prefers-reduced-motion:no-preference){
+  @view-transition{navigation:auto}
+}
+::view-transition{pointer-events:none}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
+/* «opened»: the row or card that becomes its page. «here»: the mark of the open page in the main menu */
+::view-transition-group(opened),::view-transition-group(here){animation-duration:.3s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}

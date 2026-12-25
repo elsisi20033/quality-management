@@ -187,10 +187,13 @@
     submitBtn.disabled = true;
     const label = submitBtn.innerHTML;
     submitBtn.textContent = 'بيتحفظ…';
+    submitBtn.classList.add('busy');   // motion.css turns a ring in it
+    let saved = false;
     try {
       const r = navigator.onLine ? await Q.send(payload) : { retry: true, network: true };
       if (r.ok) {
         await Q.deleteDraft(key);
+        saved = true;   // the button says so until the report opens
         location.href = r.data.url;
         return;
       }
@@ -201,6 +204,8 @@
           if (it) { it.classList.add('missing'); fold(it.closest('[data-section]'), false); if (needsNote(it)) openNote(it, false); }
         });
         r.errors.forEach((x) => toast(x, 'error'));
+        const first = form.querySelector('.item.missing');
+        if (first) first.scrollIntoView({ block: 'center' });
         return;
       }
       // no connection (or the session ended): keep it on the phone and upload later
@@ -209,8 +214,18 @@
       if (r.login) Q.sync();
       showQueued(item);
     } finally {
-      submitBtn.disabled = false;
+      submitBtn.classList.remove('busy');
+      submitBtn.disabled = saved;
       submitBtn.innerHTML = label;
+      submitBtn.classList.toggle('saved', saved);
+      if (saved) {
+        submitBtn.lastChild.textContent = 'اتحفظ';
+        addEventListener('pageshow', () => {   // «back» can show the page as it was left: it can be saved again
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = label;
+          submitBtn.classList.remove('saved');
+        }, { once: true });
+      }
     }
   }
 
