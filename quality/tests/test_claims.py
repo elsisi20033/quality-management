@@ -203,8 +203,7 @@ class ClaimScoreTests(ClaimSetup):
         line = self.lines()[self.a.pk]
         self.assertEqual((line.claim, line.department, line.claimed_at), (c, self.dept, c.opened_at))
         self.assertEqual(self.visit().totals()[2], 100)
-        level = self.visit().owned_totals()[0]
-        self.assertEqual((level["dept"], level["pct"], level["claimed"]), (self.dept, 0, 1))
+        self.assertEqual(self.visit().owned_totals(), [])   # a list of things to do, no percentage (test_moved.py)
         page = self.client.get(reverse("detail", args=[self.visit().pk]))
         self.assertContains(page, "مبلّغ عنه يوم")
         self.assertContains(self.client.get(reverse("detail", args=[self.visit().pk])), "محسوب على الصيانة")
@@ -376,7 +375,7 @@ class ClaimSettingsTests(ClaimSetup):
                 "max_photos": 3, "max_problems": 4, "evidence_days": 10}
         self.assertEqual(set(form.fields) - set(data), {"need_photo", "working_days", "evidence_item", "ops_on", "ops_score_on",
                                                         "staff_on", "hr_department",
-                                                        "quality_decides",
+                                                        "quality_decides", "moved_in_level",
                                                         "ops_departments"})
         data.update({"u-TOTAL_FORMS": urgencies.total_form_count(), "u-INITIAL_FORMS": urgencies.initial_form_count()})
         for i, u in enumerate(ClaimUrgency.objects.all()):

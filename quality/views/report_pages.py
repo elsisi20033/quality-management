@@ -126,7 +126,7 @@ def evaluation_detail(request, pk):
     manager = Evaluation.all_objects if can(request.user, "trash.view") else Evaluation.objects
     evaluation = get_object_or_404(
         workflow.scope_for(request.user, manager.select_related("branch", "created_by", "updated_by")), pk=pk)
-    lines = list(evaluation.lines.select_related("department").prefetch_related("photos"))
+    lines = list(evaluation.lines.select_related("department", "item", "claim__dept").prefetch_related("photos"))
     score, max_total, percent = evaluation.totals()
     sections = []
     for name, group in _grouped(lines):
@@ -139,6 +139,7 @@ def evaluation_detail(request, pk):
             "name": name, "lines": group, "score": s, "max": m,
             "pct": (s / m * 100).quantize(Decimal("0.1")) if m else Decimal("0"),
             # a section whose items are all another department's (quality/owned/) says so
+            "all_moved": all(l.department_id and not owned.in_level(l) for l in group),   # nothing left to rate
             "dept": depts.pop() if len(depts) == 1 else None,
         })
     # how many items got each rating (by number and label: items may use different scales)
@@ -158,6 +159,7 @@ def evaluation_detail(request, pk):
         "visit_info": None if evaluation.deleted_at else visit_info(request.user, evaluation),
         # each department's own percentage, outside the branch's, and where its corrective actions are
         "owned": owned.report_levels(evaluation, lines),
+        "moved": owned.moved_items(lines, request.user),   # the problems its claims moved to a department
         "can_edit": can_edit,
         "can_night": evaluation.kind == "quality" and not evaluation.deleted_at
                      and (can_edit or can(request.user, "visit_date.edit")),

@@ -98,6 +98,8 @@
 {% endif %}
 
 {% if owned %}{% include "quality/owned/_report_levels.html" %}{% endif %}
+{% if moved %}<div class="card mt-14"><div class="card-title" style="flex-wrap:wrap">بنود محوّلة للإدارات <span class="muted fw-600">مش محسوبة على الفرع</span></div>
+  {% include "quality/owned/_moved.html" with one_visit=True %}</div>{% endif %}
 {% if verify_rows %}{% include "quality/causes/_verify.html" %}{% endif %}
 {% if branch_complaints %}{% include "quality/complaints/_visit_complaints.html" %}{% endif %}
 
@@ -105,9 +107,9 @@
   {% for s in sections %}{% with sg=s.pct|grade %}
   <div class="card">
     <div class="card-title" style="justify-content:space-between">
-      <span>{{ s.name }}{% if s.dept %} <span class="badge owned-tag">مسؤولية {{ s.dept.name }}</span>{% endif %}</span><span class="badge g-{{ sg }} num">{{ s.pct }}%</span>
+      <span>{{ s.name }}{% if s.dept %} <span class="badge owned-tag">مسؤولية {{ s.dept.name }}</span>{% endif %}</span>{% if not s.all_moved %}<span class="badge g-{{ sg }} num">{{ s.pct }}%</span>{% endif %}
     </div>
-    <div class="bar {{ sg }} mb-6"><span style="--w:{{ s.pct|stringformat:'s' }}%"></span></div>
+    {% if not s.all_moved %}<div class="bar {{ sg }} mb-6"><span style="--w:{{ s.pct|stringformat:'s' }}%"></span></div>{% endif %}
     {% for l in s.lines %}
     <div class="line" id="line-{{ l.pk }}"><span class="dot r{{ l.tone }}"{% if l.label %} title="{{ l.label }}"{% endif %}>{% if e.rtype.checklist %}{% if l.problem %}✗{% else %}✓{% endif %}{% else %}{{ l.rating }}{% endif %}</span><span class="name">{% if l.critical %}<span class="badge g-bad crit">حرج</span> {% endif %}{{ l.item_name }}{% if l.item_id in complaint_items %} <span class="cmp-mark" title="فيه شكوى عميل على الفرع مرتبطة بالبند ده">💬 فيه شكوى</span>{% endif %}{% if l.claimed_at %} {% if l.claim_id and perm.claim.view %}<a class="clm-mark" href="{% url 'claim_detail' l.claim_id %}">{% else %}<span class="clm-mark">{% endif %}🛠 مبلّغ عنه يوم <bdi class="num">{{ l.claimed_at|date:"j/n" }}</bdi>، محسوب على {{ l.department.name|default:"الصيانة" }}{% if l.claim_id and perm.claim.view %}</a>{% else %}</span>{% endif %}{% endif %}{% if l.label %} <small class="muted">· {{ l.label }}</small>{% endif %}{% if l.value is not None %} <span class="reading-chip{% if l.problem %} out{% endif %} num">🌡 {{ l.value_label }} <small>(المسموح {{ l.range_label }})</small></span>{% endif %}</span>
       <span class="sc num">{{ l.score|floatformat:"-2" }} من {{ l.max_score|floatformat:"-2" }}</span></div>

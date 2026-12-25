@@ -12,7 +12,7 @@ from django.utils import timezone
 from .dashboard import PRESETS, _avg, grade, load_visits, period
 from .insights import Targets, mark
 from .models import Branch, Complaint, Department, report_types
-from .owned import branch_levels
+from .owned import branch_levels, moved_items, moved_lines
 from .permissions import (DEPT_PREFIX, allowed_branches, branch_kinds_seen, can, department_jobs, roles, role_of,
                           unapproved_hidden)
 
@@ -58,8 +58,10 @@ def board_page(request, pk):
     if can(request.user, "complaint.view"):
         from .complaints import scoped
         complaints = scoped(request.user)
-    data = summary(dept, start, end, allowed_branches(request.user).filter(active=True), kinds, complaints,
-                   hide=unapproved_hidden(request.user))
+    branches, hide = allowed_branches(request.user).filter(active=True), unapproved_hidden(request.user)
+    data = summary(dept, start, end, branches, kinds, complaints, hide=hide)
+    # the problems that claims moved to it: things to do, not a percentage (owned/moved.py)
+    data["moved"] = moved_items(moved_lines([b.pk for b in branches], start, end, kinds, hide, dept=dept), request.user)
     return render(request, "quality/department_board.html", {
         **data, "preset": preset, "presets": PRESETS.items(), "start": start, "end": end,
         "departments": Department.in_order().filter(active=True),

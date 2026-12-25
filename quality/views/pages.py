@@ -41,6 +41,7 @@ def dashboard_view(request):
                            kinds=kinds)
     data["capa"] = _capa_follow(request.user, data)
     data["owned"] = owned.dashboard_parts(data, hide=unapproved_hidden(request.user))   # e.g. delivery items
+    data["moved"] = owned.dashboard_moved(data, request.user, hide=unapproved_hidden(request.user))   # from the claims
     data["blocks"] = dashboard_layout.blocks(data)   # the parts of the page, in the order of the settings
     data["due"] = due_today(request.user, branches.filter(active=True)) if can(request.user, "due_watch.view") else []
     data["claims"] = claims.dashboard_card(request.user)   # faults waiting on maintenance, or on the branch

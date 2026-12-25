@@ -17,10 +17,12 @@ Each part can be switched off and its hours changed from «إعدادات الا
 - page.py: writing and sending the action, accepting or rejecting it (the list is on «الاعتماد»)
 - board.py: each branch's level for a department, for its board and the weekly report
 - dashboard.py: the department's parts on «لوحة المتابعة» (its level, its branches, its weakest items)
+- moved.py: the problems a claim moved to a department: a list of things to do, with no percentage
 
 Everything is imported here, so the rest of the app writes `from . import owned` and `owned.sync(e)`."""
-from .common import branch_lines, levels, report_levels, set_item_department
+from .common import branch_lines, in_level, levels, moved_count, report_levels, set_item_department
 from .actions import sync, send, accept, reject, deadline, sweep, open_actions
 from .page import owned_items, owned_item_send, owned_item_review
 from .board import branch_levels
 from .dashboard import dashboard_parts
+from .moved import dashboard_moved, moved_items, moved_lines

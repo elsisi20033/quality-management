@@ -1,0 +1,16 @@
+{% comment %}The problems a claim moved from the branch to a department (owned/moved.py), as things to do: no percentage. `moved`: the departments with their rows; `one_visit`: on a report's page, where the branch and the date are known.{% endcomment %}
+{% for g in moved %}
+<div class="moved-dept">
+  <div class="moved-head"><b>{{ g.dept.icon|default:"📥" }} {{ g.dept.name }}</b>
+    <span class="chips">{% if g.open %}<span class="badge g-mid">مفتوح <bdi class="num">{{ g.open }}</bdi></span>{% endif %}{% if g.late %}<span class="badge g-bad">متأخر <bdi class="num">{{ g.late }}</bdi></span>{% endif %}{% if g.done %}<span class="badge g-good">خلص <bdi class="num">{{ g.done }}</bdi></span>{% endif %}</span></div>
+  {% for r in g.rows %}
+  <div class="owned-weak">
+    <div class="moved-text"><b>{{ r.name }}</b>
+      {% if r.line.note %}<div class="fs-13">{{ r.line.note|truncatechars:140 }}</div>{% endif %}
+      <div class="muted fs-13">{% if not one_visit %}<a href="{% url 'detail' r.line.evaluation_id %}#line-{{ r.line.pk }}">{{ r.line.evaluation.branch.name }} · <bdi class="num">{{ r.line.evaluation.date|date:"j/n" }}</bdi></a>{% if r.visits > 1 %} · اتكرر في <bdi class="num">{{ r.visits }}</bdi> زيارات{% endif %} · {% endif %}مبلّغ عنه يوم <bdi class="num">{{ r.line.claimed_at|date:"j/n" }}</bdi></div></div>
+    <span class="chips">{% if r.claim %}<span class="badge {% if r.late %}g-bad{% elif r.open %}g-mid{% else %}g-good{% endif %}">{{ r.claim.state_label }}{% if r.late %} · متأخر{% endif %}</span>{% else %}<span class="badge">البلاغ اتمسح</span>{% endif %}
+      {% if r.may_open %}<a class="btn sm ghost" href="{% url 'claim_detail' r.claim.pk %}">افتح البلاغ</a>{% endif %}</span>
+  </div>
+  {% endfor %}
+</div>
+{% endfor %}
