@@ -69,6 +69,10 @@
 .owned-weak{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
 .owned-weak:last-child{border-bottom:0}
 .grid.kpi-owned{grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr))}
+/* «بنود محوّلة للإدارات» (owned/moved.py) */
+.moved-dept + .moved-dept{margin-top:16px}
+.moved-head{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between}
+.moved-text{min-width:0;flex:1 1 220px;overflow-wrap:anywhere}
 .owned-kpi{border:2px solid var(--accent)}
 .owned-chip{font-size:12px;padding:1px 7px;margin-inline-start:6px;white-space:nowrap}
 /* «الاعتماد»: the departments' items in it (approval/_dept_*.html) */

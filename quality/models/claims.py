@@ -77,6 +77,9 @@ class ClaimSettings(models.Model):
                                    help_text="بعد ما المشرف يأكد في الزيارة إنها نفس المشكلة.")
     ops_score_on = models.BooleanField("درجة مشكلة التشغيل تتنقل من الفرع للإدارة المسؤولة", default=True,
                                        help_text="لو البلاغ اتوجّه قبل الزيارة، والمشرف أكّد إنها نفس المشكلة.")
+    moved_in_level = models.BooleanField(
+        "المشاكل المنقولة تدخل في نسبة الإدارة", default=False,
+        help_text="لو مقفول، بتظهر للإدارة كبنود محتاجة شغل من غير نسبة. في الحالتين مش بتتخصم من الفرع.")
     quality_decides = models.BooleanField(
         "الجودة هي اللي بتحدد البند والتحميل", default=True,
         help_text="أول ما البلاغ يوصل للإدارة، تيم الجودة ومديرهم بيتبلّغوا يحددوا البند المتأثر ويتحمّل على مين. "

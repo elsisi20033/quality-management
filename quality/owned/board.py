@@ -18,6 +18,8 @@ def branch_levels(dept, branches, start, end, hide=True, seen=None):
     if not kinds:
         return None
     visits = [v for kind in sorted(kinds) for v in load_visits(ids, start, end, kind, hide, dept=dept.pk)]
+    if not visits:   # nothing rated: only problems moved by claims (moved.py), or reports not approved yet
+        return None
     waiting = {}
     for branch_id in open_actions().filter(
             dept=dept, evaluation__branch_id__in=ids, evaluation__kind__in=kinds).values_list(

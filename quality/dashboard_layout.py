@@ -19,11 +19,12 @@ BLOCKS = [
     ("company", "مشاكل على مستوى الشركة", False),
     ("problems", "مشاكل متكررة", False),
     ("owned", "بنود الإدارات (زي الدليفري) في الفروع", False),
+    ("moved", "بنود محوّلة للإدارات (من البلاغات)", False),
 ]
 HALF = {key for key, _, half in BLOCKS if half}
 
 # parts that only show when they have something (the others always show, with an «empty» line when needed)
-SHOWN_WHEN = {"capa": "capa", "matrix": "matrix", "company": "company", "owned": "owned"}
+SHOWN_WHEN = {"capa": "capa", "matrix": "matrix", "company": "company", "owned": "owned", "moved": "moved"}
 
 
 def default_order():

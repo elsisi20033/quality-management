@@ -86,10 +86,13 @@ def load_visits(branch_ids, start, end, kind="quality", hide=False, dept=None):
     """Visits (oldest first) with their lines, read as plain values (one query). `hide`: leave out the visits not
     approved yet: True, or the report types to do it for (permissions.unapproved_hidden). The branch's lines only: the items of
     another department (quality/owned/) are left out, or, with `dept` (its id), only that department's are read."""
+    from .owned.common import moved_count   # here: owned/ reads this file
     rows = (EvaluationLine.objects
             .filter(evaluation__branch_id__in=branch_ids, evaluation__date__gte=start, evaluation__date__lte=end,
                     evaluation__deleted_at__isnull=True, evaluation__kind=kind))
     rows = rows.filter(department_id=dept) if dept else rows.filter(department__isnull=True)
+    if dept and not moved_count():   # what a claim moved to the department is listed, not rated (owned/moved.py)
+        rows = rows.filter(claimed_at__isnull=True)
     if hides(hide, kind):
         rows = rows.exclude(unapproved_q("evaluation__"))
     rows = (rows.order_by("evaluation__date", "evaluation_id", "id")

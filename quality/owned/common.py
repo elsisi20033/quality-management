@@ -10,6 +10,18 @@ def branch_lines(lines):
     return [l for l in lines if not l.department_id]
 
 
+def moved_count():
+    """Do the problems a claim moved to a department («البلاغات») count in its percentage? A setting, off at first:
+    only the problem moves, so the percentage would be made of faults alone. They are listed instead (moved.py)."""
+    from ..models import ClaimSettings
+    return ClaimSettings.get().moved_in_level
+
+
+def in_level(line):
+    """Is this line counted in its department's percentage?"""
+    return bool(line.department_id) and (not line.claimed_at or moved_count())
+
+
 def _pct(score, top):
     return (score / top * 100).quantize(Decimal("0.1")) if top else D0
 
@@ -19,7 +31,7 @@ def levels(lines):
     "claimed" (how many were reported before the visit: quality/claims/)}], by name."""
     per = {}
     for l in lines:
-        if not l.department_id:
+        if not in_level(l):
             continue
         row = per.setdefault(l.department_id, {"dept": l.department, "score": D0, "max": D0, "problems": 0,
                                               "claimed": 0})

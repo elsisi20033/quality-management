@@ -47,4 +47,10 @@
   {% endfor %}
 </div>
 {% endif %}
+{% if moved %}
+<div class="card mt-14">
+  <div class="card-title" style="flex-wrap:wrap">بنود محوّلة للإدارة من البلاغات <small class="muted">مش محسوبة على الفروع</small></div>
+  {% include "quality/owned/_moved.html" %}
+</div>
+{% endif %}
 {% endblock %}
