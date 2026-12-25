@@ -257,9 +257,10 @@ html[data-theme="dark"] .input:focus{background:var(--surface)}
 .dash-row{margin-top:14px}
 /* the parts of the dashboard, in the order of «الإعدادات العامة» (dashboard_layout.py): two half parts side by side */
 .dash-blocks{margin-top:14px}
-.dash-block{min-width:0}
+/* a part may hold several cards («بنود الإدارات» has one per department): they share its height, never each the whole of it */
+.dash-block{min-width:0;display:flex;flex-direction:column}
 .dash-block.wide{grid-column:1/-1}
-.dash-block > .card{height:100%}
+.dash-block > .card{flex:1 0 auto}
 .grid.dash-row > .card{min-width:0}
 @media(max-width:980px){.grid.g2.dash-row,.grid.g2.dash-blocks{grid-template-columns:1fr}}
 .delta{font-weight:800;color:var(--ink-2);display:inline-block}
