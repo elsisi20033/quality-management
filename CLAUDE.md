@@ -90,6 +90,8 @@ Rules for working on this app («إدارة الجودة», Django). Follow them
   the reason (logs, caches, one-row settings …). A new model goes in one of them in the same change;
   `quality/tests/test_deleted.py` fails when a model is in neither.
 - Delete with the ordinary `.delete()` so the copy is taken: no raw SQL deletes and no `_raw_delete` for kept data.
+- After a delete, tell the person with `undo.deleted(request, text)` (`quality/undo.py`) instead of `messages.success`:
+  it adds «تراجع» for a few seconds. The question before deleting shows only when `general.easy_undo` is off.
 - Use `with deleted.for_good():` only where nothing should be kept: deleting from the trash itself, or rows the app
   made by itself and nobody filled in (see `workflow/capa_items.sync_actions`).
 

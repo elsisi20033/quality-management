@@ -7,6 +7,7 @@ from django.db.models import Count, Max
 from django.shortcuts import redirect, render
 from django.urls import reverse
 
+from .. import undo
 from ..models import (
     LOCATION_TYPES,
     REPORT_LABELS,
@@ -71,7 +72,7 @@ def _branch_action(request, kind):
             messages.error(request, f"مينفعش تمسح «{branch.name}» لأن عليه {count} تقييم. ممكن توقفه بدل المسح.")
         else:
             branch.delete()
-            messages.success(request, f"تم مسح «{branch.name}».")
+            undo.deleted(request, f"تم مسح «{branch.name}».")
 
 
 def _setup_need(post):

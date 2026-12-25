@@ -1,0 +1,11 @@
+{# What the search found, a few of each kind (quality/quick_search.py). #}
+{% if not enough %}<p class="muted">اكتب اسم الفرع، أو رقم الشكوى، أو تاريخ زي <bdi>25/12</bdi>.</p>{% endif %}
+{% if nothing %}<p class="muted">مفيش نتيجة لـ«<bdi>{{ q }}</bdi>» في اللي مسموحلك تشوفه. جرّب جزء من الاسم.</p>{% endif %}
+{% if found.branches %}<h2>الفروع</h2>
+{% for b in found.branches %}<a class="q-row" href="{{ b.url }}"><span class="q-main"><b>{{ b.name }}</b></span></a>{% endfor %}{% endif %}
+{% if found.pages %}<h2>الصفحات</h2>
+{% for p in found.pages %}<a class="q-row" href="{{ p.url }}"><span class="q-main"><b>{{ p.title }}</b>{% if p.where %}<span class="muted">{{ p.where }}</span>{% endif %}</span></a>{% endfor %}{% endif %}
+{% if found.reports %}<h2>التقارير</h2>
+{% for e in found.reports %}<a class="q-row" href="{% url 'detail' e.pk %}"><span class="q-main"><b>{{ e.branch.name }}</b><span class="muted">{{ e.kind_label }}{% if e.night %} · ليلية{% endif %} · <bdi class="num">{{ e.date|date:"Y-m-d" }}</bdi></span></span>{% if e.status %}<span class="badge">{{ e.status_label }}</span>{% endif %}</a>{% endfor %}{% endif %}
+{% if found.complaints %}<h2>الشكاوى</h2>
+{% for c in found.complaints %}<a class="q-row" href="{% url 'complaint_detail' c.pk %}"><span class="q-main"><b>شكوى <bdi class="num">{{ c.pk }}</bdi>{% if c.customer %} · {{ c.customer }}{% endif %}</b><span class="muted">{{ c.branch.name }}{% if c.type %} · {{ c.type }}{% endif %} · <bdi class="num">{{ c.date|date:"Y-m-d" }}</bdi></span></span></a>{% endfor %}{% endif %}

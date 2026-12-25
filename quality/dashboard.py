@@ -96,15 +96,15 @@ def load_visits(branch_ids, start, end, kind="quality", hide=False, dept=None):
     if hides(hide, kind):
         rows = rows.exclude(unapproved_q("evaluation__"))
     rows = (rows.order_by("evaluation__date", "evaluation_id", "id")
-            .values_list("evaluation_id", "evaluation__date", "evaluation__branch_id",
-                         "item_id", "item_name", "section", "max_score", "rating", "out_of", "problem"))
+            .values_list("evaluation_id", "evaluation__date", "evaluation__branch_id", "id",
+                         "item_id", "item_name", "section", "max_score", "rating", "out_of", "problem", "label"))
     visits = OrderedDict()
-    for eid, date, branch_id, item_id, item_name, section, max_score, rating, out_of, problem in rows:
+    for eid, date, branch_id, line_id, item_id, item_name, section, max_score, rating, out_of, problem, label in rows:
         v = visits.setdefault(eid, {"id": eid, "date": date, "branch": branch_id, "score": D0, "max": D0, "lines": []})
         score = max_score * rating / (out_of or 2)
         v["score"] += score
         v["max"] += max_score
-        v["lines"].append({"key": item_id or item_name, "item_id": item_id, "name": item_name,
+        v["lines"].append({"id": line_id, "label": label, "key": item_id or item_name, "item_id": item_id, "name": item_name,
                            "section": section or "بدون قسم", "max": max_score, "score": score, "rating": rating,
                            "problem": problem})
     out = []
@@ -260,7 +260,7 @@ def build(branches_qs, params, today, hide=False, kinds=None):
             if st == "recurring":
                 rec += 1
                 problems.append({"branch": b, "label": label(t["line"]), "full": t["line"]["name"],
-                                 "section": t["line"]["section"],
+                                 "section": t["line"]["section"], "key": t["line"]["key"],
                                  "times": sum(1 for f in t["flags"] if f),
                                  "seen": sum(1 for r in t["ratings"] if r is not None),
                                  "last": [r for r in t["ratings"] if r is not None][-1]})

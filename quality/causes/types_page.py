@@ -6,6 +6,7 @@ from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError
 from django.shortcuts import redirect, render
 
+from .. import undo
 from ..models import CauseType, Department
 from ..permissions import can, require
 
@@ -59,4 +60,4 @@ def _post(request, action):
         messages.success(request, f"اتحفظ «{t.name}».")
     elif action == "delete":
         t.delete()
-        messages.success(request, f"اتمسح «{t.name}» (موجود في المحذوفات لو احتجته).")
+        undo.deleted(request, f"اتمسح «{t.name}».")

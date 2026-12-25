@@ -1,8 +1,11 @@
 """Approving or rejecting a report, and what the report page shows about its approval."""
+from urllib.parse import urlencode
+
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse
 
 from .. import workflow
 from ..models import Evaluation
@@ -38,6 +41,12 @@ def _visit(request, pk):
                              .select_related("branch", "created_by", "approved_by"), pk=pk)
 
 
+def _next_page(request, pk):
+    """Back to the list when it was approved from there (`back`: the list's tab), else to the report."""
+    tab = request.POST.get("back", "")
+    return redirect(f"{reverse('approvals')}?{urlencode({'show': tab})}") if tab else redirect("detail", pk=pk)
+
+
 def decide(request, pk):
     """The quality manager approves a visit, or sends it back to its supervisor with a reason."""
     e = _visit(request, pk)
@@ -63,4 +72,4 @@ def decide(request, pk):
                 messages.success(request, f"الزيارة رجعت للمشرف ومعاه {pol.fix_hours} ساعة يعدّلها.")
         else:
             messages.info(request, f"الزيارة دي حالتها دلوقتي «{e.status_label}».")
-    return redirect("detail", pk=pk)
+    return _next_page(request, pk)

@@ -96,6 +96,14 @@ def motion_on():
     return current().motion
 
 
+@register.simple_tag(takes_context=True)
+def undo_offer(context):
+    """The «تراجع» waiting to be shown to this person (quality/undo.py), or None."""
+    from ..undo import offer
+    request = context.get("request")
+    return offer(request) if request is not None and hasattr(request, "session") else None
+
+
 @register.simple_tag
 def export_background():
     """Whether the PDF / Excel buttons ask for the report in the background (a setting of «الإعدادات العامة»):

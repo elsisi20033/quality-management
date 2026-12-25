@@ -1,9 +1,9 @@
 """Deleting a complaint's photo uploaded by mistake, from the complaint's page (the 🗑 on the photo). Whoever may
 edit complaints may do it; it goes in the complaint's log."""
-from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect
 
+from .. import undo
 from ..models import ComplaintPhoto
 from ..permissions import require
 from .common import may_change, scoped
@@ -22,5 +22,5 @@ def complaint_photo_delete(request, pk):
         left = c.photos.count()
         c.refresh_documented()   # «موثقة» follows the photos and videos
         log(c, request.user, f"مسح صورة من الشكوى (فاضل {left})")
-        messages.success(request, "اتمسحت الصورة.")
+        undo.deleted(request, "اتمسحت الصورة.", photo_of=c)
     return redirect("complaint_detail", pk=c.pk)

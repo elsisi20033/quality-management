@@ -9,6 +9,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
+from .. import undo
 from ..models import CHARGE_CHOICES, UNVERIFIED_LABEL, Branch, ComplaintType
 from ..permissions import allowed_branches, can, require
 from . import followup, replies, responsibility
@@ -154,5 +155,5 @@ def complaint_delete(request, pk):
         for video in c.videos.all():
             video.delete()
         c.delete()
-    messages.success(request, f"اتمسحت الشكوى {label}.")
+    undo.deleted(request, f"اتمسحت الشكوى {label}.")
     return redirect("complaints")

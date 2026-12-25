@@ -1,0 +1,11 @@
+{% extends "quality/base.html" %}
+{# The search as a page of its own: a shared link, Enter in the box, or a browser without the script. #}
+{% block title %}بحث | إدارة الجودة{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>بحث</h1></div></div>
+<form class="card srch-page" role="search">
+  <input class="input" type="search" name="q" value="{{ q }}" maxlength="80" aria-label="بحث" placeholder="فرع، تقرير، شكوى، أو صفحة">
+  <button class="btn">بحث</button>
+</form>
+<section class="card srch-out mt-14">{% include "quality/search/_results.html" %}</section>
+{% endblock %}

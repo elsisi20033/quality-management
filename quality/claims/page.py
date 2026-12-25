@@ -1,9 +1,9 @@
 """«البلاغات»: the list, one claim's page (its buttons are in buttons.py), deleting one, and the card on the dashboard."""
-from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from .. import undo
 from ..models import Branch, Claim, ClaimSettings, Evaluation
 from ..permissions import allowed_branches, can, require, scope_reports
 from .buttons import actions
@@ -79,7 +79,7 @@ def claim_detail(request, pk):
 @require("claim.delete")
 def claim_delete(request, pk):
     get_object_or_404(visible(request.user), pk=pk).delete()   # a copy goes to «المحذوفات»
-    messages.success(request, "البلاغ اتمسح، وتقدر ترجّعه من المحذوفات.")
+    undo.deleted(request, "البلاغ اتمسح.")
     return redirect("claims")
 
 

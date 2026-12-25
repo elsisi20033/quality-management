@@ -1,0 +1,32 @@
+{% extends "quality/base.html" %}
+{# What is behind a number of the dashboard (quality/dashboard_details.py): the items that lost points and their visits. #}
+{% load quality_tags %}
+{% block title %}{{ title }} | لوحة المتابعة{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ title }}{% if branch %} · {{ branch.name }}{% endif %}</h1>
+    <p class="num">{{ report_label }} · من {{ start|date:"j F Y" }} إلى {{ end|date:"j F Y" }} · <bdi>{{ visits }}</bdi> زيارة</p></div>
+  <a class="btn ghost" href="{% url 'dashboard' %}?{{ back }}">← اللوحة</a>
+</div>
+{% if pct is None %}
+<div class="card empty"><h2>مفيش تقييم للقسم ده في الفترة دي</h2><p class="muted">ارجع للوحة واختار فترة أطول.</p></div>
+{% else %}
+<section class="card">
+  <div class="card-title">النسبة <span class="badge g-{{ grade }}"><bdi dir="ltr" class="num">{{ pct }}%</bdi></span>{% if t_status %} <span class="badge g-{{ t_tone }}">{{ t_label }}: <bdi dir="ltr" class="num">{{ target|floatformat:"-1" }}%</bdi></span>{% endif %}</div>
+  {% if not lost %}<p class="muted m-0">كل البنود هنا واخدة الدرجة كاملة.</p>{% endif %}
+  {% for it in lost %}
+  <details class="dd-item"{% if one or forloop.first %} open{% endif %}>
+    <summary><span class="dd-name"><b>{{ it.label }}</b><small class="muted">مشكلة في <bdi class="num">{{ it.bad }}</bdi> من <bdi class="num">{{ it.seen }}</bdi></small></span>
+      <span class="badge g-{{ it.grade }}"><bdi dir="ltr" class="num">{{ it.pct }}%</bdi></span></summary>
+    {% if it.full != it.label %}<p class="muted fs-13">{{ it.full }}</p>{% endif %}
+    {% for v in it.visits %}<a class="q-row" href="{% url 'detail' v.id %}#line-{{ v.line }}">
+      <span class="q-main"><b>{{ v.branch.name }}</b><span class="muted num"><bdi>{{ v.date|date:"Y-m-d" }}</bdi></span></span>
+      <span class="badge {% if v.problem %}g-bad{% else %}g-mid{% endif %}"><bdi class="num">{{ v.rating }}</bdi>{% if v.label %} {{ v.label }}{% endif %}</span></a>
+    {% endfor %}
+    {% if it.more %}<p class="muted">و<bdi class="num">{{ it.more }}</bdi> زيارة أقدم. قصّر الفترة أو اختار فرع علشان تشوفها.</p>{% endif %}
+  </details>
+  {% endfor %}
+  {% if full and lost %}<p class="muted m-0 mt-10">واخدة الدرجة كاملة: {% for it in full %}{{ it.label }}{% if not forloop.last %}، {% endif %}{% endfor %}.</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

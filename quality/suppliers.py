@@ -17,6 +17,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
+from . import undo
 from .dates import day_of
 from .general import current as general, reject_grade
 from .images import InvalidImage, shrink
@@ -242,7 +243,7 @@ def report_delete(request, pk):
         for photo in report.photos.all():
             photo.delete()
         report.delete()
-    messages.success(request, f"اتمسح تقييم «{label}».")
+    undo.deleted(request, f"اتمسح تقييم «{label}».")
     return redirect("suppliers")
 
 
@@ -279,7 +280,7 @@ def data_settings(request):
                                     pk=request.POST.get("pk"))
         if action == "delete":
             obj.delete()   # reports keep the name they were saved with
-            messages.success(request, f"اتمسح «{obj.name}».")
+            undo.deleted(request, f"اتمسح «{obj.name}».")
             return redirect(here)
         values = {k: request.POST.get(k, "").strip()[:Model._meta.get_field(k).max_length] for k, _ in spec["fields"]}
         if not values["name"]:

@@ -34,5 +34,5 @@
   <ol class="clm-log">{% for ev in events %}<li><span class="clm-text">{{ ev.text }}</span>
     <span class="muted">{% if ev.user %}{{ ev.user.first_name|default:ev.user.username }}{% else %}النظام{% endif %} · <bdi class="num">{{ ev.at|date:"Y-m-d H:i" }}</bdi></span></li>{% endfor %}</ol></section>
 {% if others %}{% include "quality/claims/_others.html" %}{% endif %}
-{% if can_delete %}<form method="post" action="{% url 'claim_delete' c.pk %}" class="clm-del" onsubmit="return confirm('تمسح البلاغ ده؟')">{% csrf_token %}<button class="btn ghost danger sm">مسح البلاغ</button></form>{% endif %}
+{% if can_delete %}<form method="post" action="{% url 'claim_delete' c.pk %}" class="clm-del"{% if not general.easy_undo %} onsubmit="return confirm('تمسح البلاغ ده؟')"{% endif %}>{% csrf_token %}<button class="btn ghost danger sm">مسح البلاغ</button></form>{% endif %}
 {% endblock %}

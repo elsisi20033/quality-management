@@ -244,7 +244,7 @@
         {% if perm.branches.edit %}<button class="btn sm save" form="be{{ b.pk }}" title="حفظ التعديل">حفظ</button>
         <form method="post">{% csrf_token %}<input type="hidden" name="report" value="{{ report }}"><input type="hidden" name="kind" value="branch_toggle"><input type="hidden" name="id" value="{{ b.pk }}">
           <button class="btn ghost sm">{% if b.active %}إيقاف{% else %}تفعيل{% endif %}</button></form>{% endif %}
-        {% if perm.branches.delete %}        <form method="post" data-confirm="{% if b.n_evals %}{{ b.name }} عليه {{ b.n_evals }} تقييم ومينفعش يتمسح. استخدم إيقاف بدلاً من المسح.{% else %}متأكد إنك عايز تمسح «{{ b.name }}»؟{% endif %}" data-block="{% if b.n_evals %}1{% endif %}">{% csrf_token %}
+        {% if perm.branches.delete %}        <form method="post" data-confirm="{% if b.n_evals %}{{ b.name }} عليه {{ b.n_evals }} تقييم ومينفعش يتمسح. استخدم إيقاف بدلاً من المسح.{% else %}متأكد إنك عايز تمسح «{{ b.name }}»؟{% endif %}" data-block="{% if b.n_evals %}1{% endif %}"{% if general.easy_undo %} data-undo="1"{% endif %}>{% csrf_token %}
           <input type="hidden" name="report" value="{{ report }}"><input type="hidden" name="kind" value="branch_delete"><input type="hidden" name="id" value="{{ b.pk }}">
           <button class="btn ghost sm danger" title="مسح">مسح</button></form>{% endif %}
       </span>
@@ -259,11 +259,12 @@
 
 <datalist id="sectionsList">{% for sec in sections_list %}<option value="{{ sec }}">{% endfor %}</datalist>
 <script>
-document.querySelectorAll('[data-del-scale]').forEach(b=>b.addEventListener('click',e=>{
+{% if not general.easy_undo %}document.querySelectorAll('[data-del-scale]').forEach(b=>b.addEventListener('click',e=>{
   if(!confirm('تمسح طريقة التقييم «'+b.dataset.delScale+'»؟ البنود اللي عليها هترجع للطريقة الافتراضية، والتقييمات القديمة مش هتتأثر.')) e.preventDefault();
-}));
+}));{% endif %}
 document.querySelectorAll('form[data-confirm]').forEach(f=>f.addEventListener('submit',e=>{
   if(f.dataset.block){e.preventDefault();alert(f.dataset.confirm);return}
+  if(f.dataset.undo) return;   // deletes at once: the message has «تراجع»
   if(!confirm(f.dataset.confirm)) e.preventDefault();
 }));
 document.querySelectorAll('[data-here]').forEach(b=>b.addEventListener('click',()=>{

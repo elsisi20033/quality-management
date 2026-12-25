@@ -20,7 +20,7 @@
   <div class="card-title appr-mine-head">
     <span>مطلوب منك <span class="badge num">{% if report %}{{ mine|length }}{% elif show == "visits" %}{{ counts.visits }}{% elif show == "dept" %}{{ counts.dept }}{% else %}{{ counts.all }}{% endif %}</span></span>
   </div>
-  {% if show != "dept" %}{% for e in mine %}{% include "quality/_approval_row.html" %}{% endfor %}{% endif %}
+  {% if show != "dept" %}{% for e in mine %}{% include "quality/_approval_row.html" with quick=True %}{% endfor %}{% endif %}
   {% if show == "all" or show == "dept" %}{% for r in dept.mine %}{% include "quality/approval/_dept_item.html" with open=forloop.first %}{% endfor %}{% endif %}
   {% if show == "all" %}{% for w in claims.mine %}{% include "quality/approval/_claim_wait.html" %}{% endfor %}{% endif %}
   {% if report and not mine or show == "visits" and not mine or show == "dept" and not dept.mine or show == "all" and not counts.all %}<p class="muted">مفيش حاجة مستنياك دلوقتي ✓</p>{% endif %}
@@ -88,4 +88,5 @@
   {% endif %}
 </div>{% endif %}
 {% endif %}
+{% if mine and general.easy_approve %}<script src="{% asset 'quick-approve.js' %}"></script>{% endif %}
 {% endblock %}

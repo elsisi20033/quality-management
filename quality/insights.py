@@ -60,6 +60,16 @@ def mark(pct, target):
             "t_gap": (pct - target) if st else None}
 
 
+def goal_text(evaluation, before=None):
+    """What to say when saving this report brought the branch to its target, or "". `before`: the report's percentage
+    before an edit (None for a new report): one that was already on target isn't announced again."""
+    target = Targets(evaluation.kind).get(evaluation.branch_id) if general().easy_goal else None
+    percent = evaluation.totals()[2]
+    if target_status(percent, target) != "hit" or target_status(before, target) == "hit":
+        return ""
+    return f"{evaluation.branch.name} حقق هدفه: \u2068{percent}%\u2069، والهدف \u2068{target.normalize():f}%\u2069."
+
+
 def sections_of(kind):
     """The report's sections, in the order of its items."""
     out = []

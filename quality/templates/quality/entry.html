@@ -228,5 +228,6 @@ document.addEventListener('change',function(e){
 <script src="{% asset 'entry.js' %}"></script>{# the form in three parts, in this order #}
 <script src="{% asset 'entry-photos.js' %}"></script>
 <script src="{% asset 'entry-save.js' %}"></script>
+{% if general.easy_next %}<script src="{% asset 'entry-next.js' %}"></script>{% endif %}
 {% endif %}
 {% endblock %}

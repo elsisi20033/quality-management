@@ -57,6 +57,24 @@ class GeneralSettings(models.Model):
         "حركة الواجهة", default=True,
         help_text="الزراير بترد على اللمس، والصفحات والأرقام بتتحرك، والفلتر بيغيّر النتيجة من غير تحميل الصفحة. "
                   "اللي قافل الحركة من إعدادات جهازه مش هتظهرله.")
+    # «تسهيل الاستخدام»: the short cuts of the daily work, each with its own switch
+    easy_next = models.BooleanField(
+        "النزول للبند اللي بعده في التقييم", default=True,
+        help_text="بعد ما تقيّم بند الصفحة بتنزل للي بعده لوحدها. البند اللي فيه مشكلة بيستنى لحد ما تكتب الملاحظة.")
+    easy_approve = models.BooleanField(
+        "الاعتماد من القايمة", default=True,
+        help_text="زرار «قبول» جنب كل تقرير مستني اعتمادك، أو اسحبه لليمين. الرفض بيفضل جوّه التقرير علشان السبب.")
+    easy_undo = models.BooleanField(
+        "«تراجع» بعد المسح", default=True,
+        help_text="المسح بيتم من أول ضغطة ومعاه زرار «تراجع». لو مقفولة: البرنامج بيسأل «متأكد؟» قبل المسح.")
+    undo_seconds = _num("«تراجع» بيفضل ظاهر (ثانية)", 7, 3, 60)
+    easy_search = models.BooleanField(
+        "البحث من أي صفحة", default=True,
+        help_text="علامة البحث فوق في كل صفحة: بتلاقي الفرع والتقرير والشكوى والصفحة، وكل واحد بيشوف اللي مسموح له بس.")
+    search_rows = _num("أقصى نتايج لكل نوع في البحث", 5, 1, 30)
+    easy_goal = models.BooleanField(
+        "علامة تحقيق الهدف", default=True,
+        help_text="بتظهر مرة واحدة بعد حفظ تقرير وصّل الفرع لهدفه. لو الهدف ماتحققش مفيش حاجة بتظهر.")
     # grades of a report's percentage (dashboard, reports, PDF, Excel, API)
     grade_good = _num("«ممتاز» من", 90, 1, 100, "النسبة دي أو أكتر = ممتاز (أخضر).")
     grade_mid = _num("«مقبول» من", 75, 0, 100, "من النسبة دي لحد «ممتاز» = مقبول (أصفر)، وأقل منها = ضعيف (أحمر).")

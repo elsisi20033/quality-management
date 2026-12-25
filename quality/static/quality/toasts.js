@@ -5,8 +5,18 @@
   const STAYS = ['error', 'warning'];
   const stays = (el) => STAYS.some((kind) => el.classList.contains(kind));
 
+  // goes away after `ms`, but not under a finger, a mouse or the keyboard: the count starts again when they leave
+  function waitFor(el, ms) {
+    let timer = 0;
+    const start = () => { clearTimeout(timer); timer = setTimeout(() => el.remove(), ms); };
+    ['pointerenter', 'focusin'].forEach((name) => el.addEventListener(name, () => clearTimeout(timer)));
+    ['pointerleave', 'focusout'].forEach((name) => el.addEventListener(name, start));
+    start();
+  }
+
   function prepare(el) {
     el.setAttribute('role', stays(el) ? 'alert' : 'status');
+    if (el.dataset.seconds) { waitFor(el, Number(el.dataset.seconds) * 1000); return; }   // «تراجع» (quality/undo.py)
     if (!stays(el)) { setTimeout(() => el.remove(), 5200); return; }
     const close = document.createElement('button');
     close.type = 'button';
