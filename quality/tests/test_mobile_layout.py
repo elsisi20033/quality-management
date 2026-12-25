@@ -283,6 +283,31 @@ class MobileLayoutTests(StaticLiveServerTestCase):
                 return r.bottom <= innerHeight + 1 && r.top >= 0; }"""))
             browser.close()
 
+    def test_the_parts_of_the_dashboard_hold_their_cards(self):
+        """With items of two departments, «بنود الإدارات» has two cards: they stay inside their part, not over the
+        buttons at the end of the page, and with no big empty space in them."""
+        from ..models import Department, EvaluationLine
+        delivery = Department.objects.create(name="إدارة توصيل الطلبات")
+        EvaluationLine.objects.create(evaluation=self.evaluation, item_name="شنطة التوصيل", max_score=2, rating=1,
+                                      problem=True, section="التوصيل", department=delivery)
+        # cards that end below their part, or are much taller than what is written in them
+        find_bad = """() => [...document.querySelectorAll('.dash-block > .card')].filter(card => {
+            const box = card.getBoundingClientRect(), last = card.lastElementChild.getBoundingClientRect();
+            const part = card.parentElement.getBoundingClientRect();
+            return box.bottom > part.bottom + 1 || box.bottom - last.bottom > 60;
+        }).map(card => card.parentElement.dataset.block)"""
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
+            for phone in PHONES:
+                context = browser.new_context(viewport=phone, is_mobile=True, has_touch=True)
+                context.add_cookies([{"name": "sessionid", "value": self.session, "url": self.live_server_url}])
+                page = context.new_page()
+                page.goto(self.live_server_url + reverse("dashboard"))
+                self.assertEqual(page.locator("[data-block=owned] > .card").count(), 2)
+                self.assertEqual(page.evaluate(find_bad), [], phone)
+                context.close()
+            browser.close()
+
     def test_filters_start_folded_on_a_phone_and_open_on_a_wide_screen(self):
         is_open = "() => document.querySelector('details[data-phone-fold]').open"
         with sync_playwright() as pw:
