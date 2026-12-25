@@ -87,16 +87,10 @@ def _charge_rows(qs):
     return rows
 
 
-@require("complaint.view")
-def complaint_dashboard(request):
-    today = timezone.localdate()
-    preset, start, end = dashboard.period(request.GET, today)
-    branches = list(allowed_branches(request.user, Branch.objects.filter(type="sales", active=True)))
-    chosen = request.GET.get("branch", "")
-    branch = next((b for b in branches if str(b.pk) == chosen), None)
-    shown = [branch] if branch else branches
-
-    every = scoped(request.user).filter(branch__in=shown)
+def numbers(user, shown, start, end, by=""):
+    """Every number of the page for the complaints `user` sees on the branches `shown`, between the two dates (also
+    given by the API: api_more/complaint_board.py). `by`: the time the hours are counted by."""
+    every = scoped(user).filter(branch__in=shown)
     qs = every.filter(date__gte=start, date__lte=end)
     span = (end - start).days + 1
     prev_end = start - datetime.timedelta(days=1)
@@ -106,13 +100,7 @@ def complaint_dashboard(request):
     prev_total, prev_cost = _period_counts(prev_qs)
     # a complaint that couldn't be verified isn't counted against the branch
     rows, quiet = _branch_rows(qs.exclude(verified="no"), shown, prev_qs.exclude(verified="no"))
-    # the list with the same filter: every link on the page starts from it
-    query = urlencode({"from": start.isoformat(), "to": end.isoformat(), **({"branch": branch.pk} if branch else {})})
-    return render(request, "quality/complaints/dashboard.html", {
-        **tabs_context(request.user, "dashboard"),
-        "preset": preset, "default_preset": dashboard.default_preset(), "presets": dashboard.PRESETS.items(),
-        "start": start, "end": end, "branch_choices": branches, "branch": str(branch.pk) if branch else "",
-        "query": query,
+    return {
         "kpi": {"total": total, "cost": cost, "change": _change(total, prev_total), "prev_total": prev_total,
                 "cost_change": _change(cost, prev_cost),
                 "per_day": round(total / span, 1) if span else 0,
@@ -120,14 +108,32 @@ def complaint_dashboard(request):
                 "open": qs.exclude(_stage_q("done")).count(),
                 "unverified": qs.filter(verified="no").count()},
         "stages": [(k, label, qs.filter(_stage_q(k)).count()) for k, label in STAGES],
-        "rows": rows, "quiet": quiet if not branch else [],
+        "rows": rows, "quiet": quiet,
         "trend": _trend(qs, start, end) if total else None,
-        "by_time": by_time.analysis(qs, shown, start, end, request.GET.get("by", "")),
+        "by_time": by_time.analysis(qs, shown, start, end, by),
         "by_type": _count_rows(qs, "type"), "by_cause": _count_names(qs, "cause", "extra_causes")[:10],
         "by_root": _count_rows(qs.exclude(root_cause=""), "root_cause")[:10],
         "by_resp": _count_names(qs, "responsible", "extra_responsibles"), "by_dept": _count_rows(qs, "department"),
         "drivers": driver_rows(qs.exclude(verified="no"), 10),
         "by_channel": _count_rows(qs, "channel"), "by_charge": _charge_rows(qs),
         "dept_cost": _dept_cost_rows(qs),
-        "repeat": phones.repeat_customers(qs, 8, phones.sees_phone(request.user)),
+        "repeat": phones.repeat_customers(qs, 8, phones.sees_phone(user)),
+    }
+
+
+@require("complaint.view")
+def complaint_dashboard(request):
+    today = timezone.localdate()
+    preset, start, end = dashboard.period(request.GET, today)
+    branches = list(allowed_branches(request.user, Branch.objects.filter(type="sales", active=True)))
+    chosen = request.GET.get("branch", "")
+    branch = next((b for b in branches if str(b.pk) == chosen), None)
+    data = numbers(request.user, [branch] if branch else branches, start, end, request.GET.get("by", ""))
+    # the list with the same filter: every link on the page starts from it
+    query = urlencode({"from": start.isoformat(), "to": end.isoformat(), **({"branch": branch.pk} if branch else {})})
+    return render(request, "quality/complaints/dashboard.html", {
+        **tabs_context(request.user, "dashboard"), **data,
+        "preset": preset, "default_preset": dashboard.default_preset(), "presets": dashboard.PRESETS.items(),
+        "start": start, "end": end, "branch_choices": branches, "branch": str(branch.pk) if branch else "",
+        "query": query, "quiet": data["quiet"] if not branch else [],
     })

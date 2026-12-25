@@ -3,6 +3,8 @@ and the complaint lists."""
 from django.db.models import Q
 
 from ..api import ApiError, _as_int, _branch, _user
+from ..permissions import can
+from .clean import field_rows
 from .common import _need, _page, _range
 
 # ---------------------------------------------------------------- customer complaints
@@ -19,7 +21,6 @@ def _complaints(user):
 
 def _who(user):
     """May `user` see the names of who recorded / edited a complaint? (None = the server itself.)"""
-    from ..permissions import can
     return user is None or can(user, "complaint_who.view")
 
 
@@ -155,10 +156,12 @@ def data_complaint_lists(bqs, user=None):
         COMPLAINT_OPTION_KINDS,
         ComplaintOption,
         ComplaintResponsible,
+        ComplaintTimeSettings,
         ComplaintType,
     )
     _need(user, "complaint_data.view", "complaint.view", "complaint.edit")
     jobs = dict(job_choices())
+    times = ComplaintTimeSettings.get() if user is None or can(user, "complaint_data.view") else None
     return {
         "types": [{"id": t.pk, "name": t.name, "active": t.active, "asks_branch_corrective_action": t.opens_capa,
                    "goes_to_quality_supervisors": t.safety_pool, "root_cause_required": t.needs_root, "note_for_call_centre": t.staff_note, "max_causes": t.max_causes,
@@ -177,4 +180,5 @@ def data_complaint_lists(bqs, user=None):
                                     **({"flag": o.flag} if kind in COMPLAINT_OPTION_FLAGS else {})}
                                    for o in ComplaintOption.objects.filter(kind=kind)]}
                   for kind, label in COMPLAINT_OPTION_KINDS},
+        "time_analysis": field_rows(times, ("basis", "day_start", "band_hours", "daily_up_to")) if times else None,
     }

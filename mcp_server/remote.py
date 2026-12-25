@@ -3,7 +3,8 @@
 Served at https://<public host>:8443/mcp (Tailscale Funnel routes /mcp here, everything else to Django).
 People add that link as a custom connector in Claude, log in with their app account and click
 "Allow"; only users with MCP permission can connect, and each one sees only their own branches.
-Read-only, except save_monthly_summary (the paragraph Claude writes for a branch's monthly report). The OAuth server
+Read-only, except save_monthly_summary (the paragraph Claude writes for a branch's monthly report). The tools of the
+departments, the follow-up, the claims and the dashboards are in remote_more.py. The OAuth server
 lives in Django (quality/oauth.py); this process only verifies tokens.
 
 Run (systemd unit deploy/quality-mcp.service):
@@ -26,6 +27,7 @@ django.setup()
 from asgiref.sync import sync_to_async  # noqa: E402
 from django.contrib.auth import get_user_model  # noqa: E402
 from django.db import close_old_connections  # noqa: E402
+from django.urls import reverse  # noqa: E402
 from mcp.server.auth.middleware.auth_context import get_access_token  # noqa: E402
 from mcp.server.auth.provider import AccessToken  # noqa: E402
 from mcp.server.auth.settings import AuthSettings  # noqa: E402
@@ -82,7 +84,9 @@ server = MCPServer(
         "Following up: pending_approvals, corrective_action_followup, plan_followup, early_warnings, list_claims, item_analysis, item_readings "
         "and list_targets; departments: list_departments and department_items (an item with a `department` is that "
         "department's, not in the branch's percentage: see department_levels); the report builder's saved reports "
-        "(list_saved_reports, run_saved_report); and app_settings. "
+        "(list_saved_reports, run_saved_report); and app_settings. Overviews: dashboard and complaint_dashboard. "
+        "Also get_claim, my_team, list_substitutes, monthly_summaries, my_notifications, get_critical_item and "
+        "app_errors. "
         "One tool writes: save_monthly_summary keeps the paragraph written for a branch's monthly report "
         "(see monthly_summary_task for what to write). Each needs the same "
         "permission as its page in the app; without it the tool says which permission is missing. Dates are "
@@ -262,16 +266,23 @@ async def complaint_lists() -> dict:
 async def visit_plan(week: str | None = None, person_id: int | None = None) -> dict:
     """The visit plan of one week (Saturday to Friday; pass any day of it, default this week): per person, each
     planned visit (day, branch, report) and its state (done, done late, missed, today, planned). Managers see the
-    people they plan for, everyone else their own plan."""
+    people they plan for, everyone else their own plan. `proposed`: the visits the app proposes for the week and nobody
+    added yet (for whoever plans)."""
     return await _run(api_more.data_plan, week, person_id)
+
+
+def _pdf_page(kind, pk):
+    """The address of a weekly / monthly report's file in the app."""
+    return ISSUER + reverse("digest_file" if kind == "weekly" else "monthly_file", args=[pk])
 
 
 @server.tool(annotations=READ_ONLY)
 async def periodic_reports(kind: str = "weekly", limit: int = 12) -> dict:
     """The reports the system makes on schedule: kind 'weekly' (the weekly report for management) or 'monthly'
     (each branch's monthly report): the last `limit` weeks / months with their summary numbers, and the settings
-    (when they're made and who gets them) for whoever may change them."""
-    return await _run(api_more.data_periodic, kind, limit)
+    (when they're made and who gets them) for whoever may change them. `pdf` opens in the browser, signed in to the
+    app."""
+    return await _run(api_more.data_periodic, kind, limit, pdf_ref=_pdf_page)
 
 
 @server.tool(annotations=READ_ONLY)
@@ -344,126 +355,14 @@ async def server_status(hours: int = 24) -> dict:
 
 
 @server.tool(annotations=READ_ONLY)
-async def list_departments(date_from: str | None = None, date_to: str | None = None) -> dict:
-    """Each department (quality, operations, delivery, call centre ...) between two dates (default: this month so far):
-    its reports against their targets, the items it answers for in the branches' reports and each branch's level in
-    them, its complaints with their compensation, and how many people it has."""
-    return await _run(api_more.data_departments, date_from, date_to)
-
-
-@server.tool(annotations=READ_ONLY)
-async def department_items(state: str = "open", department_id: int | None = None, limit: int = 50,
-                           offset: int = 0) -> dict:
-    """Problem items sent to a department to answer, newest first, with the deadline and the answer. sent_for: 'cause'
-    (the branch manager's cause type or choice sent it, e.g. maintenance) or 'owned' (the department answers for the item, e.g.
-    delivery). state: 'open', 'sent' (waiting for the quality manager's review) or 'done'. You see your own
-    department's items; the quality manager sees every department's (filter with department_id)."""
-    return await _run(api_more.data_department_items, state, department_id, limit, offset)
-
-
-@server.tool(annotations=READ_ONLY)
-async def pending_approvals() -> dict:
-    """Reports still open in the approval, soonest deadline first: the step each one waits at, whether it's late and
-    whether the next step is yours (waiting_on_you); this month's approval numbers; and due_today: the branches whose
-    report due today isn't in yet."""
-    return await _run(api_more.data_approvals)
-
-
-@server.tool(annotations=READ_ONLY)
-async def corrective_action_followup(date_from: str | None = None, date_to: str | None = None,
-                                     report: str = "quality") -> dict:
-    """How the corrective actions of the reports between two dates (default: this month so far) were answered: on time,
-    late, missed, overdue or waiting, and effect_pct (how many held in the next visits): in total, per branch and per
-    branch manager, weakest first."""
-    return await _run(api_more.data_action_followup, date_from, date_to, report)
-
-
-@server.tool(annotations=READ_ONLY)
-async def item_analysis(date_from: str | None = None, date_to: str | None = None, report: str = "quality",
-                        location_type: str | None = None) -> dict:
-    """The checklist items that fail most between two dates (default: the analysis page's period), each per branch and
-    per month, and the problems found across many branches with the advice (training, or review the procedure).
-    location_type: sales, production, warehouse or bakery."""
-    return await _run(api_more.data_item_analysis, date_from, date_to, report, location_type)
-
-
-@server.tool(annotations=READ_ONLY)
-async def item_readings(item_id: int | None = None, date_from: str | None = None, date_to: str | None = None) -> dict:
-    """Readings typed in the reports (e.g. a fridge's temperature) against the allowed range, newest first (default:
-    the last 30 days of the first reading item; `items` lists them all with their ids)."""
-    return await _run(api_more.data_readings, item_id, date_from, date_to)
-
-
-@server.tool(annotations=READ_ONLY)
-async def list_targets(report: str = "quality") -> dict:
-    """The target percentages set for a report: branch null = every branch, section null = the report's total; the most
-    specific one counts."""
-    return await _run(api_more.data_targets, report)
-
-
-@server.tool(annotations=READ_ONLY)
-async def plan_followup() -> dict:
-    """How well each person kept to the visit plan lately (planned, done, on the day, missed), and, if you plan visits,
-    the branches that need a visit most and why."""
-    return await _run(api_more.data_plan_followup)
-
-
-@server.tool(annotations=READ_ONLY)
-async def early_warnings() -> dict:
-    """Early warnings: branches whose rating dropped (kind 'score': `before` and `now` are average percentages, `span` the
-    number of latest visits) or whose complaints rose (kind 'complaints': `before` is the usual number, `now` the number
-    in the last `span` days). `open` = still there, `ended` = got better lately."""
-    return await _run(api_more.data_early_warnings)
-
-
-@server.tool(annotations=READ_ONLY)
-async def list_claims(branch: int | None = None, state: str | None = None, kind: str | None = None, limit: int = 100,
-                      offset: int = 0) -> dict:
-    """Problems the branches reported («البلاغات»), newest first. `kind`: maintenance, operations or staff (a
-    shortage, absence …, for human resources; only some people see these). A claim may wait for approval before its
-    `department` gets it. `sent_together`: the number shared by claims the branch sent at once. `state`: approve = waiting for approval,
-    info = the opener has to add details, rejected, new = waiting for the department, working, parts = waiting for a
-    spare part, fixed = waiting for the branch to confirm, closed. Also urgency, `repair_by`, `late`, the log, and
-    `moved_in_evaluations`: reports where the supervisor confirmed the same problem, so its score counts on the
-    department and not on the branch. `counts_on`: the branch or the department the quality team put it on (null: not
-    decided yet)."""
-    return await _run(api_more.data_claims, branch, state, kind, limit, offset)
-
-
-@server.tool(annotations=READ_ONLY)
-async def app_settings() -> dict:
-    """The app's settings as they are now, only the parts you may open: general settings, report types and when they are
-    due, cause types and their department, and the alerts (on or off, who gets each one and its text)."""
-    return await _run(api_more.data_settings)
-
-
-@server.tool(annotations=READ_ONLY)
-async def list_saved_reports() -> dict:
-    """The reports saved in the report builder («صانع التقارير»): yours and those shared with you."""
-    return await _run(api_more.data_saved_reports)
-
-
-@server.tool(annotations=READ_ONLY)
-async def run_saved_report(report_id: int, date_from: str | None = None, date_to: str | None = None,
-                           limit: int = 100, offset: int = 0) -> dict:
-    """Work out one saved report now (its own period unless dates are given): its columns, rows and totals."""
-    return await _run(api_more.data_saved_report, int(report_id), date_from, date_to, limit, offset)
-
-
-@server.tool(annotations=READ_ONLY)
-async def deleted_items(limit: int = 50, offset: int = 0) -> dict:
-    """Everything deleted other than reports (complaints, users, branches, suppliers, photos ...): what, who deleted
-    it and when, and what went with it."""
-    return await _run(api_more.data_deleted_items, limit, offset)
-
-
-@server.tool(annotations=READ_ONLY)
 async def get_photo(photo_id: int, kind: str = "item") -> Image:
     """View a photo by id. kind 'item' (default): a problem photo, ids listed under each item in get_evaluation;
     'action': a photo after the fix in a corrective action; 'supplier': a supplier evaluation photo; 'complaint': a
-    customer complaint photo (ids in get_complaint)."""
+    customer complaint photo (ids in get_complaint); 'claim': a photo of a reported problem (ids in get_claim);
+    'critical': a photo in get_critical_item."""
     find = {"item": api.photo_for, "action": api_more.action_photo_for, "supplier": api_more.supplier_photo_for,
-            "complaint": api_more.complaint_photo_for}
+            "complaint": api_more.complaint_photo_for, "claim": api_more.claim_photo_for,
+            "critical": api_more.critical_photo_for}
 
     def read(branches, user):
         p = find[kind](branches, int(photo_id), user=user)
@@ -474,9 +373,12 @@ async def get_photo(photo_id: int, kind: str = "item") -> Image:
             raise ToolError(f"photo {photo_id} file is missing") from None
 
     if kind not in find:
-        raise ToolError("kind must be 'item', 'action', 'supplier' or 'complaint'")
+        raise ToolError("kind must be one of: " + ", ".join(find))
     return Image(data=await _in_thread(read), format="jpeg")
 
+
+# imported last: the tools of the rest of the app, which need the server above
+import remote_more  # noqa: E402,F401
 
 _host = ISSUER.split("://", 1)[-1].split(":")[0]  # public hostname; reachable on :443 and the older :8443
 app = limits.BlockedNetworks(server.streamable_http_app(

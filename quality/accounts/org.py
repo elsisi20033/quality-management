@@ -54,24 +54,28 @@ def _job_tree(people=True, under=None):
     return out
 
 
-def team(request):
-    """A manager's team: everyone in the jobs under theirs in the chart, online or not, and what they're doing."""
+def has_team(user):
+    """There are jobs under this person's in the chart."""
     from ..permissions import descendants
-    mine = role_of(request.user)
-    if not mine or not descendants(mine) or not can(request.user, "team.view"):
-        raise PermissionDenied
-    tree = _job_tree(under=mine)
+    mine = role_of(user)
+    return bool(mine and descendants(mine))
+
+
+def team_tree(user):
+    """(the jobs under this person's with their people, the week's first and last day): online or not, what they're
+    doing, their branches and what each one evaluated this week (also given by the API: api_more/team_data.py)."""
+    from datetime import timedelta
+
+    from ..models import Evaluation, report_types, week_start
+    tree = _job_tree(under=role_of(user))
     for n in tree:
-        n["people"] = sorted((m for m in n["people"] if m["u"].pk != request.user.pk), key=lambda m: not m["online"])
+        n["people"] = sorted((m for m in n["people"] if m["u"].pk != user.pk), key=lambda m: not m["online"])
         for m in n["people"]:
             p = m["p"]
             m["all"] = can(m["u"], "view_all") or p.all_branches
             m["branches"] = [] if m["all"] else [b.name for b in p.branches.all()]
     people = [m for n in tree for m in n["people"]]
     # what each one evaluated this week (Saturday to Friday), per branch: quality visits and maintenance reports
-    from datetime import timedelta
-
-    from ..models import Evaluation, report_types, week_start
     week = week_start(timezone.localdate())
     types = report_types()
     done = {}
@@ -91,9 +95,18 @@ def team(request):
         # every type, also those added from the app: [(name, count)] for the ones done this week
         m["week_all"] = [(t.name, n) for k, t in types.items() if (n := sum(r.get(k, 0) for r in rows))]
         m["evaluates"] = bool(report_choices(m["u"]))
+    return tree, week, week + timedelta(days=6)
+
+
+def team(request):
+    """A manager's team: everyone in the jobs under theirs in the chart, online or not, and what they're doing."""
+    if not has_team(request.user) or not can(request.user, "team.view"):
+        raise PermissionDenied
+    tree, start, end = team_tree(request.user)
+    people = [m for n in tree for m in n["people"]]
     return render(request, "quality/team.html", {
         "tree": tree, "total": len(people), "online": sum(1 for m in people if m["online"]),
-        "week_from": week, "week_to": week + timedelta(days=6),
+        "week_from": start, "week_to": end,
     })
 
 

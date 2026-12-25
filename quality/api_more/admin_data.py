@@ -4,6 +4,7 @@ from django.utils import timezone
 
 from ..api import ApiError, _as_int, _branch, _user
 from ..permissions import AREA_LABELS
+from .clean import field_rows
 from .common import _need, _page, _range
 
 # ---------------------------------------------------------------- approval settings
@@ -38,6 +39,7 @@ def data_approval_settings(bqs, user=None):
             "branch_picks_department": {"on": pol.dept_choice, "sent_after_review": pol.dept_after_review,
                                         "departments": pol.choice_depts or "all"},
             "department_items": {"sent_to_department": pol.owned_route, "answer_reviewed": pol.owned_review},
+            "action_page": {"item_by_item": pol.capa_steps, "owner_and_date_once": pol.capa_shared},
             "finished_items_sent_alone": pol.send_ready, "check_done_next_visit": pol.verify, "effect_days": pol.effect_days,
             "root_cause_after_actions": pol.root_after,
             "repeat_silence": {"visits": pol.habit_count, "in_days": pol.habit_days},
@@ -110,7 +112,7 @@ def data_logins(bqs, kind=None, username=None, limit=100, user=None):
     now; and the protection settings. Needs «سجل النظام: يشوف»."""
     from .. import geo
     from ..models import BlockedIP, LoginEvent
-    from ..security import current, device
+    from ..security import SecurityForm, country_exceptions, current, device, stopped_accounts
     _need(user, "syslog.view")
     limit = _as_int(limit, "limit") or 100
     if not 1 <= limit <= 500:
@@ -134,6 +136,10 @@ def data_logins(bqs, kind=None, username=None, limit=100, user=None):
                      "alert_new_device": s.alert_new_device, "bot_guard": s.bot_guard,
                      "slow_wait_seconds": s.slow_wait_seconds,
                      "forgiving_login": s.forgiving_login},
+        "limits": field_rows(s, SecurityForm.ADVANCED),
+        "stopped_accounts": [{"username": u.username, "name": _user(u)} for u in stopped_accounts()],
+        "country_exceptions": [{"username": r["user"].username, "name": _user(r["user"]), "rule": r["rule"]}
+                               for r in country_exceptions()],
     }
 
 

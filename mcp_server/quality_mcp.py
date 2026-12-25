@@ -42,7 +42,8 @@ server = MCPServer(
         "supplier / receiving evaluations, customer complaints, the visit plan, weekly and monthly reports, people and jobs, approval "
         "settings, deleted reports, the system log, sign-ins and the server; departments and their items, what waits "
         "for approval, following up the corrective actions and the visit plan, item analysis, readings, targets, "
-        "saved reports and the app's settings. Dates are YYYY-MM-DD. Names and notes "
+        "saved reports and the app's settings; the dashboards of the reports and the complaints, your team, substitutes, "
+        "your notifications and the app's errors. Dates are YYYY-MM-DD. Names and notes "
         "are in Arabic; answer in the user's language."
     ),
 )
@@ -185,13 +186,15 @@ def complaint_lists() -> dict:
 
 @server.tool(annotations=READ_ONLY)
 def visit_plan(week: str | None = None, person_id: int | None = None) -> dict:
-    """One week's visit plan (any day of the week, default this week): per person, planned visits and their state."""
+    """One week's visit plan (any day of the week, default this week): per person, planned visits and their state.
+    `proposed`: the visits the app proposes and nobody added yet (for whoever plans)."""
     return _get("plan", {"week": week, "person": person_id})
 
 
 @server.tool(annotations=READ_ONLY)
 def periodic_reports(kind: str = "weekly", limit: int = 12) -> dict:
-    """Weekly reports for management ('weekly') or each branch's monthly report ('monthly'): summaries and settings."""
+    """Weekly reports for management ('weekly') or each branch's monthly report ('monthly'): summaries and settings.
+    `pdf` needs the API key, as every address here."""
     return _get("periodic", {"kind": kind, "limit": limit})
 
 
@@ -319,7 +322,9 @@ def list_claims(branch: int | None = None, state: str | None = None, kind: str |
     shortage, absence …, for human resources; only some people see these). A claim may wait for approval before its
     `department` gets it. `sent_together`: the number shared by claims the branch sent at once. `state`: approve = waiting for approval,
     info = the opener has to add details, rejected, new = waiting for the department, working, parts = waiting for a
-    spare part, fixed = waiting for the branch to confirm, closed. Also urgency, `repair_by`, `late`, the log, and
+    spare part, fixed = waiting for the branch to confirm, closed; or late, or charge = waiting
+    for the quality team's decision. One in full: get_claim. `maintenance_items_in_reports`: the reports' items that wait
+    on maintenance too. Also urgency, `repair_by`, `late`, the log, and
     `moved_in_evaluations`: reports where the supervisor confirmed the same problem, so its score counts on the
     department and not on the branch. `counts_on`: the branch or the department the quality team put it on (null: not
     decided yet)."""
@@ -354,12 +359,83 @@ def deleted_items(limit: int = 50, offset: int = 0) -> dict:
 
 
 @server.tool(annotations=READ_ONLY)
+def dashboard(date_from: str | None = None, date_to: str | None = None, report: str = "quality",
+              branch_id: int | None = None, location_type: str | None = None) -> dict:
+    """The app's dashboard for one report between two dates (default: the page's own period): the average against the
+    period before and the target, the branches from the weakest, the trend, the weakest items and sections, each branch's
+    sections, repeated and company-wide problems, the branches not visited, and the departments' items.
+    location_type: sales, production, warehouse or bakery."""
+    return _get("dashboard", {"from": date_from, "to": date_to, "report": report, "branch": branch_id,
+                              "type": location_type})
+
+
+@server.tool(annotations=READ_ONLY)
+def complaint_dashboard(date_from: str | None = None, date_to: str | None = None,
+                        branch_id: int | None = None, by: str | None = None) -> dict:
+    """The complaints dashboard between two dates (default: the page's own period): totals against the period before,
+    branches from the most complaints, week by week, by_time (hour, part of the day, weekday and date), by type, cause,
+    root cause, responsible, department, channel and driver, who paid the compensation, and repeat customers.
+    by: 'order' or 'complaint', the time the hours are counted by."""
+    return _get("complaints/dashboard", {"from": date_from, "to": date_to, "branch": branch_id, "by": by})
+
+
+@server.tool(annotations=READ_ONLY)
+def get_claim(claim_id: int) -> dict:
+    """One reported problem («بلاغ») in full: as in list_claims, with its photo URLs before and after the repair
+    (fetch them with get_photo kind='claim'), the department suggested, and whose approval or decision it waits for."""
+    return _get(f"claims/{int(claim_id)}")
+
+
+@server.tool(annotations=READ_ONLY)
+def my_team() -> dict:
+    """The people under you in the organisation chart: online or not, what they are doing, their branches, and the
+    reports each one made this week, per branch."""
+    return _get("team")
+
+
+@server.tool(annotations=READ_ONLY)
+def list_substitutes() -> dict:
+    """Who takes whose approval steps while they are away (from, to, and whether it is now)."""
+    return _get("substitutes")
+
+
+@server.tool(annotations=READ_ONLY)
+def monthly_summaries(month: str | None = None) -> dict:
+    """The paragraphs written for the branches' monthly reports («ملخص الشهر») of one month (any day of it, YYYY-MM-DD;
+    default the month that ended): the text, who wrote it, and whether it waits for a manager or was approved."""
+    return _get("monthly-summaries", {"month": month})
+
+
+@server.tool(annotations=READ_ONLY)
+def app_errors(fixed: bool = False, limit: int = 30, offset: int = 0) -> dict:
+    """The app's own faults, the last first: what broke, where in the code, on which page, how many times and the end of
+    its details. fixed: the ones marked as fixed instead of the open ones."""
+    return _get("errors", {"fixed": "1" if fixed else None, "limit": limit, "offset": offset})
+
+
+@server.tool(annotations=READ_ONLY)
+def my_notifications(unread_only: bool = False, limit: int = 50, offset: int = 0) -> dict:
+    """Your own notifications in the app, the last first, with how many are unread. Reading them here doesn't mark them
+    as read. `page` is the page each one opens (/critical/<id>/: see get_critical_item)."""
+    return _get("notifications", {"unread": "1" if unread_only else None, "limit": limit, "offset": offset})
+
+
+@server.tool(annotations=READ_ONLY)
+def get_critical_item(item_id: int) -> dict:
+    """The critical item rated 0 that an alert is about (the id in its page, /critical/<id>/), also before its report is
+    approved: the note, the reading and photo URLs (fetch them with get_photo kind='critical')."""
+    return _get(f"critical-items/{int(item_id)}")
+
+
+@server.tool(annotations=READ_ONLY)
 def get_photo(photo_id: int, kind: str = "item") -> Image:
-    """View a photo by id: kind 'item' (problem photo), 'action' (after a fix), 'supplier' or 'complaint'."""
+    """View a photo by id: kind 'item' (problem photo), 'action' (after a fix), 'supplier', 'complaint', 'claim' (a
+    reported problem) or 'critical' (get_critical_item)."""
     path = {"item": "photos", "action": "action-photos", "supplier": "suppliers/photos",
-            "complaint": "complaints/photos"}.get(kind)
+            "complaint": "complaints/photos", "claim": "claims/photos",
+            "critical": "critical-items/photos"}.get(kind)
     if not path:
-        raise ApiFailure("kind must be 'item', 'action', 'supplier' or 'complaint'")
+        raise ApiFailure("kind must be 'item', 'action', 'supplier', 'complaint', 'claim' or 'critical'")
     return Image(data=_get(f"{path}/{int(photo_id)}", raw=True), format="jpeg")
 
 
