@@ -105,7 +105,7 @@ class EntryPhoneTests(StaticLiveServerTestCase):
         self.open("general_settings")
         link = self.page.locator(".set-back").first
         self.page.evaluate("""() => { const i = document.querySelector('main form input[type=number]');
-            i.value = '7'; i.dispatchEvent(new Event('input', {bubbles: true})); }""")
+            i.value = '11'; i.dispatchEvent(new Event('input', {bubbles: true})); }""")
         link.click()
         self.page.wait_for_timeout(500)
         self.assertEqual(asked, ["confirm"])

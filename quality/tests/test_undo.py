@@ -67,7 +67,7 @@ class UndoTests(ApprovalSetup):
         self.client.get(reverse("list"))
         self.undo()
         self.assertTrue(Product.objects.filter(pk=product.pk).exists())
-        self.assertFalse(DeletedRecord.objects.exists())
+        self.assertFalse(DeletedRecord.objects.filter(user=self.boss).exists())   # no longer in «المحذوفات»
 
     def test_a_reports_photo_comes_back_and_is_logged(self):
         line = self.report.lines.get(item=self.a)

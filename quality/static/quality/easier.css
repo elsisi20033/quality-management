@@ -17,6 +17,11 @@
 /* room for the icon on a small phone; a long app name (it is a setting) is cut, not the page made wider */
 @media(max-width:720px){.topbar .in{gap:6px}.topbar .logo{min-width:0;overflow:hidden}.topbar .logo i{flex:none}}
 
+/* and on a laptop: closer together, and the person's name only when the screen is wide enough for it */
+@media(min-width:1181px){.topbar .in{gap:8px}}
+@media(max-width:1400px){.topbar .in:has(.srch-open) .me-txt{display:none}}
+@media(min-width:961px) and (max-width:1023px){.topbar .in:has(.srch-open) .nav a{padding-inline:6px}}
+
 /* ===== «تراجع» on the message after a delete ===== */
 .toast.undo{max-width:calc(100vw - 24px);background:#0f5132}
 .toast.undo span{min-width:0;overflow-wrap:anywhere}
@@ -25,7 +30,7 @@
 
 /* ===== The branch reached its target: once, after saving ===== */
 .toast.goal{max-width:calc(100vw - 24px);font-size:16px;padding:14px 20px}
-.toast.goal::before{content:"";flex:none;width:28px;height:28px;border-radius:50%;background:#fff;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath fill-rule='evenodd' d='M14 0a14 14 0 1 0 0 28a14 14 0 0 0 0-28zM12 20.5l-6-6 2.2-2.2 3.8 3.8 8-8 2.2 2.2z'/%3E%3C/svg%3E") center/contain;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath fill-rule='evenodd' d='M14 0a14 14 0 1 0 0 28a14 14 0 0 0 0-28zM12 20.5l-6-6 2.2-2.2 3.8 3.8 8-8 2.2 2.2z'/%3E%3C/svg%3E") center/contain}
+.toast.goal::before{content:"";flex:none;width:28px;height:28px;border-radius:50%;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath fill-rule='evenodd' d='M14 0a14 14 0 1 0 0 28a14 14 0 0 0 0-28zM12 20.5l-6-6 2.2-2.2 3.8 3.8 8-8 2.2 2.2z'/%3E%3C/svg%3E") center/contain;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath fill-rule='evenodd' d='M14 0a14 14 0 1 0 0 28a14 14 0 0 0 0-28zM12 20.5l-6-6 2.2-2.2 3.8 3.8 8-8 2.2 2.2z'/%3E%3C/svg%3E") center/contain}
 
 /* ===== Approving from the list (_approval_row.html, quick-approve.js) ===== */
 .q-ok{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);overflow:hidden}
