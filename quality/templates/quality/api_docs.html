@@ -55,7 +55,7 @@
       <tr><td><code>get_evaluation</code></td><td>One report: every item, rating, note, photos, place, edit history</td></tr>
       <tr><td><code>visit_report</code></td><td>Period report: summary, recurring / open / improved problems</td></tr>
       <tr><td><code>list_shifts</code></td><td>Shifts of the team on a day: who is on shift, last location, branches they were in</td></tr>
-      <tr><td><code>get_photo</code></td><td>A photo (Claude can look at it): a problem, after a fix, or a supplier evaluation</td></tr>
+      <tr><td><code>get_photo</code></td><td>A photo (Claude can look at it): a problem, after a fix, a supplier evaluation, a complaint, a claim or a critical item</td></tr>
       <tr><td><code>list_corrective_actions</code></td><td>Corrective actions and objections to a rating, with the review (also per item in get_evaluation)</td></tr>
       <tr><td><code>list_supplier_reports</code> / <code>get_supplier_report</code> / <code>supplier_lists</code></td><td>Supplier (receiving) evaluations, rejection % and reasons; products, suppliers, reasons</td></tr>
       <tr><td><code>visit_plan</code></td><td>The week's visit plan and what was done</td></tr>
@@ -65,6 +65,17 @@
       <tr><td><code>deleted_reports</code></td><td>Reports in the trash</td></tr>
       <tr><td><code>system_log</code> / <code>sign_ins</code></td><td>Who changed what; sign-ins, blocked addresses, protection settings</td></tr>
       <tr><td><code>server_status</code></td><td>Server resources, services and backups</td></tr>
+      <tr><td><code>dashboard</code> / <code>complaint_dashboard</code></td><td>The two dashboards: against the period before, weakest branches and items, complaints by time, cause and driver</td></tr>
+      <tr><td><code>list_complaints</code> / <code>get_complaint</code> / <code>complaint_lists</code></td><td>Customer complaints, their follow-up and lists</td></tr>
+      <tr><td><code>list_claims</code> / <code>get_claim</code></td><td>Problems the branches reported («البلاغات»), their photos, log and who they wait for</td></tr>
+      <tr><td><code>list_departments</code> / <code>department_items</code></td><td>Each department's numbers and the items sent to it</td></tr>
+      <tr><td><code>pending_approvals</code> / <code>corrective_action_followup</code></td><td>What waits in the approval; how the corrective actions were answered</td></tr>
+      <tr><td><code>item_analysis</code> / <code>item_readings</code> / <code>list_targets</code> / <code>early_warnings</code></td><td>Items that fail most, readings, targets, early warnings</td></tr>
+      <tr><td><code>plan_followup</code> / <code>my_team</code> / <code>list_substitutes</code></td><td>Keeping to the visit plan; the people under you; who stands in for whom</td></tr>
+      <tr><td><code>list_saved_reports</code> / <code>run_saved_report</code></td><td>The report builder's saved reports</td></tr>
+      <tr><td><code>app_settings</code> / <code>deleted_items</code> / <code>app_errors</code></td><td>The settings, everything else deleted, and the app's own faults</td></tr>
+      <tr><td><code>my_notifications</code> / <code>get_critical_item</code></td><td>Your notifications, and the critical item an alert is about</td></tr>
+      <tr><td><code>monthly_summaries</code> / <code>monthly_summary_task</code> / <code>save_monthly_summary</code></td><td>«ملخص الشهر»: reading it, and writing it (the only tool that writes; not in the local MCP)</td></tr>
     </tbody>
   </table>
 

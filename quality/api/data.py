@@ -12,7 +12,8 @@ from .shapes import _branch, _eval_summary, _user
 
 
 def data_branches(bqs, active_only=False, user=None):
-    from ..permissions import scope_reports
+    from ..permissions import can, scope_reports
+    placed = user is None or can(user, "branches.view")   # the location is on «الفروع والبنود»
     evs = Evaluation.objects.filter(branch__in=bqs, kind="quality")
     if user is not None:
         evs = scope_reports(user, evs)
@@ -21,7 +22,9 @@ def data_branches(bqs, active_only=False, user=None):
     qs = bqs.filter(active=True) if active_only else bqs
     return {"results": [
         {**_branch(b), "order": b.order, "evaluations": stats.get(b.pk, {}).get("n", 0),
-         "last_evaluation": stats.get(b.pk, {}).get("last")} for b in qs.order_by("order", "id")]}
+         "last_evaluation": stats.get(b.pk, {}).get("last"),
+         **({"location": {"latitude": b.latitude, "longitude": b.longitude, "radius_m": b.radius_m}
+             if b.latitude is not None else None} if placed else {})} for b in qs.order_by("order", "id")]}
 
 
 def data_items(location_type=None, report="quality", user=None):

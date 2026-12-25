@@ -20,6 +20,9 @@ from .helpers import ApprovalSetup, LoggedIn, make_item, setUpModule, tearDownMo
 MCP = Path(__file__).resolve().parents[2] / "mcp_server"
 # only over the remote MCP: they are about writing the monthly summary
 REMOTE_ONLY = {"monthly_summary_task", "save_monthly_summary"}
+REMOTE = ("remote.py", "remote_more.py")   # the remote server's tools are in two files
+# PDF files: a program downloads them with its key; Claude reads the same numbers with periodic_reports
+FILES = {"weekly/<int:pk>.pdf", "monthly/<int:pk>.pdf"}
 
 
 def tools(file):
@@ -40,11 +43,13 @@ class CoverageTests(LoggedIn):
         self.assertEqual(set(IN_API.values()) - {p.name for p in urls.urlpatterns}, set())
 
     def test_both_mcp_servers_have_the_same_tools(self):
-        self.assertEqual(tools("remote.py") - REMOTE_ONLY, tools("quality_mcp.py"))
+        self.assertEqual(set().union(*map(tools, REMOTE)) - REMOTE_ONLY, tools("quality_mcp.py"))
 
     def test_every_endpoint_has_a_tool(self):
         code = (MCP / "quality_mcp.py").read_text(encoding="utf-8")
         for path, *_ in api_more.ROUTES:
+            if path in FILES:
+                continue
             wanted = re.sub(r"/?<int:pk>", "", path)
             self.assertIn(wanted, code, f"no tool in quality_mcp.py reads «{path}»")
 

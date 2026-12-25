@@ -16,7 +16,14 @@ One file per part:
 - org_data.py: the visit plan, the weekly / monthly reports, people and jobs
 - admin_data.py: approval settings, deleted reports and everything else deleted, the system log, sign-ins and the server
 - summaries.py: «ملخص الشهر»: what Claude writes for the monthly reports, and saving it (MCP only)
-- endpoints.py: the URLs themselves and their OpenAPI description
+- dashboard_data.py: «اللوحة»: the dashboard of one report
+- complaint_board.py: «لوحة الشكاوى»
+- team_data.py: «فريقي» and «بديل الإجازات»
+- errors_data.py: «الأخطاء»: the app's own faults
+- notices.py: the person's notifications, and the critical item an alert is about
+- clean.py: a page's numbers without what is only for drawing it
+- endpoints.py: the URLs' views
+- routes.py: their paths and OpenAPI description
 - coverage.py: which page of the app each endpoint covers (a test fails when a new page is missing)
 
 Everything is imported here, so urls.py keeps writing `api_more.ROUTES`."""
@@ -36,13 +43,13 @@ from .departments import data_departments, data_department_items
 from .followup import data_approvals, data_action_followup
 from .analysis_data import data_item_analysis, data_readings, data_targets, data_plan_followup
 from .early import data_early_warnings
-from .claims import data_claims
+from .claims import data_claim, data_claims, claim_photo_for
 from .settings_data import data_settings
 from .saved import data_saved_reports, data_saved_report
-from .summaries import data_summary_task, save_summary
-from .endpoints import (
-    _b, _u, _abs, _file, actions, action_photo, supplier_reports, supplier_report, supplier_photo, supplier_lists,
-    complaints, complaint, complaint_photo, complaint_lists, plan, periodic, people, jobs, approval_settings, trash,
-    syslog, logins, server, departments, department_items, approvals, action_followup, item_analysis, readings,
-    targets, plan_followup, early_warnings, claims, settings, saved_reports, saved_report, deleted_items, ROUTES, openapi_paths,
-)
+from .summaries import data_summaries, data_summary_task, save_summary
+from .dashboard_data import data_dashboard
+from .complaint_board import data_complaint_dashboard
+from .team_data import data_substitutes, data_team
+from .errors_data import data_errors
+from .notices import critical_photo_for, data_critical_item, data_notifications
+from .routes import ROUTES, openapi_paths

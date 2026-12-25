@@ -413,6 +413,22 @@ class SecurityForm(forms.ModelForm):
         return text
 
 
+def stopped_accounts():
+    """The accounts stopped for opening pages by a program."""
+    return get_user_model().objects.filter(is_active=False, login_events__kind="bot").distinct()
+
+
+def country_exceptions():
+    """The people with a country rule of their own: [{user, rule (in words), admin}]."""
+    exceptions = []
+    for u in (get_user_model().objects.filter(profile__country_rule__in=["any", "list"])
+              .select_related("profile").order_by("first_name", "username")):
+        rule = ("من أي دولة" if u.profile.country_rule == "any"
+                else countries_text(_codes(u.profile.countries)) or "من أي دولة")
+        exceptions.append({"user": u, "rule": rule, "admin": exempt(u)})
+    return exceptions
+
+
 @require("syslog.view")
 def security_page(request):
     s = SecuritySettings.get()
@@ -440,17 +456,10 @@ def security_page(request):
     auto_blocked = list(BlockedIP.objects.filter(until__gt=timezone.now()))
     for b in auto_blocked:
         b.country = geo.country(b.ip)
-    stopped = get_user_model().objects.filter(is_active=False, login_events__kind="bot").distinct()
-    exceptions = []
-    for u in (get_user_model().objects.filter(profile__country_rule__in=["any", "list"])
-              .select_related("profile").order_by("first_name", "username")):
-        rule = ("من أي دولة" if u.profile.country_rule == "any"
-                else countries_text(_codes(u.profile.countries)) or "من أي دولة")
-        exceptions.append({"user": u, "rule": rule, "admin": exempt(u)})
     return render(request, "quality/security.html", {
         "form": form, "rows": rows, "kinds": LoginEvent.KINDS, "f": {"kind": kind, "user": who},
-        "stopped": stopped, "auto_blocked": auto_blocked, "geo_credit": geo.ATTRIBUTION,
-        "country_exceptions": exceptions, "allowed_now": countries_text(_codes(s.allowed_countries)),
+        "stopped": stopped_accounts(), "auto_blocked": auto_blocked, "geo_credit": geo.ATTRIBUTION,
+        "country_exceptions": country_exceptions(), "allowed_now": countries_text(_codes(s.allowed_countries)),
         "can_edit": role_of(request.user) == "admin",
     })
 
