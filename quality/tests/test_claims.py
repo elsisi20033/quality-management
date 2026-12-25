@@ -375,7 +375,7 @@ class ClaimSettingsTests(ClaimSetup):
                 "max_photos": 3, "max_problems": 4, "evidence_days": 10}
         self.assertEqual(set(form.fields) - set(data), {"need_photo", "working_days", "evidence_item", "ops_on", "ops_score_on",
                                                         "staff_on", "hr_department",
-                                                        "quality_decides", "moved_in_level",
+                                                        "quality_decides", "moved_in_level", "charge_moves",
                                                         "ops_departments"})
         data.update({"u-TOTAL_FORMS": urgencies.total_form_count(), "u-INITIAL_FORMS": urgencies.initial_form_count()})
         for i, u in enumerate(ClaimUrgency.objects.all()):

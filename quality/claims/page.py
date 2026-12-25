@@ -67,11 +67,12 @@ def claim_detail(request, pk):
         "may": may, "departments": departments_for(claim) if "route" in may else [],
         "waits_for": approvers(claim) if claim.state == "approve" else [],
         "charge_groups": item_groups(claim.branch) if "charge" in may else [],
+        "charge_moves": ClaimSettings.get().charge_moves and claim.state == "new",
         "charge_departments": charge_departments() if "charge" in may else [],
         "quality": chargers(claim) if waits_for_quality(claim) else [],
         "can_delete": can(request.user, "claim.delete"),
         "max_photos": ClaimSettings.get().max_photos, "today": timezone.localdate(),
-        "others": [] if not claim.is_maintenance or not may_work(request.user, claim) else open_items(request.user, claim.branch)})
+        "others": [] if not claim.is_maintenance or claim.dept_id or not may_work(request.user, claim) else open_items(request.user, claim.branch)})
 
 
 @require_POST

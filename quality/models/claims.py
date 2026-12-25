@@ -84,6 +84,9 @@ class ClaimSettings(models.Model):
         "الجودة هي اللي بتحدد البند والتحميل", default=True,
         help_text="أول ما البلاغ يوصل للإدارة، تيم الجودة ومديرهم بيتبلّغوا يحددوا البند المتأثر ويتحمّل على مين. "
                   "لو مقفول، اللي بيفتح البلاغ بيختار البند.")
+    charge_moves = models.BooleanField(
+        "البلاغ يتحوّل للإدارة اللي اتحمّلت عليها", default=True,
+        help_text="هي اللي ترد عليه، طالما الإدارة الأولى لسه ماردتش. لو مقفول، يفضل عند الإدارة الأولى.")
     kinds = models.JSONField("في تقارير", default=_claim_kinds, blank=True)
     # being late
     working_days = models.BooleanField("أيام الإجازة مش بتتحسب في مهلة الرد", default=False)
@@ -179,7 +182,7 @@ class Claim(models.Model):
     kind = models.CharField("النوع", max_length=12, choices=KINDS, default="maintenance")
     batch = models.ForeignKey(ClaimBatch, null=True, blank=True, on_delete=models.SET_NULL, related_name="claims",
                               verbose_name="البلاغ المجمع")
-    # operations and staff: the department it was sent to (empty until then). `suggested` (operations): the opener's idea
+    # the department it was sent to (empty until then; maintenance: only when it was handed to another one). `suggested` (operations): the opener's idea
     dept = models.ForeignKey("Department", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
                              verbose_name="الإدارة المسؤولة")
     suggested = models.ForeignKey("Department", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
@@ -249,9 +252,9 @@ class Claim(models.Model):
     @property
     def side(self):
         """Who it waits on or counts on, in words: «الصيانة», the department's name, or the approval."""
-        if self.is_maintenance:
-            return "الصيانة"
-        return self.dept.name if self.dept else "الموافقة"
+        if self.dept:
+            return self.dept.name
+        return "الصيانة" if self.is_maintenance else "الموافقة"
 
     @property
     def charged_to(self):

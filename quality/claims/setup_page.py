@@ -12,7 +12,7 @@ SECTIONS = [
     ("🛠", "الأساسي", ["enabled", "department"], ["need_photo", "max_photos", "max_problems"]),
     ("⚙️", "بلاغات التشغيل", ["ops_on", "ops_departments"], []),
     ("👥", "بلاغات العمالة", ["staff_on", "hr_department"], []),
-    ("📋", "في الزيارة", ["quality_decides", "score_on", "ops_score_on", "kinds"], ["moved_in_level", "evidence_item", "evidence_days"]),
+    ("📋", "في الزيارة", ["quality_decides", "charge_moves", "score_on", "ops_score_on", "kinds"], ["moved_in_level", "evidence_item", "evidence_days"]),
     ("⏱", "المواعيد", ["working_days"], []),
 ]
 
