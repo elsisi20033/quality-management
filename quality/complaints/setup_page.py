@@ -36,7 +36,8 @@ TABS = [("types", "🧩", "المشاكل والأسباب"), ("resp", "🏢", "
 # simple lists shown on each tab: (kind, title, help)
 SIMPLE = {
     "channels": [("channel", "طرق الطلب", "بتظهر كأزرار في شاشة الشكوى بنفس الترتيب. «الافتراضي»: الشكوى الجديدة "
-                                          "بتبدأ عليه (أول واحد متعلم عليه).")],
+                                          "بتبدأ عليه (أول واحد متعلم عليه). «رقم الأوردر مطلوب»: الشكوى الجديدة "
+                                          "بالطريقة دي مش بتتحفظ من غير رقم الأوردر.")],
     "actions": [("action", "الإجراء المتخذ", ""),
                 ("reply", "رد العميل", "لو الرد متعلم عليه «يلزم تعويض»، الشاشة هتطلب «تم التعويض = نعم».")],
     "comp": [("comp", "أنواع التعويض", "لو النوع متعلم عليه «ليه تكلفة»، لازم تتكتب التكلفة بالجنيه.")],
@@ -162,6 +163,11 @@ def _order(request, obj):
         obj.order = int(o)
 
 
+def _needs_order_no(post, kind):
+    """«رقم الأوردر مطلوب» is a box of the order channels only."""
+    return kind == "channel" and bool(post.get("needs_order_no"))
+
+
 def _settings_post(request, what, action):
     P = request.POST
     if what == "time":
@@ -173,6 +179,7 @@ def _settings_post(request, what, action):
             raise PermissionDenied
         if action == "add":
             o = ComplaintOption.objects.create(kind=kind, name=_name(request), flag=bool(P.get("flag")),
+                                               needs_order_no=_needs_order_no(P, kind),
                                                order=_next_order(ComplaintOption.objects.filter(kind=kind)))
             messages.success(request, f"اتضاف «{o.name}».")
             return f"#o{o.pk}"
@@ -181,6 +188,7 @@ def _settings_post(request, what, action):
             _delete(request, o, _used(OPTION_FIELD[kind], o.name))
             return ""
         o.name, o.flag, o.active = _name(request), bool(P.get("flag")), _active(request)
+        o.needs_order_no = _needs_order_no(P, kind)
         _order(request, o)
         o.save()
         messages.success(request, f"اتحفظ «{o.name}».")

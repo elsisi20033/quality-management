@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("quality", "0119_picture_and_a_tap"),
+        ("quality", "0120_picture_and_a_tap"),
     ]
 
     operations = [

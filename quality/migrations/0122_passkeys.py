@@ -10,7 +10,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("quality", "0120_action_without_connection"),
+        ("quality", "0121_action_without_connection"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

@@ -177,7 +177,8 @@ def data_complaint_lists(bqs, user=None):
                         for d in receiving_departments()],
         "lists": {kind: {"label": label, "flag": COMPLAINT_OPTION_FLAGS.get(kind),
                          "items": [{"id": o.pk, "name": o.name, "active": o.active,
-                                    **({"flag": o.flag} if kind in COMPLAINT_OPTION_FLAGS else {})}
+                                    **({"flag": o.flag} if kind in COMPLAINT_OPTION_FLAGS else {}),
+                                    **({"order_number_required": o.needs_order_no} if kind == "channel" else {})}
                                    for o in ComplaintOption.objects.filter(kind=kind)]}
                   for kind, label in COMPLAINT_OPTION_KINDS},
         "time_analysis": field_rows(times, ("basis", "day_start", "band_hours", "daily_up_to")) if times else None,

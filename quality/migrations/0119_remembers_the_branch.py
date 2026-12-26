@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("quality", "0117_updates_itself"),
+        ("quality", "0118_updates_itself"),
     ]
 
     operations = [

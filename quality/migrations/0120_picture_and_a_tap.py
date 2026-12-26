@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("quality", "0118_remembers_the_branch"),
+        ("quality", "0119_remembers_the_branch"),
     ]
 
     operations = [

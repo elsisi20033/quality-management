@@ -27,6 +27,7 @@ from .common import (
     locked,
     may_change,
     options,
+    order_no_channels,
     scoped,
     tree,
 )
@@ -62,6 +63,14 @@ def _too_many(t, causes, resps):
     if len(resps) + 1 > t["max_resps"]:
         return f"أقصى عدد متسببين لـ«{t['name']}» هو {t['max_resps']}."
     return None
+
+
+def _order_no_missing(d, c, channels):
+    """Is the order number missing (or written without any digit) for an order channel that needs it? A complaint
+    saved without one, before it was needed, can still be edited without it."""
+    if d["channel"] not in channels or any(x.isdigit() for x in d["order_no"]):
+        return False
+    return c is None or bool(c.order_no)
 
 
 def default_channel():
@@ -121,7 +130,7 @@ def complaint_form(request, pk=None):
     by_type = {t["name"]: t for t in types}
     lists = {k: options(k, getattr(c, f, "") if c else "") for k, f in
              (("channel", "channel"), ("action", "action"), ("reply", "reply"), ("comp", "comp_type"))}
-    needs_comp, has_cost = flagged("reply"), flagged("comp")
+    needs_comp, has_cost, needs_order_no = flagged("reply"), flagged("comp"), order_no_channels()
     errors, d = [], _initial(c)
     wrong = lambda field, text: errors.append({"text": text, "field": field})   # `field`: the input it is about
     # editing someone else's complaint without «complaint_phone.view»: the number stays as it is and shows as stars
@@ -174,6 +183,8 @@ def complaint_form(request, pk=None):
             wrong("branch", "اختار الفرع.")
         if d["channel"] not in lists["channel"]:
             wrong("channel", "اختار طريقة الطلب.")
+        if _order_no_missing(d, c, needs_order_no):
+            wrong("order_no", f"اكتب رقم الأوردر: مطلوب مع طلبات «{d['channel']}».")
         if not date or date > timezone.localdate():
             wrong("date", "التاريخ مش صح.")
         if order_time is False or complaint_time is False:
@@ -296,6 +307,8 @@ def complaint_form(request, pk=None):
     return render(request, "quality/complaints/form.html", {
         **(tabs_context(request.user, "entry") if c is None else {}),   # a new one: beside the reports
         "c": c, "d": d, "errors": errors, "branches": branches, "types": types, "lists": lists,
+        # which channels make the order number a must; not for a saved one that never had it
+        "needs_order_no": sorted(needs_order_no) if c is None or c.order_no else [],
         "needs_comp": sorted(needs_comp), "has_cost": sorted(has_cost), "max_photos": general().photos_complaint,
         "max_videos": general().videos_complaint, "video_mb": general().video_mb,
         "seen": _fingerprint(c) if c else "",   # to know at saving if somebody changed it meanwhile
