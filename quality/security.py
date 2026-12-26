@@ -263,7 +263,8 @@ def _login_failed(sender, credentials, request=None, **kwargs):
     name = (credentials or {}).get("username", "") or ""
     typed = getattr(request, "typed_username", "")   # set by the login form when it tidied the name
     user = User.objects.filter(username=name).first()
-    if user is None:   # often a password typed in the wrong box: only its start and length are kept
+    # sometimes it is a password typed in the wrong box: with the setting off, only its start and length are kept
+    if user is None and name and not current().full_failed_name:
         name, typed = f"{name[:2]}… ({len(name)} حرف)", ""
     _event("failed", request, user, username=name, note=f"كتب «{typed}»"[:300] if typed else "")
 
@@ -356,8 +357,8 @@ def count_not_found(ip, path):
 # ── settings page ───────────────────────────────────────────────────────────────────────────────────────────────
 
 class SecurityForm(forms.ModelForm):
-    BASIC = ["forgiving_login", "single_session", "alert_new_device", "bot_guard", "allowed_countries",
-             "blocked_networks"]
+    BASIC = ["forgiving_login", "single_session", "alert_new_device", "bot_guard", "full_failed_name",
+             "allowed_countries", "blocked_networks"]
     # the limits of the checks, shown folded under «متقدم»
     ADVANCED = ["slow_wait_seconds", "burst_pages", "burst_seconds", "burst2_pages", "burst2_seconds", "same_page_count",
                 "same_page_seconds", "idle_gap", "periodic_visits", "periodic_min", "periodic_max", "periodic_slack",

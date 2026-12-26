@@ -61,12 +61,13 @@
   <h2 id="log">سجل الدخول</h2>
   {% if rows %}
   <table class="table stack">
-    <thead><tr><th>الوقت</th><th>الحساب</th><th>إيه اللي حصل</th><th>الجهاز</th><th>العنوان</th><th>الدولة</th></tr></thead>
+    <thead><tr><th>الوقت</th><th>الاسم</th><th>اليوزر</th><th>إيه اللي حصل</th><th>الجهاز</th><th>العنوان</th><th>الدولة</th></tr></thead>
     <tbody>
     {% for e in rows %}
       <tr>
         <td class="num nowrap"><span class="ltr" dir="ltr">{{ e.at|date:"Y-m-d H:i:s" }}</span></td>
-        <td><b>{{ e.user.get_full_name|default:e.username|default:"-" }}</b></td>
+        <td class="wrap-any" data-label="الاسم">{% if e.user.get_full_name %}<b>{{ e.user.get_full_name }}</b>{% elif e.kind == 'failed' and not e.user %}<span class="muted">مفيش حساب باليوزر ده</span>{% else %}-{% endif %}</td>
+        <td class="wrap-any" data-label="اليوزر"><bdi>{{ e.username|default:"-" }}</bdi></td>
         <td class="wrap-any"><span class="badge {% if e.kind == 'ok' %}{% if e.new_device %}g-mid{% else %}g-good{% endif %}{% elif e.kind == 'kicked' or e.kind == 'wait' %}g-mid{% else %}g-bad{% endif %}">{{ e.get_kind_display }}</span>
           {% if e.new_device %}<span class="chip">جهاز جديد</span>{% endif %}
           {% if e.note %}<div class="muted">{{ e.note }}</div>{% endif %}</td>

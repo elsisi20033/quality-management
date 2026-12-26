@@ -52,10 +52,29 @@ class LoginLimitTests(TestCase):
         LoginEvent.objects.update(at=timezone.now() - datetime.timedelta(minutes=20))
         self.assertEqual(self.try_login("41.1.1.1", password="right-pass-1").status_code, 302)
 
-    def test_an_unknown_name_is_not_kept_whole(self):
+    def test_an_unknown_name_is_kept_whole(self):
+        self.try_login("41.1.1.1", name="mohamed.elsaeed1")
+        self.assertEqual(LoginEvent.objects.get(kind="failed").username, "mohamed.elsaeed1")
+
+    def test_the_setting_hides_an_unknown_name(self):
+        s = SecuritySettings.get()
+        s.full_failed_name = False
+        s.save()
         self.try_login("41.1.1.1", name="MySecret-Pass99")
         event = LoginEvent.objects.get(kind="failed")
         self.assertNotIn("Secret", event.username + event.note)
+
+    def test_the_log_shows_the_name_and_the_username(self):
+        self.user.first_name, self.user.last_name = "سارة", "علي"
+        self.user.save()
+        self.try_login("41.1.1.1")
+        self.try_login("41.1.1.1", name="mohamed.elsaeed1")
+        self.client.force_login(make_user("boss", "admin"))
+        page = self.client.get(reverse("security"))
+        self.assertContains(page, "<b>سارة علي</b>")
+        self.assertContains(page, "<bdi>sara</bdi>")
+        self.assertContains(page, "<bdi>mohamed.elsaeed1</bdi>")
+        self.assertContains(page, "مفيش حساب باليوزر ده")
 
     def test_every_field_is_on_the_form(self):
         form = security.SecurityForm
