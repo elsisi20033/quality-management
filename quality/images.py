@@ -53,8 +53,8 @@ def shrink(upload):
     return ContentFile(buf.getvalue(), name=f"{uuid.uuid4().hex}.jpg"), original_size
 
 
-def report_thumb(photo, side=700):
-    """Small JPEG copy of a stored photo for PDF reports (cached under MEDIA_ROOT/thumbs). Returns a file:// URI."""
+def small_copy(photo, side):
+    """The path of a small JPEG copy of a stored photo, made the first time it is asked for (kept in MEDIA_ROOT/thumbs)."""
     from pathlib import Path
 
     from django.conf import settings
@@ -66,5 +66,13 @@ def report_thumb(photo, side=700):
         with Image.open(src) as img:
             img = img.convert("RGB")
             img.thumbnail((side, side), Image.LANCZOS)
-            img.save(dst, "JPEG", quality=70, optimize=True)
-    return dst.resolve().as_uri()
+            # written beside it, then put in its place: somebody else asking now never gets half a picture
+            half = dst.with_name(f"{uuid.uuid4().hex}.tmp")
+            img.save(half, "JPEG", quality=70, optimize=True)
+            half.replace(dst)
+    return dst
+
+
+def report_thumb(photo, side=700):
+    """Small copy of a stored photo for PDF reports. Returns a file:// URI."""
+    return small_copy(photo, side).resolve().as_uri()

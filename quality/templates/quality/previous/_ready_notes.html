@@ -1,0 +1,6 @@
+{% comment %}The ready notes under the note of one item (previous/ready_notes.py, tips.js): last time's own note first. Needs
+   `was` (the item's line in the last report, or nothing), `ready` (a list of notes) and `item`.{% endcomment %}
+<div class="tips" data-for="note_{{ item.pk }}">
+  {% if was.problem and was.note %}<button type="button" class="tip" data-text="{{ was.note }}">زي المرة اللي فاتت</button>{% endif %}
+  {% for text in ready %}<button type="button" class="tip">{{ text }}</button>{% endfor %}
+</div>

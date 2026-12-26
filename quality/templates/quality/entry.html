@@ -114,6 +114,7 @@
     <span class="muted">{{ sections|length }} مجموعات. افتح المجموعة علشان {% if rt.checklist %}تعلّم على{% else %}تقيّم{% endif %} بنودها</span>
     <button type="button" class="btn ghost sm" id="foldAll" data-open="0">فتح الكل</button>
   </div>
+  {% with before=beside.report %}{% if before %}<p class="muted m-0 mb-12">قدام كل بند اللي اتسجّل عليه يوم <bdi class="num">{{ before.date|date:"j/n" }}</bdi>. التقييم بيتعمل من جديد، والصورة لازم تكون من النهارده.</p>{% endif %}{% endwith %}
   <div class="stack">
   {% for section, items in sections %}
   <section class="card section closed" data-section>
@@ -131,10 +132,11 @@
     </div>
     <div class="items">
       {% for item in items %}{% with sel=selected|get:item.pk %}
-      {% with note=item_notes|get:item.pk photos=item_photos|get:item.pk %}
+      {% with note=item_notes|get:item.pk photos=item_photos|get:item.pk was=beside.lines|get:item.pk ready=beside.notes|get:item.pk %}
       <div class="item{% if item.pk in missing %} missing{% endif %}" data-max="{{ item.max_score|stringformat:"s" }}" data-top="{{ item.rating.top }}"{% if item.measured %} data-measured{% endif %}>
         <div class="item-main">
           <div class="name">{% if item.critical %}<span class="badge g-bad crit" title="لو اتقيّم 0 مدير التشغيل بيتبلّغ على طول">حرج</span> {% endif %}{{ item.name }}{% if item.pk in complaint_items %} <span class="cmp-mark" title="فيه شكوى عميل على الفرع مرتبطة بالبند ده">💬 فيه شكوى</span>{% endif %}{% if item.pk in claim_items %} <span class="clm-mark">🛠 مبلّغ عنه</span>{% endif %}{% if claim_evidence.item == item.pk %} <span class="clm-mark">🛠 الفرع بعت <bdi class="num">{{ claim_evidence.count }}</bdi> بلاغ في آخر <bdi class="num">{{ claim_evidence.days }}</bdi> يوم</span>{% endif %}{% if not rt.checklist %}<small class="num">الدرجة العظمى: {{ item.max_score|floatformat:"-2" }}</small>{% endif %}</div>
+          {% if was %}{% include "quality/previous/_beside.html" %}{% endif %}
           {% if item.measured %}<div class="reading">
             <button type="button" class="btn ghost sm" data-sign title="سالب / موجب" aria-label="سالب أو موجب">±</button>
             <input class="input num" type="text" inputmode="decimal" autocomplete="off" name="value_{{ item.pk }}" value="{{ readings|get:item.pk|default:'' }}" data-reading
@@ -161,7 +163,8 @@
         </div>
         {% if not item.department_id %}{% with item_claims=claim_items|get:item.pk %}{% if item_claims %}{% include "quality/claims/_item_claims.html" %}{% endif %}{% endwith %}{% endif %}
         <div class="xpanel" data-panel="note" hidden>
-          <textarea class="input" name="note_{{ item.pk }}" rows="2" placeholder="اكتب ملاحظتك على البند ده…{% if not rt.checklist %} (لازم لو التقييم {% for o in item.rating.choices %}{% if o.problem %}{{ o.value }} {% endif %}{% endfor %}){% endif %}">{{ note|default:"" }}</textarea>
+          <textarea class="input" name="note_{{ item.pk }}" id="note_{{ item.pk }}" rows="2" placeholder="اكتب ملاحظتك على البند ده…{% if not rt.checklist %} (لازم لو التقييم {% for o in item.rating.choices %}{% if o.problem %}{{ o.value }} {% endif %}{% endfor %}){% endif %}">{{ note|default:"" }}</textarea>
+          {% if ready or was.problem and was.note %}{% include "quality/previous/_ready_notes.html" %}{% endif %}
         </div>
         <div class="xpanel" data-panel="photo" hidden data-max-photos="{{ max_photos }}" data-existing="{{ photos|length|default:0 }}">
           <div class="thumbs">
@@ -229,5 +232,6 @@ document.addEventListener('change',function(e){
 <script src="{% asset 'entry-photos.js' %}"></script>
 <script src="{% asset 'entry-save.js' %}"></script>
 {% if general.easy_next %}<script src="{% asset 'entry-next.js' %}"></script>{% endif %}
+{% if general.easy_last_time %}<script src="{% asset 'tips.js' %}"></script>{% endif %}
 {% endif %}
 {% endblock %}

@@ -96,3 +96,19 @@
 .fresh-pill:disabled{opacity:.6}
 .kb-open .fresh-place{display:none}   /* not while typing */
 .fresh-word{background:var(--info-soft);color:var(--info)}
+
+/* ===== «المرة اللي فاتت» beside each item of a new report (previous/_beside.html) ===== */
+.was{order:1;flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 10px;font-size:13px;color:var(--ink-2);line-height:1.6}
+.was-bad{padding:8px 10px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+.was .dot{width:22px;height:22px;font-size:12px}
+.was-text{flex:1 1 140px;min-width:0;overflow-wrap:anywhere}
+.was .thumbs{margin:0;flex:none}
+.was .thumbs a{width:56px;height:56px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.was .thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.item-main:has(.was){flex-wrap:wrap}
+@media(max-width:560px){.item-main:has(.was){flex-wrap:nowrap}.was{order:0;flex:none}}
+
+/* ready answers under a box: one tap writes one (tips.js) */
+.tips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;font-size:13px}
+.tip{min-height:44px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:18px;padding:4px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-align:start;max-width:100%;overflow-wrap:anywhere}
+.tip:hover,.tip:focus-visible,.tip[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-soft);color:var(--good-ink)}

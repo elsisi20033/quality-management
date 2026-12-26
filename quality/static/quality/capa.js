@@ -1,5 +1,5 @@
 /* The corrective action page (capa.html). Two parts:
-   1. What every visitor of the page uses: the reviewer's boxes, the ready answers.
+   1. What every visitor of the page uses: the reviewer's boxes (the ready answers under a box are in tips.js).
    2. «بند بند» (the form has data-steps, a setting in «إعدادات الاعتماد»): a list of the items with what each still
       needs; a tap opens one item alone. Leaving an item saves it, a photo is uploaded as soon as it is picked, and
       «المسؤول والموعد لكل البنود» fills every item. The whole form still works without this script. */
@@ -12,14 +12,6 @@
   document.querySelectorAll('[data-dreview]').forEach(box=>box.querySelectorAll('input[type=radio]').forEach(r=>r.addEventListener('change',()=>{
     const t=box.querySelector('textarea'), no=box.querySelector('input[value="0"]').checked; t.hidden=!no; if(no) t.focus();
   })));
-  // ready answers: a tap fills the box (or adds a line to what's already written), then it can be edited
-  document.querySelectorAll('.tips').forEach(box=>box.addEventListener('click',ev=>{
-    const b=ev.target.closest('.tip'); if(!b) return;
-    const t=document.getElementById(box.dataset.for), v=b.textContent.trim();
-    if(t.value.includes(v)) return;
-    t.value=t.value.trim() ? t.value.trim()+'\n'+v : v;
-    t.dispatchEvent(new Event('input',{bubbles:true})); t.focus();
-  }));
   const acc=document.getElementById('acceptCapa');
   if(acc) acc.addEventListener('click',e=>{
     if(document.querySelector('[data-bad]:checked') && !confirm('فيه بنود معلّمة مرفوضة. تقبل الإجراء كله برضه؟')) e.preventDefault();
