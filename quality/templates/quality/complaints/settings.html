@@ -138,11 +138,12 @@
   <div class="card-title">{{ l.title }}</div>
   {% if l.help %}<p class="muted m-0 mb-10">{{ l.help }}</p>{% endif %}
   <table class="table sup-tbl">
-    <thead><tr><th>الاسم</th>{% if l.flag %}<th>{{ l.flag }}</th>{% endif %}<th>الترتيب</th><th>نشط</th><th>شكاوى</th><th></th></tr></thead>
+    <thead><tr><th>الاسم</th>{% if l.flag %}<th>{{ l.flag }}</th>{% endif %}{% if l.kind == "channel" %}<th>رقم الأوردر مطلوب</th>{% endif %}<th>الترتيب</th><th>نشط</th><th>شكاوى</th><th></th></tr></thead>
     <tbody>{% for o in l.rows %}
       <tr id="o{{ o.pk }}"{% if not o.active %} class="off"{% endif %}>
         <td>{% if ed %}<input class="input sm cmp-name" form="fo{{ o.pk }}" name="name" value="{{ o.name }}" required aria-label="الاسم">{% else %}{{ o.name }}{% endif %}</td>
         {% if l.flag %}<td>{% if ed %}<input type="checkbox" form="fo{{ o.pk }}" name="flag" value="1" {% if o.flag %}checked{% endif %} aria-label="{{ l.flag }}">{% elif o.flag %}✓{% else %}-{% endif %}</td>{% endif %}
+        {% if l.kind == "channel" %}<td>{% if ed %}<input type="checkbox" form="fo{{ o.pk }}" name="needs_order_no" value="1" {% if o.needs_order_no %}checked{% endif %} aria-label="رقم الأوردر مطلوب">{% elif o.needs_order_no %}✓{% else %}-{% endif %}</td>{% endif %}
         <td>{% if ed %}<input class="input sm num ord" form="fo{{ o.pk }}" name="order" value="{{ o.order }}" inputmode="numeric" aria-label="الترتيب">{% else %}{{ o.order }}{% endif %}</td>
         <td>{% if ed %}<input type="checkbox" form="fo{{ o.pk }}" name="active" value="1" {% if o.active %}checked{% endif %} aria-label="نشط">{% elif o.active %}✓{% else %}-{% endif %}</td>
         <td class="num">{{ o.used }}</td>
@@ -150,13 +151,14 @@
           {% if ed %}<button class="btn sm" form="fo{{ o.pk }}" name="action" value="save">حفظ</button>{% endif %}
           {% if dl %}<button class="btn sm ghost danger" form="fo{{ o.pk }}" name="action" value="delete" formnovalidate data-del="«{{ o.name }}»{% if o.used %} (موجود في {{ o.used }} شكوى، فهيتوقف بس){% endif %}">مسح</button>{% endif %}
         </td>
-      </tr>{% empty %}<tr><td colspan="6" class="muted">القايمة فاضية.</td></tr>{% endfor %}</tbody>
+      </tr>{% empty %}<tr><td colspan="7" class="muted">القايمة فاضية.</td></tr>{% endfor %}</tbody>
   </table>
   {% for o in l.rows %}<form method="post" id="fo{{ o.pk }}" hidden>{% csrf_token %}<input type="hidden" name="tab" value="{{ tab }}"><input type="hidden" name="what" value="option"><input type="hidden" name="kind" value="{{ l.kind }}"><input type="hidden" name="pk" value="{{ o.pk }}"></form>{% endfor %}
   {% if ed %}<form method="post" class="sup-add-row mt-12">{% csrf_token %}
     <input type="hidden" name="tab" value="{{ tab }}"><input type="hidden" name="what" value="option"><input type="hidden" name="kind" value="{{ l.kind }}"><input type="hidden" name="action" value="add">
     <div class="field"><label for="no{{ l.kind }}">إضافة لـ«{{ l.title }}»</label><input class="input" id="no{{ l.kind }}" name="name" required></div>
     {% if l.flag %}<label class="chip-chk mb-8"><input type="checkbox" name="flag" value="1"> {{ l.flag }}</label>{% endif %}
+    {% if l.kind == "channel" %}<label class="chip-chk mb-8"><input type="checkbox" name="needs_order_no" value="1"> رقم الأوردر مطلوب</label>{% endif %}
     <div class="acts"><button class="btn">+ إضافة</button></div>
   </form>{% endif %}
 </div>

@@ -34,7 +34,7 @@
     <div class="grid g3">
       <div class="field"><label for="f-otime">وقت تنفيذ الطلب</label><input class="input" type="time" id="f-otime" name="order_time" value="{{ d.order_time|default:'' }}"></div>
       <div class="field"><label for="f-ctime">وقت تلقي الشكوى</label><input class="input" type="time" id="f-ctime" name="complaint_time" value="{{ d.complaint_time|default:'' }}"></div>
-      <div class="field"><label for="f-ono">رقم الأوردر</label><input class="input num" id="f-ono" name="order_no" value="{{ d.order_no|default:'' }}" placeholder="اختياري"></div>
+      <div class="field"><label for="f-ono">رقم الأوردر<span id="onoStar" hidden> *</span></label><input class="input num" id="f-ono" name="order_no" value="{{ d.order_no|default:'' }}" placeholder="اختياري"></div>
     </div>
     {% if c %}<div class="field"><label for="f-date">التاريخ</label><input class="input" type="date" id="f-date" name="date" value="{{ d.date }}" max="{{ today|date:'Y-m-d' }}"></div>{% endif %}
   </div>
@@ -101,7 +101,7 @@
   </div>{% endif %}
   <div class="sup-save"><button class="btn" {% if not types or not branches %}disabled{% endif %}>{% if c %}حفظ التعديل{% else %}حفظ الشكوى{% endif %}</button></div>
 </form>
-{{ types|json_script:"cmpTypes" }}{{ d.extra_causes|default_if_none:""|json_script:"cmpExtraCauses" }}{{ d.extra_responsibles|default_if_none:""|json_script:"cmpExtraResps" }}{{ needs_comp|json_script:"cmpNeedsComp" }}{{ has_cost|json_script:"cmpHasCost" }}
+{{ types|json_script:"cmpTypes" }}{{ d.extra_causes|default_if_none:""|json_script:"cmpExtraCauses" }}{{ d.extra_responsibles|default_if_none:""|json_script:"cmpExtraResps" }}{{ needs_comp|json_script:"cmpNeedsComp" }}{{ has_cost|json_script:"cmpHasCost" }}{{ needs_order_no|json_script:"cmpNeedsOrderNo" }}
 {% if errors %}{{ errors|json_script:"cmpWrong" }}{% endif %}
 <script src="{% asset 'field-errors.js' %}"></script>
 <script>
@@ -172,6 +172,12 @@
     more.hidden=!depts.length; more.querySelector('b').textContent=depts.join('، ');
     show('driverBox', !!(r&&r.driver) || others.some(x=>x.driver));
   }
+  // the order number is a must for some order channels (their setting in «طرق الطلب»)
+  const needsOrderNo=JSON.parse(document.getElementById('cmpNeedsOrderNo').textContent), orderNo=document.getElementById('f-ono');
+  function fillOrderNo(){
+    const must=needsOrderNo.includes(val('channel'));
+    show('onoStar', must); orderNo.required=must; orderNo.placeholder=must?'مطلوب':'اختياري';
+  }
   function fillComp(){
     const yes=val('compensated')==='1', no=val('compensated')==='0';
     show('compBox', yes); show('noComp', no);
@@ -187,12 +193,13 @@
       if(i){ i.checked=true; fillResp(); }
     }
     if(n==='channel'||n==='branch') touched[n]=true;
+    if(n==='channel') fillOrderNo();
     if(n==='cause'||n==='responsible'||n==='extra_cause'||n==='extra_responsible') limitExtra();
     if(n==='responsible'||n==='extra_responsible') fillResp();
     if(n==='reply' && needsComp.includes(val('reply'))){ const y=form.querySelector('input[name=compensated][value="1"]'); if(y) y.checked=true; }
     if(n==='compensated'||n==='comp_type'||n==='reply') fillComp();
   });
-  fillType(true); fillComp();
+  fillType(true); fillComp(); fillOrderNo();
   {% if errors %}QAFieldErrors(form, JSON.parse(document.getElementById('cmpWrong').textContent));{% endif %}
 
   // the customer's earlier complaints
@@ -213,7 +220,8 @@
       [['branch',j.branch],['channel',j.channel]].forEach(([n,v])=>{
         const o=v!=null&&!touched[n]&&form.querySelector('input[name="'+n+'"][value="'+CSS.escape(String(v))+'"]');
         if(o){ o.checked=true; touched[n]=false; }
-      });{% endif %}
+      });
+      fillOrderNo();{% endif %}
     }).catch(()=>{});
   }
   phone.addEventListener('input',look); look();
@@ -266,7 +274,7 @@
     if(files.length){ try{ const dt=new DataTransfer(); files.forEach(f=>dt.items.add(f)); const fp=document.getElementById('f-photos'); fp.files=dt.files; fp.dispatchEvent(new Event('change')); }catch(e){ /* old browser: photos again */ } }
     const fv=document.getElementById('f-videos');
     if(videos.length && fv){ try{ const dt=new DataTransfer(); videos.forEach(f=>dt.items.add(f)); fv.files=dt.files; fv.dispatchEvent(new Event('change')); }catch(e){ /* old browser: pick the video again */ } }
-    fillType(true); fillComp(); last=''; look();
+    fillType(true); fillComp(); fillOrderNo(); last=''; look();
     const when=new Date(d.savedAt).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'});
     const box=document.createElement('div');
     box.id='cmpDraft'; box.className='card draft-box'+(d.errors&&d.errors.length?' warn':'');

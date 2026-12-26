@@ -103,6 +103,11 @@ def flagged(kind):
     return set(ComplaintOption.objects.filter(kind=kind, flag=True).values_list("name", flat=True))
 
 
+def order_no_channels():
+    """The order channels a complaint can't be saved without its order number for («رقم الأوردر مطلوب»)."""
+    return set(ComplaintOption.objects.filter(kind="channel", needs_order_no=True).values_list("name", flat=True))
+
+
 def tree(c=None):
     """The problem types for the form: [{name, capa, safety, note (for the call centre), causes, suggest: {cause: responsible}, max_causes,
     max_resps (how many may be chosen), resps: [{name, dept, driver}]}], active only, plus

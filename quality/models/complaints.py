@@ -39,11 +39,13 @@ SAFETY_STAFF_NOTE = "سلامة غذاء: لازم توضّح للعميل إن 
 
 class ComplaintOption(models.Model):
     """One choice of a simple complaint list: an order channel, an action, a customer reply, a compensation type, a
-    final status or a feedback result. `flag`: «يلزم تعويض» on a reply, «ليه تكلفة» on a compensation type."""
+    final status or a feedback result. `flag`: «يلزم تعويض» on a reply, «ليه تكلفة» on a compensation type.
+    `needs_order_no` (order channels only): a complaint about an order that came this way needs its order number."""
 
     kind = models.CharField("القايمة", max_length=10, choices=COMPLAINT_OPTION_KINDS)
     name = models.CharField("الاسم", max_length=100)
     flag = models.BooleanField(default=False)
+    needs_order_no = models.BooleanField("رقم الأوردر مطلوب", default=False)
     active = models.BooleanField("نشط", default=True)
     order = models.PositiveIntegerField("الترتيب", default=0)
 
