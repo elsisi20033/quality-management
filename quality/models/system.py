@@ -78,6 +78,10 @@ class SecuritySettings(models.Model):
     single_session = models.BooleanField(
         "جهاز واحد لكل حساب", default=True,
         help_text="لما حد يدخل من جهاز جديد، الجهاز القديم بيخرج. (مدير النظام مستثنى)")
+    full_failed_name = models.BooleanField(
+        "اسم الدخول الغلط يظهر كامل في السجل", default=True,
+        help_text="لما حد يكتب اسم مش موجود، السجل بيحفظه زي ما اتكتب. لو اتقفل بيتحفظ أول حرفين وعدد الحروف بس، "
+                  "لأن ساعات حد بيكتب الباسورد في خانة الاسم بالغلط.")
     alert_new_device = models.BooleanField(
         "تنبيه لما حساب يدخل من جهاز أو شبكة جديدة", default=True)
     bot_guard = models.BooleanField(
