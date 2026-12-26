@@ -20,7 +20,7 @@ SECTIONS = [
     ("brand", "🏷", "اسم البرنامج واللوجو", ["app_name", "logo"], ["theme_color"]),
     ("motion", "👆", "حركة الواجهة", ["motion"], []),
     ("easier", "⚡", "تسهيل الاستخدام", ["easy_next", "easy_approve", "easy_undo", "easy_search", "easy_changes",
-                                         "easy_last_time", "easy_draw", "easy_live", "easy_goal"],
+                                         "easy_last_time", "easy_answers", "easy_draw", "easy_live", "easy_goal"],
      ["undo_seconds", "search_rows", "note_tips", "note_tips_days", "live_seconds", "pages_ahead"]),
     ("grades", "🎯", "الدرجات والأهداف", ["grade_good", "grade_mid"], ["target_near"]),
     ("ontime", "⏱", "الإجراءات التصحيحية في وقتها", ["ontime_good", "ontime_mid"], []),

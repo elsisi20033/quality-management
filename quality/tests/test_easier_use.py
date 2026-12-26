@@ -108,7 +108,7 @@ class EasierUseTests(ApprovalSetup):
         page = self.client.get(url)
         numbers = {"undo_seconds": 9, "search_rows": 4, "live_seconds": 60, "pages_ahead": 2, "note_tips": 3,
                    "note_tips_days": 180}
-        for name in ("easy_next", "easy_approve", "easy_undo", "easy_search", "easy_changes", "easy_last_time",
+        for name in ("easy_next", "easy_approve", "easy_undo", "easy_search", "easy_changes", "easy_last_time", "easy_answers",
                      "easy_draw", "easy_live", "easy_goal", *numbers):
             self.assertContains(page, f'name="{name}"')
         self.client.post(url, {**numbers, "easy_undo": "on"})

@@ -1,0 +1,2 @@
+{% comment %}When the fix is still to come: the item may be sent without its photo («إعدادات الاعتماد»).{% endcomment %}
+{% if pol.capa_photo and pol.photo_later_days %}<p class="muted m-0 mb-6">{% if r.photo_can_wait %}الموعد لسه جاي: ابعت البند من غيرها، وهنطلبها منك يوم الموعد.{% else %}لو التصليح لسه جاي، اكتب موعده تحت وابعت من غير صورة.{% endif %}</p>{% endif %}

@@ -1,0 +1,43 @@
+{% comment %}The writer's part of one item while «الإجراء بصورة ودوسة» is on (inside capa/_item.html): ١ the photo after the
+   fix, beside the one of the problem, ٢ a whole answer accepted before: a tap writes it in the boxes (capa-answers.js),
+   where it can be edited. It starts on the corrective action; the other answers are one tap away in the row on top.
+   The field names are those of _item_form.html, so saving is the same.{% endcomment %}
+<div class="capa-miss" data-miss{% if not r.missing or r.state == "todo" %} hidden{% endif %}><b>ناقص:</b> <span data-miss-list>{{ r.missing|join:"، " }}</span></div>
+  <fieldset class="capa-answers capa-slim"{% if not depts and not r.can_dispute %} hidden{% endif %}>
+    <legend>هترد إزاي على البند ده؟</legend>
+    <label class="capa-answer"><input type="radio" name="answer_{{ a.pk }}" value="action" {% if a.mode == "action" %}checked{% endif %}><b>إجراء تصحيحي</b></label>
+    {% if depts %}<label class="capa-answer"><input type="radio" name="answer_{{ a.pk }}" value="dept" {% if a.mode == "dept" %}checked{% endif %}><b>تبع إدارة تانية</b></label>{% endif %}
+    {% if r.can_dispute %}<label class="capa-answer"><input type="radio" name="answer_{{ a.pk }}" value="dispute" {% if a.mode == "dispute" %}checked{% endif %}><b>أعترض</b></label>{% endif %}
+  </fieldset>
+  <div class="capa-do capa-do-photo">
+    <h2 class="capa-do-t capa-panel" data-panel="action"><i class="capa-n">1</i> صوّر بعد التصحيح{% if not pol.capa_photo %} <span class="muted">(اختياري)</span>{% endif %}</h2>
+    <div class="capa-ba">
+      {% if l.photos.all %}<div><span class="muted">قبل</span><div class="thumbs">{% for p in l.photos.all %}<a href="{{ p.image.url }}"><img src="{{ p.image.url }}?small=1" alt="قبل التصحيح: {{ l.item_name }}" loading="lazy"></a>{% endfor %}</div></div>{% endif %}
+      <div class="capa-panel" data-panel="action"><span class="muted">بعد</span>{% include "quality/capa/_after_photos.html" %}</div>
+    </div>
+    <div class="capa-panel" data-panel="action">{% include "quality/capa/_later_photo.html" %}</div>
+  </div>
+  <div class="capa-panel" data-panel="action">
+    <div class="capa-do capa-do-text">
+      <h2 class="capa-do-t"><i class="capa-n">2</i> {% if r.answers %}اختار إجابة اتقبلت قبل كده{% else %}اكتب السبب واللي عملته{% endif %}</h2>
+      {% if r.answers %}<div class="capa-ready">
+        {% for w in r.answers %}{% if forloop.counter == 3 %}<details class="capa-more"><summary>إجابات تانية (<bdi class="num">{{ r.answers|length|add:"-2" }}</bdi>)</summary>{% endif %}
+        <button type="button" class="capa-whole" data-item="{{ a.pk }}" data-type="{{ w.type|default:"" }}" aria-pressed="false">
+          <span><small>السبب:</small> <b data-text="cause">{{ w.cause }}</b></span>
+          <span><small>عملنا إيه:</small> <b data-text="immediate">{{ w.immediate }}</b></span>
+          <span><small>علشان متتكررش:</small> <b data-text="preventive">{{ w.preventive }}</b></span>
+          <span class="capa-times">اتقبلت {% if w.times == 1 %}مرة{% elif w.times == 2 %}مرتين{% else %}<bdi class="num">{{ w.times }}</bdi> {% if w.times < 11 %}مرات{% else %}مرة{% endif %}{% endif %}</span></button>
+        {% if forloop.last and forloop.counter > 2 %}</details>{% endif %}{% endfor %}
+      </div>{% endif %}
+      <details class="capa-write" data-write="{{ a.pk }}"{% if r.write_open %} open{% endif %}>
+        <summary><span data-empty>اكتب بنفسك</span><span data-full>السبب والإجراءين اتملوا. دوس للتعديل</span></summary>
+        <div class="capa-grid">{% include "quality/capa/_texts.html" %}</div>
+      </details>
+      {% if r.answers %}<button type="button" class="btn ghost" data-typed="{{ a.pk }}" hidden>رجّع اللي كنت كاتبه</button>{% endif %}
+      {% include "quality/capa/_root_cause.html" %}
+    </div>
+    {% include "quality/capa/_own.html" %}
+  </div>
+  {% if depts %}<div class="capa-panel" data-panel="dept">{% include "quality/capa/_item_dept.html" %}</div>{% endif %}
+  {% if r.can_dispute %}<div class="capa-panel" data-panel="dispute">{% include "quality/capa/_item_dispute.html" %}</div>{% endif %}
+{% include "quality/capa/_next.html" %}

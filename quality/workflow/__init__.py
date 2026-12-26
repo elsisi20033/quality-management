@@ -32,6 +32,7 @@ The files:
 - telling.py: who is told of each event, and the notifications
 - alert_list.py: every alert of the cycle (on / off and its text: «إعدادات الاعتماد» and «الإعدادات › التنبيهات»)
 - capa_items.py: the corrective-action items: problems, suggestions, objections to a rating and their review
+- ready_answers.py: whole answers accepted before, for «الإجراء بصورة ودوسة»
 - steps.py: each step of the cycle (save, approve, reject, write the action, review, accept, close)
 - ready_items.py: sending the corrective action item by item, and the after-fix photo that comes on its fix date
 - repeats.py: a problem that came back after its actions: when the root cause is asked for
@@ -58,6 +59,7 @@ from .capa_items import (
     problem_lines, _set, summary, previous_problem, previous_action, SUGGEST_FIELDS, suggestions, recurring_lines,
     sync_actions, line_scale, dispute_choices, _dispute_detail, settle_disputes, counter_disputes, review_capa,
 )
+from .ready_answers import ready_answers, still_new
 from .steps import (
     after_save, approve, reject_visit, submit_capa, to_review, ops_decide, reject_capa, accept_capa, close,
 )

@@ -15,6 +15,4 @@
   <div class="capa-panel" data-panel="action">{% include "quality/capa/_item_action.html" %}</div>
   {% if depts %}<div class="capa-panel" data-panel="dept">{% include "quality/capa/_item_dept.html" %}</div>{% endif %}
   {% if r.can_dispute %}<div class="capa-panel" data-panel="dispute">{% include "quality/capa/_item_dispute.html" %}</div>{% endif %}
-{% if steps %}<div class="capa-step-foot" data-step-only>
-  <button type="button" class="btn" data-next>{% if forloop.last %}خلصت، ارجع للبنود{% else %}البند اللي بعده{% endif %}</button>
-</div>{% endif %}
+{% include "quality/capa/_next.html" %}

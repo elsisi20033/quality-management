@@ -5,8 +5,10 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from .. import general
 from ..models import (
     Evaluation,
+    GeneralSettings,
     Profile,
 )
 from .helpers import ApprovalSetup, _jpeg, setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
@@ -173,8 +175,15 @@ class CapaDisputeTests(TestCase):
 
 
 class CapaFormTests(ApprovalSetup):
-    """The faster corrective action form: ready answers from earlier actions on the same item, and the photo from
-    the camera or from the files."""
+    """The corrective action form box by box («الإجراء بصورة ودوسة» switched off: test_ready_answers.py has it on): ready
+    texts from earlier actions on the same item, and the photo from the camera or from the files."""
+
+    def setUp(self):
+        super().setUp()
+        settings = GeneralSettings.get()
+        settings.easy_answers = False
+        settings.save()
+        self.addCleanup(general.forget)
 
     def cycle(self, date, cause="مفيش جدول تنظيف", preventive="جدول تنظيف يومي موقّع من الوردية", review="accepted"):
         """A visit on `date` with item a at 0, approved, its action written and then reviewed."""

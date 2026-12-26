@@ -80,3 +80,37 @@
 .capa-left-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
 .capa-left>.btn{width:100%;margin-top:6px;justify-content:center}
 @media(max-width:720px){.capa-left{margin:auto auto 0;width:100%;max-width:100%;border-radius:18px 18px 0 0}}
+
+/* «الإجراء بصورة ودوسة» (capa/_item_easy.html): two steps, each with a number that turns into ✓ when it is done */
+.capa-easy .capa-item:not(:has(.capa-answers input:checked)) [data-panel="action"]{display:block}
+.capa-easy .capa-item[data-state="todo"] .capa-miss{display:none}
+.capa-slim{grid-template-columns:repeat(auto-fit,minmax(min(72px,100%),1fr));gap:6px;margin-top:12px}
+.capa-slim[hidden]{display:none}
+.capa-slim legend{font-size:13px;color:var(--ink-2)}
+.capa-slim .capa-answer{position:relative;justify-content:center;min-height:44px;padding:4px 6px;font-size:13px;text-align:center}
+.capa-slim .capa-answer input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.capa-slim:not(:has(input:checked)) .capa-answer:first-of-type{border-color:var(--brand);background:var(--brand-soft)}
+.capa-do{margin-top:14px}
+.capa-do .capa-do-t{margin:0;font-size:16px}
+.capa-n{display:inline-grid;place-items:center;width:28px;height:28px;margin-inline-end:4px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line);font-size:14px;font-style:normal;vertical-align:middle}
+.capa-do-photo:has([data-panel="action"] .thumb) .capa-n,.capa-do-text:not(:has(textarea:placeholder-shown)) .capa-n{background:var(--brand);border-color:var(--brand);color:var(--on-brand);font-size:0}
+.capa-do-photo:has([data-panel="action"] .thumb) .capa-n::after,.capa-do-text:not(:has(textarea:placeholder-shown)) .capa-n::after{content:"✓";font-size:14px}
+.capa-ba{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px}
+.capa-ba>div{min-width:0;margin:0}
+.capa-ba .thumbs{margin-top:4px}
+.capa-item .capa-ba .thumbs a{width:84px;height:84px;border-radius:12px}
+.capa-ready{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:10px}
+.capa-more .capa-whole+.capa-whole{margin-top:8px}
+.capa-whole{display:grid;gap:2px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px;line-height:1.6;text-align:start;cursor:pointer;overflow-wrap:anywhere}
+.capa-whole small{font-size:13px;color:var(--ink-2)}
+.capa-whole b{font-weight:600}
+.capa-whole:hover,.capa-whole:focus-visible{border-color:var(--brand)}
+.capa-whole[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-soft)}
+.capa-times{font-size:13px;color:var(--good-ink);font-weight:700}
+.capa-whole[aria-pressed="true"] .capa-times::before{content:"✓ "}
+.capa-write{margin-bottom:4px}
+.capa-write>summary,.capa-more>summary{cursor:pointer;padding:11px 0;line-height:1.6;font-weight:700;font-size:14px;color:var(--brand)}
+.capa-do [data-typed]{margin-bottom:10px}
+.capa-do [data-typed][hidden]{display:none}
+.capa-write [data-full],.capa-write:not(:has(textarea:placeholder-shown)) [data-empty]{display:none}
+.capa-write:not(:has(textarea:placeholder-shown)) [data-full]{display:inline}

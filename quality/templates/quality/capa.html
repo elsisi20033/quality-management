@@ -40,7 +40,7 @@
 {% endif %}
 
 {% if writer and rows %}{% include "quality/capa/_overview.html" %}{% endif %}
-<form method="post" enctype="multipart/form-data" id="capaForm"{% if writer and steps %} data-steps{% endif %}>{% csrf_token %}
+<form method="post" enctype="multipart/form-data" id="capaForm"{% if writer and steps %} data-steps{% endif %}{% if writer and general.easy_answers %} class="capa-easy"{% endif %}>{% csrf_token %}
 {% for r in rows %}{% include "quality/capa/_item.html" %}{% empty %}
 <div class="card empty"><h2>مفيش أخطاء في الزيارة دي</h2></div>
 {% endfor %}
@@ -71,5 +71,6 @@
 {% include "quality/capa/_left.html" %}
 <script src="{% asset 'tips.js' %}"></script>
 <script src="{% asset 'capa.js' %}"></script>
+{% if writer and general.easy_answers %}<script src="{% asset 'capa-answers.js' %}"></script>{% endif %}
 
 {% endblock %}
