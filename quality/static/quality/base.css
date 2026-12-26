@@ -293,6 +293,14 @@ select.input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 .detail-hero{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
 .detail-hero .ttl{flex:1;min-width:220px}
 .detail-hero h1{font-size:24px;font-weight:800}
+/* on a phone the score sits beside the branch's name, so what comes after them shows without scrolling */
+@media(max-width:720px){
+  .detail-hero{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px 14px}
+  .detail-hero .ring{width:96px} .detail-hero .ring b{font-size:20px}
+  .detail-hero .ttl{display:contents} .detail-hero .hero-name{min-width:0;overflow-wrap:anywhere}
+  .detail-hero .ttl > :not(.hero-name),.detail-hero > .acts{grid-column:1/-1}
+  .detail-hero .ttl > *{margin:0}
+}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--ink-2)}
 .line{display:flex;align-items:center;gap:12px;padding:11px 4px}

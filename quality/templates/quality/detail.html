@@ -11,11 +11,13 @@
 <div class="card detail-hero">
   <div class="ring {{ g }}" style="--p:{{ percent|stringformat:'s' }};--s:140px"><b class="num">{{ percent }}%</b></div>
   <div class="ttl">
+    <div class="hero-name">
     <span class="badge g-{{ g }}">{% if g == "good" %}ممتاز{% elif g == "mid" %}مقبول{% else %}ضعيف{% endif %}</span>
     {% if e.kind == "maintenance" %}<span class="badge maint">🛠 تقرير صيانة أسبوعي</span>{% elif e.kind == "visit" %}<span class="badge maint">🏬 زيارة فرع · التقييم من {{ top }}</span>{% elif e.kind != "quality" %}<span class="badge maint">{{ e.rtype.label }}{% if e.rtype.weekly %} · أسبوعي{% endif %}{% if e.rtype.checklist %} · تشيك ليست{% endif %}</span>{% endif %}
     {% if e.night %}<span class="badge night">🌙 زيارة ليلية</span>{% endif %}
     <h1 class="mt-8">{{ e.branch }}</h1>
     <p class="muted num" style="margin:2px 0 0">{{ e.date|date:"l، j F Y" }}</p>
+    </div>
     <div class="chips">
       {% if e.rtype.checklist %}<span class="chip num">تم {{ score|floatformat:"-2" }} من {{ max_total|floatformat:"-2" }}</span>{% else %}<span class="chip num">الدرجة {{ score|floatformat:"-2" }} من {{ max_total|floatformat:"-2" }}</span>{% endif %}
       {% for c in counts %}<span class="chip"><span class="dot r{{ c.tone }}">{% if e.rtype.checklist %}{% if c.tone == 2 %}✓{% else %}✗{% endif %}{% else %}{{ c.r }}{% endif %}</span>{{ c.n }} {{ c.label }}</span>{% endfor %}
@@ -55,6 +57,7 @@
   </div>
 </div>
 {% endwith %}
+{% if changes %}{% include "quality/previous/_changes.html" %}{% endif %}
 
 {% if flow %}
 {% include "quality/approval/_stages_card.html" %}
