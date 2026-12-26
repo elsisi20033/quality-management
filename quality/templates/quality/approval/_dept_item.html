@@ -1,9 +1,9 @@
 {% comment %}One item waiting on a department, on «الاعتماد» (approval/dept_part.py): «بند مسؤولية الإدارة» (owned/, the department writes the corrective action and the quality manager reviews it) or «بند سببه تبع الإدارة» (causes/, the department answers and it closes). `r`: the row; `open`: shown unfolded.{% endcomment %}
 {% with a=r.a %}
-<details class="dept-row{% if r.late %} late{% endif %}"{% if open %} open{% endif %}>
+<details class="dept-row{% if r.late %} late{% endif %}" data-fresh-id="{{ r.kind }}{{ a.pk|stringformat:'d' }}"{% if open %} open{% endif %}>
   <summary>
     <span class="dept-row-main">
-      <span class="dept-row-top"><span class="badge {% if r.kind == 'owned' %}g-mid{% else %}dept-kind-cause{% endif %}">{% if r.kind == "owned" %}بند إدارة{% else %}سببه تبع الإدارة{% endif %} · {{ a.dept.name }}</span>
+      <span class="dept-row-top" data-fresh-mark><span class="badge {% if r.kind == 'owned' %}g-mid{% else %}dept-kind-cause{% endif %}">{% if r.kind == "owned" %}بند إدارة{% else %}سببه تبع الإدارة{% endif %} · {{ a.dept.name }}</span>
         <b>{{ a.line.item_name }}</b></span>
       <span class="muted">{{ a.evaluation.branch.name }} · <bdi class="num">{{ a.evaluation.date|date:"Y-m-d" }}</bdi> ·
         {% if r.kind == "owned" %}{% if a.state == "sent" %}الإدارة بعتت الإجراء · مستني مراجعة مدير الجودة{% elif a.state == "returned" %}اترفض ورجع للإدارة{% elif a.state == "accepted" %}اتقبل{% else %}مستني إجراء الإدارة{% endif %}

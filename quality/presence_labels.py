@@ -100,6 +100,7 @@ PAGES = {
 
 ACTIONS = {
     "offline_visits",   # the phone asking which visits to keep for opening with no connection
+    "todo_bar",   # an open page asking for «مطلوب منك» again, when something new came
     "export_start", "export_status",   # asking for a PDF / Excel made in the background, and the page asking if it's ready
     "home",   # sends the person to their own start page
     "builder_save", "builder_delete",   # «صانع التقارير»: saving / deleting a saved report

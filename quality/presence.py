@@ -1,6 +1,6 @@
 """Who is in the app right now, and what they are doing.
 
-Every page a user opens (and a heartbeat sent once a minute by an open, visible page) stores the time and a
+Every page a user opens (and a heartbeat sent once a minute by an open, visible page: live.js) stores the time and a
 short description of the page on their profile. Someone seen in the last «online_minutes» of «الإعدادات العامة» is shown as online;
 logging out clears it.
 """
@@ -9,13 +9,15 @@ from urllib.parse import parse_qs, urlsplit
 
 from django.contrib.auth.signals import user_logged_out
 from django.dispatch import receiver
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.urls import Resolver404, resolve
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from . import live
 from .general import current as general
 from .offline_visits import is_copy
+from .page_memo import one_page
 from .presence_labels import ACTIONS, PAGES, UNKNOWN   # the text for each page (every page is listed there)
 
 SAVE_EVERY = datetime.timedelta(seconds=30)
@@ -78,7 +80,8 @@ class PresenceMiddleware:
         response = self.get_response(request)
         user = getattr(request, "user", None)
         if (user is not None and user.is_authenticated and response.status_code < 400
-                and not request.path.startswith(SKIP) and request.GET.get("blank") != "1" and not is_copy(request)):
+                and not request.path.startswith(SKIP) and request.GET.get("blank") != "1" and not is_copy(request)
+                and not live.is_ahead(request)):
             params = request.POST if request.method == "POST" else request.GET
             text = describe(request.path, params, user)
             if request.headers.get("X-Entry-Sync") == "1" and text.startswith("بيقيّم"):
@@ -92,13 +95,17 @@ class PresenceMiddleware:
 
 @require_POST
 def heartbeat(request):
-    """Sent by an open page once a minute while it's visible: the user is still here, on that page."""
+    """Sent by an open page once a minute while it's visible: the user is still here, on that page. The answer is what
+    changed since: the bell's number and the lists the page shows (live/numbers.py), while «البرنامج يتحدّث لوحده» is on."""
     url = urlsplit(request.POST.get("page", ""))
     params = {k: v[0] for k, v in parse_qs(url.query).items()}
     text = describe(url.path or "/", params, request.user)
     if text:
         save(request.user, text)
-    return HttpResponse(status=204)
+    if not general().easy_live:
+        return HttpResponse(status=204)
+    with one_page():
+        return JsonResponse(live.answer(request.user, request.POST.getlist("list")))
 
 
 @receiver(user_logged_out)

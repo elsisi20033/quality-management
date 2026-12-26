@@ -70,6 +70,8 @@ def context(request):
         "offline_pages_min": _pages_min(),
         # the page is being copied for the phone, to open later with no connection (offline_visits.py)
         "offline_copy": _is_copy(request),
+        # the phone is asking for the page before the tap (live/ahead.py)
+        "page_ahead": _is_ahead(request),
         # «الإعدادات العامة» (grades, photos …) for the pages that show them
         "general": SimpleLazyObject(_general),
         # the app's name, color and logo (quality/brand.py)
@@ -103,6 +105,11 @@ def _claims_link(user):
 def _is_copy(request):
     from ..offline_visits import is_copy
     return is_copy(request)
+
+
+def _is_ahead(request):
+    from ..live import is_ahead
+    return is_ahead(request)
 
 
 def _pages_min():

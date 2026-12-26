@@ -88,3 +88,11 @@
 .draw-tools button:disabled{opacity:.45;cursor:default}
 .draw-tools svg{width:24px;height:24px}
 .lb-draw{width:auto;padding:0 18px;border-radius:999px;font:inherit;font-size:14px;font-weight:700;top:calc(12px + env(safe-area-inset-top));left:12px}
+
+/* ===== What came while the page is open (live.js): a button over the page, so nothing under it moves ===== */
+.fresh-place{position:fixed;top:72px;inset-inline:16px;z-index:40;display:flex;justify-content:center;pointer-events:none}
+.fresh-pill{pointer-events:auto;min-height:44px;padding:6px 20px;border:1px solid var(--info-line);border-radius:999px;background:var(--surface);color:var(--info);font:inherit;font-size:15px;font-weight:700;box-shadow:var(--shadow-lg);cursor:pointer}
+.fresh-pill[hidden]{display:none}
+.fresh-pill:disabled{opacity:.6}
+.kb-open .fresh-place{display:none}   /* not while typing */
+.fresh-word{background:var(--info-soft);color:var(--info)}

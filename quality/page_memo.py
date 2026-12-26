@@ -2,7 +2,9 @@
 settings?», «which branches does this person see?» for every one of them: between the start and the end of the
 page the first answer is kept and given again, instead of a hundred equal database queries.
 
-Only while that page is being shown (GET). Anything that saves, and all background work, always reads the database."""
+Only while that page is being shown (GET), or inside `with one_page():` (a background call that only reads).
+Anything that saves, and all other background work, always reads the database."""
+from contextlib import contextmanager
 from contextvars import ContextVar
 
 _kept = ContextVar("page_memo", default=None)
@@ -18,6 +20,16 @@ def once(key, read):
     return kept[key]
 
 
+@contextmanager
+def one_page():
+    """Keeps the answers of `once` until the block ends."""
+    token = _kept.set({})
+    try:
+        yield
+    finally:
+        _kept.reset(token)
+
+
 class ReadsOnce:
     """The last middleware (settings.MIDDLEWARE): keeps the answers of `once` while a page is being made."""
 
@@ -27,8 +39,5 @@ class ReadsOnce:
     def __call__(self, request):
         if request.method != "GET":
             return self.get_response(request)
-        token = _kept.set({})
-        try:
+        with one_page():
             return self.get_response(request)
-        finally:
-            _kept.reset(token)

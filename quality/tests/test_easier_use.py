@@ -106,8 +106,10 @@ class EasierUseTests(ApprovalSetup):
         self.client.force_login(self.user("boss", "admin"))
         url = reverse("general_settings") + "?s=easier"
         page = self.client.get(url)
-        for name in ("easy_next", "easy_approve", "easy_undo", "easy_search", "easy_goal", "undo_seconds", "search_rows"):
+        numbers = {"undo_seconds": 9, "search_rows": 4, "live_seconds": 60, "pages_ahead": 2}
+        for name in ("easy_next", "easy_approve", "easy_undo", "easy_search", "easy_changes", "easy_draw", "easy_live",
+                     "easy_goal", *numbers):
             self.assertContains(page, f'name="{name}"')
-        self.client.post(url, {"undo_seconds": 9, "search_rows": 4, "easy_undo": "on"})
+        self.client.post(url, {**numbers, "easy_undo": "on"})
         s = GeneralSettings.get()
         self.assertEqual((s.undo_seconds, s.easy_undo, s.easy_next), (9, True, False))

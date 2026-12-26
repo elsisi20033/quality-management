@@ -6,12 +6,13 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
 from .. import push_kinds
+from ..live import MOST_NOTIFICATIONS
 
 
 def notifications(request):
     """The bell's page. Opening it no longer marks everything read: each one is read when opened or marked,
     and can be deleted (swiped away on the phone)."""
-    items = list(request.user.notifications.all()[:100])
+    items = list(request.user.notifications.all()[:MOST_NOTIFICATIONS])
     return render(request, "quality/notifications.html", {
         "items": items, "unread_here": sum(1 for n in items if not n.read),
         "phone_kinds": push_kinds.choices(request.user)})

@@ -106,8 +106,11 @@ async function fromCacheThenRefresh(event, cacheName) {
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  if (req.method !== 'GET') {
+    if (url.pathname !== '/presence/') ahead.clear();   // something was sent: pages asked for before it are old (sw-ahead.js)
+    return;
+  }
 
   if (url.origin === self.location.origin && url.pathname.startsWith('/static/')) {
     event.respondWith(fromCacheThenRefresh(event, STATIC_CACHE));
@@ -119,7 +122,8 @@ self.addEventListener('fetch', (event) => {
   }
   if (req.mode !== 'navigate' || url.origin !== self.location.origin) return;
 
-  event.respondWith(fetch(req).then((res) => {
+  const kept = takeAhead(req);
+  event.respondWith((kept ? kept.then((page) => page || fetch(req)) : fetch(req)).then((res) => {
     // the sign-in page: whoever was here is signed out (also from another device, or stopped), so their visits
     // and empty forms go
     if (res.ok && url.pathname === '/login/') event.waitUntil(Promise.all([forgetVisits(), caches.delete(FORMS_CACHE)]));
@@ -150,6 +154,8 @@ self.addEventListener('push', (event) => {
   if (typeof msg.unread === 'number' && self.navigator && 'setAppBadge' in self.navigator) {
     jobs.push((msg.unread ? self.navigator.setAppBadge(msg.unread) : self.navigator.clearAppBadge()).catch(() => {}));
   }
+  // an open page asks what is new now, not at the next minute (live.js)
+  jobs.push(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((open) => open.forEach((page) => page.postMessage({ type: 'news' }))));
   event.waitUntil(Promise.all(jobs));
 });
 

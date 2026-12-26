@@ -9,24 +9,44 @@ OPEN = ("info", *Claim.TIMED, "fixed")
 
 
 def _cards(mine, back):
-    """What waits, one card per claim or per batch: [{"batch" (or None), "mine": [claims], "c", "back"}]."""
+    """What waits, one card per claim or per batch: [{"id", "batch" (or None), "mine": [claims], "c", "back"}]."""
     cards = {}
     for c in mine:
         key = ("batch", c.batch_id) if c.batch_id else ("claim", c.pk)
-        cards.setdefault(key, {"batch": c.batch_id and c.batch, "mine": [], "c": c, "back": back})["mine"].append(c)
+        cards.setdefault(key, {"id": f"{key[0]}{key[1]}", "batch": c.batch_id and c.batch, "mine": [], "c": c,
+                               "back": back})["mine"].append(c)
     for card in cards.values():
         if len(card["mine"]) == 1:   # one left of a batch is approved like any other
             card["batch"] = None
     return list(cards.values())
 
 
+def shows_for(user):
+    """Whether this person sees the claims' tabs at all: whoever approves claims or follows the approvals."""
+    return can(user, "claim.view") and (can(user, "claim.approve") or can(user, "approvals.view"))
+
+
+def waiting_on(user):
+    """The claims that wait for this person's approval, the soonest due first."""
+    seen = claims.visible(user).filter(state="approve")
+    return claims.waiting(user, seen.select_related("batch").order_by("deadline"))
+
+
+def waiting_ids(user, show):
+    """The cards of «مطلوب منك» (each card's `data-fresh-id`): of every kind, or of the kind `show`."""
+    if not shows_for(user):
+        return []
+    mine = [c for c in waiting_on(user) if show in ("all", c.kind)]
+    return [card["id"] for card in _cards(mine, show)]
+
+
 def part(user, show):
     """{"mine": cards, "counts": {kind: how many wait}, "tabs": [(kind, label)], "kind": the open tab's claims or None},
     or None for someone who neither approves claims nor follows the approvals."""
-    if not can(user, "claim.view") or not (can(user, "claim.approve") or can(user, "approvals.view")):
+    if not shows_for(user):
         return None
     seen = claims.visible(user)
-    mine = claims.waiting(user, seen.filter(state="approve").select_related("batch").order_by("deadline"))
+    mine = waiting_on(user)
     counts = {kind: sum(c.kind == kind for c in mine) for kind, _ in Claim.KINDS}
     ready = claims.ready_kinds()
     # a staff claim is only for some: no tab for the others, so it isn't asked about

@@ -29,8 +29,8 @@ Rules for working on this app («إدارة الجودة», Django). Follow them
 - Big parts of the app are packages (folders) with one file per job and an `__init__.py` that imports their names,
   so the rest of the app imports from the package (`from .models import Branch`, `from . import workflow`):
   `models/`, `views/`, `permissions/`, `accounts/`, `workflow/`, `approval/`, `api/`, `api_more/`, `monitor/`,
-  `complaints/`, `alerts/`, `deleted/`, `exports/`, `causes/`, `owned/`, `early/`, `claims/`, `errors/`, `previous/`
-  and `hub/`.
+  `complaints/`, `alerts/`, `deleted/`, `exports/`, `causes/`, `owned/`, `early/`, `claims/`, `errors/`, `previous/`,
+  `live/` and `hub/`.
   The `__init__.py` of each lists its files and what each one does: read it first.
   A new file in a package: add its names to the package's `__init__.py`.
 - Tests are in `quality/tests/`, one `test_<part>.py` per part of the app (that `__init__.py` imports nothing).
@@ -105,6 +105,8 @@ Rules for working on this app («إدارة الجودة», Django). Follow them
   - `quality/insights.py`: targets, company-wide problems, branches with few visits, plan compliance.
   - `quality/permissions/`: permissions (`can`, `require`, `perm_map`, the `AREAS` list), branch scope.
   - `quality/workflow/`: approval steps, who gets told (`resolve`, `notify`), corrective-action deadlines.
+  - `quality/live/`: what changes while a page stays open (a list becomes live with `data-fresh` and one function), and
+    the next page asked for before the tap (`data-ahead` on its link).
   - `quality/page_memo.py`: `once(key, read)`, reading a setting once per page instead of once per row;
     `quality/clock.py`: the work done every minute (a new timed job is called from `reminders.run_soon`).
   - `quality/models/`: the data; `quality/labels.py`, `quality/scales.py`: labels and rating scales.

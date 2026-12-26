@@ -107,6 +107,17 @@ def approvals(request):
     })
 
 
+def waiting_ids(user, show):
+    """The rows of «مطلوب منك» as they are now in the tab `show` (each row's `data-fresh-id`), for a page left open
+    (live/numbers.py)."""
+    ids = []
+    if can(user, "approvals.view") and (show in ("all", "visits") or show.startswith("r-")):
+        ids += [f"visit{e.pk}" for e in waiting_on(user, open_reports(user)[1]) if show in ("all", "visits", f"r-{e.kind}")]
+    if dept_part.shows_for(user) and show in ("all", "dept"):
+        ids += [f"{r['kind']}{r['a'].pk}" for r in dept_part.waiting_on(user)]
+    return ids + claims_part.waiting_ids(user, show)
+
+
 def _counts(mine, dept, claims):
     """How many wait on this person: visits, departments' items, claims and all of them."""
     items, waits = len(dept["mine"]) if dept else 0, claims["total"] if claims else 0

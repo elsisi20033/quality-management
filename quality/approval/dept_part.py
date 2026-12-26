@@ -38,6 +38,11 @@ def who(user):
     return own_department(user), sees_all(user)
 
 
+def shows_for(user):
+    """Whether this person sees the departments' part of the page at all."""
+    return can(user, "dept_items.view") and any(who(user))
+
+
 def _shown(user, picked=None):
     """The ids of the departments whose items to show: the `picked` one when this person may see it, else every one
     they see (None = no limit: whoever sees all the departments)."""
@@ -203,11 +208,9 @@ def board(user, since, dept_ids=None):
 
 def part(user, params, sees_visits):
     """Everything the «الاعتماد» page shows of the departments for this person (None when they can't see any)."""
-    if not can(user, "dept_items.view"):
+    if not shows_for(user):
         return None
     mine, every = who(user)
-    if not mine and not every:
-        return None
     return {
         "mine": waiting_on(user),
         "list": every_item(user, params),
