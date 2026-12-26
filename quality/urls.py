@@ -8,6 +8,7 @@ urlpatterns = [
     path("sw.js", pwa.service_worker, name="service_worker"),
     path("offline/", offline_visits.offline_page, name="offline_page"),
     path("offline/visits/", offline_visits.offline_visits, name="offline_visits"),
+    path("offline/capa/", offline_visits.offline_capa, name="offline_capa"),
     path("manifest.webmanifest", brand.manifest, name="manifest"),
     path("brand/logo.png", brand.logo, name="brand_logo"),
     path("brand/<str:name>.png", brand.icon, name="brand_icon"),

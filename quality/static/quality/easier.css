@@ -112,3 +112,13 @@
 .tips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;font-size:13px}
 .tip{min-height:44px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:18px;padding:4px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-align:start;max-width:100%;overflow-wrap:anywhere}
 .tip:hover,.tip:focus-visible,.tip[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-soft);color:var(--good-ink)}
+
+/* what the server refused of what waited on the phone, in the bar under the header (offline.js) */
+.sync-review details{margin-top:4px;font-weight:400}
+.sync-review summary{cursor:pointer;padding:6px 0;font-weight:700}
+.sync-review details span{display:block;overflow-wrap:anywhere}
+
+/* the page of what is kept on the phone (offline.html) */
+.kept-group{margin-bottom:20px}
+.kept-group h2{margin-bottom:8px;font-size:18px}
+.kept-group p{margin:0 0 12px}

@@ -11,8 +11,13 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .. import general
-from ..models import Branch, CorrectiveAction, Evaluation, EvaluationLine, GeneralSettings, Profile
-from .helpers import LoggedIn, setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
+from ..models import Branch, CorrectiveAction, Evaluation, EvaluationLine, Profile
+from .helpers import (  # noqa: F401  (setUpModule, tearDownModule: run before / after this file's tests)
+    LoggedIn,
+    set_general,
+    setUpModule,
+    tearDownModule,
+)
 
 try:
     from playwright.sync_api import expect, sync_playwright
@@ -20,13 +25,6 @@ except ImportError:
     sync_playwright = None
 
 COPY = {"HTTP_X_OFFLINE_COPY": "1"}   # how the service worker asks for a page to keep
-
-
-def set_general(**values):
-    s = GeneralSettings.get()
-    for name, value in values.items():
-        setattr(s, name, value)
-    s.save()
 
 
 class VisitsToKeepTests(LoggedIn):
@@ -80,10 +78,10 @@ class VisitsToKeepTests(LoggedIn):
         self.assertContains(page, 'class="toasts"')
         self.assertNotContains(page, 'id="copyBar"')
 
-    def test_the_service_worker_has_both_parts(self):
+    def test_the_service_worker_has_all_its_parts(self):
         body = self.client.get("/sw.js").content.decode()
-        self.assertIn("FORMS_CACHE =", body)
-        self.assertIn("VISITS_CACHE =", body)
+        for part in ("FORMS_CACHE =", "VISITS_CACHE =", "CAPA_CACHE ="):
+            self.assertIn(part, body)
 
 
 @unittest.skipIf(sync_playwright is None, "Playwright is not installed")

@@ -2,7 +2,8 @@
    - App files (CSS/JS/icons/fonts): from the phone first, refreshed in the background.
    - Pages: always from the network; with no connection the evaluation form opens from an empty copy
      per branch kept on the phone (asked for by offline.js), and so does the new-complaint form; a visit's page opens
-     from its copy, and everything else shows the list of visits kept on the phone (sw-visits.js).
+     from its copy (sw-visits.js), a corrective action's page too, with its small photos (sw-capa.js), and everything else
+     shows the list of what is kept on the phone.
    Saved evaluations and complaints are never stored here: drafts and the upload queue are in IndexedDB (offline.js). */
 const VERSION = '__VERSION__';
 const STATIC_CACHE = 'qa-static-' + VERSION;
@@ -17,7 +18,7 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(caches.keys()
-    .then((keys) => Promise.all(keys.filter((k) => k.startsWith('qa-') && k !== STATIC_CACHE && k !== FORMS_CACHE && k !== VISITS_CACHE)
+    .then((keys) => Promise.all(keys.filter((k) => k.startsWith('qa-') && ![STATIC_CACHE, FORMS_CACHE, VISITS_CACHE, CAPA_CACHE].includes(k))
       .map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
@@ -120,20 +121,24 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(fromCacheThenRefresh(event, STATIC_CACHE));
     return;
   }
+  if (url.origin === self.location.origin && url.pathname.startsWith('/media/') && url.searchParams.has('small')) {
+    event.respondWith(fetch(req).catch(async () => (await keptPhoto(url)) || Response.error()));
+    return;
+  }
   if (req.mode !== 'navigate' || url.origin !== self.location.origin) return;
 
   const kept = takeAhead(req);
   event.respondWith((kept ? kept.then((page) => page || fetch(req)) : fetch(req)).then((res) => {
-    // the sign-in page: whoever was here is signed out (also from another device, or stopped), so their visits
-    // and empty forms go
-    if (res.ok && url.pathname === '/login/') event.waitUntil(Promise.all([forgetVisits(), caches.delete(FORMS_CACHE)]));
+    // the sign-in page: whoever was here is signed out (also from another device, or stopped), so their pages and
+    // empty forms go
+    if (res.ok && url.pathname === '/login/') event.waitUntil(Promise.all([forgetPages(), caches.delete(FORMS_CACHE)]));
     return res;
   }).catch(async () => {
     if ([COMPLAINT_FORM, '/evaluate/', '/'].includes(url.pathname)) {
       const hit = await keptForm(url);
       if (hit) return hit;
     }
-    return (await keptPage(url.pathname)) || offlinePage();
+    return (await keptCapaPage(url.pathname)) || (await keptPage(url.pathname)) || (await keptCapaList()) || offlinePage();
   }));
 });
 
@@ -154,6 +159,7 @@ self.addEventListener('push', (event) => {
   if (typeof msg.unread === 'number' && self.navigator && 'setAppBadge' in self.navigator) {
     jobs.push((msg.unread ? self.navigator.setAppBadge(msg.unread) : self.navigator.clearAppBadge()).catch(() => {}));
   }
+  jobs.push(capaNews().catch(() => {}));
   // an open page asks what is new now, not at the next minute (live.js)
   jobs.push(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((open) => open.forEach((page) => page.postMessage({ type: 'news' }))));
   event.waitUntil(Promise.all(jobs));

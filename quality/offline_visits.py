@@ -1,7 +1,9 @@
-"""Opening a visit's page with no connection: which visits the phone keeps, and the page that lists them there.
+"""Opening a visit's page, or a corrective action to write, with no connection: which ones the phone keeps, and the page that
+lists them there.
 
-The phone does the keeping: static/quality/sw-visits.js (the service worker) copies the pages, and offline-visits.js
-runs in the pages. How many visits and how often they are renewed: «الإعدادات العامة» (offline_visits, offline_hours).
+The phone does the keeping: static/quality/sw-visits.js and sw-capa.js (the service worker) copy the pages, and
+offline-visits.js runs in the pages. How many and how often they are renewed: «الإعدادات العامة» (offline_visits, offline_capa,
+offline_hours). What is written in a corrective action there is kept and uploaded by capa-offline.js.
 A copy is an ordinary page asked for with the header X-Offline-Copy: 1 (see `is_copy`)."""
 from django.http import JsonResponse
 from django.shortcuts import render
@@ -46,6 +48,13 @@ def visits_to_keep(user, opened=()):
     return list(chosen.values())
 
 
+def capa_info(e):
+    """What the phone says about the corrective action of visit `e`: in its list, and when it uploads what was written.
+    `stage`: when its stage started; a copy from another stage (before it was returned, say) is made again (sw-capa.js)."""
+    return {"id": e.pk, "url": reverse("capa", args=[e.pk]), "branch": e.branch.name, "date": e.date.isoformat(),
+            "what": "" if e.kind == "quality" else e.what, "stage": e.stage_at.isoformat() if e.stage_at else ""}
+
+
 @require_GET
 def offline_visits(request):
     """The list the service worker asks for (JSON). `opened`: numbers of visits opened on this phone, «5,9»."""
@@ -55,7 +64,15 @@ def offline_visits(request):
 
 
 @require_GET
+def offline_capa(request):
+    """The corrective actions this person has to write now, the most urgent first, up to the number in the settings: the
+    service worker (sw-capa.js) keeps their pages."""
+    rows = workflow.capa_todo(request.user)[:general().offline_capa]
+    return JsonResponse({"pages": [capa_info(row["e"]) for row in rows]})
+
+
+@require_GET
 def offline_page(request):
-    """«زيارات محفوظة على الموبايل»: the phone keeps this page and shows it in place of any page it can't open with no
-    connection; offline-visits.js fills in the list from what is kept on the phone."""
+    """«محفوظ على الموبايل»: the phone keeps this page and shows it in place of any page it can't open with no connection;
+    offline-visits.js fills in the lists from what is kept on the phone."""
     return render(request, "quality/offline.html")

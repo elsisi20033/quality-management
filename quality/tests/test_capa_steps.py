@@ -68,7 +68,8 @@ class CapaStepsTests(ApprovalSetup):
         a = e.actions.first()
         self.client.post(reverse("capa_photo_add", args=[e.pk, a.pk]), {"photo": _jpeg()})
         r = self.client.post(reverse("capa_photo_add", args=[e.pk, a.pk]), {"photo": _jpeg()})
-        self.assertEqual(r.status_code, 400)
+        self.assertEqual(r.status_code, 422)
+        self.assertIn("أقصى عدد 1 صور", r.json()["errors"][0])
         self.assertEqual(a.photos.count(), 1)
 
     def test_owner_and_date_for_all_items(self):

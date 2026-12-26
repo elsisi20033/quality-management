@@ -10,10 +10,13 @@ from django.utils import timezone
 from .. import causes, workflow
 from ..general import current as general
 from ..models import Evaluation
-from .capa_item import add_photos, apply_fields, drop_photos, missing_of, shared_values, state_of, touch
+from ..offline_visits import capa_info
+from .capa_item import add_photos, apply_fields, drop_photos, missing_of, need_labels, shared_values, state_of, touch
+from .capa_phone import for_the_phone
 from .decide import _visit
 
 
+@for_the_phone
 def capa(request, pk):
     """The corrective action of one visit: the branch manager writes it; the quality manager reviews it."""
     e = _visit(request, pk)
@@ -103,7 +106,7 @@ def capa(request, pk):
         "pol": pol, "today": timezone.localdate(),
         "depts": causes.choice_departments(pol) if writer else [],
         "cause_types": causes.active_types() if writer and causes.types_on(pol) else [],
-        **_writer_extras(request, rows, actions, pol, writer),
+        **_writer_extras(request, e, rows, actions, pol, writer),
     })
 
 
@@ -114,7 +117,7 @@ def _write_open(a, answers):
     return not answers or a.review == "rejected" or (any(texts) and not all(texts))
 
 
-def _writer_extras(request, rows, actions, pol, writer):
+def _writer_extras(request, e, rows, actions, pol, writer):
     """What the «بند بند» page shows the writer: the count of items per state, the shared owner and date, and
     (after «إرسال» with something missing) the list of what is left."""
     if not writer:
@@ -124,7 +127,9 @@ def _writer_extras(request, rows, actions, pol, writer):
     owner, due = shared_values(actions) if pol.capa_shared else ("", None)
     left = [r for r in rows if r["missing"]]
     to_send = sum(1 for r in rows if r["state"] in ("done", "disp") and not r["sent"])
-    return {"steps": pol.capa_steps, "to_send": to_send, "counts": counts, "total": total, "ready": counts["done"] + counts["disp"],
+    # «الفتح من غير نت»: what is written waits on the phone while there is no connection (capa-offline.js)
+    kept_on_phone = {"capa_info": capa_info(e), "needs": need_labels()} if general().offline_capa else {}
+    return {**kept_on_phone, "steps": pol.capa_steps, "to_send": to_send, "counts": counts, "total": total, "ready": counts["done"] + counts["disp"],
             "pct_done": round(100 * counts["done"] / total) if total else 0,
             "pct_part": round(100 * counts["part"] / total) if total else 0,
             "shared_owner": owner, "shared_due": due, "left": left,

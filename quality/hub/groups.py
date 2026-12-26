@@ -85,7 +85,7 @@ def _all_groups(p, sees_alerts):
             _page("ترتيب القايمة الرئيسية", "أنهي أيقونة الأول، وعددهم على الموبايل", "general_settings", general,
                   "?s=menu", "أيقونات الواجهة المنيو الشريط المزيد"),
             _page("الصور والفيديو", "العدد والحجم في التقارير والشكاوى", "general_settings", general, "?s=photos"),
-            _page("الفتح من غير نت", "الزيارات اللي بتتحفظ على الموبايل وتتجدد كل قد إيه", "general_settings", general,
+            _page("الفتح من غير نت", "الزيارات والإجراءات اللي بتتحفظ على الموبايل", "general_settings", general,
                   "?s=offline", "أوفلاين النت فاصل زيارات محفوظة"),
             _page("اختيارات فنية", "مكان الموبايل، ملفات PDF والإكسيل، صانع التقارير، حدود الجهاز",
                   "general_settings", general, "?s=geo,exports,builder,errors,server"),

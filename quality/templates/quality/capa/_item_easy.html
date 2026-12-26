@@ -3,7 +3,7 @@
    where it can be edited. It starts on the corrective action; the other answers are one tap away in the row on top.
    The field names are those of _item_form.html, so saving is the same.{% endcomment %}
 <div class="capa-miss" data-miss{% if not r.missing or r.state == "todo" %} hidden{% endif %}><b>ناقص:</b> <span data-miss-list>{{ r.missing|join:"، " }}</span></div>
-  <fieldset class="capa-answers capa-slim"{% if not depts and not r.can_dispute %} hidden{% endif %}>
+  <fieldset class="capa-answers capa-slim" data-need-answer="{{ needs.answer }}"{% if not depts and not r.can_dispute %} hidden{% endif %}>
     <legend>هترد إزاي على البند ده؟</legend>
     <label class="capa-answer"><input type="radio" name="answer_{{ a.pk }}" value="action" {% if a.mode == "action" %}checked{% endif %}><b>إجراء تصحيحي</b></label>
     {% if depts %}<label class="capa-answer"><input type="radio" name="answer_{{ a.pk }}" value="dept" {% if a.mode == "dept" %}checked{% endif %}><b>تبع إدارة تانية</b></label>{% endif %}

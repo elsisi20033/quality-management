@@ -38,7 +38,7 @@ SECTIONS = [
      ["plan_per_branch", "plan_per_day", "plan_w_recurring", "plan_w_complaint", "plan_w_grade", "plan_w_days"]),
     ("builder", "📐", "صانع التقارير", ["builder_sources"],
      ["builder_days", "builder_rows", "builder_pdf_rows", "builder_screen", "builder_chart"]),
-    ("offline", "📴", "الفتح من غير نت", ["offline_visits", "offline_hours"], ["offline_days"]),
+    ("offline", "📴", "الفتح من غير نت", ["offline_visits", "offline_capa", "offline_hours"], ["offline_days"]),
     ("exports", "📄", "تقارير PDF والإكسيل", ["export_background", "export_keep_days"],
      ["export_parallel", "export_stuck_min", "export_reports", "export_waiting"]),
     ("errors", "🐞", "أخطاء البرنامج", ["errors_keep_days"], []),

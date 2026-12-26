@@ -3,7 +3,7 @@
    field names end with the item's id (cause_12 …): the whole form sends them all, and capa.js sends one item's
    alone to save it.{% endcomment %}
 <div class="capa-miss" data-miss{% if not r.missing %} hidden{% endif %}><b>ناقص:</b> <span data-miss-list>{{ r.missing|join:"، " }}</span></div>
-  <fieldset class="capa-answers">
+  <fieldset class="capa-answers" data-need-answer="{{ needs.answer }}">
     <legend>هترد إزاي على البند ده؟</legend>
     <label class="capa-answer"><input type="radio" name="answer_{{ a.pk }}" value="action" {% if a.mode == "action" %}checked{% endif %}>
       <span aria-hidden="true">🛠</span><span><b>إجراء تصحيحي</b><small>السبب واللي عملته علشان متتكررش</small></span></label>

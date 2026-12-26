@@ -8,10 +8,11 @@
   let box, big, words, count, next, prev, draw;   // the viewer's parts, made once, on the first photo opened
   let photos = [], at = 0;                  // the page's photos, and which one is open
 
-  // the photo at its full size: where its link goes, or the picture itself (a form's photos have no link)
+  // the photo at its full size: where its link goes, or the picture itself (a form's photos have no link), which may be the
+  // small copy of it («?small=1», media.py)
   function address(img) {
     const link = img.closest('a[href]');
-    return link ? link.href : img.src;
+    return link ? link.href : img.src.replace(/\?small=1$/, '');
   }
   // a photo in a closed part of the page, or still being made small, is left out
   const isShown = (img) => img.getAttribute('src') && img.getClientRects().length > 0;
@@ -33,7 +34,10 @@
     box.setAttribute('aria-label', 'عرض الصور');
     big = document.createElement('img');
     big.addEventListener('load', () => big.classList.remove('loading'));
-    big.addEventListener('error', () => big.classList.remove('loading'));
+    big.addEventListener('error', () => {   // no connection: the small one is better than nothing
+      big.classList.remove('loading');
+      if (big.src !== photos[at].src) big.src = photos[at].src;
+    });
     words = document.createElement('span');
     count = document.createElement('bdi');
     count.className = 'num';

@@ -92,14 +92,14 @@ PAGES = {
     # the rest
     "notifications": "بيقرا التنبيهات",
     "notification_kinds": "بيظبط إشعارات الموبايل",
-    "offline_page": "بيشوف الزيارات المحفوظة على الموبايل",
+    "offline_page": "بيشوف المحفوظ على الموبايل",
     "help": "بيقرا شرح النظام",
     "privacy": "بيقرا سياسة الخصوصية",
     "api_docs": "في صفحة الـAPI",
 }
 
 ACTIONS = {
-    "offline_visits",   # the phone asking which visits to keep for opening with no connection
+    "offline_visits", "offline_capa",   # the phone asking which visits and actions to keep for opening with no connection
     "todo_bar",   # an open page asking for «مطلوب منك» again, when something new came
     "export_start", "export_status",   # asking for a PDF / Excel made in the background, and the page asking if it's ready
     "home",   # sends the person to their own start page

@@ -114,3 +114,18 @@
 .capa-do [data-typed][hidden]{display:none}
 .capa-write [data-full],.capa-write:not(:has(textarea:placeholder-shown)) [data-empty]{display:none}
 .capa-write:not(:has(textarea:placeholder-shown)) [data-full]{display:inline}
+
+/* with no connection (capa/_phone.html, capa-offline.js): what waits on the phone, and how it ended */
+.capa-net{margin:12px 0;padding:12px 14px;border-radius:12px;background:var(--mid-soft);color:var(--mid-ink);font-size:14px;line-height:1.7}
+.capa-net[hidden],.capa-net [hidden]{display:none}
+.capa-net>div{display:grid;justify-items:start}
+.capa-net b{font-size:15px}
+.capa-net .btn{margin-top:8px}
+.capa-one .capa-net-age{display:none}   /* beside an open item: only what matters while writing */
+.capa-net.done,.capa-net.sent:not(.left){background:var(--good-soft);color:var(--good-ink)}
+.capa-net.copy{background:var(--info-soft);color:var(--info)}
+.capa-queued [data-unsent]{display:none}
+.capa-row .capa-pill[data-where]{background:var(--surface-2);color:var(--ink-2)}
+.capa-row .capa-pill[hidden]{display:none}
+.thumb.waits{border:2px dashed var(--mid-strong)}
+#capaForm[inert],.capa-shared[inert]{opacity:.6}
