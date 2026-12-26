@@ -75,6 +75,9 @@ class GeneralSettings(models.Model):
     easy_changes = models.BooleanField(
         "«إيه اللي اتغيّر» في أول التقرير", default=True,
         help_text="المشاكل اللي اتحلّت، واللي لسه موجودة، والجديدة، بالمقارنة بالزيارة اللي قبلها لنفس الفرع.")
+    easy_draw = models.BooleanField(
+        "الرسم على الصورة", default=True,
+        help_text="قلم على كل صورة جديدة قبل ما تتبعت: دايرة أو سهم على مكان المشكلة، في التقرير والبلاغ والشكوى والاستلام.")
     easy_goal = models.BooleanField(
         "علامة تحقيق الهدف", default=True,
         help_text="بتظهر مرة واحدة بعد حفظ تقرير وصّل الفرع لهدفه. لو الهدف ماتحققش مفيش حاجة بتظهر.")

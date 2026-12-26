@@ -72,24 +72,34 @@
     });
 
     function newThumb() {
-      const thumb = document.createElement('label');
+      const thumb = document.createElement('span');
       thumb.className = 'thumb new busy';
       thumb.innerHTML = '<img alt=""><span class="tag">جديدة</span><span class="x">حذف</span>';
       previews.appendChild(thumb);
       return thumb;
     }
     function showPicked(thumb, small) {
+      let file = small;   // another one takes its place when something is drawn on it
       thumb.classList.remove('busy');
-      thumb.querySelector('img').src = URL.createObjectURL(small);
+      thumb.querySelector('img').src = URL.createObjectURL(file);
       thumb.querySelector('img').alt = 'صورة جديدة';
-      picked.push(small);
+      picked.push(file);
       thumb.querySelector('.x').addEventListener('click', (ev) => {
         ev.preventDefault();
-        picked = picked.filter((f) => f !== small);
+        picked = picked.filter((f) => f !== file);
         thumb.remove();
         refresh();
         E.saveDraftSoon();
       });
+      if (window.QADraw) {   // «ارسم على الصورة» (photo-draw.js, while its setting is on)
+        thumb.append(window.QADraw.button(() => file, (drawn) => {
+          picked = picked.map((f) => (f === file ? drawn : f));
+          file = drawn;
+          thumb.querySelector('img').src = URL.createObjectURL(file);
+          refresh();
+          E.saveDraftSoon();
+        }));
+      }
       refresh();
     }
     // a draft brought back from the phone: its photos are already small

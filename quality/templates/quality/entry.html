@@ -178,7 +178,7 @@
               <span>صوّر أو اختار</span>
             </label>
           </div>
-          <div class="muted" data-photo-hint>لحد {{ max_photos }} صور للبند. الصور بتتصغّر لوحدها قبل الرفع.</div>
+          <div class="muted" data-photo-hint>لحد {{ max_photos }} صور للبند. الصور بتتصغّر لوحدها قبل الرفع.{% if general.easy_draw %} دوس على القلم علشان ترسم على مكان المشكلة.{% endif %}</div>
         </div>
       </div>
       {% endwith %}

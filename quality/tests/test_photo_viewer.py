@@ -110,6 +110,24 @@ class ViewerInTheBrowserTests(StaticLiveServerTestCase):
         self.assertFalse(page.locator(".lightbox").is_visible())
         self.assertIn(reverse("detail", args=[self.report.pk]), page.url)   # the photo's link was not followed
 
+    def test_a_wide_finger_just_above_the_strip_opens_the_photo(self):
+        """A phone moves a tap to what it thinks was meant: a finger on the photo must not tick «حذف» under it."""
+        page = self.page
+        page.goto(self.live_server_url + reverse("entry")
+                  + f"?branch={self.report.branch_id}&date={self.report.date}&night=0")
+        page.evaluate("""() => {
+            document.querySelectorAll('.section.closed').forEach(s => s.classList.remove('closed'));
+            document.querySelectorAll('[data-panel=photo]').forEach(p => { p.hidden = false; }); }""")
+        thumb = page.locator(".thumb").first
+        thumb.scroll_into_view_if_needed()
+        box, strip = thumb.bounding_box(), thumb.locator(".x").bounding_box()
+        finger = {"x": box["x"] + box["width"] / 2, "y": strip["y"] - 6, "radiusX": 18, "radiusY": 18}
+        phone = page.context.new_cdp_session(page)
+        phone.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [finger]})
+        phone.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        page.locator(".lightbox").wait_for()
+        self.assertFalse(thumb.locator("input").is_checked())
+
     def test_on_a_form_a_tap_opens_and_only_the_strip_deletes(self):
         page = self.page
         page.goto(self.live_server_url + reverse("entry")
