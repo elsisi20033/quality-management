@@ -38,7 +38,7 @@ NOT_IN_API = {
     "claim_new": FORM, "complaint_new": FORM, "complaint_edit": FORM, "supplier_new": FORM, "supplier_edit": FORM, "user_new": FORM,
     "user_edit": FORM, "job_new": FORM, "job_edit": FORM, "department_new": FORM, "department_edit": FORM,
     "user_share": "sends someone their sign-in details", "invite": OWN, "password_change": OWN,
-    "menu_order": OWN,
+    "passkeys": OWN, "menu_order": OWN,
     "exports": "files the person asked for: their numbers are in the reports", "export_file": "same as exports",
     "quick_search": "a way to the other pages: what it finds is in their own endpoints",
     "settings": "only links to the settings pages", "notification_kinds": OWN,

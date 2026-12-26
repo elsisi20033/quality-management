@@ -84,6 +84,13 @@ class SecuritySettings(models.Model):
                   "لأن ساعات حد بيكتب الباسورد في خانة الاسم بالغلط.")
     alert_new_device = models.BooleanField(
         "تنبيه لما حساب يدخل من جهاز أو شبكة جديدة", default=True)
+    # signing in with a finger or a face (quality/passkeys/)
+    passkeys = models.BooleanField(
+        "الدخول بالبصمة أو الوش", default=True,
+        help_text="زرار في صفحة الدخول بيدخل ببصمة الموبايل أو وش صاحبه بدل كلمة السر. كل واحد بيضيف جهازه من «حسابي». "
+                  "لو اتقفل، الكل يدخل بكلمة السر، والأجهزة المتضافة بترجع تشتغل لما يتفتح.")
+    passkeys_max = _num("الدخول بالبصمة: أقصى عدد أجهزة للحساب الواحد", 5, 1, 20)
+    passkey_fresh_min = _num("إضافة بصمة من غير كلمة السر تاني لحد (دقيقة) بعد الدخول، و0 = يكتبها كل مرة", 15, 0, 720)
     bot_guard = models.BooleanField(
         "الحماية من الفتح الآلي", default=True,
         help_text="فتح صفحات كتير في ثواني: صاحب الحساب بيستنى شوية ويكمّل لوحده. "
@@ -135,7 +142,7 @@ class LoginEvent(models.Model):
 
     KINDS = [("ok", "دخول"), ("failed", "باسورد غلط"), ("kicked", "خرج: دخل من جهاز تاني"),
              ("blocked", "اترفض: شبكة ممنوعة"), ("bot", "اتوقف: فتح آلي"),
-             ("wait", "استنى: فتح بسرعة"),
+             ("wait", "استنى: فتح بسرعة"), ("passkey", "بصمة اترفضت"),
              ("country", "اترفض: من بره الدول المسموحة")]
 
     at = models.DateTimeField(default=timezone.now, db_index=True)

@@ -131,6 +131,9 @@ class MobileLayoutTests(StaticLiveServerTestCase):
         from .. import monthly_summary
         from ..models import MonthlySummary
         MonthlySummary.objects.create(branch=branch, month=monthly_summary.default_month(), text=name * 4)
+        # a device that signs in with a finger (quality/passkeys/)
+        from ..models import Passkey
+        Passkey.objects.create(user=user, credential="x" * 43, public_key="x", device=name[:60], last_used_at=timezone.now())
         # an item the department answers for (quality/owned/): its level on the report, its form and its board
         from ..models import DeptAction
         line = EvaluationLine.objects.create(evaluation=self.evaluation, item_name=name, max_score=3, rating=1,

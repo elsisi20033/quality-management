@@ -89,8 +89,8 @@ def _all_groups(p, sees_alerts):
                   "?s=offline", "أوفلاين النت فاصل زيارات محفوظة"),
             _page("اختيارات فنية", "مكان الموبايل، ملفات PDF والإكسيل، صانع التقارير، حدود الجهاز",
                   "general_settings", general, "?s=geo,exports,builder,errors,server"),
-            _page("الحماية", "الأجهزة والشبكات والدول المسموح الدخول منها", "security", p["syslog"]["view"],
-                  words="دولة شبكة حظر"),
+            _page("الحماية", "الدخول بالبصمة، والأجهزة والشبكات والدول المسموحة", "security", p["syslog"]["view"],
+                  words="دولة شبكة حظر بصمة وش"),
             _page("مفاتيح الـAPI و MCP", "الربط مع برامج تانية ومع كلود", "api_docs", p["api"]["view"]),
             # allowed to connect Claude but not to see the API keys: the same page, MCP part only
             _page("ربط Claude (MCP) والـAPI", "لينك الـMCP ومفاتيح API بصلاحياتك", "api_docs",

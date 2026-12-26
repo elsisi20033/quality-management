@@ -1,16 +1,18 @@
-"""Cutting off what an account left open: Claude connections, API keys, phone notifications and open sessions.
+"""Cutting off what an account left open: Claude connections, API keys, phone notifications, the devices that sign in
+with a finger or a face, and open sessions.
 Every new password (from any page, Django admin or `manage.py changepassword`) goes through here, by a signal."""
 from django.contrib.auth import get_user_model
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
 
-def cut_access(user, keep_push=()):
+def cut_access(user, keep_push=(), keep_passkeys=()):
     """Disconnect Claude, stop the API keys and forget the phones. Returns how many API keys were stopped."""
-    from ..models import ApiToken, OAuthCode, OAuthToken, PushSubscription
+    from ..models import ApiToken, OAuthCode, OAuthToken, Passkey, PushSubscription
     OAuthToken.objects.filter(user=user, revoked=False).update(revoked=True)
     OAuthCode.objects.filter(user=user, used=False).update(used=True)
     PushSubscription.objects.filter(user=user).exclude(pk__in=list(keep_push)).delete()
+    Passkey.objects.filter(user=user).exclude(pk__in=list(keep_passkeys)).delete()
     return ApiToken.objects.filter(user=user, active=True).update(active=False)
 
 
@@ -29,4 +31,5 @@ def _new_password(instance, created, raw=False, **kwargs):
     set_password(): Django empties it when it just stores the same password in a newer hash."""
     if raw or created or instance._password is None:
         return
-    instance.keys_stopped = cut_access(instance, keep_push=getattr(instance, "keep_push", ()))
+    instance.keys_stopped = cut_access(instance, keep_push=getattr(instance, "keep_push", ()),
+                                       keep_passkeys=getattr(instance, "keep_passkeys", ()))

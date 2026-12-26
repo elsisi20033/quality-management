@@ -73,6 +73,7 @@ PAGES = {
     "department_edit": "في الهيكل التنظيمي",
     "invite": "بيفعّل حسابه",
     "password_change": "بيغيّر كلمة السر",
+    "passkeys": "بيظبط الدخول بالبصمة",
     "menu_order": "بيرتب القايمة بتاعته",
     # settings
     "settings": "في الإعدادات",
@@ -123,5 +124,7 @@ ACTIONS = {
     # notifications and phone alerts
     "notification_open", "notification_action", "notifications_bulk",
     "push_key", "push_subscribe", "push_unsubscribe", "push_test",
+    # signing in with a finger or a face: the page's script calls these
+    "passkey_login_options", "passkey_login", "passkey_options", "passkey_add", "passkey_remove",
     "alert_save", "error_fixed",
 }

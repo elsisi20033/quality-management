@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from . import alerts, audit, brand, builder, causes, claims, exports, complaints, general_page, hub, insights, live, main_menu_page, monitor, monthly, monthly_summary, offline_visits, owned, push, pwa, quick_search, suppliers, accounts, analysis, api, api_more, approval, dashboard_details, department_board, digest, early, errors, readings, oauth, plans, presence, security, tracking, undo, views
+from . import alerts, audit, brand, builder, causes, claims, exports, complaints, general_page, hub, insights, live, main_menu_page, monitor, monthly, monthly_summary, offline_visits, owned, passkeys, push, pwa, quick_search, suppliers, accounts, analysis, api, api_more, approval, dashboard_details, department_board, digest, early, errors, readings, oauth, plans, presence, security, tracking, undo, views
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -157,8 +157,14 @@ urlpatterns = [
     path("login/", auth_views.LoginView.as_view(template_name="quality/login.html", redirect_authenticated_user=True,
                                                 authentication_form=security.CountryAuthenticationForm),
          name="login"),
+    path("login/passkey/ask/", passkeys.sign_in_options, name="passkey_login_options"),
+    path("login/passkey/", passkeys.sign_in, name="passkey_login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("privacy/", views.privacy, name="privacy"),
     path("menu/order/", main_menu_page.menu_order, name="menu_order"),
     path("password/", accounts.PasswordChange.as_view(), name="password_change"),
+    path("passkeys/", passkeys.my_devices, name="passkeys"),
+    path("passkeys/ask/", passkeys.add_options, name="passkey_options"),
+    path("passkeys/add/", passkeys.add_device, name="passkey_add"),
+    path("passkeys/<int:pk>/remove/", passkeys.remove_device, name="passkey_remove"),
 ]

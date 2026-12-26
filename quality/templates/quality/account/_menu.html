@@ -1,5 +1,5 @@
 {# The menu under the person's name (quality/account_menu.py). Users, jobs, trash and API are in «الإعدادات». #}
-{% include "quality/account/_icons.html" %}
+{% load quality_tags %}{% include "quality/account/_icons.html" %}
 <details class="me" id="accountMenu">
   <summary aria-label="قايمة الحساب"><span class="me-av">{{ user.first_name|default:user.username|slice:":1" }}</span><span class="me-txt"><b>{{ user.first_name|default:user.username }}</b><small>{{ role_label }}</small></span></summary>
   <div class="me-menu">
@@ -19,6 +19,7 @@
         <button type="button" class="theme-tgl" id="themeTgl" role="switch" aria-checked="false"><svg><use href="#mi-moon"/></svg><span>الوضع الليلي</span><span class="sw"></span></button>
         {% if general.menu_own %}<a href="{% url 'menu_order' %}"><svg><use href="#mi-order"/></svg><span>ترتيب القايمة</span></a>{% endif %}
         <a href="{% url 'notifications' %}#pushCard"><svg><use href="#mi-phone"/></svg><span>إشعارات الموبايل</span></a>
+        {% passkeys_offered as with_passkeys %}{% if with_passkeys %}<a href="{% url 'passkeys' %}"><svg><use href="#mi-finger"/></svg><span>الدخول بالبصمة أو الوش</span></a>{% endif %}
         <a href="{% url 'password_change' %}"><svg><use href="#mi-lock"/></svg><span>تغيير كلمة السر</span></a>
         <a href="{% url 'help' %}"><svg><use href="#mi-help"/></svg><span>شرح النظام</span></a>
       </div>
