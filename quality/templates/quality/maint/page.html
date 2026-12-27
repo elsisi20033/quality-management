@@ -1,0 +1,50 @@
+{% extends "quality/base.html" %}
+{% load quality_tags %}
+{% comment %}«توجيه وتقرير الصيانة»: the problems on maintenance by type and branch, and picking each one's type (maint/page.py).{% endcomment %}
+{% block title %}توجيه وتقرير الصيانة | إدارة الجودة{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'claims.css' %}"><link rel="stylesheet" href="{% asset 'maint.css' %}">{% endblock %}
+{% block content %}
+{% export_background as bg %}
+<div class="page-head">
+  <div><h1>توجيه وتقرير الصيانة</h1><p>كل المشاكل المفتوحة على الصيانة، من البلاغات ومن الزيارات. حدد نوع كل مشكلة، وطلّع تقرير بكل نوع.</p></div>
+  <div class="head-acts">
+    {% if perm.claim.view %}<a class="btn ghost" href="{% url 'claims' %}">البلاغات</a>{% endif %}
+    {% if perm.claim_settings.edit %}<a class="btn ghost" href="{% url 'claim_settings' %}">الإعدادات</a>{% endif %}
+  </div>
+</div>
+
+<form class="mnt-filter"><input type="hidden" name="type" value="{{ f.type }}">
+  <div class="field"><label for="m-br">الفرع</label><select class="input" id="m-br" name="branch"><option value="">كل الفروع</option>
+    {% for b in branches %}<option value="{{ b.pk }}"{% if b.pk|stringformat:"s" == f.branch %} selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="m-from">المعاينة من</label><input class="input" type="date" id="m-from" name="from" value="{{ f.start|date:'Y-m-d' }}"></div>
+  <div class="field"><label for="m-to">إلى</label><input class="input" type="date" id="m-to" name="to" value="{{ f.end|date:'Y-m-d' }}"></div>
+  <button class="btn">عرض</button></form>
+
+<div class="mnt-tiles">
+  {% for t in tiles %}<section class="card stat{% if t.on %} on{% endif %}">
+    <a class="mnt-tile" href="{{ t.url }}"{% if t.on %} aria-current="true"{% endif %}><span class="lbl">{{ t.name }}</span><span class="val num">{{ t.count }}</span></a>
+    {% if t.count and perm.export.view %}<a class="btn ghost sm" target="_blank" href="{% url 'maint_pdf' %}{{ t.pdf }}"{% if bg %} data-export="pdf" data-source="maint"{% endif %}>تقرير PDF</a>{% endif %}
+  </section>{% endfor %}
+</div>
+
+{% if table %}<section class="card"><div class="card-title">الفروع</div>
+  <table class="table stack"><thead><tr><th>الفرع</th>{% for t in types %}<th>{{ t.name }}</th>{% endfor %}<th>لسه متوجهتش</th><th>الإجمالي</th><th>أقدم مشكلة</th></tr></thead>
+    <tbody>{% for r in table %}<tr><td><b>{{ r.branch.name }}</b></td>
+      {% for name, n in r.counts %}<td class="num" data-label="{{ name }}">{{ n }}</td>{% endfor %}
+      <td class="num" data-label="لسه متوجهتش">{{ r.unsorted }}</td><td class="num" data-label="الإجمالي">{{ r.total }}</td>
+      <td class="num" data-label="أقدم مشكلة"><span class="ltr">{{ r.oldest|date:"Y-m-d" }}</span></td></tr>{% endfor %}</tbody></table>
+</section>{% endif %}
+
+<section class="card"><div class="mnt-head"><div class="card-title">المشاكل <span class="badge num">{{ count }}</span></div>
+    {% if f.type %}<a class="btn ghost sm" href="{% url 'maint' %}{{ all_url }}">كل الأنواع</a>{% endif %}
+    {% if count and perm.export.view %}<a class="btn ghost sm" target="_blank" href="{% url 'maint_pdf' %}{{ pdf }}"{% if bg %} data-export="pdf" data-source="maint"{% endif %}>PDF بالمعروض</a>{% endif %}</div>
+  {% if hidden %}<p class="muted">باقي <bdi class="num">{{ hidden }}</bdi> مشكلة مش ظاهرة هنا. اختار فرع أو نوع علشان تظهر.</p>{% endif %}
+  <form method="post" action="{% url 'maint_sort' %}">{% csrf_token %}
+    {% for k, v in f.values.items %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    {% for p in rows %}{% ifchanged p.branch.pk %}<h2 class="mnt-branch">{{ p.branch.name }}</h2>{% endifchanged %}
+    {% include "quality/maint/_problem.html" %}
+    {% empty %}<p class="muted m-0">مفيش مشاكل مفتوحة هنا.</p>{% endfor %}
+    {% if rows and perm.maint.edit %}<div class="capa-bar"><button class="btn">حفظ التوجيه</button></div>{% endif %}
+  </form>
+</section>
+{% endblock %}

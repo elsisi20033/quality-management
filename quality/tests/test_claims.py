@@ -8,7 +8,7 @@ from django.utils import timezone
 from .. import claims, owned
 from ..deleted import for_good
 from ..models import (AlertSetting, ApprovalPolicy, Claim, ClaimEvent, ClaimPolicy, ClaimSettings, ClaimStaffProblem, ClaimUrgency, CorrectiveAction,
-                      Department, DeptAction, EvaluationLine, ItemScope, Role)
+                      Department, DeptAction, EvaluationLine, ItemScope, MaintenanceType, Role)
 from .helpers import ApprovalSetup, _jpeg, setUpModule, tearDownModule  # noqa: F401
 
 
@@ -372,11 +372,12 @@ class ClaimSettingsTests(ClaimSetup):
         page = self.client.get(reverse("claim_settings"))
         form, urgencies = page.context["form"], page.context["urgencies"]
         data = {"enabled": "on", "department": self.dept.pk, "score_on": "on", "kinds": ["quality"],
-                "max_photos": 3, "max_problems": 4, "evidence_days": 10}
+                "max_photos": 3, "max_problems": 4, "evidence_days": 10,
+                "report_photos": 2, "report_most": 50, "report_note": "برجاء المعاينة"}
         self.assertEqual(set(form.fields) - set(data), {"need_photo", "working_days", "evidence_item", "ops_on", "ops_score_on",
                                                         "staff_on", "hr_department",
                                                         "quality_decides", "moved_in_level", "charge_moves",
-                                                        "ops_departments"})
+                                                        "ops_departments", "sort_remember"})
         data.update({"u-TOTAL_FORMS": urgencies.total_form_count(), "u-INITIAL_FORMS": urgencies.initial_form_count()})
         for i, u in enumerate(ClaimUrgency.objects.all()):
             data.update({f"u-{i}-id": u.pk, f"u-{i}-name": u.name, f"u-{i}-hours": 9, f"u-{i}-tone": u.tone,
@@ -386,8 +387,14 @@ class ClaimSettingsTests(ClaimSetup):
         for i, row in enumerate(ClaimStaffProblem.objects.all()):
             data.update({f"p-{i}-id": row.pk, f"p-{i}-name": row.name, f"p-{i}-order": i, f"p-{i}-active": "on"})
         data.update({"p-5-order": 0, "p-5-active": "on"})   # the empty row, as the page sends it
+        types = page.context["types"]
+        data.update({"m-TOTAL_FORMS": types.total_form_count(), "m-INITIAL_FORMS": types.initial_form_count()})
+        for i, row in enumerate(MaintenanceType.objects.all()):
+            data.update({f"m-{i}-id": row.pk, f"m-{i}-name": row.name, f"m-{i}-order": i, f"m-{i}-active": "on"})
+        data.update({"m-2-name": "تكييف", "m-2-order": 3, "m-2-active": "on"})
         data.update({"u-3-name": "ممكن يستنى", "u-3-hours": 200, "u-3-tone": "good", "u-3-active": "on"})
         self.assertRedirects(self.client.post(reverse("claim_settings"), data), reverse("claim_settings"))
+        self.assertEqual((ClaimSettings.get().report_photos, MaintenanceType.objects.filter(name="تكييف").count()), (2, 1))
         self.assertEqual((ClaimSettings.get().max_problems, ClaimSettings.get().kinds), (4, ["quality"]))
         self.assertEqual(sorted(ClaimUrgency.objects.values_list("hours", flat=True)), [9, 9, 9, 200])
 

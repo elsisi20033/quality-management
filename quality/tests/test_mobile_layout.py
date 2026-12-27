@@ -24,7 +24,7 @@ except ImportError:  # not installed (as on the CI server): the test is skipped
     sync_playwright = None
 
 # Pages that are not an ordinary screen of the app (files, the login screen …)
-NOT_SCREENS = {"login", "report_pdf", "report_xlsx", "builder_pdf", "builder_xlsx"}
+NOT_SCREENS = {"login", "report_pdf", "report_xlsx", "builder_pdf", "maint_pdf", "builder_xlsx"}
 
 # Screens that show more with choices in the address: «صانع التقارير» with a report listed, then grouped
 WITH_QUERY = [("builder", "?data=complaints&run=1&c=date&c=branch&c=type&c=details&fk=type&fo=eq&fv=x"),
@@ -121,6 +121,10 @@ class MobileLayoutTests(BrowserTests):
         Claim.objects.create(branch=branch, equipment="فرن", problem=name, opened_by=user, state="fixed")
         EvaluationLine.objects.create(evaluation=self.evaluation, item_name=name, max_score=3, rating=0, problem=True,
                                       department=dept, claim=claim, claimed_at=opened)
+        # the problems on maintenance (quality/maint/): one sorted, one not, and a type with a long name
+        from ..models import MaintenanceType
+        long_type = MaintenanceType.objects.create(name="تكييف وتبريد وثلاجات العرض والمخازن", order=9)
+        Claim.objects.create(branch=branch, equipment=name, problem=name * 3, opened_by=user, maint_type=long_type)
         # an operations claim waiting for its manager (this admin): the form that sends it to a department
         self.ops_claim = Claim.objects.create(branch=branch, kind="operations", equipment=name, problem=name * 2,
                                               opened_by=user, state="approve", suggested=dept, deadline=opened)

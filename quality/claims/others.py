@@ -17,27 +17,34 @@ def _maintenance_kinds(dept):
     return [k for k, t in report_types().items() if k == "maintenance" or t.department_id == dept.pk]
 
 
-def _row(action, url):
-    e = action.evaluation
-    return {"branch": e.branch, "date": e.date, "what": action.line.item_name, "note": action.line.note,
-            "report": e.kind_label, "url": url}
-
-
-def open_items(user, branch=None):
-    """The open items on maintenance that `user` may see (of one branch, or of all their branches), oldest first."""
+def open_actions(user, branches):
+    """[(the action, its page)]: every open item on maintenance that `user` may see in `branches` (their ids)."""
     dept = ClaimSettings.get().department
     if dept is None:
         return []
-    branches = [branch.pk] if branch else list(allowed_branches(user).values_list("pk", flat=True))
-    join = ("line", "evaluation__branch")
+    join = ("line__maint_type", "evaluation__branch")
     seen = scope_reports(user, Evaluation.objects.filter(kind__in=_maintenance_kinds(dept), status__in=OPEN_STEPS,
                                                          branch__in=branches))
-    rows = [_row(a, reverse("capa", args=[a.evaluation_id])) for a in
-            CorrectiveAction.objects.filter(evaluation__in=seen, superseded="").exclude(review="accepted")
-            .select_related(*join)]
+    found = [(a, reverse("capa", args=[a.evaluation_id])) for a in
+             CorrectiveAction.objects.filter(evaluation__in=seen, superseded="").exclude(review="accepted")
+             .select_related(*join)]
     if can(user, "dept_items.view") and (sees_all(user) or dept.pk in seen_departments(user)):
         inbox = reverse("approvals") + "?dstate=open#dept"
         sent = list(owned.open_actions().filter(dept=dept, evaluation__branch__in=branches).select_related(*join))
         sent += causes.open_items().filter(dept=dept, evaluation__branch__in=branches).select_related(*join)
-        rows += [_row(a, inbox) for a in sent]
+        found += [(a, inbox) for a in sent]
+    return found
+
+
+def _row(action, url):
+    e = action.evaluation
+    return {"branch": e.branch, "date": e.date, "what": action.line.item_name, "note": action.line.note,
+            "report": e.kind_label, "url": url,
+            "maintenance_type": action.line.maint_type.name if action.line.maint_type else None}
+
+
+def open_items(user, branch=None):
+    """The open items on maintenance that `user` may see (of one branch, or of all their branches), oldest first."""
+    branches = [branch.pk] if branch else list(allowed_branches(user).values_list("pk", flat=True))
+    rows = [_row(action, url) for action, url in open_actions(user, branches)]
     return sorted(rows, key=lambda r: r["date"])[:MOST]

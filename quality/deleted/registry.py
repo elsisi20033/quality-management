@@ -47,6 +47,7 @@ KEPT = {
     "quality.ClaimPhoto": "صورة بلاغ",
     "quality.ClaimUrgency": "درجة استعجال (البلاغات)",
     "quality.ClaimStaffProblem": "نوع مشكلة عمالة (البلاغات)",
+    "quality.MaintenanceType": "نوع صيانة",
     "quality.SavedReport": "تقرير محفوظ (صانع التقارير)",
 }
 

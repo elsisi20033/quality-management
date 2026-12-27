@@ -88,6 +88,7 @@ async def list_claims(branch: int | None = None, state: str | None = None, kind:
     spare part, fixed = waiting for the branch to confirm, closed; or late, or charge = waiting
     for the quality team's decision. One in full: get_claim. `maintenance_items_in_reports`: the reports' items that wait
     on maintenance too. Also urgency, `repair_by`, `late`, the log, and
+    `maintenance_type`: structural work or work inside the branch, once the maintenance manager chose.
     `moved_in_evaluations`: reports where the supervisor confirmed the same problem, so its score counts on the
     department and not on the branch. `counts_on`: the branch or the department the quality team put it on (null: not
     decided yet)."""

@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from . import alerts, audit, brand, builder, causes, claims, exports, complaints, general_page, hub, insights, live, main_menu_page, monitor, monthly, monthly_summary, offline_visits, owned, passkeys, push, pwa, quick_search, suppliers, accounts, analysis, api, api_more, approval, dashboard_details, department_board, digest, early, errors, readings, oauth, plans, presence, security, tracking, undo, views
+from . import alerts, audit, brand, builder, causes, claims, exports, complaints, general_page, hub, insights, live, main_menu_page, maint, monitor, monthly, monthly_summary, offline_visits, owned, passkeys, push, pwa, quick_search, suppliers, accounts, analysis, api, api_more, approval, dashboard_details, department_board, digest, early, errors, readings, oauth, plans, presence, security, tracking, undo, views
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -61,6 +61,9 @@ urlpatterns = [
     path("claims/<int:pk>/delete/", claims.claim_delete, name="claim_delete"),
     path("claims/batch/<int:pk>/", claims.claim_batch, name="claim_batch"),
     path("claims/batch/<int:pk>/act/", claims.claim_batch_act, name="claim_batch_act"),
+    path("claims/maintenance/", maint.maint, name="maint"),
+    path("claims/maintenance/sort/", maint.maint_sort, name="maint_sort"),
+    path("claims/maintenance/report.pdf", maint.maint_pdf, name="maint_pdf"),
     path("approvals/settings/claims/<slug:kind>/", claims.claim_policy, name="claim_policy"),
     path("settings/claims/", claims.claim_settings, name="claim_settings"),
     path("weekly/", digest.digests, name="digests"),

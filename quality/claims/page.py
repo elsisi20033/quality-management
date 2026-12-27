@@ -1,10 +1,11 @@
 """«البلاغات»: the list, one claim's page (its buttons are in buttons.py), deleting one, and the card on the dashboard."""
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .. import undo
-from ..models import Branch, Claim, ClaimSettings, Evaluation
+from ..models import Branch, Claim, ClaimSettings, Evaluation, MaintenanceType
 from ..permissions import allowed_branches, can, require, scope_reports
 from .buttons import actions
 from .charge import charge_departments, item_groups
@@ -54,6 +55,14 @@ def claims_list(request):
         "ready": ready_kinds()})
 
 
+def _maintenance_types(user, claim):
+    """The types to pick from on the claim's page, for whoever sorts the maintenance problems (quality/maint/)."""
+    from .. import maint   # here: maint is made from the claims
+    if not maint.may_sort(user, claim):
+        return []
+    return MaintenanceType.objects.filter(Q(active=True) | Q(pk=claim.maint_type_id))
+
+
 @require("claim.view")
 def claim_detail(request, pk):
     claim = get_object_or_404(visible(request.user), pk=pk)
@@ -70,6 +79,7 @@ def claim_detail(request, pk):
         "charge_moves": ClaimSettings.get().charge_moves and claim.state == "new",
         "charge_departments": charge_departments() if "charge" in may else [],
         "quality": chargers(claim) if waits_for_quality(claim) else [],
+        "maint_types": _maintenance_types(request.user, claim), "maint_key": f"c{claim.pk}",
         "can_delete": can(request.user, "claim.delete"),
         "max_photos": ClaimSettings.get().max_photos, "today": timezone.localdate(),
         "others": [] if not claim.is_maintenance or claim.dept_id or not may_work(request.user, claim) else open_items(request.user, claim.branch)})

@@ -8,7 +8,7 @@
   <div><h1>البلاغات</h1><p>مين يفتح بلاغ ومين يرد عليه بيتحددوا من صلاحيات <a href="{% url 'org' %}">الوظايف</a>.</p></div>
   {% if perm.claim.view %}<div class="head-acts"><a class="btn ghost" href="{% url 'claims' %}">البلاغات</a></div>{% endif %}
 </div>
-{% if form.errors or urgencies.total_error_count or problems.total_error_count %}<div class="note-box forced">⚠️ فيه حاجات محتاجة تتصلّح تحت.</div>{% endif %}
+{% if form.errors or urgencies.total_error_count or problems.total_error_count or types.total_error_count %}<div class="note-box forced">⚠️ فيه حاجات محتاجة تتصلّح تحت.</div>{% endif %}
 <form method="post" novalidate>{% csrf_token %}
   {% for s in sections %}
   <section class="card set-sec">
@@ -38,6 +38,18 @@
     <div class="card-title">أنواع مشاكل العمالة</div>
     {{ problems.management_form }}
     {% for u in problems %}<div class="clm-urg">{{ u.id }}
+      <label class="wide"><span>الاسم</span>{{ u.name }}</label>
+      <label><span>الترتيب</span>{{ u.order }}</label>
+      <label class="chip-chk">{{ u.active }} شغّال</label>
+      {% if u.instance.pk %}<label class="chip-chk">{{ u.DELETE }} امسحها</label>{% endif %}
+      {% for f in u %}{% for e in f.errors %}<div class="field-err">{{ f.label }}: {{ e }}</div>{% endfor %}{% endfor %}
+    </div>{% endfor %}
+  </section>
+  <section class="card set-sec">
+    <div class="card-title">أنواع الصيانة</div>
+    <p class="muted m-0 mb-8">مدير الصيانة بيختار منها لكل مشكلة، ولكل نوع تقرير لوحده.</p>
+    {{ types.management_form }}
+    {% for u in types %}<div class="clm-urg">{{ u.id }}
       <label class="wide"><span>الاسم</span>{{ u.name }}</label>
       <label><span>الترتيب</span>{{ u.order }}</label>
       <label class="chip-chk">{{ u.active }} شغّال</label>

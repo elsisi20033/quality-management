@@ -1,0 +1,3 @@
+{# Picking a problem's type (`key`, `picked` = the type marked, `saved` = the one in the database, `types`): maint/sort.py. #}
+<input type="hidden" name="was-{{ key }}" value="{{ saved|default_if_none:'' }}">
+<div class="chips cmp-pick mt-0" role="group" aria-label="نوع الصيانة">{% for t in types %}<label class="chip-chk"><input type="radio" name="t-{{ key }}" value="{{ t.pk }}"{% if t.pk == picked %} checked{% endif %}> <span>{{ t.name }}</span></label>{% endfor %}</div>

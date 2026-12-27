@@ -25,6 +25,7 @@
 </section>
 
 {% if "charge" in may %}{% include "quality/claims/_charge.html" %}{% endif %}
+{% if maint_types %}{% include "quality/maint/_claim.html" %}{% endif %}
 {% include "quality/claims/_steps.html" %}
 
 {% if visits %}<section class="card"><div class="card-title">زيارات المشرف أكّد فيها نفس المشكلة</div>

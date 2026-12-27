@@ -1,5 +1,6 @@
 {# A claim's badges: its kind, its urgency, its state, and when it is due (`c`). #}
 <span class="badge">{{ c.icon }} {{ c.get_kind_display }}</span>
+{% if c.maint_type %}<span class="badge">🏗 {{ c.maint_type.name }}</span>{% endif %}
 {% if c.batch_id %}<span class="badge">بلاغ مجمع</span>{% endif %}
 <span class="badge g-{{ c.tone }}">{{ c.urgency_name|default:"-" }}</span>
 <span class="badge{% if c.state == 'fixed' or c.state == 'closed' %} g-good{% elif c.state == 'rejected' or c.state == 'info' %} g-bad{% endif %}">{{ c.state_label }}</span>
