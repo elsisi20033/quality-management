@@ -30,7 +30,8 @@ def perm_map(user):
     # connecting Claude (MCP) is a tick on the user's page, not a matrix box; its page is in «الإعدادات» too
     out["mcp"] = bool(user.is_authenticated and can_mcp(user))
     out["settings"] = (out["setup"] or any(out[a]["view"] for a in SETTINGS_AREAS) or out["digest"]["edit"]
-                       or out["early"]["edit"] or out["claim_settings"]["edit"] or out["mcp"])
+                       or out["early"]["edit"] or out["claim_settings"]["edit"] or out["stockout_settings"]["edit"]
+                       or out["mcp"])
     out["people"] = out["users"]["view"] or out["jobs"]["view"]
     out["fills"] = bool(user.is_authenticated and report_choices(user))
     out["approve"] = any(v["approve"] for v in out["report"].values())
@@ -76,9 +77,11 @@ def context(request):
         "general": SimpleLazyObject(_general),
         # the app's name, color and logo (quality/brand.py)
         **brand.context(),
-        # which of these two have a link in the main menu (main_menu.py)
+        # which of these have a link in the main menu (main_menu.py)
         "complaints_link": _complaints_link(user),
         "claims_link": _claims_link(user),
+        # whoever reports what ran out; who only reads it, or sets it up, finds it in the menu under their name
+        "stockouts_link": can(user, "stockout.edit") and not can(user, "stockout_settings.edit"),
     }
     # the menu under the person's name (account_menu.py), worked out only if a page shows it
     ctx["menu_groups"] = SimpleLazyObject(lambda: account_menu.groups(ctx))

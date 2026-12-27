@@ -6,6 +6,7 @@ another list live: a function here that gives its rows' ids, and these two attri
 from django.shortcuts import render
 from django.views.decorators.http import require_GET
 
+from ..permissions import can
 from ..workflow import capa_todo
 
 MOST_LISTS = 5             # no page shows more
@@ -27,7 +28,13 @@ def _notifications(user, tab):
     return [f"n{pk}" for pk in user.notifications.values_list("pk", flat=True)[:MOST_NOTIFICATIONS]]
 
 
-LISTS = {"todo": _todo, "approvals": _approvals, "notifications": _notifications}
+def _stockouts(user, tab):
+    """«خلصان دلوقتي» on the page «المنتجات الخلصانة»."""
+    from ..stockouts.common import open_now
+    return [f"s{pk}" for pk in open_now(user).values_list("pk", flat=True)] if can(user, "stockout.view") else []
+
+
+LISTS = {"stockouts": _stockouts, "todo": _todo, "approvals": _approvals, "notifications": _notifications}
 
 
 def answer(user, shown):
