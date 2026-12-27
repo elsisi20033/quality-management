@@ -60,6 +60,11 @@ PAGES = {
     "supplier_new": "بيقيّم مورد",
     "supplier_detail": "بيشوف تقييم مورد",
     "supplier_edit": "بيعدّل تقييم مورد",
+    # legal affairs
+    "legal": "بيتصفح المحاضر",
+    "legal_new": "بيسجّل محضر",
+    "legal_detail": "بيشوف محضر",
+    "legal_edit": "بيعدّل محضر",
     # people and the organisation
     "users": "في صفحة المستخدمين",
     "user_new": "بيضيف مستخدم",
@@ -89,6 +94,7 @@ PAGES = {
     "claim_settings": "في إعدادات البلاغات",
     "claim_policy": "في خطوات اعتماد البلاغات",
     "supplier_data": "في إعدادات الموردين",
+    "legal_settings": "في إعدادات المحاضر",
     "targets": "في أهداف الفروع والأقسام",
     "security": "في إعدادات الأمان",
     "server": "بيتابع السيرفر",
@@ -121,7 +127,7 @@ ACTIONS = {
     # buttons on a complaint, a supplier report, a person or a job
     "complaint_delete", "complaint_photo_delete", "complaint_video_delete",
     "complaint_lookup",   # the complaint form asks it for the customer's earlier complaints
-    "supplier_delete", "user_delete", "user_toggle", "user_invite", "job_delete",
+    "supplier_delete", "legal_delete", "user_delete", "user_toggle", "user_invite", "job_delete",
     "claim_act", "claim_batch_act", "claim_delete",   # a claim's buttons: approving, maintenance's answer, the branch's confirmation, deleting it
     "stockout_bar",   # an open page asking for the bar of the products that ran out
     "stockout_report", "stockout_back", "stockout_delete",   # a product ran out, it is back, a mistake deleted

@@ -2,7 +2,7 @@
 from .endpoints import (
     action_followup, action_photo, actions, approval_settings, approvals, claim, claim_photo, claims, complaint,
     complaint_dashboard, complaint_lists, complaint_photo, complaints, critical_item, critical_photo, dashboard,
-    deleted_items, department_items, departments, early_warnings, errors, item_analysis, jobs, logins,
+    deleted_items, department_items, departments, early_warnings, errors, item_analysis, jobs, legal_case, legal_cases, logins,
     monthly_file, monthly_summaries, notifications, people, periodic, plan, plan_followup, readings,
     saved_report, saved_reports, server, settings, stockouts, substitutes, supplier_lists, supplier_photo, supplier_report,
     supplier_reports, syslog, targets, team, trash, weekly_file,
@@ -128,6 +128,12 @@ ROUTES = [
     ("critical-items/<int:pk>", "api_critical_item", critical_item, "The critical item rated 0 an alert is about "
      "(its page is /critical/<id>/)", []),
     ("critical-items/photos/<int:pk>", "api_critical_photo", critical_photo, "Critical item photo (JPEG)", []),
+    ("legal/cases", "api_legal_cases", legal_cases, "Legal reports against the branches («المحاضر»), newest first: case "
+     "numbers, hearing, the rulings of both degrees with their penalties; plus the penalties and endings to choose from",
+     [("branch", "integer", "branch id"), ("stage", "string", "waiting | first | second: the latest ruling there is"),
+      ("q", "string", "search the case numbers / kind / authority"), ("limit", "integer", "max 500"),
+      ("offset", "integer", "")]),
+    ("legal/cases/<int:pk>", "api_legal_case", legal_case, "One legal report in full", []),
 ]
 
 

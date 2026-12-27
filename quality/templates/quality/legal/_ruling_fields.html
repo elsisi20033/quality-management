@@ -1,0 +1,19 @@
+{% comment %}One degree on the form. r: what legal/rulings.py `fields` gives.{% endcomment %}
+<section class="card" data-degree>
+  <h2 class="card-title">{{ r.title }}</h2>
+  <div class="field"><label for="f-{{ r.degree }}-text">نص الحكم</label>
+    <textarea class="input" id="f-{{ r.degree }}-text" name="{{ r.degree }}_text" rows="3" placeholder="اكتب منطوق الحكم">{{ r.text }}</textarea></div>
+  {% if r.endings %}<div class="field" role="group" aria-label="الحكم انتهى بـ"><span class="lbl-t">الحكم انتهى بـ (لو فيه)</span>
+    <div class="chips cmp-pick">{% for name in r.endings %}<label class="chip-chk"><input type="radio" name="{{ r.degree }}_ending" value="{{ name }}" data-ending{% if r.ending == name %} checked{% endif %}> {{ name }}</label>{% endfor %}</div></div>{% endif %}
+  <p class="note-box m-0" data-free hidden><span>الحكم «<b></b>»، فمفيش عقوبات تتسجل. دوس عليها تاني لو عايز تلغيها.</span></p>
+  <div data-penalties>
+    <div class="field" role="group" aria-label="العقوبات"><span class="lbl-t">العقوبات: اختار اللي في الحكم وخانته هتفتح</span>
+      <div class="chips cmp-pick">{% for p in r.penalties %}<label class="chip-chk"><input type="checkbox" name="{{ r.degree }}_penalty" value="{{ p.key }}" data-penalty{% if p.on %} checked{% endif %}> {{ p.name }}</label>{% endfor %}</div></div>
+    <div class="lgl-amounts">{% for p in r.penalties %}
+      <div class="field" data-amount="{{ p.key }}"><label for="f-{{ r.degree }}-{{ p.key }}">{{ p.name }}{% if p.units|length == 1 %} ({{ p.units.0 }}){% endif %}</label>
+        <div{% if p.units|length > 1 %} class="lgl-amount"{% endif %}><input class="input num" id="f-{{ r.degree }}-{{ p.key }}" name="{{ r.degree }}_value_{{ p.key }}" value="{{ p.value }}" inputmode="decimal" placeholder="0" autocomplete="off">
+        {% if p.units|length > 1 %}<select class="input" name="{{ r.degree }}_unit_{{ p.key }}" aria-label="وحدة {{ p.name }}">{% for unit in p.units %}<option value="{{ unit }}"{% if p.unit == unit %} selected{% endif %}>{{ unit }}</option>{% endfor %}</select>{% endif %}</div>
+        {% if p.may_be_open %}<label class="lgl-open"><input type="checkbox" name="{{ r.degree }}_open_{{ p.key }}" value="1" data-open{% if p.open %} checked{% endif %}> مدة مفتوحة مش محددة</label>{% endif %}</div>
+    {% endfor %}</div>
+  </div>
+</section>

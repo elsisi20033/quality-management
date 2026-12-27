@@ -21,6 +21,7 @@ from .claims import claim_photo_for, data_claim, data_claims
 from .early import data_early_warnings
 from .errors_data import data_errors
 from .followup import data_action_followup, data_approvals
+from .legal import data_legal_case, data_legal_cases
 from .notices import critical_photo_for, data_critical_item, data_notifications
 from .org_data import data_jobs, data_people, data_periodic, data_plan, periodic_file_for
 from .saved import data_saved_report, data_saved_reports
@@ -337,3 +338,15 @@ def critical_item(request, pk):
 @endpoint
 def critical_photo(request, pk):
     return _file(critical_photo_for(_b(request), pk, user=_u(request)), pk)
+
+
+@endpoint
+def legal_cases(request):
+    g = request.GET
+    return _json(data_legal_cases(_b(request), g.get("branch"), g.get("stage"), g.get("q"), g.get("limit", 100),
+                                  g.get("offset", 0), user=_u(request)))
+
+
+@endpoint
+def legal_case(request, pk):
+    return _json(data_legal_case(_b(request), pk, user=_u(request)))

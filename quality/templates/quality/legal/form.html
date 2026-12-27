@@ -1,0 +1,47 @@
+{% extends "quality/base.html" %}
+{% load quality_tags %}
+{% comment %}A new محضر or editing one (legal/form_page.py). What each degree opens is in legal-form.js.{% endcomment %}
+{% block title %}{% if c %}تعديل محضر{% else %}محضر جديد{% endif %} | إدارة الجودة{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'legal.css' %}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{% if c %}تعديل محضر{% else %}محضر جديد{% endif %}</h1>{% if c %}<p>{{ c }}</p>{% endif %}</div>
+  <a class="btn ghost" href="{% if c %}{% url 'legal_detail' c.pk %}{% else %}{% url 'legal' %}{% endif %}">{% if c %}رجوع للمحضر{% else %}كل المحاضر{% endif %}</a>
+</div>
+{% if errors %}<div class="card note-box forced err-list" id="cmpErrors" role="alert">{% for e in errors %}<div>{{ e.text }}</div>{% endfor %}</div>{% endif %}
+{% if not branches %}<div class="card note-box">مفيش فروع متاحة ليك. اطلب من مدير النظام يحددلك الفروع.</div>{% endif %}
+<form method="post" id="lglForm" data-warn-unsaved novalidate>{% csrf_token %}{% if seen %}<input type="hidden" name="seen" value="{{ seen }}">{% endif %}
+  <div class="card">
+    <h2 class="card-title">بيانات المحضر</h2>
+    <div class="grid g2">
+      <div class="field"><label for="f-made">تاريخ تحرير المحضر *</label>
+        <input class="input" type="date" id="f-made" name="made_on" value="{{ d.made_on|default:'' }}" max="{{ today|date:'Y-m-d' }}">
+        {% if not c %}<div class="muted fs-13">بيتكتب لوحده بتاريخ النهارده، وتقدر تغيّره.</div>{% endif %}</div>
+    </div>
+    <div class="field" role="group" aria-label="الفرع"><span class="lbl-t">الفرع *</span>
+      <div class="chips cmp-pick">{% for b in branches %}<label class="chip-chk"><input type="radio" name="branch" value="{{ b.pk }}"{% if d.branch == b.pk|stringformat:"s" %} checked{% endif %}> {{ b.name }}</label>{% endfor %}</div></div>
+    <div class="grid g2">
+      <div class="field"><label for="f-kind">نوع القضية *</label>
+        <input class="input" id="f-kind" name="kind" maxlength="200" value="{{ d.kind|default:'' }}" placeholder="اكتب نوع القضية"></div>
+      <div class="field"><label for="f-authority">الجهة المحررة *</label>
+        <input class="input" id="f-authority" name="authority" maxlength="200" value="{{ d.authority|default:'' }}" placeholder="اكتب اسم الجهة"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2 class="card-title">القضية والجلسة</h2>
+    <div class="grid g3">
+      <div class="field"><label for="f-partial">رقم القضية: الجزئي</label>
+        <input class="input num" id="f-partial" name="partial_no" maxlength="60" value="{{ d.partial_no|default:'' }}" placeholder="رقم الجزئي" autocomplete="off"></div>
+      <div class="field"><label for="f-appeal">رقم القضية: المستأنف</label>
+        <input class="input num" id="f-appeal" name="appeal_no" maxlength="60" value="{{ d.appeal_no|default:'' }}" placeholder="رقم المستأنف" autocomplete="off"></div>
+      <div class="field"><label for="f-hearing">تاريخ الجلسة</label>
+        <input class="input" type="date" id="f-hearing" name="hearing_on" value="{{ d.hearing_on|default:'' }}"></div>
+    </div>
+  </div>
+  <div class="lgl-degrees">{% for r in degrees %}{% include "quality/legal/_ruling_fields.html" %}{% endfor %}</div>
+  <div class="sup-save"><button class="btn"{% if not branches %} disabled{% endif %}>{% if c %}حفظ التعديل{% else %}حفظ المحضر{% endif %}</button></div>
+</form>
+{% if errors %}{{ errors|json_script:"lglWrong" }}{% endif %}
+<script src="{% asset 'field-errors.js' %}"></script>
+<script src="{% asset 'legal-form.js' %}"></script>
+{% endblock %}

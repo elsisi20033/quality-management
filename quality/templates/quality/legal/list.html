@@ -1,0 +1,35 @@
+{% extends "quality/base.html" %}
+{% load quality_tags %}
+{% block title %}المحاضر | إدارة الجودة{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'legal.css' %}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>المحاضر</h1><p>كل المحاضر اللي اتحررت للفروع وجلساتها وأحكامها.</p></div>
+  <div class="sup-acts">
+    {% if perm.legal.edit %}<a class="btn" href="{% url 'legal_new' %}">محضر جديد</a>{% endif %}
+    {% if perm.legal_data.edit %}<a class="btn ghost" href="{% url 'legal_settings' %}">الإعدادات</a>{% endif %}
+  </div>
+</div>
+<form class="card lgl-filters" method="get" data-live>
+  <div class="field"><label for="f-q">بحث</label><input class="input" type="search" id="f-q" name="q" value="{{ f.q }}" placeholder="رقم القضية أو نوعها أو الجهة"></div>
+  <div class="field"><label for="f-branch">الفرع</label>
+    <select class="input" id="f-branch" name="branch"><option value="">كل الفروع</option>{% for b in branches %}<option value="{{ b.pk }}"{% if f.branch == b.pk|stringformat:"s" %} selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="f-stage">الحالة</label>
+    <select class="input" id="f-stage" name="stage"><option value="">كل الحالات</option>{% for code, label in stages %}<option value="{{ code }}"{% if f.stage == code %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="acts"><button class="btn">عرض</button></div>
+</form>
+{% if rows %}
+<div class="card">
+  <p class="muted m-0 mb-8">عدد المحاضر: <bdi class="num">{{ count }}</bdi></p>
+  {% for c in rows %}<a class="lgl-row" href="{% url 'legal_detail' c.pk %}">
+    <span class="what"><b>{{ c }}</b><span class="muted">{{ c.authority }}</span><span class="muted">{% include "quality/legal/_numbers.html" %}</span></span>
+    <span class="muted">{% if c.hearing_on %}الجلسة <bdi class="num">{{ c.hearing_on|date:"d/m/Y" }}</bdi>{% else %}الجلسة لسه متحددتش{% endif %}</span>
+    <span class="badge g-{{ c.tone }}">{{ c.get_stage_display }}{% if c.result %}: {{ c.result }}{% endif %}</span></a>
+  {% endfor %}
+  {% if hidden %}<p class="muted">فيه <bdi class="num">{{ hidden }}</bdi> محضر تاني: دوّر أو اختار فرع علشان تشوفهم.</p>{% endif %}
+</div>
+{% else %}
+<div class="card empty"><h2>{% if searched %}مفيش محاضر بالاختيارات دي{% else %}مفيش محاضر لسه{% endif %}</h2>
+  {% if perm.legal.edit and not searched %}<p class="muted">سجّل أول محضر من «محضر جديد».</p>{% endif %}</div>
+{% endif %}
+{% endblock %}
