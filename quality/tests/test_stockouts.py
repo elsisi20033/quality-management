@@ -24,9 +24,12 @@ class StockoutSetup(ApprovalSetup):
         self.kofta, self.rice = [MenuProduct.objects.create(name=n, order=i) for i, n in enumerate(("كفتة", "أرز"))]
         Role.objects.create(code="calls", name="كول سنتر", parent=Role.objects.get(code="admin"),
                             caps=["view_all", "complaint.view", "complaint.edit", "stockout.view", "stockout_bar.view"])
-        ops = Role.objects.get(code="ops")   # made by hand in ApprovalSetup, without the boxes added since
-        ops.caps = [*ops.caps, "stockout.view", "stockout.edit"]
-        ops.save()
+        # only the delivery managers report at first (migration 0130): here the branch and operations report too
+        for code, caps in (("branch_manager", ["stockout.view", "stockout.edit"]), ("ops", ["stockout.view", "stockout.edit"]),
+                           ("quality_manager", ["stockout.view", "stockout_settings.edit"])):
+            role = Role.objects.get(code=code)
+            role.caps = [*role.caps, *caps]
+            role.save()
         forget_roles()
         self.agent = self.user("agent", "calls")
 
@@ -216,15 +219,24 @@ class SettingsTests(StockoutSetup):
         self.client.force_login(self.agent)
         self.assertEqual(self.client.get(reverse("stockout_settings")).status_code, 403)
 
-    def test_the_starting_permissions(self):
-        for role, caps in (("a_branch", ["complaint.capa"]), ("a_calls", ["complaint.view", "complaint.edit"]),
-                           ("a_none", ["report.quality.view"])):
-            Role.objects.create(code=role, name=role, caps=caps)
+    def test_it_starts_with_the_delivery_managers_and_the_call_centre(self):
+        for role in Role.objects.all():
+            role.caps = [cap for cap in role.caps if not cap.startswith("stockout")]
+            role.save()
+        boss, _ = Role.objects.get_or_create(code="delivery_manager", defaults={"name": "مدير الدليفري"})
+        Role.objects.filter(parent=boss).update(parent=None)
+        area = Role.objects.create(code="area", name="مدير منطقة تجربة", parent=boss)
+        Role.objects.create(code="riders", name="مشرف تجربة", parent=boss)
+        Role.objects.get_or_create(code="cs_supervisor", defaults={"name": "مشرف خدمة عملاء"})
         import_module("quality.migrations.0130_stockout_caps").start(apps, None)
         forget_roles()
-        people = [self.user(code, code) for code in ("a_branch", "a_calls", "a_none")]
-        got = {u.username: [can(u, cap) for cap in ("stockout.edit", "stockout_bar.view")] for u in people}
-        self.assertEqual(got, {"a_branch": [True, False], "a_calls": [False, True], "a_none": [False, False]})
+        having = lambda cap: {role.code for role in Role.objects.all() if cap in role.caps}
+        self.assertEqual(having("stockout.edit"), {"delivery_manager", area.code})
+        self.assertIn("cs_supervisor", having("stockout_bar.view"))
+        self.assertLessEqual(having("stockout_bar.view"), {"cs_manager", "cs_supervisor", "cs_feedback"})
+        self.assertEqual(having("stockout_settings.edit"), set())
+        self.client.force_login(self.user("area1", area.code))
+        self.assertContains(self.client.get(reverse("help")), 'data-key="stockouts"')   # its link in the main menu
 
 
 class OpenPageTests(StockoutSetup):

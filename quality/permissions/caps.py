@@ -235,7 +235,6 @@ def _defaults():
                             "targets.view", "targets.edit",
                             "plan.view", "plan.edit", "plan.delete", "due_watch.view", "digest.view", "digest.edit",
                             "early.edit", "claim.view", "claim_charge.edit", "claim_settings.edit",
-                            "stockout.view", "stockout_settings.edit",
                             "team.view", "team_map.view", *full("supplier", "supplier_data"),
                             "complaint.view", "complaint.approve", *full("complaint_data")},
         "inspector": {"shift", *everyone, *rep("quality", "ve"), *rep("maintenance", "ve"), "pending.view", "claim.view", "claim_charge.edit",
@@ -243,9 +242,9 @@ def _defaults():
                       "complaint_safety.edit"},
         "branch_manager": {*everyone, *rep("quality", "vcx"), *rep("maintenance", "vcx"), *rep("visit", "ve"),
                            "plan.view", "complaint.view", "complaint.capa", "complaint_phone.view",
-                           "claim.view", "claim.edit", "stockout.view", "stockout.edit"},
+                           "claim.view", "claim.edit"},
         "viewer": {"view_all", *everyone, "builder.view", "builder.edit", *rep("quality", "v"), *rep("maintenance", "v"), *rep("visit", "v"),
-                   "digest.view", "complaint.view", "claim.view", "stockout.view"},
+                   "digest.view", "complaint.view", "claim.view"},
     }
 
 

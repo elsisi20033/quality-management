@@ -5,10 +5,10 @@
 {% block content %}
 <div class="page-head">
   <div><h1>المنتجات الخلصانة</h1>
-    <p>بلّغ أول ما منتج يخلص، ودوس «اتوفر» أول ما يرجع. الكول سنتر بيشوفها على طول.</p></div>
+    <p>بلّغ أول ما منتج يخلص، ودوس «اتوفر» أول ما يرجع. وبتظهر على طول في الشريط فوق كل الصفحات.</p></div>
   {% if perm.stockout_settings.edit %}<div class="head-acts"><a class="btn ghost" href="{% url 'stockout_settings' %}">الإعدادات</a></div>{% endif %}
 </div>
-{% if not s.enabled %}<div class="note-box mb-14">التبليغ مقفول من الإعدادات، والشريط مش ظاهر عند الكول سنتر.</div>{% endif %}
+{% if not s.enabled %}<div class="note-box mb-14">التبليغ مقفول من الإعدادات، والشريط مش ظاهر لحد.</div>{% endif %}
 {% if reports %}{% include "quality/stockouts/_form.html" %}{% endif %}
 
 <section class="card">

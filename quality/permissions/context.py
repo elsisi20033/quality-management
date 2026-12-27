@@ -80,9 +80,8 @@ def context(request):
         # which of these have a link in the main menu (main_menu.py)
         "complaints_link": _complaints_link(user),
         "claims_link": _claims_link(user),
-        # whoever reports what ran out. Who gets the bar opens the page from it, and who only reads finds the page in the
-        # menu under their name
-        "stockouts_link": can(user, "stockout.edit") and not can(user, "stockout_bar.view"),
+        # whoever reports what ran out; who only reads it, or sets it up, finds it in the menu under their name
+        "stockouts_link": can(user, "stockout.edit") and not can(user, "stockout_settings.edit"),
     }
     # the menu under the person's name (account_menu.py), worked out only if a page shows it
     ctx["menu_groups"] = SimpleLazyObject(lambda: account_menu.groups(ctx))

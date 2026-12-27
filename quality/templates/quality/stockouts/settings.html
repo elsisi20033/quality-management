@@ -5,7 +5,7 @@
 {% block head %}<link rel="stylesheet" href="{% asset 'settings.css' %}">{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>المنتجات الخلصانة</h1><p>المنتجات اللي الفرع يختار منها، والشريط اللي بيظهر عند الكول سنتر.</p></div>
+  <div><h1>المنتجات الخلصانة</h1><p>المنتجات اللي الفرع يختار منها، والشريط اللي بيظهر فوق كل الصفحات.</p></div>
   {% if perm.stockout.view %}<div class="head-acts"><a class="btn ghost" href="{% url 'stockouts' %}">الخلصان دلوقتي</a></div>{% endif %}
 </div>
 <section class="card" id="products">

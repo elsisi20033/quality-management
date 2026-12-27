@@ -6,7 +6,12 @@ from django.utils import timezone
 
 from ..models import MenuProduct, Role, Stockout, StockoutSettings
 from .helpers import setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
-from .test_live_browser import OpenPageTests, expect, sync_playwright
+from .test_live_browser import OpenPageTests
+
+try:
+    from playwright.sync_api import expect, sync_playwright
+except ImportError:
+    sync_playwright = None
 
 
 @unittest.skipIf(sync_playwright is None, "Playwright is not installed")

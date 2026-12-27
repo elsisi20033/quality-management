@@ -1,24 +1,16 @@
-"""Starting values of «المنتجات الخلصانة»: who reports, who gets the bar and who changes the products. Changed afterwards
+"""Starting values of «المنتجات الخلصانة»: as a trial, only the delivery manager and the delivery area manager (a «مدير …»
+job right under them) report, and the call centre sees the bar. Everybody else, the branches included, is given it later
 from the jobs' permissions."""
 from django.db import migrations
 
-# whoever has all of these … starts with those
-START = [
-    ({"complaint.capa"}, ["stockout.view", "stockout.edit"]),                                   # the branch's managers
-    ({"claim.approve", "complaint.view"}, ["stockout.view", "stockout.edit", "stockout.delete"]),   # operations
-    ({"complaint.edit"}, ["stockout.view", "stockout_bar.view"]),                               # the call centre
-    ({"view_all", "complaint.view"}, ["stockout.view"]),
-    ({"complaint_data.edit"}, ["stockout.view", "stockout_settings.edit"]),
-]
-OURS = {cap for _, caps in START for cap in caps}
+MANAGER = "delivery_manager"
+REPORTS = ["stockout.view", "stockout.edit"]
+CALL_CENTRE = ["cs_manager", "cs_supervisor", "cs_feedback"]
+SEES = ["stockout.view", "stockout_bar.view"]
 
 
-def _rows(apps):
-    """The jobs, the people with hand-picked permissions, and the departments' starting permissions."""
-    for model in ("Role", "Profile", "Department"):
-        for row in apps.get_model("quality", model).objects.all():
-            if isinstance(row.caps, list):
-                yield row
+def _with_caps(rows):
+    return [row for row in rows if isinstance(row.caps, list)]   # None: a person who has just their job's permissions
 
 
 def _save(row, caps):
@@ -28,14 +20,17 @@ def _save(row, caps):
 
 
 def start(apps, schema_editor):
-    for row in _rows(apps):
-        new = [cap for needs, caps in START if needs <= set(row.caps) for cap in caps]
-        _save(row, row.caps + [cap for cap in dict.fromkeys(new) if cap not in row.caps])
+    Role, Profile = apps.get_model("quality", "Role"), apps.get_model("quality", "Profile")
+    area = Role.objects.filter(parent__code=MANAGER, name__startswith="مدير").values_list("code", flat=True)
+    for codes, caps in (([MANAGER, *area], REPORTS), (CALL_CENTRE, SEES)):
+        for row in _with_caps([*Role.objects.filter(code__in=codes), *Profile.objects.filter(role__in=codes)]):
+            _save(row, row.caps + [cap for cap in caps if cap not in row.caps])
 
 
 def take_back(apps, schema_editor):
-    for row in _rows(apps):
-        _save(row, [cap for cap in row.caps if cap not in OURS])
+    for model in ("Role", "Profile", "Department"):
+        for row in _with_caps(apps.get_model("quality", model).objects.all()):
+            _save(row, [cap for cap in row.caps if not cap.startswith("stockout")])
 
 
 class Migration(migrations.Migration):
