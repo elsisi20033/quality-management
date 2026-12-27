@@ -1,5 +1,6 @@
 {% extends "quality/base.html" %}
 {% load quality_tags %}
+{% block head %}<link rel="stylesheet" href="{% asset 'complaint-filters.css' %}">{% endblock %}
 {% block title %}شكاوى العملاء | إدارة الجودة{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -12,8 +13,8 @@
 
 {% include "quality/_report_tabs.html" with base="" %}
 
-<details class="phone-fold" data-phone-fold open><summary>الفلتر والبحث: من <bdi>{{ start|date:"j/n" }}</bdi> لحد <bdi>{{ end|date:"j/n" }}</bdi>{% if f.branch or f.type or f.dept or f.stage or f.q %} · فيه فلتر شغال{% endif %}</summary>
-<form class="card filters sup-filters" method="get" data-live>
+<details class="phone-fold" data-phone-fold open><summary>الفلتر والبحث: من <bdi>{{ start|date:"j/n" }}</bdi> لحد <bdi>{{ end|date:"j/n" }}</bdi>{% if f.branch or f.type or f.dept or f.stage or f.q or f.chips %} · فيه فلتر شغال{% endif %}</summary>
+<form class="card filters cmp-filters" method="get" data-live>
   <div class="field"><label for="f-branch">الفرع</label><select id="f-branch" class="input" name="branch"><option value="">كل الفروع</option>
     {% for b in branches %}<option value="{{ b.pk }}" {% if f.branch == b.pk|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>
   <div class="field"><label for="f-type">نوع المشكلة</label><select id="f-type" class="input" name="type"><option value="">الكل</option>
@@ -23,14 +24,20 @@
   <div class="field"><label for="f-stage">المرحلة</label><select id="f-stage" class="input" name="stage"><option value="">الكل</option>
     <option value="open" {% if f.stage == "open" %}selected{% endif %}>كل اللي لسه مفتوح</option>
     {% for k, label, n in stages %}<option value="{{ k }}" {% if f.stage == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  {% for x in f.main %}{% include "quality/complaints/_filter_field.html" %}{% endfor %}
   <div class="field"><label for="f-from">من</label><input id="f-from" class="input" type="date" name="from" value="{{ start|date:'Y-m-d' }}"></div>
   <div class="field"><label for="f-to">إلى</label><input id="f-to" class="input" type="date" name="to" value="{{ end|date:'Y-m-d' }}"></div>
   <div class="field"><label for="f-q">بحث</label><input id="f-q" class="input" name="q" value="{{ f.q }}" placeholder="رقم موبايل، اسم، رقم شكوى"></div>
+  <details class="cmp-more"{% if f.more_on %} open{% endif %}><summary>فلاتر أكتر: السبب، تكلفة التعويض، الأشخاص، المتابعة</summary>
+    {% for title, found in f.more %}<fieldset><legend>{{ title }}</legend>
+      {% for x in found %}{% include "quality/complaints/_filter_field.html" %}{% endfor %}</fieldset>{% endfor %}
+  </details>
+  {% if f.same %}<input type="hidden" name="same" value="{{ f.same }}">{% endif %}
   {% for k, v in f.time_keep.items %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
   <div class="acts"><button class="btn">عرض</button></div>
 </form>
 </details>
-{% if f.time_words %}<div class="chips mb-12">{% for w in f.time_words %}<span class="chip">{{ w }}</span>{% endfor %}<a class="chip" href="?from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}{% if f.branch %}&branch={{ f.branch|urlencode }}{% endif %}">✕ شيل الفلتر ده</a></div>{% endif %}
+{% if f.chips %}<div class="chips mb-12" data-live>{% for x in f.chips %}<a class="chip" href="?{{ x.url }}" title="شيل الفلتر ده">✕ {{ x.text }}</a>{% endfor %}<a class="chip" href="?from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}">شيل كل الفلاتر</a></div>{% endif %}
 
 {% if total %}
 <div class="grid g4">
@@ -42,13 +49,13 @@
 <div class="grid g2">
   {% include "quality/complaints/_dept_cost.html" with link="?"|add:query %}
   <div class="card"><div class="card-title">حسب نوع المشكلة</div>
-    {% for r in by_type %}<div class="sup-reason"><span>{{ r.name }}</span><b class="num">{{ r.n }}</b><div class="bar bad"><span style="--w:{{ r.width }}%"></span></div></div>{% endfor %}</div>
+    {% for r in by_type %}<a class="sup-reason" href="?{{ query }}&type={{ r.name|urlencode }}"><span>{{ r.name }}</span><b class="num">{{ r.n }}</b><div class="bar bad"><span style="--w:{{ r.width }}%"></span></div></a>{% endfor %}</div>
   <div class="card"><div class="card-title">أكتر الأسباب</div>
-    {% for r in by_cause %}<div class="sup-reason"><span>{{ r.name }}</span><b class="num">{{ r.n }}</b><div class="bar mid"><span style="--w:{{ r.width }}%"></span></div></div>{% endfor %}</div>
+    {% for r in by_cause %}<a class="sup-reason" href="?{{ query }}&cause={{ r.name|urlencode }}"><span>{{ r.name }}</span><b class="num">{{ r.n }}</b><div class="bar mid"><span style="--w:{{ r.width }}%"></span></div></a>{% endfor %}</div>
   {% if by_root %}<div class="card"><div class="card-title">السبب الجذري</div>
-    {% for r in by_root %}<div class="sup-reason"><span>{{ r.name }}</span><b class="num">{{ r.n }}</b><div class="bar bad"><span style="--w:{{ r.width }}%"></span></div></div>{% endfor %}</div>{% endif %}
+    {% for r in by_root %}<a class="sup-reason" href="?{{ query }}&root={{ r.name|urlencode }}"><span>{{ r.name }}</span><b class="num">{{ r.n }}</b><div class="bar bad"><span style="--w:{{ r.width }}%"></span></div></a>{% endfor %}</div>{% endif %}
   <div class="card"><div class="card-title">حسب المسؤول</div>
-    {% for r in by_resp %}<div class="sup-reason"><span>{{ r.name }}</span><b class="num">{{ r.n }}</b><div class="bar mid"><span style="--w:{{ r.width }}%"></span></div></div>{% endfor %}</div>
+    {% for r in by_resp %}<a class="sup-reason" href="?{{ query }}&resp={{ r.name|urlencode }}"><span>{{ r.name }}</span><b class="num">{{ r.n }}</b><div class="bar mid"><span style="--w:{{ r.width }}%"></span></div></a>{% endfor %}</div>
   <div class="card"><div class="card-title">حسب الفرع</div>
     <table class="table"><tbody>{% for r in by_branch %}<tr><td>{{ r.branch__name }}</td><td class="num">{{ r.n }}</td></tr>{% endfor %}</tbody></table>
     {% if repeat %}<div class="card-title mt-14">عملاء اشتكوا أكتر من مرة</div>
@@ -68,7 +75,7 @@
 </div>
 {% if more %}<p class="muted">فيه {{ more }} شكوى تانية في الفترة دي: ضيّق الفترة أو استخدم الفلاتر، أو نزّلهم Excel.</p>{% endif %}
 {% else %}
-<div class="card empty"><div class="ico">💬</div><h2>مفيش شكاوى في الفترة دي</h2>
+<div class="card empty"><div class="ico">💬</div><h2>{% if f.chips %}مفيش شكاوى بالفلاتر دي{% else %}مفيش شكاوى في الفترة دي{% endif %}</h2>
   <p class="muted">{% if perm.complaint.edit %}ابدأ بـ«شكوى جديدة».{% endif %}{% if perm.complaint_data.view %} القوايم بتتظبط من <a href="{% url 'complaint_settings' %}">إعدادات الشكاوى</a>.{% endif %}</p></div>
 {% endif %}
 {% endblock %}

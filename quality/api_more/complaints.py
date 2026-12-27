@@ -187,5 +187,5 @@ def data_complaint_lists(bqs, user=None):
                                     **({"order_number_required": o.needs_order_no} if kind == "channel" else {})}
                                    for o in ComplaintOption.objects.filter(kind=kind)]}
                   for kind, label in COMPLAINT_OPTION_KINDS},
-        "time_analysis": field_rows(times, ("basis", "day_start", "band_hours", "daily_up_to")) if times else None,
+        "time_analysis": field_rows(times, ("basis", "day_start", "band_hours", "daily_up_to", "repeat_times")) if times else None,
     }

@@ -6,15 +6,13 @@
 - a branch, picked with the reason and which of the branch's managers asked;
 - for a complaint about delivery: the delivery employee who pays it himself, instead of the branch, with the reason and
   which delivery supervisor of the branch asked. It isn't counted in the compensation paid (models: company_paid)."""
-from collections import Counter
-
 from django.contrib import messages
 from django.utils import timezone
 
 from ..models import CARE_CENTRE, CHARGE_CHOICES, UNVERIFIED_LABEL, Branch, Complaint, ComplaintResponsible
 from ..permissions import DEPT_PREFIX
 from . import alerts
-from .drivers import name_key
+from .drivers import name_key, one_spelling
 from .followup import log
 from .telling import _people, charge_askers, full_name
 
@@ -50,11 +48,8 @@ def branch_names(c):
 def driver_names(c):
     """The delivery employees known in the complaint's branch, from its complaints (they have no accounts): each once,
     with the spelling used most. This complaint's own driver comes first."""
-    spellings = {}
-    for name in Complaint.objects.filter(branch=c.branch_id).exclude(driver="").order_by().values_list("driver", flat=True):
-        spellings.setdefault(name_key(name), Counter())[" ".join(name.split())] += 1
-    spellings.pop(name_key(c.driver), None)
-    others = sorted(found.most_common(1)[0][0] for found in spellings.values())
+    typed = Complaint.objects.filter(branch=c.branch_id).exclude(driver="").order_by().values_list("driver", flat=True)
+    others = one_spelling(name for name in typed if name_key(name) != name_key(c.driver))
     return ([c.driver] if c.driver else []) + others
 
 

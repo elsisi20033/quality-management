@@ -9,7 +9,7 @@ from ..models import Branch, ComplaintDeptAction, ComplaintType, Department, com
 from ..permissions import allowed_branches, can, require
 from .common import _date, scoped
 from . import phone as phones
-from .drivers import of_driver
+from . import filters
 from .hours import list_filter
 from .tabs import tabs_context
 
@@ -50,8 +50,11 @@ def _filtered(request):
     today = timezone.localdate()
     start = _date(request.GET.get("from")) or today.replace(day=1)
     end = _date(request.GET.get("to")) or today
-    f = {k: request.GET.get(k, "").strip() for k in ("branch", "type", "stage", "dept", "q", "same", "driver")}
+    f = {k: request.GET.get(k, "").strip() for k in ("branch", "type", "stage", "dept", "q", "same")}
     qs = scoped(request.user).filter(date__gte=start, date__lte=end)
+    period = filters.Period(qs, request.user)
+    f.update(filters.read(request.GET))
+    qs = filters.narrow(qs, f, period)
     if f["branch"].isdigit():
         qs = qs.filter(branch_id=f["branch"])
     if f["type"]:
@@ -62,8 +65,6 @@ def _filtered(request):
         qs = qs.filter(_stage_q(f["stage"]))
     if f["same"]:   # «customers who complained more than once»: all of this customer's complaints
         qs = phones.same_customer(qs, f["same"])
-    if f["driver"]:   # from the dashboard's «الطيارين»
-        qs = of_driver(qs, f["driver"])
     if f["q"]:
         q = Q(customer__icontains=f["q"]) | Q(details__icontains=f["q"]) | Q(order_no=f["q"])
         by_phone = phones.search_q(f["q"], phones.sees_phone(request.user))
@@ -74,9 +75,14 @@ def _filtered(request):
         qs = qs.filter(q)
     # from the dashboard's «تحليل الوقت والتاريخ»: hours, a day of the week
     q, f["time_words"], f["time_keep"] = list_filter(request.GET)
-    if f["driver"]:
-        f["time_words"].append(f"الطيار: {f['driver']}")
-        f["time_keep"]["driver"] = f["driver"]
+    f["main"], f["more"] = filters.fields(f, period)
+    f["chips"] = filters.chips(f, f["main"], f["more"], request.GET)
+    # the filters under «فلاتر أكتر» start open when one of them is on
+    f["more_on"] = any(x["chosen"] for _, found in f["more"] for x in found if not x.get("times"))
+    if f["same"]:
+        f["chips"].append({"text": "كل شكاوى عميل واحد", "url": filters.without(request.GET, "same")})
+    if f["time_words"]:
+        f["chips"].append({"text": " · ".join(f["time_words"]), "url": filters.without(request.GET, *f["time_keep"])})
     return qs.filter(q), start, end, f
 
 
@@ -141,7 +147,7 @@ def complaint_list(request):
         "by_root": _count_rows(qs.exclude(root_cause=""), "root_cause")[:8],
         "by_resp": _count_names(qs, "responsible", "extra_responsibles"), "dept_cost": _dept_cost_rows(qs),
         "repeat": phones.repeat_customers(qs, 10, show_phone), "show_phone": show_phone,
-        "query": request.GET.urlencode(),
+        "query": filters.without(request.GET),
     })
 
 
