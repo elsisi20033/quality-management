@@ -24,7 +24,7 @@ except ImportError:  # not installed (as on the CI server): the test is skipped
     sync_playwright = None
 
 # Pages that are not an ordinary screen of the app (files, the login screen …)
-NOT_SCREENS = {"login", "report_pdf", "report_xlsx", "builder_pdf", "builder_xlsx"}
+NOT_SCREENS = {"login", "report_pdf", "report_xlsx", "builder_pdf", "maint_pdf", "builder_xlsx"}
 
 # Screens that show more with choices in the address: «صانع التقارير» with a report listed, then grouped
 WITH_QUERY = [("builder", "?data=complaints&run=1&c=date&c=branch&c=type&c=details&fk=type&fo=eq&fv=x"),
