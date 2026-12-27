@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from .. import alerts, api_more
 from ..api import ApiError
+from ..deleted import for_good
 from ..models import (AlertSetting, Branch, DeletedRecord, MenuProduct, Notification, Role, Stockout, StockoutSettings)
 from ..permissions import allowed_branches, forget_roles
 from ..stockouts import duration, start_time
@@ -21,6 +22,8 @@ class StockoutSetup(ApprovalSetup):
     def setUp(self):
         super().setUp()
         self.other = Branch.objects.create(name="الشاطئ")
+        with for_good():   # the menu's starting list (migration 0139): these tests have their own products
+            MenuProduct.objects.all().delete()
         self.kofta, self.rice = [MenuProduct.objects.create(name=n, order=i) for i, n in enumerate(("كفتة", "أرز"))]
         Role.objects.create(code="calls", name="كول سنتر", parent=Role.objects.get(code="admin"),
                             caps=["view_all", "complaint.view", "complaint.edit", "stockout.view", "stockout_bar.view"])
@@ -181,6 +184,14 @@ class SettingsTests(StockoutSetup):
     def post(self, **data):
         self.client.force_login(self.qm)
         return self.client.post(reverse("stockout_settings"), data, follow=True)
+
+    def test_the_starting_list_keeps_what_is_there(self):
+        MenuProduct.objects.create(name="فول", order=99, active=False)
+        start = import_module("quality.migrations.0139_menu_products")
+        for _ in range(2):   # a second time adds nothing
+            start.start(apps, None)
+        self.assertEqual(MenuProduct.objects.count(), len(set(start.PRODUCTS)) + 2)   # and كفتة, أرز
+        self.assertEqual(MenuProduct.objects.filter(name="فول", order=99, active=False).count(), 1)
 
     def test_products_are_added_many_at_once(self):
         self.post(action="add", names="كفتة\n  فراخ   مشوية \n\nفراخ مشوية\nسلطة")
