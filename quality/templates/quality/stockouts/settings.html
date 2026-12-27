@@ -1,12 +1,12 @@
 {% extends "quality/base.html" %}
 {% load alert_tags quality_tags %}
-{% comment %}«الإعدادات › المنتجات الخلصانة» (stockouts/setup_page.py).{% endcomment %}
-{% block title %}المنتجات الخلصانة: الإعدادات{% endblock %}
+{% comment %}«الإعدادات › لاست المنتجات» (stockouts/setup_page.py).{% endcomment %}
+{% block title %}لاست المنتجات: الإعدادات{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% asset 'settings.css' %}">{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>المنتجات الخلصانة</h1><p>المنتجات اللي الفرع يختار منها، والشريط اللي بيظهر فوق كل الصفحات.</p></div>
-  {% if perm.stockout.view %}<div class="head-acts"><a class="btn ghost" href="{% url 'stockouts' %}">الخلصان دلوقتي</a></div>{% endif %}
+  <div><h1>لاست المنتجات</h1><p>المنتجات اللي الفرع يختار منها، والشريط اللي بيظهر فوق كل الصفحات.</p></div>
+  {% if perm.stockout.view %}<div class="head-acts"><a class="btn ghost" href="{% url 'stockouts' %}">افتح الصفحة</a></div>{% endif %}
 </div>
 <section class="card" id="products">
   <h2 class="card-title">المنتجات <bdi class="num muted">{{ products|length }}</bdi></h2>
@@ -22,6 +22,11 @@
       <button class="btn sm ghost danger" name="action" value="delete" formnovalidate{% if not general.easy_undo %} onclick="return confirm('تمسح المنتج ده؟')"{% endif %}>مسح</button></span>
   </form>{% endfor %}
 </section>
+{% if closing.branches %}<form method="post" class="card mt-14" id="closing">{% csrf_token %}<input type="hidden" name="action" value="closing">
+  <h2 class="card-title">ميعاد قفل كل فرع</h2>
+  <p class="muted">ده «آخر اليوم» في التبليغ: المنتج بيرجع متوفر لوحده في الميعاد ده. سيب الفرع اللي شغال 24 ساعة فاضي، ومش هيظهرله الاختيار.</p>
+  <div class="out-closing">{% for f in closing %}{% include "quality/_setting_field.html" %}{% endfor %}</div>
+  <button class="btn">حفظ المواعيد</button></form>{% endif %}
 <form method="post" novalidate>{% csrf_token %}
   <section class="card set-sec mt-14">
     <h2 class="card-title">الشريط والتبليغ</h2>

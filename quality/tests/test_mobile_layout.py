@@ -173,7 +173,7 @@ class MobileLayoutTests(BrowserTests):
         for product_name in (name, "x" * 60, "كفتة"):
             product = MenuProduct.objects.create(name=product_name)
             Stockout.objects.create(branch=branch, product=product, product_name=product_name, started_at=opened,
-                                    reported_by=user)
+                                    until=timezone.now() + timezone.timedelta(hours=2), reported_by=user)
         # bread orders (quality/bakery/): a long name, big quantities, and one changed by the branch
         self.bread_orders(user, branch)
         # a long paragraph on «ملخص الشهر» (of the month that ended: the page opens on it)

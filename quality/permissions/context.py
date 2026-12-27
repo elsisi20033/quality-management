@@ -82,8 +82,6 @@ def context(request):
         "claims_link": _claims_link(user),
         # whoever orders bread or makes it. A system admin, who has every link already, finds it in the menu under their name
         "bakery_link": role != "admin" and (can(user, "bread_order.edit") or can(user, "bread_make.view")),
-        # whoever reports what ran out; who only reads it, or sets it up, finds it in the menu under their name
-        "stockouts_link": can(user, "stockout.edit") and not can(user, "stockout_settings.edit"),
     }
     # the menu under the person's name (account_menu.py), worked out only if a page shows it
     ctx["menu_groups"] = SimpleLazyObject(lambda: account_menu.groups(ctx))

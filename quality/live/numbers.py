@@ -29,7 +29,7 @@ def _notifications(user, tab):
 
 
 def _stockouts(user, tab):
-    """«خلصان دلوقتي» on the page «المنتجات الخلصانة»."""
+    """«خلصان دلوقتي» on the page «لاست المنتجات»."""
     from ..stockouts.common import open_now
     return [f"s{pk}" for pk in open_now(user).values_list("pk", flat=True)] if can(user, "stockout.view") else []
 

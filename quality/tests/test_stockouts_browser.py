@@ -1,5 +1,6 @@
-"""The bar of «المنتجات الخلصانة» in a real browser: it comes and goes by itself on an open page, its timer runs, and it says
+"""The bar of «لاست المنتجات» in a real browser: it comes and goes by itself on an open page, its timer runs, and it says
 when the connection is lost. Skipped without Playwright."""
+import datetime
 import unittest
 
 from django.utils import timezone
@@ -42,12 +43,28 @@ class BarTests(OpenPageTests):
         Stockout.objects.filter(pk=out.pk).update(ended_at=timezone.now())
         expect(bar).to_have_count(0)
 
+    def test_until_when_follows_the_branch(self):
+        closing = self.branches[0]
+        closing.closes_at = datetime.time(2, 0)
+        closing.save()
+        self.open("stockouts")
+        day, minutes = self.page.locator(".chip-chk:has([value=day])"), self.page.locator("#outMinutes")
+        self.page.select_option("#outBranch", str(closing.pk))
+        expect(day).to_contain_text("02:00")
+        day.tap()
+        expect(minutes).to_be_hidden()
+        self.page.select_option("#outBranch", str(self.branches[1].pk))   # works 24 hours
+        expect(day).to_be_hidden()
+        expect(self.page.locator("[value=open]")).to_be_checked()
+        self.page.locator(".chip-chk:has([value=span])").tap()
+        expect(minutes).to_be_visible()
+
     def test_reporting_and_back_from_a_phone(self):
         self.open("stockouts")
         self.page.select_option("#outBranch", label="الحدائق")
         self.page.fill("[data-out-search]", "رقم 7")
-        expect(self.page.locator(".out-pick .chip-chk:visible")).to_have_count(1)
-        self.page.locator(".out-pick .chip-chk:visible").tap()
+        expect(self.page.locator("[data-out-products] .chip-chk:visible")).to_have_count(1)
+        self.page.locator("[data-out-products] .chip-chk:visible").tap()
         self.page.get_by_role("button", name="بلّغ إنه خلص").tap()
         expect(self.page.locator(".out-bar")).to_contain_text("منتج رقم 7")
         self.page.get_by_role("button", name="اتوفر").tap()

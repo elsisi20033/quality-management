@@ -1,4 +1,7 @@
-"""Shared by the parts of «المنتجات الخلصانة»: what a person sees, and writing a length of time in words."""
+"""Shared by the parts of «لاست المنتجات»: what a person sees, and writing a length of time in words."""
+from django.db.models import Q
+from django.utils import timezone
+
 from ..models import Branch, Stockout, StockoutSettings
 from ..page_memo import once
 from ..permissions import allowed_branches, can
@@ -22,7 +25,8 @@ def visible(user):
 
 def open_now(user):
     """What is out now, the longest first."""
-    return visible(user).filter(ended_at=None, branch__active=True).order_by("started_at", "pk")
+    going_on = Q(until=None) | Q(until__gt=timezone.now())   # one whose time just came goes before the clock ends it
+    return visible(user).filter(going_on, ended_at=None, branch__active=True).order_by("started_at", "pk")
 
 
 def duration(seconds):

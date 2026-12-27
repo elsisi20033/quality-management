@@ -1,4 +1,4 @@
-"""For the templates of «المنتجات الخلصانة» (quality/stockouts/) and the bar in base.html."""
+"""For the templates of «لاست المنتجات» (quality/stockouts/) and the bar in base.html."""
 from django import template
 from django.utils import timezone
 

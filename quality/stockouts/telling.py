@@ -31,11 +31,25 @@ def _send(key, branch, by, **values):
             for u in people(branch, alerts.who(key)) if u != by])
 
 
+def _hour(moment):
+    return f"\u2066{timezone.localtime(moment):%H:%M}\u2069"
+
+
+def until_words(until):
+    return f"لحد الساعة {_hour(until)}" if until else "لحد ما يتوفر"
+
+
 def tell_out(branch, outs, by):
     """One alert for everything reported together."""
-    since = f"\u2066{timezone.localtime(min(out.started_at for out in outs)):%H:%M}\u2069"
-    _send("stockouts.out", branch, by, المنتجات="، ".join(out.product_name for out in outs), الوقت=since)
+    since = _hour(min(out.started_at for out in outs))
+    _send("stockouts.out", branch, by, المنتجات="، ".join(out.product_name for out in outs), الوقت=since,
+          لحد=until_words(outs[0].until))
 
 
 def tell_back(out, by):
     _send("stockouts.back", out.branch, by, المنتج=out.product_name, المدة=duration(out.seconds()))
+
+
+def tell_ended(out):
+    """Its time came: the branch's people hear it too, to report it again if it is still out."""
+    _send("stockouts.ended", out.branch, None, المنتج=out.product_name, المدة=duration(out.seconds()))

@@ -23,7 +23,7 @@
 - claims.py: «البلاغات»: faults reported to maintenance before a visit, their photos, log and settings
 - bakery.py: «أوردرات العيش»: the breads, the times and deadlines, the fixed schedule, what each branch asked for, the settings
 - legal.py: «المحاضر» of the legal affairs: the records, their rulings and the lists of penalties and endings
-- stockouts.py: «المنتجات الخلصانة»: the products, when each ran out in a branch and was back, and the settings
+- stockouts.py: «لاست المنتجات»: the products, when each ran out in a branch and was back, and the settings
 - builder.py: reports people build themselves in «صانع التقارير», saved and shared
 - deleted.py: what was deleted (other than reports), kept so it can be restored from «المحذوفات»
 

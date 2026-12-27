@@ -1,7 +1,7 @@
-{# The big bar of «المنتجات الخلصانة», on top of every page (base.html) and asked for again by stockouts.js. The timer is filled in by the script. #}
+{# The big bar of «لاست المنتجات», on top of every page (base.html) and asked for again by stockouts.js. The timer is filled in by the script. #}
 {% if bar %}<section class="out-bar" aria-label="{{ bar.title }}"><div class="in">
   <div class="out-head"><b>{{ bar.title }}</b> <bdi class="num out-count">{{ bar.count }}</bdi>{% if perm.stockout.view %}<a href="{% url 'stockouts' %}">التفاصيل</a>{% endif %}</div>
   {% for b in bar.branches %}<div class="out-branch"><b class="out-name">{{ b.name }}</b>
-    <ul>{% for o in b.rows %}<li><b>{{ o.product_name }}</b> <span>من <bdi class="num">{{ o.started_at|date:"H:i" }}</bdi></span> <bdi class="num out-timer" data-since="{{ o.started_at|date:'U' }}"></bdi></li>{% endfor %}
+    <ul>{% for o in b.rows %}<li><b>{{ o.product_name }}</b> <span>من <bdi class="num">{{ o.started_at|date:"H:i" }}</bdi>{% if o.until %} لحد <bdi class="num">{{ o.until|date:"H:i" }}</bdi>{% endif %}</span> <bdi class="num out-timer" data-since="{{ o.started_at|date:'U' }}"></bdi></li>{% endfor %}
     {% if b.more %}<li class="out-more">و<bdi class="num">{{ b.more }}</bdi> كمان</li>{% endif %}</ul></div>{% endfor %}
 </div></section>{% endif %}

@@ -1,4 +1,4 @@
-"""«المنتجات الخلصانة» (quality/stockouts/): a branch says a product ran out, the call centre sees it on top of every page
+"""«لاست المنتجات» (quality/stockouts/): a branch says a product ran out, the call centre sees it on top of every page
 until it is back, the time between is kept, and everything about it is changed from its settings."""
 import datetime
 from importlib import import_module
@@ -218,6 +218,15 @@ class SettingsTests(StockoutSetup):
     def test_only_with_the_permission(self):
         self.client.force_login(self.agent)
         self.assertEqual(self.client.get(reverse("stockout_settings")).status_code, 403)
+
+    def test_its_own_link_in_the_main_menu_for_everyone_who_sees_it(self):
+        self.client.force_login(self.agent)   # reads only
+        page = self.client.get(reverse("help"))
+        self.assertContains(page, 'data-key="stockouts"', count=1)
+        self.assertContains(page, "لاست المنتجات")
+        self.assertContains(page, f'href="{reverse("stockouts")}"', count=1)   # and not a second time under their name
+        self.client.force_login(self.user("hr1", "hr"))
+        self.assertNotContains(self.client.get(reverse("help")), 'data-key="stockouts"')
 
     def test_it_starts_with_the_delivery_managers_and_the_call_centre(self):
         for role in Role.objects.all():
