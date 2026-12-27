@@ -1,0 +1,9 @@
+{% comment %}«المرة اللي فاتت» for one item of the form of a new report (previous/beside.py). Needs `was` (its line in the last
+   report), `beside.report` and `item`. A photo opens large as everywhere (photo-viewer.js); with no connection a photo that
+   isn't on the phone goes away instead of showing broken.{% endcomment %}
+<div class="was{% if was.problem %} was-bad{% endif %}">
+  {% if was.photos.all %}<div class="thumbs">{% for p in was.photos.all|slice:":3" %}<a href="{{ p.image.url }}"><img src="{{ p.image.url }}?small=1" alt="المرة اللي فاتت: {{ item.name }}" loading="lazy" onerror="this.parentNode.remove()"></a>{% endfor %}</div>{% endif %}
+  <div class="was-text"><b>المرة اللي فاتت</b> <span class="dot r{{ was.tone }}">{% if rt.checklist %}{% if was.problem %}✗{% else %}✓{% endif %}{% else %}{{ was.rating }}{% endif %}</span>
+    {% if was.value is not None %}<bdi class="num">{{ was.value_label }}</bdi>{% endif %} <bdi class="num muted">{{ beside.report.date|date:"j/n" }}</bdi>
+    {% if was.note %}<div>{{ was.note|linebreaksbr }}</div>{% endif %}</div>
+</div>

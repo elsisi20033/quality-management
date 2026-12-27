@@ -7,11 +7,11 @@ import unittest
 from pathlib import Path
 
 from django.contrib.auth.models import User
-from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import Client, SimpleTestCase
 from django.urls import reverse
 
 from ..models import Branch, Evaluation, EvaluationLine, Item, ItemScope, LinePhoto, SecuritySettings
+from .browser import BrowserTests
 from .helpers import _jpeg, setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
 
 try:
@@ -49,7 +49,7 @@ class OneViewerTests(SimpleTestCase):
 
 
 @unittest.skipIf(sync_playwright is None, "Playwright is not installed")
-class ViewerInTheBrowserTests(StaticLiveServerTestCase):
+class ViewerInTheBrowserTests(BrowserTests):
     def setUp(self):
         os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] = "true"   # as in test_mobile_layout.py
         SecuritySettings.objects.all().delete()
@@ -109,6 +109,24 @@ class ViewerInTheBrowserTests(StaticLiveServerTestCase):
         page.touchscreen.tap(160, 40)   # beside the photo
         self.assertFalse(page.locator(".lightbox").is_visible())
         self.assertIn(reverse("detail", args=[self.report.pk]), page.url)   # the photo's link was not followed
+
+    def test_a_wide_finger_just_above_the_strip_opens_the_photo(self):
+        """A phone moves a tap to what it thinks was meant: a finger on the photo must not tick «حذف» under it."""
+        page = self.page
+        page.goto(self.live_server_url + reverse("entry")
+                  + f"?branch={self.report.branch_id}&date={self.report.date}&night=0")
+        page.evaluate("""() => {
+            document.querySelectorAll('.section.closed').forEach(s => s.classList.remove('closed'));
+            document.querySelectorAll('[data-panel=photo]').forEach(p => { p.hidden = false; }); }""")
+        thumb = page.locator(".thumb").first
+        thumb.scroll_into_view_if_needed()
+        box, strip = thumb.bounding_box(), thumb.locator(".x").bounding_box()
+        finger = {"x": box["x"] + box["width"] / 2, "y": strip["y"] - 6, "radiusX": 18, "radiusY": 18}
+        phone = page.context.new_cdp_session(page)
+        phone.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [finger]})
+        phone.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        page.locator(".lightbox").wait_for()
+        self.assertFalse(thumb.locator("input").is_checked())
 
     def test_on_a_form_a_tap_opens_and_only_the_strip_deletes(self):
         page = self.page

@@ -18,7 +18,7 @@ async function writeKept(kept) {
 const forgetVisits = () => caches.delete(VISITS_CACHE);
 
 // one page kept again: 'kept', 'gone' (may not be opened any more) or 'later' (no connection, signed out …)
-async function keepPage(url) {
+async function keepPage(url, cacheName = VISITS_CACHE) {
   let res;
   try {
     res = await fetch(url, { credentials: 'same-origin', cache: 'no-store', headers: { 'X-Offline-Copy': '1' } });
@@ -27,7 +27,7 @@ async function keepPage(url) {
   }
   if (res.status === 404 || res.status === 403) return 'gone';
   if (!res.ok || res.redirected) return 'later';
-  await (await caches.open(VISITS_CACHE)).put(url, res);
+  await (await caches.open(cacheName)).put(url, res);
   return 'kept';
 }
 
@@ -104,14 +104,19 @@ async function visitChanged({ url }) {
   }
 }
 
-const VISIT_JOBS = { 'renew-visits': renewVisits, 'visit-opened': visitOpened, 'visit-changed': visitChanged,
-  'clear-forms': forgetVisits };   // signing out
-let visitJobs = Promise.resolve();   // one job at a time: they all write the same list
+// someone signed out: the visits, the corrective actions (sw-capa.js) and the pages asked for ahead (sw-ahead.js)
+function forgetPages() {
+  ahead.clear();
+  return Promise.all([forgetVisits(), forgetCapa()]);
+}
+const PAGE_JOBS = { 'renew-visits': renewVisits, 'visit-opened': visitOpened, 'visit-changed': visitChanged,
+  'clear-forms': forgetPages };   // signing out
+let pageJobs = Promise.resolve();   // one job at a time: they write the same lists
 self.addEventListener('message', (event) => {
   const msg = event.data || {};
-  if (!Object.hasOwn(VISIT_JOBS, msg.type)) return;
-  visitJobs = visitJobs.then(() => VISIT_JOBS[msg.type](msg)).catch(() => {});
-  event.waitUntil(visitJobs);
+  if (!Object.hasOwn(PAGE_JOBS, msg.type)) return;
+  pageJobs = pageJobs.then(() => PAGE_JOBS[msg.type](msg)).catch(() => {});
+  event.waitUntil(pageJobs);
 });
 
 // with no connection (called by sw.js): the visit's copy, else the list of what is kept; undefined when nothing is

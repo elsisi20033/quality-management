@@ -12,29 +12,33 @@
   {% if can_settings %}<a class="btn ghost" href="{% url 'approval_settings' %}">إعدادات الاعتماد</a>{% endif %}
 </div>
 
-{% if tabs %}<nav class="chips clm-tabs" aria-label="نوع اللي مستني">{% for code, label, n in tabs %}<a class="chip{% if code == show %} on{% endif %}" href="?show={{ code }}"{% if code == show %} aria-current="page"{% endif %}>{{ label }} · <bdi class="num">{{ n }}</bdi></a>{% endfor %}</nav>{% endif %}
+{% if tabs %}<nav class="chips clm-tabs" aria-label="نوع اللي مستني" data-fresh-copy="tabs">{% for code, label, n in tabs %}<a class="chip{% if code == show %} on{% endif %}" href="?show={{ code }}"{% if code == show %} aria-current="page"{% endif %}>{{ label }} · <bdi class="num">{{ n }}</bdi></a>{% endfor %}</nav>{% endif %}
 {% if claims.kind %}{% include "quality/approval/_claims_kind.html" %}{% else %}
 {% if dept and not report %}{% include "quality/approval/_dept_numbers.html" %}{% endif %}
 
 <div class="card mt-14">
   <div class="card-title appr-mine-head">
-    <span>مطلوب منك <span class="badge num">{% if report %}{{ mine|length }}{% elif show == "visits" %}{{ counts.visits }}{% elif show == "dept" %}{{ counts.dept }}{% else %}{{ counts.all }}{% endif %}</span></span>
+    <span>مطلوب منك <span class="badge num" data-fresh-copy="count">{% if report %}{{ mine|length }}{% elif show == "visits" %}{{ counts.visits }}{% elif show == "dept" %}{{ counts.dept }}{% else %}{{ counts.all }}{% endif %}</span></span>
   </div>
+  <div data-fresh="approvals:{{ show }}">
   {% if show != "dept" %}{% for e in mine %}{% include "quality/_approval_row.html" with quick=True %}{% endfor %}{% endif %}
   {% if show == "all" or show == "dept" %}{% for r in dept.mine %}{% include "quality/approval/_dept_item.html" with open=forloop.first %}{% endfor %}{% endif %}
   {% if show == "all" %}{% for w in claims.mine %}{% include "quality/approval/_claim_wait.html" %}{% endfor %}{% endif %}
-  {% if report and not mine or show == "visits" and not mine or show == "dept" and not dept.mine or show == "all" and not counts.all %}<p class="muted">مفيش حاجة مستنياك دلوقتي ✓</p>{% endif %}
+  </div>
+  <div data-fresh-copy="empty">{% if report and not mine or show == "visits" and not mine or show == "dept" and not dept.mine or show == "all" and not counts.all %}<p class="muted">مفيش حاجة مستنياك دلوقتي ✓</p>{% endif %}</div>
 </div>
 
 {% if dept.only_dept %}{% include "quality/approval/_dept_own.html" %}{% endif %}
 
+<div data-fresh-copy="groups">
 {% for code, label, list in groups %}{% if list %}
-<details class="card mt-14"{% if forloop.first %} open{% endif %}>
+<details class="card mt-14" data-key="{{ code }}"{% if forloop.first %} open{% endif %}>
   <summary class="card-title"><span class="badge st-{{ code }}">{{ label }}</span> <span class="badge num">{{ list|length }}</span></summary>
   {% for e in list %}{% include "quality/_approval_row.html" %}{% endfor %}
 </details>
 {% endif %}{% endfor %}
 {% if not open_count and not dept.only_dept and not only_claims %}<div class="card empty mt-14"><h2>مفيش زيارات مفتوحة</h2><p class="muted">كل الزيارات اتقفلت.</p></div>{% endif %}
+</div>
 
 {% if dept and not report %}{% include "quality/approval/_dept_list.html" %}{% endif %}
 
@@ -88,5 +92,5 @@
   {% endif %}
 </div>{% endif %}
 {% endif %}
-{% if mine and general.easy_approve %}<script src="{% asset 'quick-approve.js' %}"></script>{% endif %}
+{% if general.easy_approve %}<script src="{% asset 'quick-approve.js' %}"></script>{% endif %}
 {% endblock %}

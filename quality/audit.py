@@ -77,6 +77,7 @@ def _models():
         User: ("users", "مستخدم", {"fields": ("username", "first_name", "last_name", "email", "is_active",
                                               "is_superuser", "is_staff", "password")}),
         m.Profile: ("users", "مستخدم", {}),
+        m.Passkey: ("users", "جهاز بيدخل بالبصمة", {"fields": ("user", "device")}),
         m.Role: ("jobs", "وظيفة", {}),
         m.Department: ("jobs", "إدارة", {}),
         m.Branch: ("branches", "فرع", {}),

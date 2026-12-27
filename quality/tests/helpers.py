@@ -65,6 +65,15 @@ def make_user(name, role, password="Old-pass-123", **profile):
     return user
 
 
+def set_general(**values):
+    """Changes «الإعدادات العامة». A test that uses it forgets them after it: `self.addCleanup(general.forget)`."""
+    from ..models import GeneralSettings
+    s = GeneralSettings.get()
+    for name, value in values.items():
+        setattr(s, name, value)
+    s.save()
+
+
 def legacy(old, role="", has_team=False):
     """The permissions a job / user with the old permission list `old` gets in the matrix (as migration 0029)."""
     import importlib

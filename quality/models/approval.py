@@ -120,6 +120,9 @@ class CorrectiveAction(models.Model):
         ordering = ["line_id"]
 
     FIELDS = ("cause", "immediate", "preventive", "owner", "due")
+    # what `missing` calls the others when they are empty (the FIELDS go by their own names)
+    LACKS = {"cause_type": "نوع السبب", "photo": "صورة بعد التصحيح", "dept": "الإدارة المسؤولة",
+             "dept_reason": "أسباب إنها تخص الإدارة"}
 
     @property
     def mode(self):
@@ -164,14 +167,14 @@ class CorrectiveAction(models.Model):
         if self.settled or self.dispute == "open":
             return []
         if self.mode == "dept":
-            return ([] if self.picked_dept_id else ["الإدارة المسؤولة"]) + (
-                [] if self.dept_reason else ["أسباب إنها تخص الإدارة"])
+            return ([] if self.picked_dept_id else [self.LACKS["dept"]]) + (
+                [] if self.dept_reason else [self.LACKS["dept_reason"]])
         fields = [f for f in self.FIELDS if not (f == "preventive" and (to_dept or self.dept_id))]
         out = [self._meta.get_field(f).verbose_name for f in fields if not getattr(self, f)]
         if need_type and not self.cause_type_id:
-            out.insert(0, "نوع السبب")
+            out.insert(0, self.LACKS["cause_type"])
         if need_photo and not self.fix_photos:
-            out.append("صورة بعد التصحيح")
+            out.append(self.LACKS["photo"])
         return out
 
     def superseded_text(self):
@@ -193,6 +196,8 @@ class ActionPhoto(models.Model):
     width = models.PositiveIntegerField(null=True, editable=False)
     height = models.PositiveIntegerField(null=True, editable=False)
     size_bytes = models.PositiveIntegerField(default=0)
+    # the phone's own name for it: a photo sent again, because the answer didn't arrive, is known by it (capa_photo_add)
+    uid = models.CharField(max_length=32, blank=True, default="", editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

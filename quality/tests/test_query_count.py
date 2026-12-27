@@ -13,7 +13,7 @@ from django.utils import timezone
 
 from .. import clock
 from ..models import (ApprovalPolicy, Branch, CauseType, Claim, Complaint, CorrectiveAction, Department, DeptAction,
-                      Evaluation, EvaluationLine, Notification, PlannedVisit, Profile)
+                      Evaluation, EvaluationLine, Notification, Passkey, PlannedVisit, Profile)
 from ..page_memo import once
 from ..presence_labels import PAGES
 from .helpers import make_item, setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
@@ -65,6 +65,7 @@ class Growth:
                                      action="اعتذار", reply="تقبل", created_by=user)
             PlannedVisit.objects.create(branch=branch, assignee=user, date=today, planned_by=self.boss)
             Notification.objects.create(user=self.boss, text="تنبيه", url="/")
+            Passkey.objects.create(user=self.boss, credential=f"key-{self.made}", public_key="x", device="iPhone · Safari")
 
     def pages(self):
         """Every page that opens without a number, or with the first report's (a complaint, claim … with it)."""

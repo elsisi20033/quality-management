@@ -10,12 +10,12 @@ import os
 import unittest
 
 from django.contrib.auth.models import User
-from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import Client
 from django.urls import NoReverseMatch, reverse
 
 from ..models import Branch, Evaluation, GeneralSettings, Item, ItemScope, SecuritySettings
 from ..presence_labels import PAGES
+from .browser import BrowserTests
 from .helpers import setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
 
 try:
@@ -54,7 +54,7 @@ FIND_WIDE = """() => {
 
 
 @unittest.skipIf(sync_playwright is None, "Playwright is not installed")
-class MobileLayoutTests(StaticLiveServerTestCase):
+class MobileLayoutTests(BrowserTests):
     maxDiff = None  # show every page that is too wide, not only the first
 
     def setUp(self):
@@ -131,6 +131,9 @@ class MobileLayoutTests(StaticLiveServerTestCase):
         from .. import monthly_summary
         from ..models import MonthlySummary
         MonthlySummary.objects.create(branch=branch, month=monthly_summary.default_month(), text=name * 4)
+        # a device that signs in with a finger (quality/passkeys/)
+        from ..models import Passkey
+        Passkey.objects.create(user=user, credential="x" * 43, public_key="x", device=name[:60], last_used_at=timezone.now())
         # an item the department answers for (quality/owned/): its level on the report, its form and its board
         from ..models import DeptAction
         line = EvaluationLine.objects.create(evaluation=self.evaluation, item_name=name, max_score=3, rating=1,

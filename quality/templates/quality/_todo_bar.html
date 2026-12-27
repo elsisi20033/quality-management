@@ -1,0 +1,12 @@
+{# «مطلوب منك: إجراء تصحيحي», at the top of every page (base.html). It is asked for alone when something new came (live/numbers.py). #}
+{% if capa_todo %}
+<section class="todo-bar" aria-label="مطلوب منك"><div class="in">
+  <b>📋 مطلوب منك: إجراء تصحيحي</b>
+  {% for t in capa_todo|slice:":4" %}<a class="todo-item{% if t.late %} late{% elif t.soon %} soon{% endif %}" href="{% url 'capa' t.e.pk %}" data-fresh-id="t{{ t.e.pk|stringformat:'d' }}" data-ahead>
+    <span data-fresh-mark>{{ t.e.branch }} <span class="num muted">{{ t.e.date|date:"Y-m-d" }}</span>{% if t.e.status == "capa_returned" %} · <span class="muted">اترفض ومحتاج تعديل</span>{% endif %}</span>
+    <span class="num">{% if t.todo %}{{ t.todo }} من {{ t.total }} بند{% else %}جاهز للإرسال{% endif %}</span>
+    {% if t.left %}<span class="badge {% if t.late %}g-bad{% elif t.soon %}g-mid{% else %}g-good{% endif %}">{{ t.left }}</span>{% endif %}
+  </a>{% endfor %}
+  {% if capa_todo|length > 4 %}<span class="muted">و{{ capa_todo|length|add:"-4" }} كمان في «الاعتماد»</span>{% for t in capa_todo|slice:"4:" %}<i hidden data-fresh-id="t{{ t.e.pk|stringformat:'d' }}"></i>{% endfor %}{% endif %}
+</div></section>
+{% endif %}

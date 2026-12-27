@@ -1,0 +1,31 @@
+{% comment %}What is on the phone and not uploaded yet: with no connection the action can still be written, and it waits here.
+   capa-offline.js shows one of these parts at a time, and none when everything is as usual.{% endcomment %}
+<div class="capa-net" id="capaNet" role="status" hidden>
+  <div data-net="off" hidden>
+    <b>مفيش نت دلوقتي</b>
+    <span>كمّل عادي: الكلام والصور بيتحفظوا على الموبايل، وبيترفعوا لوحدهم أول ما النت يرجع.</span>
+    {% if offline_copy %}<span class="capa-net-age">الصفحة دي نسخة محفوظة <span data-copy-time></span>.</span>{% endif %}
+  </div>
+  <div data-net="queued" hidden>
+    <b>الإجراء هيتبعت لوحده أول ما النت يرجع</b>
+    <span>كل حاجة محفوظة على الموبايل. الميعاد بيتحسب وقت ما يوصل.</span>
+    <button type="button" class="btn ghost" data-net-cancel>إلغاء الإرسال</button>
+  </div>
+  <div data-net="up" hidden>
+    <b>اللي كتبته بيترفع دلوقتي</b>
+    <span>سيب الصفحة مفتوحة لحد ما يخلص.</span>
+  </div>
+  <div data-net="done" hidden>
+    <b>كل اللي كتبته اترفع</b>
+    {% if offline_copy %}<button type="button" class="btn ghost" data-net-reload>حدّث الصفحة</button>{% endif %}
+  </div>
+  {% if offline_copy %}<div data-net="copy" hidden>
+    <b>دي نسخة محفوظة على الموبايل</b>
+    <span>من <span data-copy-time></span>.</span>
+    <button type="button" class="btn ghost" data-net-reload>حدّث الصفحة</button>
+  </div>{% endif %}
+  <div data-net="sent" hidden>
+    <b data-net-text></b>
+    <a class="btn" data-net-link href="{% url 'detail' e.pk %}"></a>
+  </div>
+</div>

@@ -1,13 +1,14 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from . import alerts, audit, brand, builder, causes, claims, exports, complaints, general_page, hub, insights, main_menu_page, monitor, monthly, monthly_summary, offline_visits, owned, push, pwa, quick_search, suppliers, accounts, analysis, api, api_more, approval, dashboard_details, department_board, digest, early, errors, readings, oauth, plans, presence, security, tracking, undo, views
+from . import alerts, audit, brand, builder, causes, claims, exports, complaints, general_page, hub, insights, live, main_menu_page, monitor, monthly, monthly_summary, offline_visits, owned, passkeys, push, pwa, quick_search, suppliers, accounts, analysis, api, api_more, approval, dashboard_details, department_board, digest, early, errors, readings, oauth, plans, presence, security, tracking, undo, views
 
 urlpatterns = [
     path("", views.home, name="home"),
     path("sw.js", pwa.service_worker, name="service_worker"),
     path("offline/", offline_visits.offline_page, name="offline_page"),
     path("offline/visits/", offline_visits.offline_visits, name="offline_visits"),
+    path("offline/capa/", offline_visits.offline_capa, name="offline_capa"),
     path("manifest.webmanifest", brand.manifest, name="manifest"),
     path("brand/logo.png", brand.logo, name="brand_logo"),
     path("brand/<str:name>.png", brand.icon, name="brand_icon"),
@@ -77,6 +78,7 @@ urlpatterns = [
     path("push/unsubscribe/", push.unsubscribe, name="push_unsubscribe"),
     path("push/test/", push.test, name="push_test"),
     path("presence/", presence.heartbeat, name="presence"),
+    path("live/todo/", live.todo_bar, name="todo_bar"),
     path("shift/start/", tracking.shift_start, name="shift_start"),
     path("shift/end/", tracking.shift_end, name="shift_end"),
     path("shift/ping/", tracking.ping, name="shift_ping"),
@@ -155,8 +157,14 @@ urlpatterns = [
     path("login/", auth_views.LoginView.as_view(template_name="quality/login.html", redirect_authenticated_user=True,
                                                 authentication_form=security.CountryAuthenticationForm),
          name="login"),
+    path("login/passkey/ask/", passkeys.sign_in_options, name="passkey_login_options"),
+    path("login/passkey/", passkeys.sign_in, name="passkey_login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("privacy/", views.privacy, name="privacy"),
     path("menu/order/", main_menu_page.menu_order, name="menu_order"),
     path("password/", accounts.PasswordChange.as_view(), name="password_change"),
+    path("passkeys/", passkeys.my_devices, name="passkeys"),
+    path("passkeys/ask/", passkeys.add_options, name="passkey_options"),
+    path("passkeys/add/", passkeys.add_device, name="passkey_add"),
+    path("passkeys/<int:pk>/remove/", passkeys.remove_device, name="passkey_remove"),
 ]

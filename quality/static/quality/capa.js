@@ -1,8 +1,9 @@
 /* The corrective action page (capa.html). Two parts:
-   1. What every visitor of the page uses: the reviewer's boxes, the ready answers.
+   1. What every visitor of the page uses: the reviewer's boxes (the ready answers under a box are in tips.js).
    2. «بند بند» (the form has data-steps, a setting in «إعدادات الاعتماد»): a list of the items with what each still
       needs; a tap opens one item alone. Leaving an item saves it, a photo is uploaded as soon as it is picked, and
-      «المسؤول والموعد لكل البنود» fills every item. The whole form still works without this script. */
+      «المسؤول والموعد لكل البنود» fills every item. The whole form still works without this script.
+   What can't be sent, with no connection, is handed to capa-offline.js: it keeps it on the phone. */
 
 /* ---------- 1. the page's boxes ---------- */
 (function(){
@@ -12,14 +13,6 @@
   document.querySelectorAll('[data-dreview]').forEach(box=>box.querySelectorAll('input[type=radio]').forEach(r=>r.addEventListener('change',()=>{
     const t=box.querySelector('textarea'), no=box.querySelector('input[value="0"]').checked; t.hidden=!no; if(no) t.focus();
   })));
-  // ready answers: a tap fills the box (or adds a line to what's already written), then it can be edited
-  document.querySelectorAll('.tips').forEach(box=>box.addEventListener('click',ev=>{
-    const b=ev.target.closest('.tip'); if(!b) return;
-    const t=document.getElementById(box.dataset.for), v=b.textContent.trim();
-    if(t.value.includes(v)) return;
-    t.value=t.value.trim() ? t.value.trim()+'\n'+v : v;
-    t.dispatchEvent(new Event('input',{bubbles:true})); t.focus();
-  }));
   const acc=document.getElementById('acceptCapa');
   if(acc) acc.addEventListener('click',e=>{
     if(document.querySelector('[data-bad]:checked') && !confirm('فيه بنود معلّمة مرفوضة. تقبل الإجراء كله برضه؟')) e.preventDefault();
@@ -32,11 +25,18 @@
   const csrf = form && form.querySelector('[name=csrfmiddlewaretoken]').value;
   const left = document.getElementById('capaLeft');
   const STATUS = { done: 'تمام', disp: 'معترض · مستني الرد', todo: 'لسه', closed: 'اتقفل' };
+  // capa-offline.js, once it is loaded; undefined while its setting is off: then what fails is only said to have failed
+  const phone = () => window.QACapaPhone;
+  const SECONDS = 15;   // a connection slower than this counts as none: the phone keeps it
 
-  function post(url, body) {
+  // the server's answer, or a refusal: {errors: […]} when the server said why
+  function post(url, body, seconds) {
     body.append('csrfmiddlewaretoken', csrf);
-    return fetch(url, { method: 'POST', body, credentials: 'same-origin' })
-      .then((r) => r.json().then((data) => (r.ok ? data : Promise.reject(data))));
+    const stop = new AbortController();
+    const timer = phone() && seconds && setTimeout(() => stop.abort(), seconds * 1000);
+    return fetch(url, { method: 'POST', body, credentials: 'same-origin', signal: stop.signal })
+      .then((r) => r.json().then((data) => (r.ok ? data : Promise.reject(data))))
+      .finally(() => clearTimeout(timer));
   }
 
   function savedNote(text) {
@@ -87,6 +87,7 @@
     // nothing typed or ticked since the last save: nothing to send (a save marks the item as changed)
     if (!card || !card.dataset.save || !card.dataset.dirty) return Promise.resolve();
     delete card.dataset.dirty;
+    if (phone() && phone().needed(card)) return phone().keep(card);
     const body = new FormData();
     card.querySelectorAll('input, textarea, select').forEach((f) => {
       if (!f.name || f.type === 'file') return;
@@ -94,39 +95,57 @@
       body.append(f.name, f.value);
     });
     savedNote('بيتحفظ…');
-    return post(card.dataset.save, body).then((item) => {
+    return post(card.dataset.save, body, SECONDS).then((item) => {
       showState(item);
       card.querySelectorAll('input[name^="del_"]:checked').forEach((c) => c.closest('.thumb').remove());
       savedNote('اتحفظ ✓');
-    }).catch(() => { card.dataset.dirty = '1'; savedNote('مااتحفظش، دوس «حفظ» تحت'); });
+      if (phone()) phone().saved(card, [...body]);
+    }).catch(() => {
+      if (phone()) return phone().keep(card, { failed: true });
+      card.dataset.dirty = '1';
+      savedNote('مااتحفظش، دوس «حفظ» تحت');
+      return undefined;
+    });
   }
 
-  // a photo goes up as soon as it is picked; if it can't, it stays in the form and goes with «حفظ»
+  // a photo goes up as soon as it is picked; if it can't, it stays in the form and goes with «حفظ». Resolves to what went
+  // wrong, or ''
   function uploadPhotos(card, sent) {
     const files = [...sent.files];
-    if (!files.length || !card.dataset.photo) return;
+    if (!files.length || !card.dataset.photo) return Promise.resolve('');
     savedNote('الصورة بترفع…');
     const keep = [];
+    let problem = '';
     let chain = Promise.resolve();
     files.forEach((f) => {
-      chain = chain.then(() => shrinkPhoto(f)).then((small) => {
-        const body = new FormData();
-        body.append('photo', small, small.name);
-        if (sent.name.startsWith('dphoto_')) body.append('kind', 'dispute');   // a photo with the objection
-        return post(card.dataset.photo, body).then((data) => {
-          addSavedThumb(sent, data.photo);
-          showState(data);
-        }).catch((err) => { keep.push(f); savedNote((err && err.error) || 'الصورة مارفعتش، هتترفع مع «حفظ»'); });
+      chain = chain.then(() => shrinkPhoto(f)).then((small) => sendPhoto(card, sent, small)).catch((err) => {
+        keep.push(f);
+        problem = err && err.errors ? err.errors.join(' ') : 'الصورة مارفعتش، هتترفع مع «حفظ»';
       });
     });
-    chain.then(() => {
+    return chain.then(() => {
       const dt = new DataTransfer();
       keep.forEach((f) => dt.items.add(f));
       sent.files = dt.files;
       sent.dataset.uploading = '1';   // the «change» below only refreshes the picker's previews
       sent.dispatchEvent(new Event('change', { bubbles: true }));
       delete sent.dataset.uploading;
-      if (!keep.length) savedNote('الصورة اترفعت ✓');
+      if (problem) savedNote(problem);
+      return problem;
+    });
+  }
+
+  function sendPhoto(card, sent, file) {
+    const parts = [['photo', file]];
+    if (sent.name.startsWith('dphoto_')) parts.push(['kind', 'dispute']);   // a photo with the objection
+    // on the phone first, and up from there: a photo takes a while, and the page may be closed before it has gone up
+    if (phone()) return phone().keepPhoto(card, parts);
+    const body = new FormData();
+    parts.forEach(([name, value]) => body.append(name, value));
+    return post(card.dataset.photo, body).then((data) => {
+      addSavedThumb(sent, data.photo);
+      showState(data);
+      savedNote('الصورة اترفعت ✓');
     });
   }
 
@@ -136,7 +155,7 @@
     thumb.className = 'thumb';
     thumb.innerHTML = '<img alt=""><input type="checkbox" value=""><span class="x">شيل</span>';
     const saved = thumb.querySelector('img');
-    saved.src = photo.url;
+    saved.src = photo.url + '?small=1';
     saved.alt = 'صورة جديدة';
     const box = thumb.querySelector('input');
     box.name = 'del_' + sent.name;
@@ -180,12 +199,13 @@
       savedNote('بيتحفظ…');
       const open = document.querySelector('.capa-item.open');
       (open ? saveItem(open) : Promise.resolve())
-        .then(() => post(shared.dataset.shared, body))
+        .then(() => post(shared.dataset.shared, body, SECONDS))
         .then(() => location.replace(location.pathname))
-        .catch(() => savedNote('مااتحفظش، جرّب تاني'));
+        .catch(() => { if (phone()) phone().share(owner, due); else savedNote('مااتحفظش، جرّب تاني'); });
     });
   }
 
+  window.QACapa = { saveItem, uploadPhotos, showState, savedNote, addSavedThumb };   // for capa-offline.js
   if (!form || !form.hasAttribute('data-steps')) return;
   const page = document.querySelector('main') || document.body;
   const cards = [...form.querySelectorAll('.capa-item')];
@@ -222,8 +242,9 @@
   }
   // «البند اللي بعده»: saves this one and opens the next that still needs something (or the list)
   form.querySelectorAll('[data-next]').forEach((b) => b.addEventListener('click', () => {
-    const card = b.closest('.capa-item');
-    saveItem(card).then(() => {
+    const card = b.closest('.capa-item'), saving = saveItem(card);
+    // the phone keeps what can't be saved, so there is nothing to wait for
+    (phone() ? Promise.resolve() : saving).then(() => {
       const after = cards.slice(cards.indexOf(card) + 1).concat(cards.slice(0, cards.indexOf(card)));
       const next = after.find((c) => c.dataset.save && !['done', 'disp'].includes(c.dataset.state));
       if (next) openItem(next.dataset.item, 'replace'); else backToList();

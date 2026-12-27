@@ -97,6 +97,14 @@ def motion_on():
 
 
 @register.simple_tag(takes_context=True)
+def passkeys_offered(context):
+    """Whether signing in with a finger or a face is there, on the address this page was opened from."""
+    from ..passkeys import offered
+    request = context.get("request")
+    return request is not None and offered(request)
+
+
+@register.simple_tag(takes_context=True)
 def undo_offer(context):
     """The «تراجع» waiting to be shown to this person (quality/undo.py), or None."""
     from ..undo import offer

@@ -1,6 +1,6 @@
 {% comment %}«أعترض على التقييم»: why, the rating proposed and photos (inside capa/_item_form.html).{% endcomment %}
 <div class="field"><label for="dispute_reason_{{ a.pk }}">سبب الاعتراض</label>
-  <textarea class="input" id="dispute_reason_{{ a.pk }}" name="dispute_reason_{{ a.pk }}" rows="3" placeholder="مثلاً: الثلاجة كانت في الصيانة وقت الزيارة وده موجود في دفتر الصيانة">{{ a.dispute_reason }}</textarea></div>
+  <textarea class="input" id="dispute_reason_{{ a.pk }}" name="dispute_reason_{{ a.pk }}" data-need="{{ needs.dispute_reason }}" rows="3" placeholder="مثلاً: الثلاجة كانت في الصيانة وقت الزيارة وده موجود في دفتر الصيانة">{{ a.dispute_reason }}</textarea></div>
 {% if r.choices %}<div class="field"><label for="dispute_rating_{{ a.pk }}">التقييم الصح في رأيك</label>
   <select class="input" id="dispute_rating_{{ a.pk }}" name="dispute_rating_{{ a.pk }}">
     <option value="">مدير الجودة يحدد</option>
@@ -8,7 +8,7 @@
   </select></div>{% endif %}
 <div class="field"><span class="lbl-t">صورة تثبت كلامك <span class="muted">(اختياري)</span></span>
   <div class="thumbs" role="group" aria-label="صورة تثبت كلامك (اختياري)">
-    {% for p in a.dispute_photos %}<label class="thumb"><img src="{{ p.image.url }}" alt="صورة الاعتراض: {{ r.line.item_name }}" loading="lazy"><input type="checkbox" name="del_dphoto_{{ a.pk }}" value="{{ p.pk }}"><span class="x">شيل</span></label>{% endfor %}
-    {% with pk_s=a.pk|stringformat:"d" %}{% with key="dphoto_"|add:pk_s %}{% include "quality/_photo_picker.html" with name=key max=max_photos have=a.dispute_photos|length %}{% endwith %}{% endwith %}
+    {% for p in a.dispute_photos %}<label class="thumb"><img src="{{ p.image.url }}?small=1" alt="صورة الاعتراض: {{ r.line.item_name }}" loading="lazy"><input type="checkbox" name="del_dphoto_{{ a.pk }}" value="{{ p.pk }}"><span class="x">شيل</span></label>{% endfor %}
+    {% with pk_s=a.pk|stringformat:"d" %}{% with key="dphoto_"|add:pk_s %}{% include "quality/_photo_picker.html" with name=key max=max_photos have=a.dispute_photos|length no_draw=1 %}{% endwith %}{% endwith %}
   </div></div>
 <p class="muted">لو الاعتراض اترفض البند هيرجعلك تكتب إجراء أو تحدد الإدارة المسؤولة. الاعتراض مرة واحدة لكل بند.</p>

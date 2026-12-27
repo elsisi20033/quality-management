@@ -11,12 +11,12 @@
   <div class="prob">
     <span class="dot r{{ l.tone }}">{{ l.rating }}</span>
     <div>
-      <div class="name">{% if l.critical %}<span class="badge g-bad crit">حرج</span> {% endif %}{{ l.item_name }}{% if l.value is not None %} <span class="reading-chip{% if l.problem %} out{% endif %} num">🌡 {{ l.value_label }} <small>(المسموح {{ l.range_label }})</small></span>{% endif %}</div>
+      <div class="name" data-name="{{ l.item_name }}">{% if l.critical %}<span class="badge g-bad crit">حرج</span> {% endif %}{{ l.item_name }}{% if l.value is not None %} <span class="reading-chip{% if l.problem %} out{% endif %} num">🌡 {{ l.value_label }} <small>(المسموح {{ l.range_label }})</small></span>{% endif %}</div>
       <div class="muted">{% if l.section %}{{ l.section }}{% endif %}
         {% if r.recurring %} · <span class="badge g-bad">🔁 متكررة من الزيارة اللي فاتت</span>{% endif %}
         {% if a.review == "accepted" %} · <span class="badge g-good">مقبول</span>{% elif a.review == "rejected" %} · <span class="badge g-bad">مرفوض</span>{% endif %}</div>
       {% if l.note %}<div class="note mt-6">{{ l.note|linebreaksbr }}</div>{% endif %}
-      {% if l.photos.all %}<div class="thumbs">{% for p in l.photos.all %}<a href="{{ p.image.url }}"><img src="{{ p.image.url }}" alt="صورة الخطأ: {{ l.item_name }}" loading="lazy"></a>{% endfor %}</div>{% endif %}
+      {% if l.photos.all and not r.easy %}<div class="thumbs">{% for p in l.photos.all %}<a href="{{ p.image.url }}"><img src="{{ p.image.url }}?small=1" alt="صورة الخطأ: {{ l.item_name }}" loading="lazy"></a>{% endfor %}</div>{% endif %}
     </div>
   </div>
   {% if a.dispute == "accepted" %}<div class="capa-disp ok">⚖ الاعتراض اتقبل: التقييم اتغيّر من <b>{{ r.old_label|default:a.dispute_old }}</b> لـ <b>{{ l.label|default:l.rating }}</b>{% if a.dispute_reason %}<div class="muted">سبب الاعتراض: {{ a.dispute_reason }}</div>{% endif %}{% include "quality/capa/_dispute_photos.html" %}</div>
@@ -29,6 +29,6 @@
     <ul class="mt-4">{% for p in r.failed %}<li><bdi class="num">{{ p.evaluation.date|date:"Y-m-d" }}</bdi>: {{ p.preventive }}</li>{% endfor %}</ul></div>
   {% elif r.prev %}<div class="capa-prev">المرة اللي فاتت (<span class="num">{{ r.prev.evaluation.date|date:"Y-m-d" }}</span>) الإجراء الوقائي كان: <b>{{ r.prev.preventive }}</b>{% if writer and r.recurring %} · <span class="c-bad">اكتب إجراء مختلف</span>{% endif %}</div>{% endif %}
 
-  {% if writer and not a.settled and not r.locked %}{% include "quality/capa/_item_form.html" %}{% else %}{% include "quality/capa/_item_read.html" %}{% endif %}
+  {% if writer and not a.settled and not r.locked %}{% if r.easy %}{% include "quality/capa/_item_easy.html" %}{% else %}{% include "quality/capa/_item_form.html" %}{% endif %}{% else %}{% include "quality/capa/_item_read.html" %}{% endif %}
 </div>
 {% endwith %}

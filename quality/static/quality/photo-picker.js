@@ -29,6 +29,10 @@
         x.className = 'x';
         x.textContent = 'شيل';
         t.append(img, x);
+        // «ارسم على الصورة» (photo-draw.js, while its setting is on)
+        if (window.QADraw && !box.hasAttribute('data-no-draw')) {
+          t.append(window.QADraw.button(() => f, (drawn) => { picked[i] = drawn; send(); }));
+        }
         x.addEventListener('click', () => { picked.splice(i, 1); send(); });
         return t;
       }));

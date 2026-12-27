@@ -6,11 +6,11 @@ import os
 import unittest
 
 from django.contrib.auth.models import User
-from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import Client
 from django.urls import reverse
 
 from ..models import Branch
+from .browser import BrowserTests
 from .helpers import make_item, setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
 
 try:
@@ -34,7 +34,7 @@ COVERED = """() => [...document.querySelectorAll('#navRest a')].filter(a => {
 
 
 @unittest.skipIf(sync_playwright is None, "Playwright is not installed")
-class EntryPhoneTests(StaticLiveServerTestCase):
+class EntryPhoneTests(BrowserTests):
     def setUp(self):
         os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] = "true"   # as in test_mobile_layout.py
         client = Client()

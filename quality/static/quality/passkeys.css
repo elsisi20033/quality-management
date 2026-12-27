@@ -1,0 +1,19 @@
+/* «الدخول بالبصمة أو الوش»: the button on the sign-in page and the page of a person's devices (quality/passkeys/). */
+.fin-go{width:100%;min-height:56px;font-size:16px}
+.fin-go svg,.fin-add svg{width:26px;height:26px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fin-login .form-err{margin:12px 0 0}
+/* «أو بكلمة السر», between two lines */
+.fin-or{display:flex;align-items:center;gap:10px;margin:16px 0;color:var(--muted);font-size:14px}
+.fin-or::before,.fin-or::after{content:"";flex:1;height:1px;background:var(--line)}
+.fin-hint{margin:18px 0 0;text-align:center;color:var(--ink-2);font-size:14px;line-height:1.7}
+
+.fin-add,.fin-list{max-width:560px}
+.fin-add p{margin:0}
+.fin-add .btn{min-height:48px;margin-top:14px}
+.fin-list{margin-top:14px}
+.fin-list h2{font-size:18px}
+.fin-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.fin-row > div{flex:1;min-width:0;overflow-wrap:anywhere}
+.fin-row small{display:block;margin-top:4px;color:var(--ink-2);font-size:13px}
+.fin-row small bdi{white-space:nowrap}
+.fin-list > p{margin:12px 0 0}

@@ -1,0 +1,5 @@
+{% comment %}The owner and date of one item: closed when they are written once for every item.{% endcomment %}
+    {% if pol.capa_shared %}<details class="capa-own"{% if not a.owner or not a.due %} open{% endif %}>
+      <summary>المسؤول والموعد: <b data-own="owner">{{ a.owner|default:"-" }}</b> · <bdi class="num" data-own="due">{{ a.due|date:"Y-m-d"|default:"-" }}</bdi> <span class="muted">تغيير للبند ده</span></summary>
+      <div class="capa-own-fields">{% include "quality/capa/_item_owner.html" %}</div>
+    </details>{% else %}{% include "quality/capa/_item_owner.html" %}{% endif %}

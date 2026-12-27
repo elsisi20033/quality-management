@@ -5,10 +5,10 @@ import os
 import unittest
 
 from django.contrib.auth.models import User
-from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import Client
 from django.urls import reverse
 
+from .browser import BrowserTests
 from .helpers import setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
 
 try:
@@ -27,7 +27,7 @@ MAKE_OLD = """() => new Promise((done) => { const r = indexedDB.open('quality-of
 
 
 @unittest.skipIf(sync_playwright is None, "Playwright is not installed")
-class PhoneDataTests(StaticLiveServerTestCase):
+class PhoneDataTests(BrowserTests):
 
     def session_of(self, name):
         client = Client()

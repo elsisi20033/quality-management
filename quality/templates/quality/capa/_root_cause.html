@@ -1,0 +1,3 @@
+{% comment %}«السبب الجذري»: asked for when the problem came back after its actions (workflow/repeats.py).{% endcomment %}
+    {% if r.failed and not r.to_dept or a.root_cause %}<div class="field"><label for="root_cause_{{ a.pk }}">السبب الجذري <span class="muted">أصل المشكلة اللي بيخليها ترجع كل مرة</span></label>
+      <textarea class="input" id="root_cause_{{ a.pk }}" name="root_cause_{{ a.pk }}"{% if r.failed and not r.to_dept %} data-need="{{ needs.root_cause }}"{% endif %} rows="2" placeholder="مثلاً: مفيش موظف مسؤول عن التنظيف في الوردية المسائية">{{ a.root_cause }}</textarea></div>{% endif %}

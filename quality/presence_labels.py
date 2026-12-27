@@ -73,6 +73,7 @@ PAGES = {
     "department_edit": "في الهيكل التنظيمي",
     "invite": "بيفعّل حسابه",
     "password_change": "بيغيّر كلمة السر",
+    "passkeys": "بيظبط الدخول بالبصمة",
     "menu_order": "بيرتب القايمة بتاعته",
     # settings
     "settings": "في الإعدادات",
@@ -92,14 +93,15 @@ PAGES = {
     # the rest
     "notifications": "بيقرا التنبيهات",
     "notification_kinds": "بيظبط إشعارات الموبايل",
-    "offline_page": "بيشوف الزيارات المحفوظة على الموبايل",
+    "offline_page": "بيشوف المحفوظ على الموبايل",
     "help": "بيقرا شرح النظام",
     "privacy": "بيقرا سياسة الخصوصية",
     "api_docs": "في صفحة الـAPI",
 }
 
 ACTIONS = {
-    "offline_visits",   # the phone asking which visits to keep for opening with no connection
+    "offline_visits", "offline_capa",   # the phone asking which visits and actions to keep for opening with no connection
+    "todo_bar",   # an open page asking for «مطلوب منك» again, when something new came
     "export_start", "export_status",   # asking for a PDF / Excel made in the background, and the page asking if it's ready
     "home",   # sends the person to their own start page
     "builder_save", "builder_delete",   # «صانع التقارير»: saving / deleting a saved report
@@ -122,5 +124,7 @@ ACTIONS = {
     # notifications and phone alerts
     "notification_open", "notification_action", "notifications_bulk",
     "push_key", "push_subscribe", "push_unsubscribe", "push_test",
+    # signing in with a finger or a face: the page's script calls these
+    "passkey_login_options", "passkey_login", "passkey_options", "passkey_add", "passkey_remove",
     "alert_save", "error_fixed",
 }

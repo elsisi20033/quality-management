@@ -6,6 +6,7 @@
 - notifications.py: notifications, push subscriptions, reminders already sent and the alerts' settings
 - departments.py: the company's departments (الجودة، التشغيل، الدليفري، الكول سنتر...)
 - accounts.py: jobs, people's profiles, API keys and the Claude (OAuth) connection
+- passkeys.py: the devices people sign in from with a finger or a face
 - tracking.py: shifts and the phone's location during a shift
 - approval.py: corrective actions, the cause types and the approval settings
 - owned.py: the corrective action of an item another department answers for (e.g. delivery)
@@ -42,6 +43,7 @@ from .notifications import (
 )
 from .departments import Department
 from .accounts import ApiToken, Role, _roles_changed, Profile, OAuthClient, OAuthCode, OAuthToken
+from .passkeys import Passkey
 from .tracking import Shift, LocationPing
 from .approval import (
     CauseType, CorrectiveAction, ActionPhoto, _delete_action_photo_file, ApprovalPolicy, Delegation,

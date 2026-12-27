@@ -5,13 +5,14 @@
 (function () {
   const PHOTOS = '.thumbs img';
   const SWIPE = 45;   // how far a finger moves sideways (px) to count as a swipe
-  let box, big, words, count, next, prev;   // the viewer's parts, made once, on the first photo opened
+  let box, big, words, count, next, prev, draw;   // the viewer's parts, made once, on the first photo opened
   let photos = [], at = 0;                  // the page's photos, and which one is open
 
-  // the photo at its full size: where its link goes, or the picture itself (a form's photos have no link)
+  // the photo at its full size: where its link goes, or the picture itself (a form's photos have no link), which may be the
+  // small copy of it («?small=1», media.py)
   function address(img) {
     const link = img.closest('a[href]');
-    return link ? link.href : img.src;
+    return link ? link.href : img.src.replace(/\?small=1$/, '');
   }
   // a photo in a closed part of the page, or still being made small, is left out
   const isShown = (img) => img.getAttribute('src') && img.getClientRects().length > 0;
@@ -33,7 +34,10 @@
     box.setAttribute('aria-label', 'عرض الصور');
     big = document.createElement('img');
     big.addEventListener('load', () => big.classList.remove('loading'));
-    big.addEventListener('error', () => big.classList.remove('loading'));
+    big.addEventListener('error', () => {   // no connection: the small one is better than nothing
+      big.classList.remove('loading');
+      if (big.src !== photos[at].src) big.src = photos[at].src;
+    });
     words = document.createElement('span');
     count = document.createElement('bdi');
     count.className = 'num';
@@ -44,11 +48,15 @@
     // the page reads from right to left, so the next photo is on the left
     next = button('lb-next', 'الصورة اللي بعدها', '‹', () => move(1));
     prev = button('lb-prev', 'الصورة اللي قبلها', '›', () => move(-1));
-    box.append(button('lb-close', 'اقفل الصورة', '×', () => box.close()), big, prev, next, foot);
+    // a photo that isn't sent yet can be drawn on: the same as the pencil on its preview (photo-draw.js)
+    draw = button('lb-draw', 'ارسم على الصورة', 'ارسم على الصورة', () => { const go = pencil(); box.close(); go.click(); });
+    box.append(button('lb-close', 'اقفل الصورة', '×', () => box.close()), big, prev, next, draw, foot);
     box.addEventListener('click', () => box.close());
     listenToSwipes();
     document.body.appendChild(box);
   }
+
+  const pencil = () => photos[at].parentElement.querySelector('.draw-btn');
 
   function show() {
     const img = photos[at], url = address(img);
@@ -58,6 +66,7 @@
     count.hidden = next.hidden = prev.hidden = photos.length < 2;
     next.disabled = at === photos.length - 1;
     prev.disabled = at === 0;
+    draw.hidden = !pencil();
   }
 
   function move(step) {

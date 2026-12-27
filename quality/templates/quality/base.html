@@ -17,7 +17,7 @@
 {% block head %}{% endblock %}
 {% include "quality/_motion.html" %}
 </head>
-<body{% if user.is_authenticated %} data-user="{{ user.pk }}" data-keep-visits="{% if perm.reports %}{{ general.offline_visits|stringformat:"d" }}{% else %}0{% endif %}" data-keep-hours="{{ general.offline_hours|stringformat:"d" }}" data-keep-days="{{ general.offline_days|stringformat:"d" }}"{% if offline_copy %} data-copy="1"{% endif %}{% if offline_forms %} data-forms="{{ offline_forms }}" data-reports="{{ offline_reports }}" data-pages-min="{{ offline_pages_min|stringformat:"d" }}"{% endif %}{% if perm.complaint.edit %} data-complaint-form="1"{% endif %}{% if shift %} data-shift="1" data-ping="{{ ping_seconds }}"{% endif %}{% endif %}>
+<body{% if user.is_authenticated %} data-user="{{ user.pk }}" data-keep-visits="{% if perm.reports %}{{ general.offline_visits|stringformat:"d" }}{% else %}0{% endif %}" data-keep-hours="{{ general.offline_hours|stringformat:"d" }}" data-keep-days="{{ general.offline_days|stringformat:"d" }}" data-keep-capa="{% if perm.reports %}{{ general.offline_capa|stringformat:"d" }}{% else %}0{% endif %}"{% if offline_copy %} data-copy="1"{% endif %}{% if page_ahead %} data-ahead="1"{% endif %}{% if offline_forms %} data-forms="{{ offline_forms }}" data-reports="{{ offline_reports }}" data-pages-min="{{ offline_pages_min|stringformat:"d" }}"{% endif %}{% if perm.complaint.edit %} data-complaint-form="1"{% endif %}{% if shift %} data-shift="1" data-ping="{{ ping_seconds }}"{% endif %}{% endif %}>
 {% settings_back as back %}{% with u=request.resolver_match.url_name %}
 <header class="topbar"><div class="in">
   <a class="logo" href="/">{% if brand_logo %}<i class="has-img"><img src="{{ brand_logo }}" alt="الشعار"></i>{% else %}<i>
@@ -26,7 +26,7 @@
   {% if user.is_authenticated %}
   {% if not must_change %}{% include "quality/menu/_nav.html" %}{% endif %}
   {% if not must_change and general.easy_search %}{% include "quality/search/_box.html" %}{% endif %}
-  {% if not must_change %}<a class="bell{% if unread %} has{% endif %}" href="{% url 'notifications' %}" title="التنبيهات" aria-label="التنبيهات{% if unread %} ({{ unread }} جديد){% endif %}">
+  {% if not must_change %}<a class="bell{% if unread %} has{% endif %}" data-bell href="{% url 'notifications' %}" title="التنبيهات" aria-label="التنبيهات{% if unread %} ({{ unread }} جديد){% endif %}">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
     {% if unread %}<b class="num">{{ unread|stringformat:"d" }}</b>{% endif %}</a>{% endif %}
   {% include "quality/account/_menu.html" %}
@@ -35,7 +35,7 @@
 {% endwith %}
 
 {% if user.is_authenticated %}<div class="sync-bar" id="syncBar" role="status" hidden></div>{% endif %}
-{% if offline_copy %}<div class="sync-bar" id="copyBar" role="status"><span>📴 مفيش نت. دي نسخة محفوظة <span data-copy-time></span></span><button type="button" class="btn ghost sm" data-copy-reload>جرّب تاني</button></div>{% endif %}
+{% if offline_copy and request.resolver_match.url_name != "capa" %}<div class="sync-bar" id="copyBar" role="status"><span>📴 مفيش نت. دي نسخة محفوظة <span data-copy-time></span></span><button type="button" class="btn ghost sm" data-copy-reload>جرّب تاني</button></div>{% endif %}
 {# a copy kept on the phone leaves out what changes by the hour, and never uses up the messages waiting for this person #}
 {% if can_shift and not must_change and not offline_copy %}<div class="shift-bar{% if shift %} on{% endif %}" id="shiftBar"><div class="in">
   {% if shift %}
@@ -50,20 +50,10 @@
   {% endif %}
 </div></div>{% endif %}
 
-{% if not offline_copy %}{% undo_offer as undo %}{% if messages or undo %}<div class="toasts">{% for m in messages %}<div class="toast {{ m.tags }}"><span>{{ m }}</span></div>{% endfor %}
+{% if not offline_copy and not page_ahead %}{% undo_offer as undo %}{% if messages or undo %}<div class="toasts">{% for m in messages %}<div class="toast {{ m.tags }}"><span>{{ m }}</span></div>{% endfor %}
 {% if undo %}<div class="toast stay undo" data-seconds="{{ undo.seconds|stringformat:"d" }}"><span>{{ undo.text }}</span><form method="post" action="{% url 'undo' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button>تراجع</button></form></div>{% endif %}</div>{% endif %}{% endif %}
 
-{% if not offline_copy and not must_change and request.resolver_match.url_name != "capa" and capa_todo %}
-<section class="todo-bar" aria-label="مطلوب منك"><div class="in">
-  <b>📋 مطلوب منك: إجراء تصحيحي</b>
-  {% for t in capa_todo|slice:":4" %}<a class="todo-item{% if t.late %} late{% elif t.soon %} soon{% endif %}" href="{% url 'capa' t.e.pk %}">
-    <span>{{ t.e.branch }} <span class="num muted">{{ t.e.date|date:"Y-m-d" }}</span>{% if t.e.status == "capa_returned" %} · <span class="muted">اترفض ومحتاج تعديل</span>{% endif %}</span>
-    <span class="num">{% if t.todo %}{{ t.todo }} من {{ t.total }} بند{% else %}جاهز للإرسال{% endif %}</span>
-    {% if t.left %}<span class="badge {% if t.late %}g-bad{% elif t.soon %}g-mid{% else %}g-good{% endif %}">{{ t.left }}</span>{% endif %}
-  </a>{% endfor %}
-  {% if capa_todo|length > 4 %}<span class="muted">و{{ capa_todo|length|add:"-4" }} كمان في «الاعتماد»</span>{% endif %}
-</div></section>
-{% endif %}
+{% if user.is_authenticated and not offline_copy and not must_change and request.resolver_match.url_name != "capa" %}<div data-fresh="todo" data-fresh-from="{% url 'todo_bar' %}" data-fresh-one="مطلوب منك إجراء تصحيحي جديد، اعرضه" data-fresh-many="مطلوب منك # إجراءات تصحيحية جديدة، اعرضها">{% include "quality/_todo_bar.html" %}</div>{% endif %}
 <main{% if back %} data-warn-unsaved{% endif %}>{% if back %}<a class="set-back" href="{{ back.url }}">→ الإعدادات{% if back.title %} › {{ back.title }}{% endif %}</a>{% endif %}{% block content %}{% endblock %}</main>
 <script>
 // phones: the bottom nav is 1 or 2 lines tall (long labels wrap), so tell the CSS its real height;
@@ -111,19 +101,8 @@
 })();
 </script>
 {% if user.is_authenticated and not must_change and general.easy_search %}{% include "quality/search/_dialog.html" %}<script src="{% asset 'quick-search.js' %}"></script>{% endif %}
-{% if user.is_authenticated %}<script src="{% asset 'account-menu.js' %}"></script><script src="{% asset 'main-menu.js' %}"></script><script src="{% asset 'toasts.js' %}"></script>{% motion_on as motion %}{% if motion %}<script src="{% asset 'live-filter.js' %}"></script>{% endif %}<script src="{% asset 'photo-viewer.js' %}"></script><script src="{% asset 'unsaved.js' %}"></script><script src="{% asset 'offline.js' %}"></script><script src="{% asset 'offline-visits.js' %}"></script><script src="{% asset 'geo.js' %}"></script><script src="{% asset 'push.js' %}"></script><script src="{% asset 'photo-picker.js' %}"></script><script src="{% asset 'contact-pick.js' %}"></script><script src="{% asset 'exports.js' %}" data-start="{% url 'export_start' %}"></script>{% endif %}
-{% if user.is_authenticated %}<script>
-(function(){   // "still here": once a minute while the page is visible (who's online, on the users page)
-  function beat(){
-    if(document.visibilityState!=='visible' || !navigator.onLine) return;
-    const t=document.querySelector('[name=csrfmiddlewaretoken]'); if(!t) return;
-    const b=new FormData(); b.append('page', location.pathname+location.search);
-    fetch('{% url "presence" %}',{method:'POST',body:b,headers:{'X-CSRFToken':t.value},credentials:'same-origin'}).catch(()=>{});
-  }
-  setInterval(beat,60000);
-  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') beat(); });
-})();
-</script>{% endif %}
+{% if user.is_authenticated %}<script src="{% asset 'account-menu.js' %}"></script><script src="{% asset 'main-menu.js' %}"></script><script src="{% asset 'toasts.js' %}"></script>{% motion_on as motion %}{% if motion %}<script src="{% asset 'live-filter.js' %}"></script>{% endif %}<script src="{% asset 'photo-viewer.js' %}"></script><script src="{% asset 'unsaved.js' %}"></script><script src="{% asset 'offline.js' %}"></script><script src="{% asset 'offline-visits.js' %}"></script><script src="{% asset 'geo.js' %}"></script><script src="{% asset 'push.js' %}"></script>{% if general.easy_draw %}<script src="{% asset 'photo-draw.js' %}" data-side="{{ general.image_side|stringformat:"d" }}"></script>{% endif %}<script src="{% asset 'photo-picker.js' %}"></script><script src="{% asset 'contact-pick.js' %}"></script><script src="{% asset 'exports.js' %}" data-start="{% url 'export_start' %}"></script>{% endif %}
+{% if user.is_authenticated %}<script src="{% asset 'live.js' %}" data-url="{% url 'presence' %}" data-seconds="{{ general.live_seconds|stringformat:"d" }}"></script>{% if general.pages_ahead %}<script src="{% asset 'ahead.js' %}" data-most="{{ general.pages_ahead|stringformat:"d" }}"></script>{% endif %}{% endif %}
 {% block foot %}{% endblock %}
 <script>/* a phone starts these folds closed (the filters), so the results are on the first screen */
 if(matchMedia('(max-width:720px)').matches)document.querySelectorAll('details[data-phone-fold]').forEach(function(d){d.open=false});</script>

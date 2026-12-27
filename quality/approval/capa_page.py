@@ -10,10 +10,13 @@ from django.utils import timezone
 from .. import causes, workflow
 from ..general import current as general
 from ..models import Evaluation
-from .capa_item import add_photos, apply_fields, drop_photos, missing_of, shared_values, state_of, touch
+from ..offline_visits import capa_info
+from .capa_item import add_photos, apply_fields, drop_photos, missing_of, need_labels, shared_values, state_of, touch
+from .capa_phone import for_the_phone
 from .decide import _visit
 
 
+@for_the_phone
 def capa(request, pk):
     """The corrective action of one visit: the branch manager writes it; the quality manager reviews it."""
     e = _visit(request, pk)
@@ -51,13 +54,19 @@ def capa(request, pk):
         return redirect("capa", pk=pk)
     rows = []
     pol = workflow.policy(e.kind)
-    ready = (workflow.suggestions(e, {a.line.item_id for a in actions if a.line.item_id},
-                                  limit=general().capa_suggestions) if writer else {})
+    easy = writer and general().easy_answers   # «الإجراء بصورة ودوسة»: whole answers, instead of one text at a time
+    written_before = workflow.ready_answers if easy else workflow.suggestions
+    ready = (written_before(e, {a.line.item_id for a in actions if a.line.item_id},
+                            limit=general().capa_suggestions) if writer else {})
     for a in actions:
         prev = workflow.previous_action(e, a.line.item_id) if a.line.item_id else None
         recurring = bool(a.line.item_id and workflow.previous_problem(e, a.line.item_id))
         failed = workflow.failed_actions(e, a, pol) if not a.settled else []
-        tips = ready.get(a.line.item_id) or {}
+        locked = a.dispute == "open" and not disputer
+        # an answer that may not be written again (missing_of refuses it) isn't offered
+        tried = failed or ([prev] if prev else [])
+        answers = workflow.still_new(ready.get(a.line.item_id, []), tried) if easy else []
+        tips = ready.get(a.line.item_id) or {} if not easy else {}
         if tips and recurring and prev:
             # a recurring problem needs a different preventive action than last time: don't offer that one again
             last = " ".join(prev.preventive.split()).casefold()
@@ -73,7 +82,9 @@ def capa(request, pk):
                      # a dispute can be filed once per item; the reviewer picks the new rating from all options
                      "can_dispute": disputer and a.dispute in ("", "open"),
                      # an objection someone else filed: this writer can't object, so they can't change it either
-                     "locked": a.dispute == "open" and not disputer,
+                     "locked": locked,
+                     "easy": easy and not a.settled and not locked, "answers": answers,
+                     "write_open": _write_open(a, answers),
                      "choices": workflow.dispute_choices(a.line) if (disputer or reviewer) else [],
                      "all_choices": workflow.line_scale(a.line).choices if a.dispute else [],
                      })
@@ -95,11 +106,18 @@ def capa(request, pk):
         "pol": pol, "today": timezone.localdate(),
         "depts": causes.choice_departments(pol) if writer else [],
         "cause_types": causes.active_types() if writer and causes.types_on(pol) else [],
-        **_writer_extras(request, rows, actions, pol, writer),
+        **_writer_extras(request, e, rows, actions, pol, writer),
     })
 
 
-def _writer_extras(request, rows, actions, pol, writer):
+def _write_open(a, answers):
+    """«الإجراء بصورة ودوسة»: whether the boxes start open: nothing to pick from, an answer that was sent back, or one
+    half written."""
+    texts = [getattr(a, f) for f in workflow.SUGGEST_FIELDS]
+    return not answers or a.review == "rejected" or (any(texts) and not all(texts))
+
+
+def _writer_extras(request, e, rows, actions, pol, writer):
     """What the «بند بند» page shows the writer: the count of items per state, the shared owner and date, and
     (after «إرسال» with something missing) the list of what is left."""
     if not writer:
@@ -109,7 +127,9 @@ def _writer_extras(request, rows, actions, pol, writer):
     owner, due = shared_values(actions) if pol.capa_shared else ("", None)
     left = [r for r in rows if r["missing"]]
     to_send = sum(1 for r in rows if r["state"] in ("done", "disp") and not r["sent"])
-    return {"steps": pol.capa_steps, "to_send": to_send, "counts": counts, "total": total, "ready": counts["done"] + counts["disp"],
+    # «الفتح من غير نت»: what is written waits on the phone while there is no connection (capa-offline.js)
+    kept_on_phone = {"capa_info": capa_info(e), "needs": need_labels()} if general().offline_capa else {}
+    return {**kept_on_phone, "steps": pol.capa_steps, "to_send": to_send, "counts": counts, "total": total, "ready": counts["done"] + counts["disp"],
             "pct_done": round(100 * counts["done"] / total) if total else 0,
             "pct_part": round(100 * counts["part"] / total) if total else 0,
             "shared_owner": owner, "shared_due": due, "left": left,

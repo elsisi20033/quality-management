@@ -1,16 +1,24 @@
 {% extends "quality/base.html" %}
 {% comment %}Shown by the phone in place of a page it can't open with no connection (offline_visits.py). The phone keeps
-a copy of this page; offline-visits.js fills in the visits kept there.{% endcomment %}
+a copy of this page; offline-visits.js fills in the corrective actions and the visits kept there.{% endcomment %}
 {% load quality_tags %}
-{% block title %}زيارات محفوظة على الموبايل | إدارة الجودة{% endblock %}
+{% block title %}محفوظ على الموبايل | إدارة الجودة{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>زيارات محفوظة على الموبايل</h1><p id="keptHint">بتفتح من غير نت.</p></div>
+  <div><h1>محفوظ على الموبايل</h1><p id="keptHint">بيفتح من غير نت.</p></div>
   {% if new_entry %}<a class="btn" href="{{ new_entry.url }}">+ {{ new_entry.label }}</a>{% endif %}
 </div>
-<div class="grid cards" id="keptVisits"></div>
+<section class="kept-group" id="keptCapaBox" hidden>
+  <h2>إجراءات تصحيحية مطلوبة منك</h2>
+  <p class="muted">افتحها واكتب عادي، وكل حاجة هتترفع لوحدها أول ما النت يرجع.</p>
+  <div class="grid cards" id="keptCapa"></div>
+</section>
+<section class="kept-group" id="keptVisitsBox" hidden>
+  <h2>زيارات</h2>
+  <div class="grid cards" id="keptVisits"></div>
+</section>
 <div class="card empty" id="keptNone" hidden>
-  <h2>مفيش زيارات محفوظة</h2>
+  <h2>مفيش حاجة محفوظة</h2>
   <p class="muted">بتتحفظ لوحدها وإنت فاتح البرنامج والنت شغال.</p>
 </div>
 {% endblock %}

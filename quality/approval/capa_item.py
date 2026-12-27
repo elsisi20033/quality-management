@@ -16,7 +16,8 @@ from django.views.decorators.http import require_POST
 from .. import causes, workflow
 from ..general import current as general
 from ..images import InvalidImage, shrink
-from ..models import ActionPhoto, CauseType, Evaluation
+from ..models import ActionPhoto, CauseType, CorrectiveAction, Evaluation
+from .capa_phone import for_the_phone
 from .decide import _visit
 
 TEXT_FIELDS = ("cause", "immediate", "preventive", "owner", "root_cause")
@@ -154,6 +155,15 @@ def _date(raw):
 
 
 FIX_REJECTED = "تعديل حسب سبب الرفض"
+DISPUTE_REASON = "سبب الاعتراض"
+
+
+def need_labels():
+    """What is said to be missing while a box of the page is empty, in the words of `missing_of`. The page carries them, so
+    the phone can say it with no connection too (capa-offline.js)."""
+    own_names = {f: CorrectiveAction._meta.get_field(f).verbose_name for f in CorrectiveAction.FIELDS}
+    return {**own_names, **CorrectiveAction.LACKS, "root_cause": ROOT_CAUSE, "dispute_reason": DISPUTE_REASON,
+            "answer": PICK_ANSWER}
 
 
 def rejected_unchanged(e, a):
@@ -169,7 +179,7 @@ def missing_of(e, a, need_photo, pol=None):
     if a.settled:
         return []
     if a.dispute == "open":
-        return [] if a.dispute_reason else ["سبب الاعتراض"]
+        return [] if a.dispute_reason else [DISPUTE_REASON]
     pol = pol or workflow.policy(e.kind)
     mode = a.mode
     if mode == "" or (mode == "dept" and not causes.choice_departments(pol)):   # not picked, or no longer offered
@@ -220,6 +230,7 @@ def _item_json(e, a):
 
 
 @require_POST
+@for_the_phone
 @transaction.atomic
 def capa_item_save(request, pk, aid):
     """Saves the answers of one item (and takes away the photos marked «شيل»), and says what it still needs."""
@@ -233,21 +244,28 @@ def capa_item_save(request, pk, aid):
 
 
 @require_POST
+@for_the_phone
 @transaction.atomic
 def capa_photo_add(request, pk, aid):
-    """Uploads one photo of one item (after the fix, or `kind=dispute` with the objection), right when it is taken."""
+    """Uploads one photo of one item (after the fix, or `kind=dispute` with the objection), right when it is taken.
+    `uid`: the phone's own name for it. When the phone didn't hear the answer it sends the photo again: it is kept once."""
     e = _writer_visit(request, pk)
     a = get_object_or_404(e.actions.select_related("line"), pk=aid, superseded="", unanswered=False)
     for_dispute = request.POST.get("kind") == "dispute"
     if for_dispute and not (workflow.may_dispute(request.user, e) and a.dispute in ("", "open")):
         raise PermissionDenied
-    errors = []
-    added = add_photos(a, request.FILES.getlist("photo")[:1], errors, for_dispute)
-    if added:
+    uid = request.POST.get("uid", "")[:32]
+    photo = a.photos.filter(uid=uid).first() if uid else None
+    if photo is None:
+        errors = []
+        added = add_photos(a, request.FILES.getlist("photo")[:1], errors, for_dispute)
+        if not added:
+            return JsonResponse({"errors": errors or ["مفيش صورة."]}, status=422)
+        photo = added[0]
+        photo.uid = uid
+        photo.save(update_fields=["uid"])
         touch_only(a, request.user)
-    if not added:
-        return JsonResponse({"error": errors[0] if errors else "مفيش صورة."}, status=400)
-    return JsonResponse({**_item_json(e, a), "photo": {"id": added[0].pk, "url": added[0].image.url}})
+    return JsonResponse({**_item_json(e, a), "photo": {"id": photo.pk, "url": photo.image.url}})
 
 
 def shared_values(actions):

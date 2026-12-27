@@ -1,0 +1,20 @@
+{% load quality_tags %}{% comment %}«إيه اللي اتغيّر» at the top of a report (previous/changes.py). Each number opens its items (changes.js), and an
+   item goes to its line below, with the rating it had and the one it has now.{% endcomment %}
+{% with before=changes.before %}
+<section class="card chg mt-14" aria-labelledby="chgTitle">
+  <h2 class="card-title" id="chgTitle"><span>إيه اللي اتغيّر عن <a href="{% url 'detail' before.pk %}">{% if before.kind == "quality" %}زيارة{% else %}{{ before.what }}{% endif %} يوم <bdi class="num">{% if before.date.year == e.date.year %}{{ before.date|date:"j/n" }}{% else %}{{ before.date|date:"j/n/Y" }}{% endif %}</bdi></a></span></h2>
+  {% if changes.any %}
+  <div class="chg-tiles">
+    {% for g in changes.groups %}<button type="button" class="chg-tile g-{{ g.tone }}" aria-expanded="false" aria-controls="chg-{{ g.key }}"{% if not g.rows %} disabled{% endif %}><b class="num">{{ g.rows|length }}</b>{{ g.label }}</button>
+    {% endfor %}
+  </div>
+  {% for g in changes.groups %}<ul class="chg-list" id="chg-{{ g.key }}" hidden>
+    {% for r in g.rows %}<li><a href="#line-{{ r.line.pk }}"><span class="name">{{ r.line.item_name }}</span>
+      <span class="h-chg">{% if r.old %}<span class="dot r{{ r.old.tone }}">{% if e.rtype.checklist %}{% if r.old.problem %}✗{% else %}✓{% endif %}{% else %}{{ r.old.rating }}{% endif %}</span> ← {% endif %}<span class="dot r{{ r.line.tone }}">{% if e.rtype.checklist %}{% if r.line.problem %}✗{% else %}✓{% endif %}{% else %}{{ r.line.rating }}{% endif %}</span></span></a></li>
+    {% endfor %}</ul>
+  {% endfor %}
+  {% else %}<p class="m-0">مفيش مشاكل في الاتنين.</p>{% endif %}
+  <p class="muted m-0 mt-10">{% if changes.percent == percent %}الدرجة زي ما هي: <bdi class="num">{{ percent }}%</bdi>{% else %}الدرجة كانت <bdi class="num">{{ changes.percent }}%</bdi> وبقت <bdi class="num">{{ percent }}%</bdi>{% endif %}{% if changes.not_rated %} · <bdi class="num">{{ changes.not_rated }}</bdi> من مشاكل المرة اللي فاتت ماتقيّموش المرة دي{% endif %}</p>
+</section>
+{% endwith %}
+<script src="{% asset 'changes.js' %}"></script>

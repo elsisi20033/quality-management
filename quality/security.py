@@ -13,6 +13,7 @@ evaluations list and sending alerts) out of the app.
   and on every page of a browser session. System admins, local / Tailscale addresses and addresses whose country
   isn't known are let through; API keys and Claude (MCP) aren't checked (they come from their own servers).
 - Sign-in name: capitals and spaces in what was typed are tidied before the password is checked (login_name.py).
+- Signing in with a finger or a face instead of the password (quality/passkeys/) goes through the same checks.
 - Every login, failed login, sign-out by another device, refusal and stop is in LoginEvent («سجل الدخول»).
 """
 import datetime
@@ -242,7 +243,7 @@ def _logged_in(sender, request, user, **kwargs):
     before = LoginEvent.objects.filter(user=user, kind="ok")
     known = any(net_of(e.ip) == net_of(ip) for e in before.filter(agent=agent[:300]).only("ip")[:200])
     had_any = before.exists()
-    _event("ok", request, user, new_device=had_any and not known)
+    _event("ok", request, user, new_device=had_any and not known, note=getattr(request, "signed_in_by", ""))
     if s.single_session and not exempt(user):
         if request.session.session_key is None:
             request.session.save()
@@ -357,10 +358,10 @@ def count_not_found(ip, path):
 # ── settings page ───────────────────────────────────────────────────────────────────────────────────────────────
 
 class SecurityForm(forms.ModelForm):
-    BASIC = ["forgiving_login", "single_session", "alert_new_device", "bot_guard", "full_failed_name",
+    BASIC = ["passkeys", "forgiving_login", "single_session", "alert_new_device", "bot_guard", "full_failed_name",
              "allowed_countries", "blocked_networks"]
     # the limits of the checks, shown folded under «متقدم»
-    ADVANCED = ["slow_wait_seconds", "burst_pages", "burst_seconds", "burst2_pages", "burst2_seconds", "same_page_count",
+    ADVANCED = ["passkeys_max", "passkey_fresh_min", "slow_wait_seconds", "burst_pages", "burst_seconds", "burst2_pages", "burst2_seconds", "same_page_count",
                 "same_page_seconds", "idle_gap", "periodic_visits", "periodic_min", "periodic_max", "periodic_slack",
                 "periodic_slack_pct", "hidden_pages_min", "scan_404_count", "scan_404_seconds", "scan_block_hours", "login_window_min",
                 "login_user_limit", "login_ip_limit", "mcp_per_minute", "api_per_minute", "push_devices", "keep_hits_days",

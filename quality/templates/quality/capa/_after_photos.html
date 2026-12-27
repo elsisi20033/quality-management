@@ -1,0 +1,5 @@
+{% comment %}The photos after the fix of one item, and picking more.{% endcomment %}
+<div class="thumbs"{% if pol.capa_photo and not a.photo_owed %} data-need-photo="{{ needs.photo }}"{% endif %}>
+  {% for p in a.fix_photos %}<label class="thumb"><img src="{{ p.image.url }}?small=1" alt="بعد التصحيح: {{ r.line.item_name }}" loading="lazy"><input type="checkbox" name="del_aphoto_{{ a.pk }}" value="{{ p.pk }}"><span class="x">شيل</span></label>{% endfor %}
+  {% with pk_s=a.pk|stringformat:"d" %}{% with key="aphoto_"|add:pk_s %}{% include "quality/_photo_picker.html" with name=key max=max_photos have=a.fix_photos|length no_draw=1 %}{% endwith %}{% endwith %}
+</div>

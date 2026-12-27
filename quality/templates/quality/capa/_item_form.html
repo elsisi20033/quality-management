@@ -3,7 +3,7 @@
    field names end with the item's id (cause_12 …): the whole form sends them all, and capa.js sends one item's
    alone to save it.{% endcomment %}
 <div class="capa-miss" data-miss{% if not r.missing %} hidden{% endif %}><b>ناقص:</b> <span data-miss-list>{{ r.missing|join:"، " }}</span></div>
-  <fieldset class="capa-answers">
+  <fieldset class="capa-answers" data-need-answer="{{ needs.answer }}">
     <legend>هترد إزاي على البند ده؟</legend>
     <label class="capa-answer"><input type="radio" name="answer_{{ a.pk }}" value="action" {% if a.mode == "action" %}checked{% endif %}>
       <span aria-hidden="true">🛠</span><span><b>إجراء تصحيحي</b><small>السبب واللي عملته علشان متتكررش</small></span></label>
@@ -15,6 +15,4 @@
   <div class="capa-panel" data-panel="action">{% include "quality/capa/_item_action.html" %}</div>
   {% if depts %}<div class="capa-panel" data-panel="dept">{% include "quality/capa/_item_dept.html" %}</div>{% endif %}
   {% if r.can_dispute %}<div class="capa-panel" data-panel="dispute">{% include "quality/capa/_item_dispute.html" %}</div>{% endif %}
-{% if steps %}<div class="capa-step-foot" data-step-only>
-  <button type="button" class="btn" data-next>{% if forloop.last %}خلصت، ارجع للبنود{% else %}البند اللي بعده{% endif %}</button>
-</div>{% endif %}
+{% include "quality/capa/_next.html" %}

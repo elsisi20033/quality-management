@@ -39,8 +39,9 @@
 </details>
 {% endif %}
 
+{% if capa_info %}{% include "quality/capa/_phone.html" %}{{ capa_info|json_script:"capaInfo" }}{% endif %}
 {% if writer and rows %}{% include "quality/capa/_overview.html" %}{% endif %}
-<form method="post" enctype="multipart/form-data" id="capaForm"{% if writer and steps %} data-steps{% endif %}>{% csrf_token %}
+<form method="post" enctype="multipart/form-data" id="capaForm"{% if writer and steps %} data-steps{% endif %}{% if writer and general.easy_answers %} class="capa-easy"{% endif %}{% if writer and pol.send_ready %} data-send-ready{% endif %}{% if writer %} data-photo-later="{{ pol.photo_later_days }}"{% endif %}>{% csrf_token %}
 {% for r in rows %}{% include "quality/capa/_item.html" %}{% empty %}
 <div class="card empty"><h2>مفيش أخطاء في الزيارة دي</h2></div>
 {% endfor %}
@@ -48,7 +49,7 @@
 {% if writer and rows %}
 <div class="capa-bar" data-overview>
   <button class="btn ghost" name="action" value="save">حفظ</button>
-  <button class="btn" name="action" value="submit">إرسال{% if pol.send_ready %} الجاهز <bdi class="num" data-count="ready">{{ to_send }}</bdi>{% endif %} <small data-left-label{% if not left %} hidden{% endif %}>· فاضل <bdi class="num" data-count="left">{{ left|length }}</bdi></small></button>
+  <button class="btn" name="action" value="submit">إرسال{% if pol.send_ready %}<span data-send-now> الجاهز <bdi class="num" data-count="ready">{{ to_send }}</bdi></span>{% endif %}<span data-send-later hidden> لما النت يرجع</span> <small data-left-label{% if not left %} hidden{% endif %}>· فاضل <bdi class="num" data-count="left">{{ left|length }}</bdi></small></button>
 </div>
 {% elif ops and rows %}
 <div class="capa-bar">
@@ -69,6 +70,10 @@
 </form>
 
 {% include "quality/capa/_left.html" %}
+<script src="{% asset 'tips.js' %}"></script>
 <script src="{% asset 'capa.js' %}"></script>
+{% if writer and general.easy_answers %}<script src="{% asset 'capa-answers.js' %}"></script>{% endif %}
+{% if capa_info %}<script src="{% asset 'capa-boxes.js' %}"></script>
+<script src="{% asset 'capa-offline.js' %}"></script>{% endif %}
 
 {% endblock %}

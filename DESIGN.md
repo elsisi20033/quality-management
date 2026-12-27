@@ -12,6 +12,8 @@ calm, the same shape on every page, and nothing moves unless the person did some
   «الإعدادات العامة». A new page gets it by using the existing classes (`btn`, `card`, `bar`, `ring`, `stat`, `q-row` …).
 - Short (up to 0.3s for touch and pages, 0.8s for a chart filling up), only `transform`, `scale` and `opacity`, never in
   a loop except the ring in a button that is saving. Nothing moves for a person who turned movement off on their device.
+- What comes by itself while a page is open (a new report to approve) never moves the page: it waits behind the button
+  of `live.js`, «وصل 2 جداد، اعرضهم», and takes its place, marked «جديد», when the person presses it.
 - A filter form (`method="get"`) gets `data-live`: the result changes without loading the page (`live-filter.js`).
   Only on a page whose scripts are inside its content or listen on `document`, because the content is replaced.
 

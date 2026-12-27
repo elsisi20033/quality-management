@@ -11,6 +11,7 @@ from django.conf import settings
 from django.http import FileResponse, Http404, HttpResponse, StreamingHttpResponse
 from django.views.decorators.http import require_GET
 
+from .images import small_copy
 from .models import ActionPhoto, Evaluation, LinePhoto, SupplierPhoto
 from .permissions import can
 from .workflow import scope_for, sees_critical
@@ -40,7 +41,7 @@ def photo_file(request, path):
             raise Http404
     if evaluation.deleted_at and not can(request.user, "trash.view"):   # in the trash
         raise Http404
-    return _send(photo)
+    return _send(photo, small="small" in request.GET)
 
 
 def _supplier_photo(request, path):
@@ -129,16 +130,26 @@ def _chunks(f, left, size=64 * 1024):
             yield data
 
 
-def _send(photo):
+SMALL = 240   # the longest side of a small copy: sharp in a box of 80 on a phone
+
+
+def _send(photo, small=False):
+    """The photo, or (`?small=1`) its small copy: for a page that shows many of them on a weak connection."""
+    name = photo.image.name
+    if small:
+        try:
+            name = small_copy(photo, SMALL).relative_to(settings.MEDIA_ROOT).as_posix()
+        except OSError:   # it can't be made: the photo itself
+            pass
     prefix = getattr(settings, "MEDIA_ACCEL_PREFIX", "")
     if prefix:
         # no Cache-Control here: nginx keeps it on its own answer even when it then fails to read the file, and
         # browsers kept that 403 / 404 for a day. nginx adds it on a photo it did send (deploy/nginx.conf).
         response = HttpResponse(content_type="image/jpeg")
-        response["X-Accel-Redirect"] = prefix.rstrip("/") + "/" + quote(photo.image.name)
+        response["X-Accel-Redirect"] = prefix.rstrip("/") + "/" + quote(name)
         return response
     try:
-        response = FileResponse(photo.image.open("rb"), content_type="image/jpeg")
+        response = FileResponse(photo.image.storage.open(name, "rb"), content_type="image/jpeg")
     except FileNotFoundError:
         raise Http404 from None
     response["Cache-Control"] = "private, max-age=86400"

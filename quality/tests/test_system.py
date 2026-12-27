@@ -390,7 +390,7 @@ class AuditFixTests(LoggedIn):
                                            created_by=self.admin_user)
         viewer = self.user("bm", "branch_manager", branches=[self.gom])
         self.client.force_login(viewer)
-        self.assertEqual(self.client.post(reverse("presence"), {"page": f"/evaluations/{hidden.pk}/"}).status_code, 204)
+        self.assertEqual(self.client.post(reverse("presence"), {"page": f"/evaluations/{hidden.pk}/"}).status_code, 200)
         self.assertNotIn("الشروق", Profile.objects.get(user=viewer).activity)
         self.client.post(reverse("presence"), {"page": f"/evaluate/?branch={self.shorouk.pk}"})
         self.assertNotIn("الشروق", Profile.objects.get(user=viewer).activity)

@@ -1,0 +1,35 @@
+{% extends "quality/base.html" %}
+{% load quality_tags %}
+{# A person's devices that sign in with a finger or a face, adding this one and removing one (quality/passkeys/mine.py). #}
+{% block title %}الدخول بالبصمة أو الوش | إدارة الجودة{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'passkeys.css' %}">{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>الدخول بالبصمة أو الوش</h1>
+  <p>بدل ما تكتب كلمة السر كل مرة. البصمة بتفضل على جهازك ومابتوصلش للبرنامج.</p></div></div>
+
+{% if not can_work %}<section class="card fin-add">
+  <p>بيشتغل على اللينك العام (https) بس.{% if public_url %} افتح البرنامج من <a href="{{ public_url }}">اللينك العام</a>، وادخل على الصفحة دي تاني.{% endif %}</p>
+</section>{% else %}<form class="card fin-add" method="post" data-passkey-add data-ask="{% url 'passkey_options' %}" data-send="{% url 'passkey_add' %}">{% csrf_token %}
+  <div data-can hidden>
+    <p>الجهاز اللي في إيدك هيطلب بصمتك أو وشك مرة، وبعدها هتدخل بيه على طول. اعملها على جهازك إنت بس، مش على جهاز بيستخدمه حد تاني.</p>
+    <div class="field mt-14" data-password{% if not asks_password %} hidden{% endif %}><label for="finPassword">كلمة السر، علشان نتأكد إنه إنت</label>
+      <input class="input" type="password" id="finPassword" autocomplete="current-password" dir="ltr"></div>
+    <button class="btn" data-add><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v2.5a10 10 0 0 1-1.6 5.4M8.4 20.2A8 8 0 0 0 9 17v-5.5a3 3 0 0 1 6 0v2a14 14 0 0 1-1.5 6.3M6.2 17.5A9 9 0 0 0 6 15v-3.5a6 6 0 0 1 12 0v2.5a15 15 0 0 1-.6 4.2M3.3 13.5v-2A8.7 8.7 0 0 1 12 2.8a8.7 8.7 0 0 1 8.7 8.7v2"/></svg>ضيف بصمة الجهاز ده</button>
+    <p class="form-err mt-12" role="alert" data-error hidden></p>
+  </div>
+  <p data-say="here" hidden><b>الجهاز ده متضاف.</b> في صفحة الدخول دوس «دخول بالبصمة أو الوش».</p>
+  <p data-say="lock" hidden>الجهاز ده مش متظبط عليه بصمة أو وش أو قفل شاشة. ظبطه من إعدادات الجهاز، وافتح الصفحة دي تاني.</p>
+  <p data-say="old" hidden>المتصفح ده مابيدعمش الدخول بالبصمة. حدّثه، أو افتح البرنامج من Chrome أو Safari.</p>
+</form>{% endif %}
+
+{% if devices %}<section class="card fin-list">
+  <h2>الأجهزة اللي بتدخل ببصمتك</h2>
+  {% for d in devices %}<div class="fin-row" data-key="{{ d.credential }}">
+    <div><b><bdi>{{ d.device }}</bdi></b> <span class="chip" data-here hidden>الجهاز ده</span>
+      <small>اتضاف <bdi class="num">{{ d.created_at|date:"Y-m-d" }}</bdi>، {% if d.last_used_at %}وآخر دخول بيه <bdi class="num">{{ d.last_used_at|date:"Y-m-d H:i" }}</bdi>{% else %}ولسه مادخلتش بيه{% endif %}</small></div>
+    <form method="post" action="{% url 'passkey_remove' d.pk %}" data-remove="تشيل «{{ d.device }}»؟ مش هيدخل بالبصمة تاني لحد ما تضيفه من عليه.">{% csrf_token %}<button class="btn ghost sm">شيله</button></form>
+  </div>{% endfor %}
+  <p class="muted">أقصى عدد <bdi class="num">{{ most }}</bdi> أجهزة. لو موبايل ضاع منك: شيله من هنا، وغيّر <a href="{% url 'password_change' %}">كلمة السر</a>.</p>
+</section>{% endif %}
+<script src="{% asset 'passkeys.js' %}"></script>
+{% endblock %}

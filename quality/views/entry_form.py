@@ -9,7 +9,7 @@ from django.shortcuts import render
 from django.utils import timezone
 
 from ..dates import day_of
-from .. import claims, workflow
+from .. import claims, previous, workflow
 from ..complaints.visits import visit_complaints
 from ..general import current as general
 from ..models import (
@@ -71,6 +71,8 @@ def _entry_context(request, branches, items, *, selected, notes_by_item, photos_
     else:
         cards = _month_cards(branches, kind=report)
     tabs = report_choices(request.user)
+    if night is None:
+        night = existing.night if existing else is_night_time()
     return render(request, "quality/entry.html", {
         "branches": branches, "branch": branch, "sections": _grouped(items), "selected": selected,
         "report": report, "report_label": rt.name, "rt": rt,
@@ -84,12 +86,15 @@ def _entry_context(request, branches, items, *, selected, notes_by_item, photos_
         "readings": readings or {},
         "branch_id": branch_id, "date": date, "notes": notes, "existing": existing, "missing": set(missing),
         # the «night visit» box (quality visits): as saved, or ticked by itself in the night hours for a new one
-        "night": night if night is not None else (existing.night if existing else is_night_time()),
+        "night": night,
         "night_auto": night_auto,   # nothing saved that day yet: the phone's clock may tick the box
         "other": other,             # the day's other quality visit (by day / at night), if saved
         "need_reason": _lock_state(request.user, existing) == "reason",
         "need_photo": _need_photo(report),
         "today_plan": today_plan(request.user),
+        # each item's rating, note and photos in the last report, and its ready notes (quality/previous/)
+        "beside": previous.beside(request.user, branch, items, report, _parse_date(date),
+                                  night and report == "quality", existing.pk if existing else None),
         # the branch's recent complaints, and the items they are about (complaints/visits.py)
         **(visit_complaints(request.user, branch, _parse_date(date) or today) if report == "quality" else {}),
         # the faults the branch reported before the visit, and whether each problem is one of them (quality/claims/)
