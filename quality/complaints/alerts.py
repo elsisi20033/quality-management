@@ -24,6 +24,8 @@ WHO = [
     ("feedback", "قسم الفيدباك والمتابعة"),
     ("asked", "الإدارة اللي اتحددت عليها المسؤولية (الوظايف المختارة ليها في «المسؤولين والإدارات»)"),
     ("cause", "اللي بيحددوا المسؤولية والسبب الجذري (مدير ومشرفين الكول سنتر)"),
+    ("talking", "الإدارات والفرع المطلوب منهم رد أو إجراء على الشكوى"),
+    ("wrote", "اللي كتبوا متابعات على الشكوى من الكول سنتر"),
 ]
 
 
@@ -61,7 +63,11 @@ ALERTS = [
     Alert("dept_written", "الإدارة كتبت الإجراء التصحيحي", "أول مرة الإدارة المسؤولة تكتب إجراءها",
           "✅ {الإدارة} كتبت الإجراء التصحيحي لشكوى رقم {رقم} ({الفرع})", [*BASIC, NAME], to=["cause"]),
     Alert("dept_reply", "الإدارة ردت على الشكوى", "لما إدارة (زي الدليفري) تكتب ردها على الشكوى",
-          "💬 {الإدارة} ردت على شكوى رقم {رقم} ({الفرع}): {الرد}", [*BASIC, NAME, ("الرد", "رد الإدارة")], to=["cause"]),
+          "💬 {الإدارة} ردت على شكوى رقم {رقم} ({الفرع}): {الرد}", [*BASIC, NAME, ("الرد", "رد الإدارة")],
+          to=["cause", "wrote"]),
+    Alert("care_reply", "الكول سنتر كتب متابعة", "لما الكول سنتر يكتب متابعة على الشكوى (حتى بعد رد الإدارة)",
+          "💬 الكول سنتر كتب متابعة على شكوى رقم {رقم} ({الفرع}): {الرد}",
+          [*BASIC, NAME, ("الرد", "متابعة الكول سنتر")], to=["talking"]),
     Alert("feedback", "مستنية الفيد باك", "لما الشكوى مبقاش مستني فيها غير مكالمة العميل",
           "📞 شكوى رقم {رقم} ({الفرع}): مستنية الفيد باك", BASIC, to=["feedback"]),
     Alert("charge", "تحميل التعويض", "لما التعويض يتحمّل على حد",
@@ -122,6 +128,10 @@ def people(c, codes, cap="complaint.view", dept=None):
             found = answerers(dept, c.branch) if dept else []
         elif code == "cause":
             found = _with_cap("complaint_cause.edit", c.branch)
+        elif code == "talking":
+            found = replies.waited_people(c)
+        elif code == "wrote":
+            found = [u for u in replies.care_writers(c) if can(u, cap)]
         elif code.startswith("role:") and code[5:] != OPS:
             found = _people([code[5:]], c.branch, cap)
         elif code.startswith("dept:"):   # a whole department: its jobs, as they are now
@@ -198,3 +208,7 @@ def told_names(c):
             if name and name not in out:
                 out.append(name)
     return out
+
+
+# imported last: replies.py sends its alerts from here
+from . import replies  # noqa: E402

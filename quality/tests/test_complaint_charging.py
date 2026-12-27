@@ -79,7 +79,7 @@ class ChargingTests(LoggedIn):
         c = self.new()
         Complaint.objects.filter(pk=c.pk).update(department=CARE_CENTRE, charge_to="dept", verified="")
         other = self.new()
-        migration = import_module("quality.migrations.0124_charge_driver")
+        migration = import_module("quality.migrations.0125_charge_driver")
         migration.one_customer_satisfaction(apps, None)
         c.refresh_from_db(), other.refresh_from_db()
         self.assertEqual((c.charge_to, c.verified, other.charge_to), ("care", "no", "dept"))

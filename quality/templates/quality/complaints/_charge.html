@@ -1,8 +1,8 @@
 {% comment %}«تحميل التعويض»: who pays the compensation, and changing it («complaint_charge.edit»). The choices and lists
-come from complaints/charging.py `form_lists`. Included by complaints/_followup.html.{% endcomment %}
+come from complaints/charging.py `form_lists`. Included by complaints/detail.html.{% endcomment %}
 {% if may.charge or c.charge_by %}
-<div class="card" id="charge">
-  <div class="card-title">تحميل التعويض</div>
+<details class="card cv-fold" id="charge">
+  <summary><h2>تحميل التعويض</h2></summary>
   <p class="muted m-0 mb-8">بيتحدد وقت تسجيل الشكوى. بعد كده اللي معاه صلاحية التحميل بس هو اللي يغيّره. اللي يتحمّله موظف الدليفري مش بيتحسب في التعويضات اللي اتصرفت.</p>
   {% if c.charge_by %}<dl class="cmp-kv">
     <dt>يتحمّل على</dt><dd><b>{{ c.charge_label }}</b>{% if c.charge_reason %}<br><span class="muted">السبب: {{ c.charge_reason }} · بطلب من: {{ c.charge_asked_by }}</span>{% endif %}</dd>
@@ -13,14 +13,14 @@ come from complaints/charging.py `form_lists`. Included by complaints/_followup.
     <div class="field"><span class="lbl-t">التعويض يتحمّل على</span>
       <div class="chips cmp-pick">{% for k, label in charges %}<label class="chip-chk"><input type="radio" name="charge_to" value="{{ k }}" {% if c.charge_to == k %}checked{% endif %}> {{ label }}</label>{% endfor %}</div></div>
     <div class="cmp-comp" data-payer="branch" {% if c.charge_to != "branch" %}hidden{% endif %}>
-      <div class="grid g3">
+      <div class="cv-charge">
         <div class="field"><label for="ce">الفرع</label><select class="input" id="ce" name="charge_branch"><option value="">اختار الفرع</option>{% for n in charge_branches %}<option {% if c.charge_branch == n %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
         <div class="field"><label for="cr">السبب</label><input class="input" id="cr" name="charge_reason" maxlength="200" value="{% if c.charge_to == 'branch' %}{{ c.charge_reason }}{% endif %}"></div>
         <div class="field"><label for="ca2">مين طلب كده؟</label><select class="input" id="ca2" name="charge_asked_by"><option value="">اختار الاسم</option>{% for title, names in charge_askers %}<optgroup label="{{ title }}">{% for n in names %}<option {% if c.charge_asked_by == n %}selected{% endif %}>{{ n }}</option>{% endfor %}</optgroup>{% endfor %}</select></div>
       </div>
     </div>
     {% if charge_drivers is not None %}<div class="cmp-comp" data-payer="driver" {% if c.charge_to != "driver" %}hidden{% endif %}>
-      <div class="grid g3">
+      <div class="cv-charge">
         <div class="field"><label for="cd">موظف الدليفري</label><input class="input" id="cd" name="charge_driver" maxlength="120" list="cdNames" autocomplete="off" placeholder="اختار الاسم أو اكتبه" value="{{ c.charge_driver|default:c.driver }}">
           <datalist id="cdNames">{% for n in charge_drivers %}<option value="{{ n }}"></option>{% endfor %}</datalist></div>
         <div class="field"><label for="cdr">السبب</label><input class="input" id="cdr" name="driver_reason" maxlength="200" value="{% if c.charge_to == 'driver' %}{{ c.charge_reason }}{% endif %}"></div>
@@ -40,5 +40,5 @@ come from complaints/charging.py `form_lists`. Included by complaints/_followup.
   })();
   </script>
   {% endif %}
-</div>
+</details>
 {% endif %}

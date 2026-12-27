@@ -1,0 +1,40 @@
+{% comment %}«المتابعات» on the complaint's page: everything the departments, the call centre and the branch wrote, oldest first
+(complaints/updates.py), then the form to write another one (complaints/replies.py) and the call to the customer.
+`updates`; `writers`: the names this person may write under; `told_sides`: whom the call centre's reply goes to.{% endcomment %}
+<div class="card" id="updates">
+  <h2 class="card-title">المتابعات{% if updates %} <span class="muted num">{{ updates|length }}</span>{% endif %}</h2>
+  {% if updates %}
+  <ol class="cv-talk">
+    {% for u in updates %}
+    <li class="cv-say {{ u.side }}">
+      <div class="cv-say-head"><b>{{ u.author }}</b>{% if u.kind %}<span class="cv-kind">{{ u.kind }}{% if u.to %} من {{ u.to }}{% endif %}</span>{% endif %}
+        <span class="cv-when">{% if u.by %}{% firstof u.by.get_full_name u.by.username %} · {% endif %}<bdi class="num">{{ u.at|date:"d/m H:i" }}</bdi></span></div>
+      {% if u.result %}<p class="cv-result">{{ u.result }}</p>{% endif %}
+      {% if u.cause %}<p class="cv-text"><b>السبب:</b> {{ u.cause }}</p>{% endif %}
+      {% if u.text %}<p class="cv-text">{% if u.cause %}<b>الإجراء:</b> {% endif %}{{ u.text }}</p>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}<p class="muted m-0">لسه محدش كتب متابعة، ولا اتعملت مكالمة للعميل.</p>{% endif %}
+
+  {% if writers %}
+  <form class="cv-write" id="replies" method="post">{% csrf_token %}<input type="hidden" name="step" value="reply">
+    {% if writers|length == 1 %}<input type="hidden" name="reply_dept" value="{{ writers.0.key }}">
+    {% else %}<div class="field"><label for="rd">باسم</label><select class="input" id="rd" name="reply_dept">{% for w in writers %}<option value="{{ w.key }}">{{ w.name }}</option>{% endfor %}</select></div>{% endif %}
+    <div class="field"><label for="rt">{% if writers|length == 1 %}متابعة جديدة باسم {{ writers.0.name }}{% else %}متابعة جديدة{% endif %}</label>
+      <textarea class="input" id="rt" name="reply_text" rows="3" required></textarea></div>
+    {% if writers.0.side == "care" and told_sides is not None %}<p class="muted m-0 mb-10 fs-13">{% if told_sides %}متابعة الكول سنتر بتوصل لـ: {{ told_sides|join:"، " }}.{% else %}مفيش إدارة مطلوب منها رد على الشكوى دي، فالمتابعة هتتسجل هنا بس.{% endif %}</p>{% endif %}
+    <button class="btn">ابعت المتابعة</button>
+  </form>
+  {% endif %}
+
+  {% if may.feedback %}
+  <details class="cv-call" id="feedback" {% if not c.feedback %}open{% endif %}>
+    <summary>{% if c.feedback %}سجّل مكالمة تانية مع العميل{% else %}سجّل مكالمة العميل{% endif %}</summary>
+    <form method="post">{% csrf_token %}<input type="hidden" name="step" value="feedback">
+      <div class="field"><label for="fb">نتيجة المكالمة</label><select class="input" id="fb" name="feedback" required><option value="">اختار</option>{% for n in feedbacks %}<option>{{ n }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="fn">ملاحظة</label><textarea class="input" id="fn" name="feedback_note" rows="2"></textarea></div>
+      <button class="btn">حفظ المكالمة</button></form>
+  </details>
+  {% endif %}
+</div>

@@ -26,7 +26,7 @@ def back_to_the_department(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("quality", "0122_passkeys"),
+        ("quality", "0124_complaint_talk_start"),
     ]
 
     operations = [

@@ -121,7 +121,7 @@ def data_complaints(bqs, branch=None, date_from=None, date_to=None, type=None, s
 
 def data_complaint(bqs, pk, photo_ref, user=None):
     """One complaint in full, with its WhatsApp message, photos and the same customer's earlier complaints."""
-    from ..complaints import whatsapp
+    from ..complaints import timeline, whatsapp
     c = _complaints(user).prefetch_related("photos", "videos").filter(pk=pk).first()
     if not c:
         raise ApiError(404, f"complaint {pk} not found")
@@ -134,7 +134,11 @@ def data_complaint(bqs, pk, photo_ref, user=None):
                     for v in c.events.select_related("user")[:50]],
             # what the departments it went to answered (e.g. delivery)
             "department_replies": [{"department": r.department.name, "text": r.text, "by": _user(r.by), "at": r.at}
-                                   for r in c.dept_replies.select_related("department", "by")],
+                                   for r in c.dept_replies.filter(side="dept").select_related("department", "by")],
+            # «المتابعات»: the departments, the call centre, the branch and the calls to the customer, oldest first
+            "updates": [{"from": x["author"], "kind": x["kind"], "to": x.get("to", ""), "text": x["text"],
+                         "cause": x.get("cause", ""), "call_result": x.get("result", ""), "at": x["at"],
+                         **({"by": _user(x["by"])} if x["by"] else {})} for x in timeline(c, who)],
             "whatsapp_message": whatsapp(c, show_phone=show_phone),
             "customer_other_complaints": [{"id": o.pk, "date": o.date, "branch": o.branch.name, "type": o.type,
                                            "cause": o.cause} for o in others]}

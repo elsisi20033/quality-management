@@ -30,7 +30,8 @@ Permissions: «complaint.view / edit / delete / approve (told of the branch's co
   satisfaction)
 - responsibility.py: «المسؤولية والسبب الجذري»: the departments the problem is on, their corrective actions, the root
   cause
-- replies.py: «رد الإدارة على الشكوى» (e.g. الدليفري)
+- replies.py: writing in «المتابعات»: a department (e.g. الدليفري), the call centre after it, and so on
+- updates.py: reading «المتابعات» in order, with the corrective actions and the calls to the customer
 - answering.py: who answers for such a department, and which complaints open for them
 - detail_page.py: one complaint: feedback, corrective action, delete (no review step for now)
 - photos.py: deleting a photo uploaded by mistake (the 🗑 on the complaint's page)
@@ -59,7 +60,8 @@ from .answering import answerers, asked_of, may_answer
 from .followup import log, may_safety, take_safety, save_safety
 from .charging import save_charge
 from .responsibility import save as save_responsibility, write_action, actions_for
-from .replies import save as save_reply, may_reply_for
+from .replies import save as save_reply, writes_as
+from .updates import timeline
 from .tabs import PAGES, PAGE_CAPS, report_tabs, tabs_context, complaints_instead
 from .list_page import STAGES, _stage_q, _filtered, _count_rows, _count_names, complaint_list, _export
 from .drivers import driver_rows, of_driver
