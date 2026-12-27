@@ -214,6 +214,11 @@ REMINDERS_ENABLED = "test" not in sys.argv[1:2]
 EXPORT_THREADS = REMINDERS_ENABLED   # background PDF / Excel (quality/exports/); tests make them with work_now()
 GEOIP_DOWNLOAD = REMINDERS_ENABLED   # the country database for «سجل الدخول» (quality/geo.py); not while testing
 
+# Passwords are turned into something that can't be turned back, slowly on purpose. The tests make thousands of accounts:
+# a quick way for them only, or they spend most of their time on it.
+if "test" in sys.argv[1:2]:
+    PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
 # Shifts and location tracking (quality/tracking.py)
 LOCATION_KEEP_DAYS = int(os.environ.get("LOCATION_KEEP_DAYS", "90"))   # older locations are deleted
 SHIFT_MAX_HOURS = 14          # a shift left open longer is closed by the system
