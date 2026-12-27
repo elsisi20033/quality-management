@@ -10,14 +10,13 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from .. import undo
-from ..models import CHARGE_CHOICES, UNVERIFIED_LABEL, Branch, ComplaintType
+from ..models import UNVERIFIED_LABEL, ComplaintType
 from ..permissions import allowed_branches, can, require
-from . import followup, replies, responsibility
+from . import charging, followup, replies, responsibility
 from .answering import asked_of
 from .common import locked, may_change, options, scoped
 from .message import whatsapp
 from .phone import sees_phone
-from .telling import charge_askers
 from . import alerts
 
 # ── one complaint: feedback, corrective action ───────────────────────────────────────────────────────────────
@@ -74,7 +73,7 @@ def _do_step(request, c, may):
                 followup.ready_for_feedback(c, user)
             messages.success(request, "اتحفظ الإجراء التصحيحي.")
     elif step == "charge" and may["charge"]:
-        followup.save_charge(request, c)
+        charging.save_charge(request, c)
     elif step == "take" and may["safety"]:
         followup.take_safety(request, c)
     elif step == "safety" and may["safety"]:
@@ -120,25 +119,15 @@ def complaint_detail(request, pk):
     return render(request, "quality/complaints/detail.html", {
         "c": c, "may": may, "show_phone": show_phone, "msg": msg, "wa_link": "https://wa.me/?text=" + quote(msg), "history": history,
         "feedbacks": options("feedback", c.feedback),
-        "charges": CHARGE_CHOICES, "unverified_label": UNVERIFIED_LABEL,
+        "unverified_label": UNVERIFIED_LABEL,
         "safety_actions": options("safety", c.safety_action),
         "events": c.events.select_related("user")[:50],
         "staff_note": _staff_note(c) if may["edit"] else "",
         "replies": c.dept_replies.select_related("department", "by"), "reply_depts": replies.may_reply_for(user, c),
         "dept_actions": responsibility.actions_for(user, c),
         **(responsibility.form_context(user, c) if may["cause"] else {}),
-        **(_charge_choices(c) if may["charge"] else {}),
+        **(charging.form_lists(c) if may["charge"] else {}),
     })
-
-
-def _charge_choices(c):
-    """The lists of the «تحميل التعويض» form: the branches, and who may be named as the one who asked."""
-    groups = charge_askers(c.branch)
-    if c.charge_asked_by and c.charge_asked_by not in {n for _, names in groups for n in names}:
-        groups.append(("اتسجل قبل كده", [c.charge_asked_by]))   # a name saved earlier stays selectable
-    names = set(Branch.objects.filter(active=True, type="sales").values_list("name", flat=True))
-    names |= {c.charge_branch} - {""}
-    return {"charge_branches": sorted(names), "charge_askers": groups}
 
 
 @require("complaint.delete")

@@ -47,7 +47,7 @@ def _complaint_json(c, photo_ref=None, who=True, show_phone=True):
            "branch_cause": c.capa_cause, "branch_action": c.capa_action, "branch_action_by": _user(c.capa_by),
            "branch_action_at": c.capa_at,
            "verified": {"yes": True, "no": False}.get(c.verified), "warning": c.warning, "charged_to": c.charge_to,
-           "charged_to_label": c.charge_label, "charged_branch": c.charge_branch,
+           "charged_to_label": c.charge_label, "charged_branch": c.charge_branch, "charged_driver": c.charge_driver,
            "charge_reason": c.charge_reason, "charge_asked_by": c.charge_asked_by, "food_safety": c.safety,
            "food_safety_by": _user(c.safety_by), "food_safety_action": c.safety_action,
            "food_safety_problem_open": c.safety_open, "food_safety_note": c.safety_note,
@@ -70,7 +70,9 @@ def data_complaints(bqs, branch=None, date_from=None, date_to=None, type=None, s
                     phone=None, q=None, limit=100, offset=0, user=None):
     """Customer complaints (newest first) and, for the same filter, how many per stage, branch, problem type,
     cause and responsible, the compensation paid and the customers who complained more than once."""
-    from django.db.models import Count, Sum
+    from django.db.models import Count
+
+    from ..models import company_paid
 
     from ..complaints import STAGES, _count_names, _count_rows, _stage_q, driver_rows
     from ..complaints import phone as phones
@@ -97,14 +99,14 @@ def data_complaints(bqs, branch=None, date_from=None, date_to=None, type=None, s
     if q:
         qs = qs.filter(Q(details__icontains=q) | Q(customer__icontains=q) | Q(notes__icontains=q))
     count = lambda field: [{"name": r[field] or "—", "count": r["n"], "compensation": r["cost"] or 0}
-                           for r in qs.values(field).annotate(n=Count("id"), cost=Sum("comp_cost")).order_by("-n")]
+                           for r in qs.values(field).annotate(n=Count("id"), cost=company_paid()).order_by("-n")]
     # a complaint with more than one cause / responsible counts once for each
     names = lambda field, extra: [{"name": r["name"], "count": r["n"], "compensation": r["cost"]}
                                   for r in _count_names(qs, field, extra)]
     limit, offset, page = _page(qs, limit, offset)
     return {
         "count": qs.count(), "limit": limit, "offset": offset, "from": d_from, "to": d_to,
-        "compensation_total": qs.aggregate(s=Sum("comp_cost"))["s"] or 0,
+        "compensation_total": qs.aggregate(s=company_paid())["s"] or 0,
         "by_stage": [{"stage": k, "label": label, "count": qs.filter(_stage_q(k)).count()} for k, label in STAGES],
         "by_branch": count("branch__name"), "by_type": count("type"), "by_cause": names("cause", "extra_causes"),
         "by_responsible": names("responsible", "extra_responsibles"), "by_department": count("department"),

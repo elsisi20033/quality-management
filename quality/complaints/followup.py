@@ -1,10 +1,6 @@
 """What happens to a complaint after it was sent, besides the feedback call:
 
-- «التعويض يتحمّل على» and «الشكوى تنبيه», chosen when the complaint is recorded: the cost centre of the department
-  responsible, or «إرضاء العملاء» when it couldn't be verified («ترضية عميل — شكوى غير مؤكدة», kept off the
-  branch's count). Afterwards only the call-centre manager and supervisors («complaint_charge.edit») change it,
-  and only they can put it on a branch (picked from the branches, with the reason and who asked, picked from
-  the branch's managers, the operations managers and the sector managers).
+- who pays the compensation: charging.py;
 - سلامة الغذاء: every quality supervisor («complaint_safety.edit») hears of it; one takes it, picks what they did and
   says whether the problem is still there. Still there = the branch writes a corrective action.
 
@@ -13,10 +9,9 @@ in «التنبيهات»)."""
 from django.contrib import messages
 from django.utils import timezone
 
-from ..models import CHARGE_CHOICES, UNVERIFIED_LABEL, Branch, ComplaintEvent
+from ..models import ComplaintEvent
 from ..permissions import can
 from .common import options
-from .telling import charge_askers
 from . import alerts
 
 
@@ -26,53 +21,6 @@ def log(c, user, text):
 
 def _name(user):
     return user.get_full_name() or user.username
-
-
-# ── who pays the compensation ──────────────────────────────────────────────────────────────────────────────────
-
-def save_charge(request, c):
-    """«التعويض يتحمّل على» and «الشكوى تنبيه», from the complaint page."""
-    P, user = request.POST, request.user
-    charge_to, warning = P.get("charge_to", "dept"), bool(P.get("warning"))
-    if charge_to not in dict(CHARGE_CHOICES):
-        messages.error(request, "اختيار مش صح.")
-        return
-    # customer satisfaction pays = it couldn't be verified
-    verified = "no" if charge_to == "care" else ("" if c.verified == "no" else c.verified)
-    branch = reason = asked = ""
-    if charge_to == "branch":
-        branch, reason = P.get("charge_branch", "").strip(), P.get("charge_reason", "").strip()[:200]
-        asked = P.get("charge_asked_by", "").strip()
-        # both are picked from lists (a value already saved stays allowed even if the list has changed since)
-        branches = set(Branch.objects.filter(active=True, type="sales").values_list("name", flat=True))
-        askers = {n for _, names in charge_askers(c.branch) for n in names}
-        if branch not in branches | {c.charge_branch} - {""} or asked not in askers | {c.charge_asked_by} - {""}:
-            messages.error(request, "اختار الفرع، ومين طلب التحميل عليه من القايمة.")
-            return
-        if not reason:
-            messages.error(request, "اكتب سبب التحميل على الفرع.")
-            return
-    before = (c.verified, c.charge_to, c.charge_branch, c.charge_reason, c.charge_asked_by, c.warning)
-    if before == (verified, charge_to, branch, reason, asked, warning):
-        messages.info(request, "مفيش تغيير.")
-        return
-    old_verified, old_label, old_warning = c.verified, c.charge_label, c.warning
-    c.verified, c.charge_to, c.warning = verified, charge_to, warning
-    c.charge_branch, c.charge_reason, c.charge_asked_by = branch, reason, asked
-    c.charge_by, c.charge_at = user, timezone.now()
-    c.save(update_fields=["verified", "charge_to", "charge_branch", "charge_reason", "charge_asked_by",
-                          "charge_by", "charge_at", "warning", "updated_at"])
-    if verified != old_verified:
-        log(c, user, UNVERIFIED_LABEL if verified == "no" else "الشكوى بقت متحمّلة (مش ترضية عميل)")
-    if warning != old_warning:
-        log(c, user, "الشكوى بقت تنبيه" if warning else "الشكوى مبقتش تنبيه")
-    if c.charge_label != old_label or charge_to == "branch":
-        text = f"التعويض اتحمّل على: {c.charge_label}"
-        if charge_to == "branch":
-            text += f" — السبب: {reason} — بطلب من: {asked}"
-        log(c, user, text)
-        alerts.send("charge", c, by=user, التحميل=c.charge_label)
-    messages.success(request, "اتحفظ التحميل.")
 
 
 # ── who hears of it ────────────────────────────────────────────────────────────────────────────────────────────

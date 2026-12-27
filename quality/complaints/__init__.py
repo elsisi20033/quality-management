@@ -25,7 +25,9 @@ Permissions: «complaint.view / edit / delete / approve (told of the branch's co
 - hours.py: the hours' names, the parts of the day, and the list's filters by hour and weekday
 - time_setup.py: saving «إعدادات الشكاوى › تحليل الوقت»
 - form_page.py: recording (the tab of «تقييم جديد») and editing a complaint, and looking up a customer by phone
-- followup.py: after sending: verified or not, who pays the compensation, the food-safety pool, the complaint's log
+- followup.py: after sending: the food-safety pool, the follow-up call's alert, the complaint's log
+- charging.py: «تحميل التعويض»: who pays the compensation (a department, a branch, a delivery employee, customer
+  satisfaction)
 - responsibility.py: «المسؤولية والسبب الجذري»: the departments the problem is on, their corrective actions, the root
   cause
 - replies.py: «رد الإدارة على الشكوى» (e.g. الدليفري)
@@ -54,7 +56,8 @@ from .alerts import (
     told_names,
 )
 from .answering import answerers, asked_of, may_answer
-from .followup import log, save_charge, may_safety, take_safety, save_safety
+from .followup import log, may_safety, take_safety, save_safety
+from .charging import save_charge
 from .responsibility import save as save_responsibility, write_action, actions_for
 from .replies import save as save_reply, may_reply_for
 from .tabs import PAGES, PAGE_CAPS, report_tabs, tabs_context, complaints_instead
