@@ -12,6 +12,7 @@ IN_API = {
     "report_pdf": "api_report", "report_xlsx": "api_report", "plan": "api_plan", "analysis": "api_item_analysis",
     "builder": "api_saved_reports", "builder_xlsx": "api_saved_report", "builder_pdf": "api_saved_report",
     "readings": "api_readings", "early_warnings": "api_early_warnings",
+    "stockouts": "api_stockouts", "stockout_settings": "api_stockouts",
     "claims": "api_claims", "claim_detail": "api_claim", "claim_batch": "api_claims", "maint": "api_claims", "maint_pdf": "api_claims",
     "digests": "api_periodic", "digest_file": "api_weekly_file", "monthly": "api_periodic",
     "monthly_file": "api_monthly_file", "monthly_summaries": "api_monthly_summaries",

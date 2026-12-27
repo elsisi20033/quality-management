@@ -62,5 +62,5 @@ def start(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
-    dependencies = [("quality", "0128_complaint_repeat_times")]
+    dependencies = [("quality", "0130_stockout_caps")]
     operations = [migrations.RunPython(start, migrations.RunPython.noop)]

@@ -26,6 +26,7 @@ from .notices import critical_photo_for, data_critical_item, data_notifications
 from .org_data import data_jobs, data_people, data_periodic, data_plan, periodic_file_for
 from .saved import data_saved_report, data_saved_reports
 from .settings_data import data_settings
+from .stockouts import data_stockouts
 from .summaries import data_summaries
 from .suppliers import (
     data_supplier_lists,
@@ -231,6 +232,13 @@ def targets(request):
 @endpoint
 def plan_followup(request):
     return _json(data_plan_followup(_b(request), user=_u(request)))
+
+
+@endpoint
+def stockouts(request):
+    g = request.GET
+    return _json(data_stockouts(_b(request), g.get("from"), g.get("to"), g.get("branch"), g.get("limit"), g.get("offset"),
+                                user=_u(request)))
 
 
 @endpoint

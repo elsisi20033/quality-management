@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("quality", "0129_legal_affairs"),
+        ("quality", "0131_legal_affairs"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

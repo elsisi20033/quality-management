@@ -36,5 +36,5 @@ def start(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
-    dependencies = [("quality", "0130_legal_cases")]
+    dependencies = [("quality", "0132_legal_cases")]
     operations = [migrations.RunPython(start, migrations.RunPython.noop)]

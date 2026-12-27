@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from . import alerts, audit, brand, builder, causes, claims, exports, complaints, general_page, hub, insights, legal, live, main_menu_page, maint, monitor, monthly, monthly_summary, offline_visits, owned, passkeys, push, pwa, quick_search, suppliers, accounts, analysis, api, api_more, approval, dashboard_details, department_board, digest, early, errors, readings, oauth, plans, presence, security, tracking, undo, views
+from . import alerts, audit, brand, builder, causes, claims, exports, complaints, general_page, hub, insights, legal, live, main_menu_page, maint, monitor, monthly, monthly_summary, offline_visits, owned, passkeys, push, pwa, quick_search, suppliers, accounts, analysis, api, api_more, approval, dashboard_details, department_board, digest, early, errors, readings, oauth, plans, presence, security, stockouts, tracking, undo, views
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -54,6 +54,12 @@ urlpatterns = [
     path("readings/", readings.readings, name="readings"),
     path("early/", early.early_warnings, name="early_warnings"),
     path("settings/early/", early.early_settings, name="early_settings"),
+    path("stockouts/", stockouts.stockouts_page, name="stockouts"),
+    path("stockouts/report/", stockouts.stockout_report, name="stockout_report"),
+    path("stockouts/<int:pk>/back/", stockouts.stockout_back, name="stockout_back"),
+    path("stockouts/<int:pk>/delete/", stockouts.stockout_delete, name="stockout_delete"),
+    path("live/stockouts/", stockouts.stockout_bar, name="stockout_bar"),
+    path("settings/stockouts/", stockouts.stockout_settings, name="stockout_settings"),
     path("claims/", claims.claims_list, name="claims"),
     path("claims/new/", claims.claim_new, name="claim_new"),
     path("claims/<int:pk>/", claims.claim_detail, name="claim_detail"),

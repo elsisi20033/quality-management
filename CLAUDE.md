@@ -29,7 +29,7 @@ Rules for working on this app («إدارة الجودة», Django). Follow them
 - Big parts of the app are packages (folders) with one file per job and an `__init__.py` that imports their names,
   so the rest of the app imports from the package (`from .models import Branch`, `from . import workflow`):
   `models/`, `views/`, `permissions/`, `accounts/`, `workflow/`, `approval/`, `api/`, `api_more/`, `monitor/`,
-  `complaints/`, `alerts/`, `deleted/`, `exports/`, `causes/`, `owned/`, `early/`, `claims/`, `errors/`, `previous/`,
+  `complaints/`, `stockouts/`, `alerts/`, `deleted/`, `exports/`, `causes/`, `owned/`, `early/`, `claims/`, `errors/`, `previous/`,
   `live/`, `passkeys/`, `maint/`, `legal/` and `hub/`.
   The `__init__.py` of each lists its files and what each one does: read it first.
   A new file in a package: add its names to the package's `__init__.py`.

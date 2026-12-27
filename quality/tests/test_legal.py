@@ -1,4 +1,4 @@
-"""Legal affairs: the weekly checklist of the branches' licences (migration 0129), and the two wordings a checklist's
+"""Legal affairs: the weekly checklist of the branches' licences (migration 0131), and the two wordings a checklist's
 items may have («تم / لم يتم» and «متاح / غير متاح»)."""
 import datetime
 import importlib
@@ -20,7 +20,7 @@ from ..models import (
 from ..permissions import forget_roles
 from .helpers import LoggedIn, make_user, setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
 
-start = importlib.import_module("quality.migrations.0129_legal_affairs").start
+start = importlib.import_module("quality.migrations.0131_legal_affairs").start
 
 
 class LegalAffairsTests(LoggedIn):

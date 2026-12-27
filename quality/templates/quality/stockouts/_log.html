@@ -1,0 +1,34 @@
+{% load stockout_tags %}
+{# The log of a period: the filters, how long each product and branch was out, and every time (stockouts/page.py). #}
+<h2 class="set-title out-log-title" id="log">السجل</h2>
+<form method="get" action="#log" class="card filters">
+  <div class="field"><label for="f-branch">الفرع</label><select id="f-branch" class="input" name="branch"><option value="">كل الفروع</option>{% for b in branches %}<option value="{{ b.pk }}"{% if chosen.branch == b.pk|stringformat:"d" %} selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="f-from">من</label><input id="f-from" class="input" type="date" name="from" value="{{ start|date:'Y-m-d' }}"></div>
+  <div class="field"><label for="f-to">إلى</label><input id="f-to" class="input" type="date" name="to" value="{{ end|date:'Y-m-d' }}"></div>
+  <div class="field"><label for="f-product">المنتج</label><select id="f-product" class="input" name="product"><option value="">كل المنتجات</option>{% for p in products %}<option value="{{ p.pk }}"{% if chosen.product == p.pk|stringformat:"d" %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></div>
+  <div class="acts"><button class="btn">عرض</button></div>
+</form>
+{% if log %}
+<div class="grid g2 mt-14">
+  {% for title, rows in totals_shown %}<section class="card">
+    <h3 class="card-title">{{ title }}</h3>
+    {% for r in rows %}<div class="out-total"><div><b>{{ r.name }}</b><span class="muted"><bdi class="num">{{ r.count }}</bdi> {% if r.count == 1 %}مرة{% else %}مرات{% endif %} · {{ r.seconds|duration }}</span></div>
+      <div class="bar bad"><span style="--w:{{ r.width }}%"></span></div></div>{% endfor %}
+  </section>{% endfor %}
+</div>
+<section class="card mt-14">
+  <h3 class="card-title">كل المرات <bdi class="num muted">{{ count }}</bdi></h3>
+  <table class="table stack">
+    <thead><tr><th>المنتج</th><th>الفرع</th><th>خلص من</th><th>اتوفر</th><th>المدة</th><th>اللي سجّل</th>{% if perm.stockout.delete %}<th></th>{% endif %}</tr></thead>
+    <tbody>{% for o in log %}<tr>
+      <td class="wrap-any"><b>{{ o.product_name }}</b></td><td data-label="الفرع">{{ o.branch.name }}</td>
+      <td data-label="خلص من"><bdi class="num">{{ o.started_at|date:"Y-m-d H:i" }}</bdi></td>
+      <td data-label="اتوفر">{% if o.ended_at %}<bdi class="num">{{ o.ended_at|date:"Y-m-d H:i" }}</bdi>{% else %}<span class="badge g-bad">لسه خلصان</span>{% endif %}</td>
+      <td data-label="المدة">{{ o|out_for:now }}</td>
+      <td data-label="اللي سجّل" class="wrap-any">{{ o.reported_by|person }}{% if o.ended_by and o.ended_by_id != o.reported_by_id %}، وقفلها {{ o.ended_by|person }}{% endif %}</td>
+      {% if perm.stockout.delete %}<td><form method="post" action="{% url 'stockout_delete' o.pk %}"{% if not general.easy_undo %} onsubmit="return confirm('تمسح التبليغ ده؟')"{% endif %}>{% csrf_token %}<button class="btn sm ghost danger">مسح</button></form></td>{% endif %}
+    </tr>{% endfor %}</tbody>
+  </table>
+  {% if more %}<p class="muted">و<bdi class="num">{{ more }}</bdi> كمان محسوبين في المدد فوق. قصّر الفترة علشان تشوفهم.</p>{% endif %}
+</section>
+{% else %}<section class="card mt-14"><p class="muted m-0">مفيش منتجات خلصت في الفترة دي.</p></section>{% endif %}

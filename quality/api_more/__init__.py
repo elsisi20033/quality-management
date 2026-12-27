@@ -12,6 +12,7 @@ One file per part:
 - early.py: the early warnings: branches whose rating dropped or whose complaints rose
 - claims.py: the faults the branches reported to maintenance («البلاغات»)
 - legal.py: «المحاضر» of the legal affairs
+- stockouts.py: the products that ran out in the branches and for how long
 - settings_data.py: the general settings, the alerts, the report types and the cause types
 - saved.py: the saved reports of «صانع التقارير»
 - org_data.py: the visit plan, the weekly / monthly reports, people and jobs
@@ -46,6 +47,7 @@ from .analysis_data import data_item_analysis, data_readings, data_targets, data
 from .early import data_early_warnings
 from .claims import data_claim, data_claims, claim_photo_for
 from .legal import data_legal_case, data_legal_cases
+from .stockouts import data_stockouts
 from .settings_data import data_settings
 from .saved import data_saved_reports, data_saved_report
 from .summaries import data_summaries, data_summary_task, save_summary

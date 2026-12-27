@@ -13,8 +13,8 @@ from ..models import Branch, DeletedRecord, LegalCase, LegalEnding, LegalPenalty
 from ..permissions import forget_roles
 from .helpers import LoggedIn, make_user, setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
 
-weekly = importlib.import_module("quality.migrations.0129_legal_affairs").start
-start = importlib.import_module("quality.migrations.0131_legal_cases_start").start
+weekly = importlib.import_module("quality.migrations.0131_legal_affairs").start
+start = importlib.import_module("quality.migrations.0133_legal_cases_start").start
 
 
 class LegalCaseTests(LoggedIn):
