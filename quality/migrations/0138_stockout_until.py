@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("quality", "0136_bakery_start"),
+        ("quality", "0137_bakery_alert_pdf"),
     ]
 
     operations = [

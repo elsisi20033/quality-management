@@ -38,7 +38,7 @@ class CompanyOrderTests(LoggedIn, MenuPage):
     def test_starting_order_with_four_on_a_phone(self):
         first, rest = self.keys()
         self.assertEqual(first, ["entry", "dashboard", "list", "approvals"])
-        self.assertEqual(rest, ["claims", "stockouts", "suppliers", "legal", "settings"])   # «الشكاوى» is for complaint staff only
+        self.assertEqual(rest, ["claims", "bakery", "stockouts", "suppliers", "legal", "settings"])   # «الشكاوى» is for complaint staff only
 
     def test_changing_the_order_changes_the_menu(self):
         set_menu(menu_order=["suppliers", "settings", "gone"])
@@ -49,7 +49,7 @@ class CompanyOrderTests(LoggedIn, MenuPage):
         self.assertEqual(len(self.keys()[0]), 3)
         set_menu(menu_phone=0)   # all of them
         first, rest = self.keys()
-        self.assertEqual((len(first), rest), (9, []))
+        self.assertEqual((len(first), rest), (10, []))
         self.assertRegex(self.nav(), r'id="navMore"[^>]* hidden')
 
     def test_one_link_alone_is_not_put_in_more(self):

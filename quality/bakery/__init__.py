@@ -11,6 +11,7 @@ quantities and the alert; «bakery_settings.edit» the times, deadlines, breads 
 - sheet.py: the quantities of these orders, by branch and bread, with their totals
 - order_page.py: the branch's page: reviewing, changing and asking
 - make_page.py: the bakery's page: what to make, and the earlier days
+- make_pdf.py: the PDF of a closed order, for the bakery
 - closing.py: closing an order at its deadline (every minute, quality/clock.py)
 - alert_list.py: the alerts sent and who may get them (quality/alerts/)
 - telling.py: finding those people and sending
@@ -22,5 +23,6 @@ from .times import time_words, slot_times
 from .closing import close_due
 from .order_page import order_page, order_save
 from .make_page import make_page
+from .make_pdf import bakery_pdf
 from .setup_page import bakery_settings
 from .schedule_page import bakery_schedule

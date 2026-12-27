@@ -41,6 +41,7 @@ body.auth{min-height:100vh;display:grid;place-items:center;background:radial-gra
 @media(min-width:721px) and (max-width:800px){.nav svg{display:none}}
 /* 7 links or more: words only, and tighter on the narrowest tablets */
 @media(min-width:721px){.nav:has(> .nav-rest.many) svg{display:none}}
+@media(min-width:721px) and (max-width:1000px){.nav:has(> .nav-rest.many) a{padding:7px 6px}}
 @media(min-width:721px) and (max-width:900px){.nav:has(> .nav-rest.many) a{padding:6px 4px;font-size:12px}}
 @media(min-width:721px) and (max-width:780px){.nav:has(> .nav-rest.many) a{padding:6px 2px;font-size:11px}}
 

@@ -24,7 +24,7 @@ except ImportError:  # not installed (as on the CI server): the test is skipped
     sync_playwright = None
 
 # Pages that are not an ordinary screen of the app (files, the login screen …)
-NOT_SCREENS = {"login", "report_pdf", "report_xlsx", "builder_pdf", "maint_pdf", "builder_xlsx"}
+NOT_SCREENS = {"login", "report_pdf", "report_xlsx", "builder_pdf", "maint_pdf", "bakery_pdf", "builder_xlsx"}
 
 # Screens that show more with choices in the address: «صانع التقارير» with a report listed, then grouped
 WITH_QUERY = [("builder", "?data=complaints&run=1&c=date&c=branch&c=type&c=details&fk=type&fo=eq&fv=x"),
@@ -269,7 +269,7 @@ class MobileLayoutTests(BrowserTests):
             page = browser.new_page()
             page.context.add_cookies([{"name": "sessionid", "value": self.session, "url": self.live_server_url}])
             page.goto(self.live_server_url + reverse("help"))
-            for width in (320, 393, 721, 768, 801, 820, 901, 961, 1024, 1181, 1220, 1281):
+            for width in (320, 393, 721, 768, 781, 801, 820, 901, 961, 1001, 1024, 1181, 1220, 1281):
                 page.set_viewport_size({"width": width, "height": 700})
                 page.wait_for_timeout(50)
                 page.wait_for_function("() => !document.getAnimations().length")   # the links finished resizing
