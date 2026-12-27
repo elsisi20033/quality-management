@@ -95,7 +95,7 @@ class ComplaintTabTests(LoggedIn):
 
     def test_call_centre_lands_on_complaints(self):
         sup = self.user("sup", "cs_supervisor")
-        # their job sees the quality reports too since 0129: here someone with complaints only
+        # their job sees the quality reports too since 0131: here someone with complaints only
         sup.profile.caps = ["view_all", "complaint.view", "complaint.edit"]
         sup.profile.save()
         self.client.force_login(sup)
