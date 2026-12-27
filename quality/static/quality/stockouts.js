@@ -1,8 +1,9 @@
-/* «المنتجات الخلصانة» (quality/stockouts/):
+/* «لاست المنتجات» (quality/stockouts/):
    - the timers: every [data-since] (seconds since 1970) shows how long ago that was, going up every second
    - the big bar (#stockoutBar in base.html) is asked for again every data-seconds, and at once when the person comes back
      to the page or a phone notification arrives. Unlike the other lists of live.js it shows by itself: who is on the
      phone with a customer has to see it without pressing anything
+   - in the form, «لآخر اليوم» says when the chosen branch closes, and hides for a branch that works 24 hours
    - the search over the products in the form */
 (function () {
   const bar = document.getElementById('stockoutBar');
@@ -44,10 +45,22 @@
   tick();
   setInterval(tick, 1000);
 
+  const branch = document.getElementById('outBranch');
+  const closes = document.querySelector('[data-out-closes]');
+  function showClosing() {
+    const time = branch.selectedOptions[0].dataset.closes || '';
+    const chip = closes.closest('.chip-chk');
+    closes.textContent = time;
+    // before a branch is chosen it stays, so the person knows it is there
+    chip.hidden = Boolean(branch.value) && !time;
+    if (chip.hidden && chip.querySelector('input').checked) document.querySelector('[name=ends]').checked = true;
+  }
+  if (branch && closes) { branch.addEventListener('change', showClosing); showClosing(); }
+
   const search = document.querySelector('[data-out-search]');
   if (search) search.addEventListener('input', () => {
     const words = search.value.trim().split(/\s+/);
-    document.querySelectorAll('.out-pick .chip-chk').forEach((chip) => {
+    document.querySelectorAll('[data-out-products] .chip-chk').forEach((chip) => {
       chip.hidden = !chip.querySelector('input').checked && !words.every((word) => chip.textContent.includes(word));
     });
   });

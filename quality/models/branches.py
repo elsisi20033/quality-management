@@ -15,6 +15,8 @@ class Branch(models.Model):
     latitude = models.DecimalField("خط العرض", max_digits=9, decimal_places=6, null=True, blank=True)
     longitude = models.DecimalField("خط الطول", max_digits=9, decimal_places=6, null=True, blank=True)
     radius_m = models.PositiveIntegerField("نصف القطر (متر)", default=150)
+    # empty = it works 24 hours. Set on the settings page of «لاست المنتجات» (quality/stockouts/)
+    closes_at = models.TimeField("ميعاد القفل", null=True, blank=True)
 
     class Meta:
         verbose_name = "فرع"

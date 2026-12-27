@@ -1,3 +1,4 @@
+{% load stockout_tags %}
 {# Saying that products ran out in a branch (stockouts/report.py). #}
 <form method="post" action="{% url 'stockout_report' %}" class="card out-form">{% csrf_token %}
   <h2 class="card-title">بلّغ إن منتج خلص</h2>
@@ -7,13 +8,18 @@
   <div class="grid g2">
     <div class="field"><label for="outBranch">الفرع</label><select id="outBranch" class="input" name="branch" required>
       {% if form_branches|length > 1 %}<option value="">اختار الفرع</option>{% endif %}
-      {% for b in form_branches %}<option value="{{ b.pk }}">{{ b.name }}</option>{% endfor %}</select></div>
+      {% for b in form_branches %}<option value="{{ b.pk }}" data-closes="{{ b.closes_at|date:"H:i" }}">{{ b.name }}</option>{% endfor %}</select></div>
     <div class="field"><label for="outStart">خلص من الساعة</label><input id="outStart" class="input num" type="time" name="start">
       <small class="muted">سيبها فاضية لو خلص دلوقتي.</small></div>
   </div>
-  <fieldset class="out-pick"><legend>المنتج (ممكن أكتر من واحد)</legend>
+  <fieldset class="out-pick" data-out-products><legend>المنتج (ممكن أكتر من واحد)</legend>
     {% if form_products|length > 8 %}<input class="input mb-8" type="search" data-out-search placeholder="دوّر على منتج" aria-label="دوّر على منتج">{% endif %}
     <div class="chips mt-0">{% for p in form_products %}<label class="chip-chk"><input type="checkbox" name="product" value="{{ p.pk }}"> <span>{{ p.name }}</span></label>{% endfor %}</div>
+  </fieldset>
+  <fieldset class="out-pick" data-out-ends><legend>خلصان لحد إمتى؟</legend>
+    <div class="chips mt-0">{% for code, label in end_choices %}<label class="chip-chk"><input type="radio" name="ends" value="{{ code }}"{% if forloop.first %} checked{% endif %}> <span>{{ label }}{% if code == "day" %} <bdi class="num" data-out-closes></bdi>{% endif %}</span></label>{% endfor %}</div>
+    {% if spans %}<div class="field out-span"><label for="outMinutes">المدة من دلوقتي</label><select id="outMinutes" class="input" name="minutes">{% for minutes, seconds in spans %}<option value="{{ minutes }}">{{ seconds|duration }}</option>{% endfor %}</select></div>{% endif %}
+    <small class="muted out-self">المنتج هيرجع متوفر لوحده لما الوقت يخلص، وتقدر تدوس «اتوفر» قبلها.</small>
   </fieldset>
   <button class="btn mt-14">بلّغ إنه خلص</button>
   {% endif %}

@@ -1,12 +1,30 @@
-"""«المنتجات الخلصانة»: the products a branch may run out of, each time one ran out (from … to …), and the settings.
+"""«لاست المنتجات»: the products a branch may run out of, each time one ran out (from … to …), and the settings.
 The pages and the bar on top of the app are in quality/stockouts/."""
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
 
 from .branches import Branch
 from .general import _num
+
+
+LONGEST_SPAN = 24 * 60   # minutes: a time alone (without its day) is shown for when it ends
+
+
+def _minutes(text):
+    """«30، 60» → [30, 60]; ValueError when something in it isn't a number."""
+    return sorted({int(part) for part in text.replace("،", ",").split(",") if part.strip()})
+
+
+def check_spans(text):
+    try:
+        fine = all(1 <= minutes <= LONGEST_SPAN for minutes in _minutes(text))
+    except ValueError:
+        fine = False
+    if not fine:
+        raise ValidationError(f"اكتب أرقام بينها فاصلة، كل رقم من 1 لحد {LONGEST_SPAN} دقيقة.")
 
 
 class MenuProduct(models.Model):
@@ -34,6 +52,8 @@ class Stockout(models.Model):
                                 related_name="stockouts", verbose_name="المنتج")
     product_name = models.CharField("المنتج", max_length=150)
     started_at = models.DateTimeField("خلص من", default=timezone.now, db_index=True)
+    # when it is available again by itself (stockouts/ending.py); empty = until somebody says it is
+    until = models.DateTimeField("خلصان لحد", null=True, blank=True)
     ended_at = models.DateTimeField("اتوفر", null=True, blank=True)
     reported_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                     related_name="+", verbose_name="اللي بلّغ")
@@ -53,7 +73,13 @@ class Stockout(models.Model):
 
     def seconds(self, now=None):
         """How long it was out (until now while it still is)."""
-        return max(0, int(((self.ended_at or now or timezone.now()) - self.started_at).total_seconds()))
+        end = self.ended_at or min(filter(None, (now or timezone.now(), self.until)))
+        return max(0, int((end - self.started_at).total_seconds()))
+
+    @property
+    def by_itself(self):
+        """It ended because its time came, not because somebody said it is back."""
+        return bool(self.ended_at and self.until and self.ended_at >= self.until)
 
 
 class StockoutSettings(models.Model):
@@ -66,6 +92,9 @@ class StockoutSettings(models.Model):
     bar_products = _num("أقصى عدد منتجات لكل فرع في الشريط", 12, 1, 100, "الباقي بيتفتح من «التفاصيل».")
     back_hours = _num("أقدم وقت ينفع يتسجل (ساعة)", 12, 1, 48,
                       "لو الفرع بلّغ متأخر، يقدر يكتب إن المنتج خلص من كام ساعة لحد كده.")
+    spans = models.CharField("المدد اللي يختار منها (بالدقايق)", max_length=200, default="30, 60, 120, 180, 240", blank=True,
+                             validators=[check_spans],
+                             help_text="بينها فاصلة. لو فاضية، اختيار «لمدة محددة» مبيظهرش.")
     page_days = _num("السجل يفتح على آخر (يوم)", 7, 1, 90)
 
     class Meta:
@@ -73,7 +102,11 @@ class StockoutSettings(models.Model):
         verbose_name_plural = "إعدادات المنتجات الخلصانة"
 
     def __str__(self):
-        return "المنتجات الخلصانة"
+        return "لاست المنتجات"
+
+    @property
+    def span_minutes(self):
+        return _minutes(self.spans)
 
     @classmethod
     def get(cls):

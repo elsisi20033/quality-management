@@ -1,4 +1,4 @@
-"""The products that ran out in the branches, for the API («المنتجات الخلصانة»)."""
+"""The products that ran out in the branches, for the API («لاست المنتجات»)."""
 from django.utils import timezone
 
 from ..api import _as_int, _branch
@@ -9,7 +9,7 @@ DAYS = 30   # the period when no dates are given
 
 def _stockout(out, now):
     return {"id": out.pk, "branch": _branch(out.branch), "product": out.product_name, "from": out.started_at,
-            "to": out.ended_at, "minutes": out.seconds(now) // 60}
+            "until": out.until, "to": out.ended_at, "minutes": out.seconds(now) // 60}
 
 
 def _total(rows):
@@ -17,7 +17,7 @@ def _total(rows):
 
 
 def data_stockouts(bqs, date_from=None, date_to=None, branch=None, limit=None, offset=None, user=None):
-    """What is out now, and the log of a period with its totals. Needs «المنتجات الخلصانة: يشوف»; whoever may change the
+    """What is out now, and the log of a period with its totals. Needs «لاست المنتجات: يشوف»; whoever may change the
     settings gets the products and the settings too."""
     from ..models import MenuProduct, StockoutSettings
     from ..permissions import can
