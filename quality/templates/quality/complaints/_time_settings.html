@@ -11,6 +11,7 @@
       <div class="field"><label for="td">التاريخ يوم بيوم لحد (يوم)</label><input class="input num" type="number" min="1" max="100" id="td" name="daily_up_to" value="{{ time.daily_up_to }}" required {% if not ed %}disabled{% endif %}></div>
     </div>
     <p class="muted m-0 mt-6 fs-13">لو الفترة المختارة في اللوحة أطول من كده، التاريخ بيتجمّع كل أسبوع أو كل شهر.</p>
+    <div class="field mt-12"><label for="tr">فلتر «المتكرر» في قايمة الشكاوى: كام مرة على الأقل</label><input class="input num" type="number" min="2" max="50" id="tr" name="repeat_times" value="{{ time.repeat_times }}" required {% if not ed %}disabled{% endif %}></div>
     {% if ed %}<div class="mt-12"><button class="btn">حفظ</button></div>{% endif %}
   </form>
 </div>

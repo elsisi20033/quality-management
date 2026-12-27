@@ -1,0 +1,5 @@
+{% comment %}One filter of the complaints list (complaints/filters.py `fields`): `x` = a list to choose from, an amount of
+   money, or a number of times.{% endcomment %}
+<div class="field"><label for="f-{{ x.name }}">{{ x.label }}</label>{% if x.money %}<input id="f-{{ x.name }}" class="input num" name="{{ x.name }}" value="{{ x.chosen }}" inputmode="decimal">{% elif x.times %}<input id="f-{{ x.name }}" class="input num" type="number" min="2" name="{{ x.name }}" value="{{ x.chosen }}">{% else %}<select id="f-{{ x.name }}" class="input" name="{{ x.name }}"><option value="">الكل</option>
+  {% for value, text in x.options %}<option value="{{ value }}"{% if value == x.chosen %} selected{% endif %}>{{ text }}</option>{% endfor %}
+  {% for title, found in x.groups %}<optgroup label="{{ title }}">{% for value, text in found %}<option value="{{ value }}"{% if value == x.chosen %} selected{% endif %}>{{ text }}</option>{% endfor %}</optgroup>{% endfor %}</select>{% endif %}</div>

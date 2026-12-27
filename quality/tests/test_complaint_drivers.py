@@ -37,7 +37,7 @@ class DriverTests(_Complaints):
         self.assertEqual({r["name"]: r["n"] for r in page.context["drivers"]}, {"كريم": 1, "سامي": 1})
         found = self.client.get(reverse("complaints"), {"driver": "كريم", "counted": "1"})
         self.assertEqual(found.context["total"], 1)
-        self.assertContains(found, "الطيار: كريم")
+        self.assertContains(found, "الطيار / المندوب: كريم")
 
 
 class RootRequiredTests(_Complaints):

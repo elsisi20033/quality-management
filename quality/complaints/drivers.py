@@ -11,6 +11,15 @@ def name_key(name):
     return " ".join((name or "").split()).translate(SAME_LETTERS).casefold()
 
 
+def one_spelling(names):
+    """Each of these names once, with the spelling used most, in order."""
+    found = {}
+    for name in names:
+        if name_key(name):
+            found.setdefault(name_key(name), Counter())[" ".join(name.split())] += 1
+    return sorted(spellings.most_common(1)[0][0] for spellings in found.values())
+
+
 def driver_rows(qs, limit):
     """The drivers with the most complaints: [{name, n, cost, width}]. The name shown is the spelling used most."""
     found = {}

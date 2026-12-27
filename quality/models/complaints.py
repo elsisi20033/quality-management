@@ -319,6 +319,8 @@ class ComplaintTimeSettings(models.Model):
     day_start = _num("اليوم بيبدأ من الساعة", 6, 0, 23)
     band_hours = models.PositiveIntegerField("طول كل فترة في اليوم", default=3, choices=COMPLAINT_BAND_CHOICES)
     daily_up_to = _num("التاريخ يوم بيوم لحد (يوم)", 31, 1, 100)
+    # the complaints list's «المتكرر» filter starts with this number (complaints/filters.py)
+    repeat_times = _num("المتكرر: كام مرة على الأقل", 2, 2, 50)
 
     class Meta:
         verbose_name = "إعدادات تحليل وقت الشكاوى"
