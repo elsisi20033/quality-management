@@ -333,6 +333,22 @@ def list_claims(branch: int | None = None, state: str | None = None, kind: str |
 
 
 @server.tool(annotations=READ_ONLY)
+def list_legal_cases(branch: int | None = None, stage: str | None = None, q: str | None = None, limit: int = 100,
+                     offset: int = 0) -> dict:
+    """Legal reports written against the branches («المحاضر»), newest first: date, branch, kind, authority, the partial and
+    appeal case numbers, the hearing and the rulings of both degrees. `stage`: waiting = no ruling yet, first or second =
+    the latest ruling there is. A ruling has its text and either `ending` (no penalty) or `penalties`, each with value and
+    unit, or open = no fixed period. `q` searches the case numbers, the kind and the authority."""
+    return _get("legal/cases", {"branch": branch, "stage": stage, "q": q, "limit": limit, "offset": offset})
+
+
+@server.tool(annotations=READ_ONLY)
+def get_legal_case(case_id: int) -> dict:
+    """One legal report («محضر») in full."""
+    return _get(f"legal/cases/{int(case_id)}")
+
+
+@server.tool(annotations=READ_ONLY)
 def app_settings() -> dict:
     """The app's settings as they are now, only the parts you may open: general settings, report types and when they are
     due, cause types and their department, and the alerts (on or off, who gets each one and its text)."""

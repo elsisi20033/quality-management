@@ -13,7 +13,7 @@ from django.utils import timezone
 
 from .. import clock
 from ..models import (ApprovalPolicy, Branch, CauseType, Claim, ClaimSettings, Complaint, CorrectiveAction, Department, DeptAction,
-                      Evaluation, EvaluationLine, MaintenanceType, Notification, Passkey, PlannedVisit, Profile)
+                      Evaluation, EvaluationLine, LegalCase, MaintenanceType, Notification, Passkey, PlannedVisit, Profile)
 from ..page_memo import once
 from ..presence_labels import PAGES
 from .helpers import make_item, setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
@@ -65,6 +65,8 @@ class Growth:
             Complaint.objects.create(branch=branch, date=today, phone="01000000055", channel="Hotline",
                                      type="نقص عدد", cause="خطأ موظف فرع", responsible="الفرع", details="تفاصيل",
                                      action="اعتذار", reply="تقبل", created_by=user)
+            LegalCase.objects.create(branch=branch, made_on=today, kind="مخالفة", authority="الصحة", created_by=user,
+                                     first_penalties=[{"name": "الغرامة", "value": "500", "unit": "جنيه", "open": False}])
             PlannedVisit.objects.create(branch=branch, assignee=user, date=today, planned_by=self.boss)
             Notification.objects.create(user=self.boss, text="تنبيه", url="/")
             Passkey.objects.create(user=self.boss, credential=f"key-{self.made}", public_key="x", device="iPhone · Safari")

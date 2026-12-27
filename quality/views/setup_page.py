@@ -4,6 +4,7 @@ from decimal import Decimal
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Max
+from django.db.models.deletion import ProtectedError
 from django.shortcuts import redirect, render
 from django.urls import reverse
 
@@ -70,8 +71,12 @@ def _branch_action(request, kind):
         count = branch.evaluation_set.count()
         if count:
             messages.error(request, f"مينفعش تمسح «{branch.name}» لأن عليه {count} تقييم. ممكن توقفه بدل المسح.")
-        else:
+            return
+        try:
             branch.delete()
+        except ProtectedError:   # it has complaints or legal records («محاضر»)
+            messages.error(request, f"مينفعش تمسح «{branch.name}» لأن عليه شكاوى أو محاضر. ممكن توقفه بدل المسح.")
+        else:
             undo.deleted(request, f"تم مسح «{branch.name}».")
 
 

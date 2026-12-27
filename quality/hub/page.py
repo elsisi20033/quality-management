@@ -15,7 +15,7 @@ OPENED_FROM = {"monthly_summaries": "monthly", "user_edit": "users", "user_new":
 # the URL names with a card in «الإعدادات»: checked first, so the other pages of the app cost nothing
 CARDS = {"setup", "general_settings", "targets", "approval_settings", "cause_types", "substitutes",
          "complaint_settings", "supplier_data", "users", "org", "alert_settings", "digests", "monthly", "early_settings",
-         "claim_settings", "security",
+         "claim_settings", "legal_settings", "security",
          "api_docs", "trash", "syslog", "server", "errors"}
 
 

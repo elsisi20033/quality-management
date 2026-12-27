@@ -19,6 +19,8 @@ IN_API = {
     "complaints": "api_complaints", "complaint_dashboard": "api_complaint_dashboard", "complaint_detail": "api_complaint",
     "complaint_settings": "api_complaint_lists", "suppliers": "api_supplier_reports",
     "supplier_detail": "api_supplier_report", "supplier_data": "api_supplier_lists",
+    # legal affairs
+    "legal": "api_legal_cases", "legal_detail": "api_legal_case", "legal_settings": "api_legal_cases",
     # people and departments
     "users": "api_people", "substitutes": "api_substitutes", "team": "api_team", "org": "api_jobs",
     "department_board": "api_departments", "live_map": "api_shifts",
@@ -35,7 +37,7 @@ IN_API = {
 FORM = "a form for adding or changing: the API only reads"
 OWN = "the person's own page, nothing about the work in it"
 NOT_IN_API = {
-    "claim_new": FORM, "complaint_new": FORM, "complaint_edit": FORM, "supplier_new": FORM, "supplier_edit": FORM, "user_new": FORM,
+    "claim_new": FORM, "complaint_new": FORM, "complaint_edit": FORM, "supplier_new": FORM, "supplier_edit": FORM, "legal_new": FORM, "legal_edit": FORM, "user_new": FORM,
     "user_edit": FORM, "job_new": FORM, "job_edit": FORM, "department_new": FORM, "department_edit": FORM,
     "user_share": "sends someone their sign-in details", "invite": OWN, "password_change": OWN,
     "passkeys": OWN, "menu_order": OWN,

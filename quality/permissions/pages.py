@@ -46,5 +46,6 @@ def landing_ok(user, target):
         "team": lambda: can(user, "team.view") and bool(role_of(user) and descendants(role_of(user))),
         "suppliers": lambda: can(user, "supplier.view"),
         "complaints": lambda: can(user, "complaint.view") or can(user, "complaint.edit"),
+        "legal": lambda: can(user, "legal.view") or can(user, "legal.edit"),
     }
     return target in checks and checks[target]()

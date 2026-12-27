@@ -49,6 +49,9 @@ KEPT = {
     "quality.ClaimStaffProblem": "نوع مشكلة عمالة (البلاغات)",
     "quality.MaintenanceType": "نوع صيانة",
     "quality.SavedReport": "تقرير محفوظ (صانع التقارير)",
+    "quality.LegalCase": "محضر",
+    "quality.LegalPenalty": "عقوبة (المحاضر)",
+    "quality.LegalEnding": "نهاية حكم من غير عقوبة (المحاضر)",
 }
 
 # "app_label.ModelName": why deleting it keeps nothing

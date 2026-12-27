@@ -21,6 +21,7 @@
 - general.py: «الإعدادات العامة»: grades, weekend, night visits, photos, location, plan, server limits
 - early.py: the early warnings (a branch's rating dropped, its complaints rose) and their settings
 - claims.py: «البلاغات»: faults reported to maintenance before a visit, their photos, log and settings
+- legal.py: «المحاضر» of the legal affairs: the records, their rulings and the lists of penalties and endings
 - builder.py: reports people build themselves in «صانع التقارير», saved and shared
 - deleted.py: what was deleted (other than reports), kept so it can be restored from «المحذوفات»
 
@@ -53,6 +54,7 @@ from .planning import PlannedVisit, Target
 from .early import EarlySettings, EarlyWarning
 from .claims import (Claim, ClaimBatch, ClaimEvent, ClaimPhoto, ClaimPolicy, ClaimSettings, ClaimStaffProblem,
                      ClaimUrgency, MaintenanceType)
+from .legal import LegalCase, LegalEnding, LegalPenalty
 from .periodic import (
     DigestSettings, digest_path, WeeklyDigest, _delete_digest_file, _monthly_roles, _monthly_branch_roles,
     MonthlySettings, monthly_path, MonthlyReport, _delete_monthly_file, MonthlySummary,
