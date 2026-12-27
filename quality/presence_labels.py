@@ -63,7 +63,7 @@ PAGES = {
     "supplier_detail": "بيشوف تقييم مورد",
     "supplier_edit": "بيعدّل تقييم مورد",
     # legal affairs
-    "legal": "بيتصفح المحاضر",
+    "legal": "في الشئون القانونية",
     "legal_new": "بيسجّل محضر",
     "legal_detail": "بيشوف محضر",
     "legal_edit": "بيعدّل محضر",
@@ -98,7 +98,7 @@ PAGES = {
     "bakery_schedule": "في الجدول الثابت للعيش",
     "claim_policy": "في خطوات اعتماد البلاغات",
     "supplier_data": "في إعدادات الموردين",
-    "legal_settings": "في إعدادات المحاضر",
+    "legal_settings": "في إعدادات الشئون القانونية",
     "targets": "في أهداف الفروع والأقسام",
     "security": "في إعدادات الأمان",
     "server": "بيتابع السيرفر",

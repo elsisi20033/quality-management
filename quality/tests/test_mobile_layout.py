@@ -269,7 +269,7 @@ class MobileLayoutTests(BrowserTests):
             page = browser.new_page()
             page.context.add_cookies([{"name": "sessionid", "value": self.session, "url": self.live_server_url}])
             page.goto(self.live_server_url + reverse("help"))
-            for width in (320, 393, 721, 768, 801, 820, 901, 961, 1024, 1181, 1220, 1281):
+            for width in (320, 393, 721, 768, 781, 801, 820, 901, 961, 1024, 1181, 1220, 1281):
                 page.set_viewport_size({"width": width, "height": 700})
                 page.wait_for_timeout(50)
                 page.wait_for_function("() => !document.getAnimations().length")   # the links finished resizing
