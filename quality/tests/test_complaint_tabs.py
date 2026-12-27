@@ -95,6 +95,9 @@ class ComplaintTabTests(LoggedIn):
 
     def test_call_centre_lands_on_complaints(self):
         sup = self.user("sup", "cs_supervisor")
+        # their job sees the quality reports too since 0129: here someone with complaints only
+        sup.profile.caps = ["view_all", "complaint.view", "complaint.edit"]
+        sup.profile.save()
         self.client.force_login(sup)
         # they see no report: each reports page opens its complaints tab
         for page, ours in (("dashboard", "complaint_dashboard"), ("list", "complaints"), ("entry", "complaint_new")):
