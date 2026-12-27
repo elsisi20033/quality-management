@@ -62,8 +62,11 @@ jobs:
           HOST: ${{ secrets.DEPLOY_HOST }}
           USER_: ${{ secrets.DEPLOY_USER }}
         run: |
+          # a sign of life every 30 s: the backup is silent while photos upload to Google Drive, and a silent
+          # connection can be cut on the way. If it is cut anyway, the job fails after about 2 minutes
           on_server() {
             ssh -i "$RUNNER_TEMP/ssh/deploy_key" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+              -o ServerAliveInterval=30 -o ServerAliveCountMax=4 \
               -o UserKnownHostsFile="$RUNNER_TEMP/ssh/known_hosts" "$USER_@$HOST" "$1"
           }
           code=0; on_server "$TARGET $COMMIT" || code=$?
