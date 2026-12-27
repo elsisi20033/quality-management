@@ -143,3 +143,39 @@ class ChargingTests(LoggedIn):
         self.edit(c, responsible="الطيار", driver="كريم علي", charge="dept", details="تفاصيل تانية")
         self.assertEqual((c.charge_to, c.details), ("driver", "تفاصيل تانية"))
         self.assertEqual(c.date, timezone.localdate())
+
+    # ── the delivery employee, on the recording form ──
+
+    PAYS = {"responsible": "الطيار", "driver": "كريم علي", "charge": "driver", "charge_driver": "كريم علي",
+            "driver_reason": "وقع الأوردر", "driver_asked_by": "sup1"}
+
+    def test_recording_a_complaint_the_employee_pays(self):
+        self.user("sup1", "delivery_supervisor", [self.bahr])
+        c = self.new(**self.PAYS)
+        self.assertEqual((c.charge_label, c.charge_reason, c.charge_asked_by),
+                         ("موظف الدليفري: كريم علي", "وقع الأوردر", "sup1"))
+        self.assertTrue(ComplaintEvent.objects.filter(complaint=c, text__contains="كريم علي").exists())
+        self.assertEqual(self.dashboard()["kpi"]["cost"], 0)
+
+    def test_recording_needs_his_name_the_reason_the_supervisor_and_a_delivery_complaint(self):
+        self.user("sup1", "delivery_supervisor", [self.bahr])
+        self.user("sup2", "delivery_supervisor", [self.shorouk])
+        self.client.force_login(self.admin_user)
+        for field, value in (("charge_driver", ""), ("driver_reason", ""), ("driver_asked_by", "sup2")):
+            r = self.client.post(reverse("complaint_new"), self.data(**{**self.PAYS, field: value}))
+            self.assertEqual([e["field"] for e in r.context["errors"]], [field])
+        r = self.client.post(reverse("complaint_new"), self.data(**{**self.PAYS, "responsible": "الفرع - تعبئة"}))
+        self.assertEqual([e["field"] for e in r.context["errors"]], ["charge"])
+        self.assertFalse(Complaint.objects.exists())
+
+    def test_with_no_compensation_there_is_nothing_for_him_to_pay(self):
+        c = self.new(**self.PAYS, compensated="0", reply="تقبل الاعتذار")
+        self.assertEqual((c.charge_to, c.charge_driver), ("dept", ""))
+
+    def test_the_recording_form_has_the_names_of_each_branch(self):
+        self.user("sup1", "delivery_supervisor", [self.bahr])
+        self.user("sup2", "delivery_supervisor", [self.shorouk])
+        self.new(responsible="الطيار", driver="كريم علي")
+        names = self.client.get(reverse("complaint_new")).context["delivery"]
+        self.assertEqual(names[self.bahr.pk], {"askers": ["sup1"], "drivers": ["كريم علي"]})
+        self.assertEqual(names[self.shorouk.pk], {"askers": ["sup2"], "drivers": []})
