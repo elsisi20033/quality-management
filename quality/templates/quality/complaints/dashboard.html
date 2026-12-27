@@ -99,6 +99,7 @@
     {% if by_charge %}<div class="card-title mt-16">التعويض اتحمّل على</div>
     {% for r in by_charge %}<div class="sup-reason"><span>{{ r.name }} <span class="muted">(<bdi class="num">{{ r.n }}</bdi>)</span></span><b class="num">{{ r.cost|floatformat:"-2" }}</b><div class="bar {% if r.key == 'branch' %}bad{% else %}mid{% endif %}"><span style="--w:{{ r.width }}%"></span></div></div>{% endfor %}
     {% if kpi.unverified %}<p class="muted m-0 mt-6 fs-13"><bdi class="num">{{ kpi.unverified }}</bdi> ترضية عميل، شكوى غير مؤكدة (مش محسوبة على الفروع)</p>{% endif %}{% endif %}
+    {% if drivers_pay.n %}<p class="muted m-0 mt-6 fs-13">على موظفين الدليفري: <bdi class="num">{{ drivers_pay.cost|floatformat:"-2" }}</bdi> جنيه (<bdi class="num">{{ drivers_pay.n }}</bdi> شكوى)، دافعينها هم ومش محسوبة في التعويضات اللي اتصرفت</p>{% endif %}
     {% if repeat %}<div class="card-title mt-16">عملاء اشتكوا أكتر من مرة</div>
     <table class="table"><tbody>{% for r in repeat %}<tr><td><a href="{% url 'complaints' %}?{{ query }}&same={{ r.ref }}">{{ r.name|default:"من غير اسم" }}</a> <bdi class="num muted" dir="ltr">{{ r.phone }}</bdi></td><td class="num">{{ r.n }}</td></tr>{% endfor %}</tbody></table>{% endif %}
   </div>

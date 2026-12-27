@@ -277,6 +277,9 @@ class Command(BaseCommand):
                 warning=norm(final) == norm("تنبيه"), final_status=final[:100], ops_rating=clean_text(cell(r, "ops_rating"))[:100],
                 feedback=fb[:100], feedback_note=fb_note, imported=True, created_by=by, updated_by=by))
 
+        for c in made:
+            c.settle_charge()   # «إرضاء العملاء» as the department = customer satisfaction pays
+
         out = self.stdout.write
         out(f"صفوف فيها بيانات: {len(data)}")
         out(f"هتتنقل: {len(made)} · اتسابت لأنها اتنقلت قبل كده: {skipped}")

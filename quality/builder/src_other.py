@@ -1,6 +1,6 @@
 """«صانع التقارير»: the data outside the reports: customer complaints, receiving from suppliers and the visit plan.
 Each one shows only the rows its own page would show this person (the same `scoped` / plan rules)."""
-from django.db.models import Exists, F, FloatField, OuterRef
+from django.db.models import Case, DecimalField, Exists, F, FloatField, OuterRef, When
 from django.db.models.functions import Cast, NullIf
 
 from ..models import CHARGE_CHOICES, VERIFIED_CHOICES, Evaluation, PlannedVisit
@@ -13,7 +13,9 @@ from .src_reports import _kinds
 
 def _complaints(user):
     from ..complaints.common import scoped
-    return scoped(user)
+    # what a delivery employee pays himself isn't paid by the company (as models: company_paid)
+    return scoped(user).annotate(company_cost=Case(When(charge_to="driver", then=0), default=F("comp_cost"),
+                                                      output_field=DecimalField()))
 
 
 def _may_complaints(user):
@@ -68,6 +70,8 @@ COMPLAINTS = Source(
         Field("compensated", "اتعوّض", "bool", default=True, words=("اتعوّض", "ماتعوّضش")),
         Field("comp_type", "نوع التعويض", "pick"),
         Field("comp_cost", "تكلفة التعويض", "num", default=True),
+        Field("company_cost", "التعويض اللي اتصرف (من غير اللي على موظف الدليفري)", "num"),
+        Field("charge_driver", "موظف الدليفري اللي اتحمّل", "pick"),
         Field("charge_to", "التعويض يتحمّل على", "choice", choices=CHARGE_CHOICES),
         Field("verified", "الشكوى اتأكدت؟", "choice", choices=VERIFIED_CHOICES),
         Field("documented", "موثقة", "bool", words=("موثقة", "مش موثقة")),

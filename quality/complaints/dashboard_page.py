@@ -15,7 +15,7 @@ from django.utils import timezone
 from django.utils.http import urlencode
 
 from .. import dashboard
-from ..models import CARE_CENTRE, Branch
+from ..models import CARE_CENTRE, Branch, company_paid
 from ..permissions import allowed_branches, require
 from .common import scoped
 from . import by_time
@@ -27,7 +27,7 @@ from .tabs import tabs_context
 
 def _period_counts(qs):
     """(complaints, compensation paid) of a queryset."""
-    agg = qs.aggregate(n=Count("id"), cost=Sum("comp_cost"))
+    agg = qs.aggregate(n=Count("id"), cost=company_paid())
     return agg["n"], agg["cost"] or 0
 
 
@@ -53,7 +53,7 @@ def _trend(qs, start, end):
 
 def _branch_rows(qs, branches, prev_qs):
     """Every branch with its complaints (the most first), compensation, still open and the change."""
-    now = {r["branch_id"]: r for r in qs.values("branch_id").annotate(n=Count("id"), cost=Sum("comp_cost"))}
+    now = {r["branch_id"]: r for r in qs.values("branch_id").annotate(n=Count("id"), cost=company_paid())}
     before = dict(prev_qs.values_list("branch_id").annotate(n=Count("id")))
     still_open = dict(qs.exclude(_stage_q("done")).values_list("branch_id").annotate(n=Count("id")))
     top = max((r["n"] for r in now.values()), default=0)
@@ -71,7 +71,8 @@ def _branch_rows(qs, branches, prev_qs):
 
 
 def _charge_rows(qs):
-    """Who paid the compensation: one row per department's cost centre, then branches, then customer satisfaction."""
+    """Who paid the compensation: one row per department's cost centre, then branches, then customer satisfaction.
+    What delivery employees pay themselves isn't compensation paid: `_drivers_pay`."""
     paid = qs.filter(comp_cost__gt=0)
     rows = [{"name": f"مركز تكلفة {r['department']}" if r["department"] else "مركز تكلفة (من غير إدارة)",
              "n": r["n"], "cost": r["cost"] or 0}
@@ -85,6 +86,11 @@ def _charge_rows(qs):
     for r in rows:
         r["width"] = round(r["cost"] * 100 / top) if top else 0
     return rows
+
+
+def _drivers_pay(qs):
+    """What was charged to delivery employees, kept out of the compensation paid: {n, cost}."""
+    return qs.filter(charge_to="driver", comp_cost__gt=0).aggregate(n=Count("id"), cost=Sum("comp_cost"))
 
 
 def numbers(user, shown, start, end, by=""):
@@ -116,6 +122,7 @@ def numbers(user, shown, start, end, by=""):
         "by_resp": _count_names(qs, "responsible", "extra_responsibles"), "by_dept": _count_rows(qs, "department"),
         "drivers": driver_rows(qs.exclude(verified="no"), 10),
         "by_channel": _count_rows(qs, "channel"), "by_charge": _charge_rows(qs),
+        "drivers_pay": _drivers_pay(qs),
         "dept_cost": _dept_cost_rows(qs),
         "repeat": phones.repeat_customers(qs, 8, phones.sees_phone(user)),
     }
