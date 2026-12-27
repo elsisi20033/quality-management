@@ -213,8 +213,12 @@ class ClosingTests(BakerySetup):
     def test_the_apps_clock_closes_the_orders(self):
         from .. import reminders
         self.clock(at(1))
-        with self.settings(REMINDERS_ENABLED=True), mock.patch.dict(reminders._last, at=float("-inf")), \
-                mock.patch("quality.early.check_soon"):   # it works in a thread of its own
+        # the others work in threads of their own, whose rows would stay after this test
+        for other in ("early.check_soon", "digest.send_soon", "monthly.send_soon", "exports.tidy"):
+            stopped = mock.patch(f"quality.{other}")
+            stopped.start()
+            self.addCleanup(stopped.stop)
+        with self.settings(REMINDERS_ENABLED=True), mock.patch.dict(reminders._last, at=float("-inf")):
             reminders.run_soon()
         self.assertEqual(len(self.notes_of(self.baker)), 1)
 
