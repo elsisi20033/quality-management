@@ -51,6 +51,9 @@ KEPT = {
     "quality.MenuProduct": "منتج في المنيو",
     "quality.Stockout": "تبليغ منتج خلصان",
     "quality.SavedReport": "تقرير محفوظ (صانع التقارير)",
+    "quality.LegalCase": "محضر",
+    "quality.LegalPenalty": "عقوبة (المحاضر)",
+    "quality.LegalEnding": "نهاية حكم من غير عقوبة (المحاضر)",
 }
 
 # "app_label.ModelName": why deleting it keeps nothing

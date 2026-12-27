@@ -10,7 +10,7 @@ from django.utils import timezone
 from .. import alerts, api_more
 from ..api import ApiError
 from ..models import (AlertSetting, Branch, DeletedRecord, MenuProduct, Notification, Role, Stockout, StockoutSettings)
-from ..permissions import allowed_branches, can, forget_roles
+from ..permissions import allowed_branches, forget_roles
 from ..stockouts import duration, start_time
 from .helpers import ApprovalSetup, setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
 

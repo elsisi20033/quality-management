@@ -20,6 +20,7 @@ LINKS = [
     ("claims", "البلاغات"),
     ("stockouts", "الخلصان"),
     ("suppliers", "الموردين"),
+    ("legal", "المحاضر"),
     ("settings", "الإعدادات"),
 ]
 COMPLAINT_PAGES = ("complaints", "complaint_detail", "complaint_edit")
@@ -47,6 +48,7 @@ def _all_links(ctx):
         "claims": (ctx["claims_link"], ("claims", "claim_new", "claim_detail", "claim_batch", "maint")),
         "stockouts": (ctx["stockouts_link"], ("stockouts",)),
         "suppliers": (perm["supplier"]["view"], ("suppliers", "supplier_new", "supplier_detail", "supplier_edit")),
+        "legal": (perm["legal"]["view"] or perm["legal"]["edit"], ("legal", "legal_new", "legal_detail", "legal_edit")),
         "settings": (perm["settings"], ("settings",)),
     }
 

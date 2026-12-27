@@ -164,6 +164,11 @@ class RatingScale(models.Model):
         return bool(o and o.get("problem"))
 
     @property
+    def two_way(self):
+        """Whether it only says yes (1) or no (0), as «متاح / غير متاح»: the scales a checklist's items may use."""
+        return [(o["value"], bool(o.get("problem"))) for o in self.opts] == [(1, False), (0, True)]
+
+    @property
     def choices(self):
         """For templates: each option with its colour."""
         top = self.top
@@ -188,9 +193,10 @@ class Scales:
         return found or RatingScale.builtin(BUILTIN_DEFAULTS.get(kind, "compliance"))
 
     def for_item(self, item):
-        if rtype(item.kind).checklist:
-            return self.default(item.kind)
-        return self.all.get(item.scale_id) or self.default(item.kind)
+        own = self.all.get(item.scale_id)
+        if own and rtype(item.kind).checklist and not own.two_way:
+            own = None
+        return own or self.default(item.kind)
 
 
 def default_scale(kind):

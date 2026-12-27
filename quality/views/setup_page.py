@@ -4,6 +4,7 @@ from decimal import Decimal
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Max
+from django.db.models.deletion import ProtectedError
 from django.shortcuts import redirect, render
 from django.urls import reverse
 
@@ -70,8 +71,12 @@ def _branch_action(request, kind):
         count = branch.evaluation_set.count()
         if count:
             messages.error(request, f"مينفعش تمسح «{branch.name}» لأن عليه {count} تقييم. ممكن توقفه بدل المسح.")
-        else:
+            return
+        try:
             branch.delete()
+        except ProtectedError:   # it has complaints or legal records («محاضر»)
+            messages.error(request, f"مينفعش تمسح «{branch.name}» لأن عليه شكاوى أو محاضر. ممكن توقفه بدل المسح.")
+        else:
             undo.deleted(request, f"تم مسح «{branch.name}».")
 
 
@@ -161,18 +166,18 @@ def setup(request):
     groups = [{"key": k, "list": v} for k, v in by_section.items()]
     scales = Scales()
     default = scales.default(report)
-    scale_list = list(scales.all.values())
+    scale_list = [sc for sc in scales.all.values() if sc.two_way or not rt.checklist]
     used = dict(Item.objects.filter(active=True, scale__isnull=False).values("scale").annotate(n=Count("id"))
                 .values_list("scale", "n"))
     for sc in scale_list:
         sc.used = used.get(sc.pk, 0)
-        sc.rows = [*sc.opts, *([{}] * max(2, 5 - len(sc.options)))][:10]
+        sc.rows = sc.opts if rt.checklist else [*sc.opts, *([{}] * max(2, 5 - len(sc.options)))][:10]
         sc.defaults = [REPORT_LABELS.get(k, k) for k in sc.default_for or []]
     from ..rtypes import form_context
     return render(request, "quality/setup.html", {
         **form_context(), "rt": rt, "adding": adding, "tab_types": list(report_types().values()),
         "rt_reports": Evaluation.all_objects.filter(kind=report).count(),
-        "scales": scale_list, "default_scale": default, "new_rows": range(5),
+        "scales": scale_list, "default_scale": default, "new_rows": range(2 if rt.checklist else 5),
         "branches": branches, "types": types, "rows": rows, "groups": groups, "totals": totals,
         "shared_count": sum(1 for r in rows if r["shared"]),
         "sections_list": sorted({i.section for i in items if i.section}),

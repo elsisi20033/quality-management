@@ -125,6 +125,14 @@ class MobileLayoutTests(BrowserTests):
         from ..models import MaintenanceType
         long_type = MaintenanceType.objects.create(name="تكييف وتبريد وثلاجات العرض والمخازن", order=9)
         Claim.objects.create(branch=branch, equipment=name, problem=name * 3, opened_by=user, maint_type=long_type)
+        # a legal record with long names and every penalty, and a unit list on its form (quality/legal/)
+        from ..models import LegalCase, LegalPenalty
+        for n, (penalty, units) in enumerate((("النشر في جريدة رسمية واسعة الانتشار", "جنيه"), ("الغلق", "يوم، أسبوع، شهر"))):
+            LegalPenalty.objects.update_or_create(name=penalty, defaults={"units": units, "may_be_open": n == 1})
+        ruled = [{"name": p.name, "value": "150000", "unit": p.unit_list[0], "open": False} for p in LegalPenalty.objects.all()]
+        LegalCase.objects.create(pk=self.evaluation.pk, branch=branch, made_on=opened.date(), kind=name, authority=name,
+                                 partial_no="1204/2026" * 5, appeal_no="311/2026", hearing_on=opened.date(), first_text=name * 3,
+                                 first_penalties=ruled, second_penalties=ruled, created_by=user)
         # an operations claim waiting for its manager (this admin): the form that sends it to a department
         self.ops_claim = Claim.objects.create(branch=branch, kind="operations", equipment=name, problem=name * 2,
                                               opened_by=user, state="approve", suggested=dept, deadline=opened)
@@ -237,14 +245,15 @@ class MobileLayoutTests(BrowserTests):
             page = browser.new_page()
             page.context.add_cookies([{"name": "sessionid", "value": self.session, "url": self.live_server_url}])
             page.goto(self.live_server_url + reverse("help"))
-            for width in (320, 393, 721, 768, 801, 820, 901, 961, 1024, 1181):
+            for width in (320, 393, 721, 768, 801, 820, 901, 961, 1024, 1181, 1220, 1281):
                 page.set_viewport_size({"width": width, "height": 700})
                 page.wait_for_timeout(50)
                 page.wait_for_function("() => !document.getAnimations().length")   # the links finished resizing
-                out = page.evaluate("""() => [document.documentElement.scrollWidth - innerWidth,
+                out = page.evaluate("""() => [Math.max(document.documentElement.scrollWidth - innerWidth,
+                        ...[...document.querySelectorAll('.topbar .in')].map(bar => bar.scrollWidth - bar.clientWidth)),
                     [...document.querySelectorAll('.topbar .nav a')].filter(a => a.scrollWidth > a.clientWidth + 1)
                         .map(a => a.textContent.trim())]""")
-                self.assertEqual((out[0] <= 0, out[1]), (True, []), width)
+                self.assertEqual((out[0] <= 0, out[1]), (True, []), f"{width}: {out}")
             self.assertGreaterEqual(page.locator(".topbar .nav a").count(), 7)
             browser.close()
 

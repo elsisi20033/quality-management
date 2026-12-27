@@ -1,0 +1,37 @@
+{% extends "quality/base.html" %}
+{% load quality_tags %}
+{% block title %}محضر {{ c }} | إدارة الجودة{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'complaint.css' %}"><link rel="stylesheet" href="{% asset 'legal.css' %}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ c }}</h1><p><span class="badge g-{{ c.tone }}">{{ c.get_stage_display }}{% if c.result %}: {{ c.result }}{% endif %}</span></p></div>
+  <div class="sup-acts">
+    {% if perm.legal.edit %}<a class="btn" href="{% url 'legal_edit' c.pk %}">تعديل</a>{% endif %}
+    <a class="btn ghost" href="{% url 'legal' %}">كل المحاضر</a>
+    {% if perm.legal.delete %}<form method="post" action="{% url 'legal_delete' c.pk %}">{% csrf_token %}<button class="btn ghost danger" data-del>مسح</button></form>{% endif %}
+  </div>
+</div>
+<div class="card">
+  <h2 class="card-title">بيانات المحضر</h2>
+  <dl class="cv-facts">
+    <div><dt>تاريخ التحرير</dt><dd><bdi class="num">{{ c.made_on|date:"d/m/Y" }}</bdi></dd></div>
+    <div><dt>الفرع</dt><dd>{{ c.branch }}</dd></div>
+    <div><dt>نوع القضية</dt><dd>{{ c.kind }}</dd></div>
+    <div><dt>الجهة المحررة</dt><dd>{{ c.authority }}</dd></div>
+    <div><dt>رقم القضية</dt><dd>{% if c.partial_no or c.appeal_no %}{% include "quality/legal/_numbers.html" %}{% else %}لسه متسجلش{% endif %}</dd></div>
+    <div><dt>تاريخ الجلسة</dt><dd>{% if c.hearing_on %}<bdi class="num">{{ c.hearing_on|date:"d/m/Y" }}</bdi>{% else %}لسه متحددش{% endif %}</dd></div>
+  </dl>
+</div>
+<div class="lgl-degrees">{% for r in c.rulings %}
+  <section class="card"><h2 class="card-title">{{ r.title }}</h2>
+    {% if not r.given %}<p class="muted m-0">لسه مفيش حكم.</p>{% endif %}
+    {% if r.text %}<p class="cv-text">{{ r.text }}</p>{% endif %}
+    {% if r.ending %}<span class="badge g-good">{{ r.ending }}</span>{% endif %}
+    {% if r.penalties %}<ul class="lgl-list">{% for p in r.penalties %}<li><span>{{ p.name }}</span><b>{% if p.open %}مدة مفتوحة مش محددة{% else %}<bdi class="num">{{ p.value }}</bdi> {{ p.unit }}{% endif %}</b></li>{% endfor %}</ul>{% endif %}
+  </section>{% endfor %}
+</div>
+<p class="muted">سجّله {{ c.created_by.get_full_name|default:c.created_by.username|default:"حساب اتمسح" }} <bdi class="num">{{ c.created_at|date:"d/m/Y H:i" }}</bdi>{% if c.updated_at|date:"YmdHi" != c.created_at|date:"YmdHi" %}، وآخر تعديل {{ c.updated_by.get_full_name|default:c.updated_by.username|default:"من حساب اتمسح" }} <bdi class="num">{{ c.updated_at|date:"d/m/Y H:i" }}</bdi>{% endif %}</p>
+{% if not general.easy_undo %}<script>
+document.querySelector('[data-del]')?.addEventListener('click', e => { if (!confirm('تمسح المحضر ده؟')) e.preventDefault(); });
+</script>{% endif %}
+{% endblock %}

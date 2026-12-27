@@ -1,0 +1,39 @@
+{% extends "quality/base.html" %}
+{% load quality_tags %}
+{% comment %}«الإعدادات › المحاضر» (legal/settings_page.py).{% endcomment %}
+{% block title %}المحاضر: الإعدادات{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'legal.css' %}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>المحاضر</h1><p>المحاضر القديمة بتفضل بالأسماء اللي اتحفظت بيها حتى لو غيّرت القوايم دي.</p></div>
+</div>
+{% if penalties.total_error_count or endings.total_error_count %}<div class="note-box forced">فيه حاجات محتاجة تتصلّح تحت.</div>{% endif %}
+<form method="post" novalidate>{% csrf_token %}
+  <section class="card">
+    <h2 class="card-title">العقوبات</h2>
+    <p class="muted m-0 mb-8">الوحدة: اكتب واحدة زي «جنيه»، أو كذا وحدة وبينهم فاصلة زي «يوم، أسبوع، شهر، سنة» واللي بيسجّل يختار منهم.</p>
+    {{ penalties.management_form }}
+    {% for u in penalties %}<div class="lgl-set">{{ u.id }}
+      <label><span>العقوبة</span>{{ u.name }}</label>
+      <label><span>بتتحسب بإيه</span>{{ u.units }}</label>
+      <label><span>الترتيب</span>{{ u.order }}</label>
+      <div class="ticks"><label class="chip-chk">{{ u.may_be_open }} ينفع مدة مفتوحة</label><label class="chip-chk">{{ u.active }} شغّال</label>
+        {% if u.instance.pk %}<label class="chip-chk">{{ u.DELETE }} امسحها</label>{% endif %}</div>
+      {% for f in u %}{% for e in f.errors %}<div class="field-err">{{ f.label }}: {{ e }}</div>{% endfor %}{% endfor %}
+    </div>{% endfor %}
+  </section>
+  <section class="card">
+    <h2 class="card-title">الحكم انتهى بـ (من غير عقوبة)</h2>
+    <p class="muted m-0 mb-8">لما واحدة منهم تتختار، العقوبات كلها بتستخبى.</p>
+    {{ endings.management_form }}
+    {% for u in endings %}<div class="lgl-set short">{{ u.id }}
+      <label><span>الاسم</span>{{ u.name }}</label>
+      <label><span>الترتيب</span>{{ u.order }}</label>
+      <div class="ticks"><label class="chip-chk">{{ u.active }} شغّال</label>
+        {% if u.instance.pk %}<label class="chip-chk">{{ u.DELETE }} امسحها</label>{% endif %}</div>
+      {% for f in u %}{% for e in f.errors %}<div class="field-err">{{ f.label }}: {{ e }}</div>{% endfor %}{% endfor %}
+    </div>{% endfor %}
+  </section>
+  <div class="capa-bar"><button class="btn">حفظ الإعدادات</button></div>
+</form>
+{% endblock %}

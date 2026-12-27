@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from . import alerts, audit, brand, builder, causes, claims, exports, complaints, general_page, hub, insights, live, main_menu_page, maint, monitor, monthly, monthly_summary, offline_visits, owned, passkeys, push, pwa, quick_search, suppliers, accounts, analysis, api, api_more, approval, dashboard_details, department_board, digest, early, errors, readings, oauth, plans, presence, security, stockouts, tracking, undo, views
+from . import alerts, audit, brand, builder, causes, claims, exports, complaints, general_page, hub, insights, legal, live, main_menu_page, maint, monitor, monthly, monthly_summary, offline_visits, owned, passkeys, push, pwa, quick_search, suppliers, accounts, analysis, api, api_more, approval, dashboard_details, department_board, digest, early, errors, readings, oauth, plans, presence, security, stockouts, tracking, undo, views
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -154,6 +154,12 @@ urlpatterns = [
     path("suppliers/<int:pk>/", suppliers.report_detail, name="supplier_detail"),
     path("suppliers/<int:pk>/edit/", suppliers.report_form, name="supplier_edit"),
     path("suppliers/<int:pk>/delete/", suppliers.report_delete, name="supplier_delete"),
+    path("legal/", legal.legal_list, name="legal"),
+    path("legal/new/", legal.legal_form, name="legal_new"),
+    path("legal/<int:pk>/", legal.legal_detail, name="legal_detail"),
+    path("legal/<int:pk>/edit/", legal.legal_form, name="legal_edit"),
+    path("legal/<int:pk>/delete/", legal.legal_delete, name="legal_delete"),
+    path("settings/legal/", legal.legal_settings, name="legal_settings"),
     path("users/", accounts.user_list, name="users"),
     path("users/new/", accounts.user_edit, name="user_new"),
     path("users/<int:pk>/", accounts.user_edit, name="user_edit"),

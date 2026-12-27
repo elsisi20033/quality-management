@@ -13,7 +13,7 @@ from django.utils import timezone
 
 from .. import clock
 from ..models import (ApprovalPolicy, Branch, CauseType, Claim, ClaimSettings, Complaint, CorrectiveAction, Department, DeptAction,
-                      Evaluation, EvaluationLine, MaintenanceType, MenuProduct, Notification, Passkey, PlannedVisit, Profile,
+                      Evaluation, EvaluationLine, LegalCase, MaintenanceType, MenuProduct, Notification, Passkey, PlannedVisit, Profile,
                       Stockout)
 from ..page_memo import once
 from ..presence_labels import PAGES
@@ -66,6 +66,8 @@ class Growth:
             Complaint.objects.create(branch=branch, date=today, phone="01000000055", channel="Hotline",
                                      type="نقص عدد", cause="خطأ موظف فرع", responsible="الفرع", details="تفاصيل",
                                      action="اعتذار", reply="تقبل", created_by=user)
+            LegalCase.objects.create(branch=branch, made_on=today, kind="مخالفة", authority="الصحة", created_by=user,
+                                     first_penalties=[{"name": "الغرامة", "value": "500", "unit": "جنيه", "open": False}])
             PlannedVisit.objects.create(branch=branch, assignee=user, date=today, planned_by=self.boss)
             product = MenuProduct.objects.create(name=f"منتج {self.made}")
             for ended in (None, now):
