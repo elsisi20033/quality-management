@@ -63,6 +63,7 @@ urlpatterns = [
     path("bakery/", bakery.order_page, name="bakery"),
     path("bakery/save/", bakery.order_save, name="bakery_save"),
     path("bakery/make/", bakery.make_page, name="bakery_make"),
+    path("bakery/make/<int:pk>.pdf", bakery.bakery_pdf, name="bakery_pdf"),
     path("settings/bakery/", bakery.bakery_settings, name="bakery_settings"),
     path("settings/bakery/schedule/", bakery.bakery_schedule, name="bakery_schedule"),
     path("claims/", claims.claims_list, name="claims"),

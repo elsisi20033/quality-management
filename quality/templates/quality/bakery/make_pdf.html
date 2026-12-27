@@ -1,0 +1,31 @@
+{% load quality_tags bakery_tags %}<!doctype html>
+{# What the bakery makes for one closed order, by branch, as a PDF to print (bakery/make_pdf.py). #}
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>{{ report_title }}</title>
+{% include "quality/_pdf_style.html" %}
+<style>
+  /* read from a distance in the bakery: bigger than the other reports */
+  .make { margin-top: 12pt; font-size: 14pt; }
+  .make th { font-size: 12pt; padding: 8pt; }
+  .make td { padding: 9pt 8pt; overflow-wrap: anywhere; }
+  .make .q { font-size: 17pt; font-weight: 700; }
+  .make .all td { background: #f1f4f8; border-top: 1.5pt solid #0f1b2d; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="cover"><div class="stripe"></div>
+  <table><tr><td>
+    <h1>{{ report_title }}</h1>
+    <div class="meta">يوم <b>{{ slot.day|date:"l" }}</b> <span class="num">{{ slot.day|date:"j/n/Y" }}</span></div>
+    <div class="meta">التسليم <b>{{ slot.deliver_at|time_words }}</b> · اتقفل {{ slot.deadline_at|time_words }}، والكميات دي نهائية</div>
+  </td>{% if brand_logo_file %}<td style="text-align:left;width:90pt"><img class="logo" src="{{ brand_logo_file }}" alt=""></td>{% endif %}</tr></table>
+</div>
+<table class="grid make">
+  <thead><tr><th>الفرع</th>{% for t in totals %}<th class="c">{{ t.name }} ({{ t.unit }})</th>{% endfor %}</tr></thead>
+  <tbody>{% for r in rows %}<tr><td class="item-label">{{ r.branch.name }}</td>{% for c in r.cells %}<td class="c num q">{{ c.quantity }}</td>{% endfor %}</tr>{% endfor %}
+    <tr class="all"><td>إجمالي الإنتاج</td>{% for t in totals %}<td class="c num q">{{ t.quantity }}</td>{% endfor %}</tr></tbody>
+</table>
+</body>
+</html>
