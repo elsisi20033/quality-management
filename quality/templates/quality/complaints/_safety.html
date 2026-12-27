@@ -1,0 +1,35 @@
+{% comment %}The food-safety follow-up on the complaint's page: which quality supervisor took it and what they decided
+(complaints/followup.py).{% endcomment %}
+{% if c.safety %}
+<div class="card" id="safety">
+  <h2 class="card-title">متابعة سلامة الغذاء</h2>
+  {% if c.safety_by %}
+    <dl class="cmp-kv"><dt>مع</dt><dd><b>{% firstof c.safety_by.get_full_name c.safety_by.username %}</b> <span class="muted num">{{ c.safety_taken_at|date:"d/m H:i" }}</span></dd>
+    {% if c.safety_open is not None %}
+      <dt>الإجراء</dt><dd>{{ c.safety_action }}</dd>
+      <dt>المشكلة</dt><dd><span class="badge {% if c.safety_open %}g-bad{% else %}g-good{% endif %}">{% if c.safety_open %}قائمة{% else %}مش قائمة{% endif %}</span></dd>
+      {% if c.safety_note %}<dt>ملاحظات</dt><dd class="pre-line">{{ c.safety_note }}</dd>{% endif %}
+    {% endif %}</dl>
+  {% else %}
+    <p class="muted">الشكوى دي راحت لكل مشرفين الجودة. أول واحد ياخدها بتبقى معاه، والباقيين بيشوفوا مين خدها.</p>
+  {% endif %}
+  {% if may.safety %}
+    {% if not c.safety_by %}
+    <form class="mt-10" method="post">{% csrf_token %}<input type="hidden" name="step" value="take">
+      <button class="btn">أنا هاخدها</button></form>
+    {% elif c.safety_by_id == request.user.pk %}
+    <form class="mt-10" method="post">{% csrf_token %}<input type="hidden" name="step" value="safety">
+      <div class="field"><span class="lbl-t">عملت إيه؟</span>
+        <div class="chips cmp-pick">{% for n in safety_actions %}<label class="chip-chk"><input type="radio" name="safety_action" value="{{ n }}" {% if c.safety_action == n %}checked{% endif %} required> {{ n }}</label>{% endfor %}</div></div>
+      <div class="field"><span class="lbl-t">المشكلة لسه قائمة؟</span>
+        <div class="chips cmp-pick">
+          <label class="chip-chk"><input type="radio" name="safety_open" value="1" {% if c.safety_open %}checked{% endif %} required> قائمة</label>
+          <label class="chip-chk"><input type="radio" name="safety_open" value="0" {% if c.safety_open is False %}checked{% endif %}> مش قائمة</label>
+        </div>
+        <p class="muted m-0 mt-6 fs-13">لو قائمة: بيتطلب إجراء تصحيحي من مدير الفرع.</p></div>
+      <div class="field"><label for="sn">ملاحظات</label><textarea class="input" id="sn" name="safety_note" rows="2" placeholder="لقيت إيه؟">{{ c.safety_note }}</textarea></div>
+      <button class="btn">حفظ المتابعة</button></form>
+    {% endif %}
+  {% endif %}
+</div>
+{% endif %}
