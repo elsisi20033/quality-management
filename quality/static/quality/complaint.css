@@ -1,0 +1,51 @@
+/* One complaint's page (templates/quality/complaints/detail.html): the problem and «المتابعات» in the wide column, the facts
+   and the folded forms in the narrow one. One column on a phone. */
+.cv-tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.cv-btns{display:flex;flex-wrap:wrap;gap:8px}
+.cv-page,.cv-main,.cv-side{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-content:start}
+.cv-page .card + .card{margin-top:0}
+@media(min-width:900px){.cv-page{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}}
+.cv-page h2{font-size:16px;font-weight:700}
+.cv-text{white-space:pre-line;overflow-wrap:anywhere;line-height:1.8}
+.cv-page .field{margin-bottom:12px}
+
+/* the problem */
+.cv-page .cv-type{font-size:20px;font-weight:800}
+.cv-cause{margin:2px 0 12px;color:var(--ink-2);font-weight:600}
+.cv-note{margin:12px 0;padding:10px 14px;border-radius:12px;background:var(--surface-2);font-size:14px}
+.cv-did{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:12px;margin:16px 0 0;padding-top:14px;border-top:1px solid var(--line)}
+.cv-did dt,.cv-facts dt{color:var(--muted);font-size:13px}
+.cv-did dd,.cv-facts dd{margin:0;font-weight:600;font-size:14px;overflow-wrap:anywhere}
+
+/* the facts: the name on one side, the value on the other */
+.cv-facts{margin:0}
+.cv-facts > div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line)}
+.cv-facts > div:first-child{border-top:0;padding-top:0}
+.cv-facts .cv-text{font-weight:400}
+
+/* a card that opens */
+.cv-fold > summary{position:relative;padding-inline-end:26px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-height:44px;margin:-10px 0;cursor:pointer;list-style:none}
+.cv-fold > summary::-webkit-details-marker{display:none}
+.cv-fold > summary::after{content:"";position:absolute;inset-inline-end:4px;top:16px;width:8px;height:8px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.cv-fold[open] > summary::after{top:20px;transform:rotate(-135deg)}
+.cv-fold[open] > summary{margin-bottom:8px}
+.cv-owed{border-color:var(--bad)}
+.cv-charge{display:grid;grid-template-columns:minmax(0,1fr)}
+.cv-kv{grid-template-columns:minmax(0,1fr)}
+.cv-lines > *{display:block;padding:8px 0;border-top:1px solid var(--line);color:inherit;font-size:14px;overflow-wrap:anywhere}
+.cv-lines > :first-child{border-top:0}
+.cv-lines small{display:block;color:var(--muted);font-size:13px}
+.cv-lines a:hover b{text-decoration:underline}
+.cv-wa > summary,.cv-call > summary{display:flex;align-items:center;min-height:44px;color:var(--brand);font-size:14px;font-weight:700;cursor:pointer}
+
+/* «المتابعات»: the call centre on one side, the departments and the branch on the other */
+.cv-talk{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:0;padding:0;list-style:none}
+.cv-say{max-width:88%;justify-self:start;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.cv-say.care{justify-self:end;border-color:transparent;background:var(--brand-soft)}
+.cv-say p{margin:4px 0 0}
+.cv-say-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:14px}
+.cv-kind{color:var(--ink-2);font-size:13px;font-weight:600}
+.cv-when{color:var(--ink-2);font-size:12px}
+.cv-result{font-weight:700}
+.cv-write,.cv-call{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.cv-call{padding-top:4px}

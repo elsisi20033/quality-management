@@ -210,7 +210,7 @@ class TypesTests(MaintSetup):
         self.assertTrue(DeletedRecord.objects.filter(model="نوع صيانة").exists())
 
     def test_the_maintenance_manager_starts_with_the_permission(self):
-        start = importlib.import_module("quality.migrations.0124_maintenance_types_start").start
+        start = importlib.import_module("quality.migrations.0127_maintenance_types_start").start
         self.allow(["claim.view", "claim_work.edit"])
         MaintenanceType.objects.all().delete()
         start(apps, None)

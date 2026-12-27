@@ -98,6 +98,13 @@ class MobileLayoutTests(BrowserTests):
             Complaint.objects.create(branch=branch, date=datetime.date.today(), order_time=datetime.time(hour),
                                      phone="01000000055", channel="Hotline", type="نقص عدد", cause="خطأ موظف فرع",
                                      responsible="الفرع", details=name, action="اعتذار", reply="تقبل")
+        # one complaint's page with its «المتابعات» (complaints/updates.py), and an address with no spaces in it
+        complaint = Complaint.objects.order_by("pk").first()
+        complaint.dept_actions.create(department=dept, note=name, asked_by=user, cause=name, action=name * 2,
+                                      written_by=user, written_at=timezone.now())
+        complaint.dept_replies.create(side="care", text="https://example.com/" + "x" * 90, by=user)
+        complaint.dept_replies.create(side="dept", department=dept, text=name * 2, by=user)
+        complaint.dept_replies.create(side="care", call_result="تم حل الشكوى بشكل مرضي", text=name, by=user)
         # early warnings: the card on the dashboard and their page (quality/early/)
         from ..models import EarlyWarning
         EarlyWarning.objects.create(branch=branch, kind="score", report="quality", before=95.5, now=70.5, span=2)

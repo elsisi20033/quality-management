@@ -1,0 +1,25 @@
+{% comment %}The corrective actions on the complaint's page: one card for each department asked and one for the branch, while it is
+still owed, or folded to change it for whoever wrote it. What was written is read in «المتابعات» (_updates.html).{% endcomment %}
+{% for r in dept_actions %}{% if not r.a.action or r.may_write %}
+<details class="card cv-fold {% if not r.a.action %}cv-owed{% endif %}" id="dept{{ r.a.pk }}" {% if not r.a.action %}open{% endif %}>
+  <summary><h2>إجراء {{ r.a.department.name }} التصحيحي</h2><span class="badge {% if r.a.action %}g-good{% else %}g-bad{% endif %}">{% if r.a.action %}اتكتب{% else %}مطلوب{% endif %}</span></summary>
+  {% if r.may_write %}
+  {% if r.a.note %}<div class="cv-note"><b>ملاحظة الكول سنتر</b><div class="cv-text">{{ r.a.note }}</div></div>{% endif %}
+  <form method="post">{% csrf_token %}<input type="hidden" name="step" value="dept_action"><input type="hidden" name="dept_action" value="{{ r.a.pk }}">
+    <div class="field"><label for="dc{{ r.a.pk }}">سبب المشكلة</label><textarea class="input" id="dc{{ r.a.pk }}" name="dept_cause" rows="2" required>{{ r.a.cause }}</textarea></div>
+    <div class="field"><label for="da{{ r.a.pk }}">الإجراء التصحيحي</label><textarea class="input" id="da{{ r.a.pk }}" name="dept_text" rows="2" required>{{ r.a.action }}</textarea></div>
+    <button class="btn">حفظ الإجراء</button></form>
+  {% else %}<p class="muted m-0">مستني {{ r.a.department.name }} تكتب السبب والإجراء التصحيحي.</p>{% endif %}
+</details>
+{% endif %}{% endfor %}
+
+{% if c.capa_required %}{% if not c.capa_action or may.capa %}
+<details class="card cv-fold {% if not c.capa_action %}cv-owed{% endif %}" id="capa" {% if not c.capa_action %}open{% endif %}>
+  <summary><h2>إجراء الفرع التصحيحي</h2><span class="badge {% if c.capa_action %}g-good{% else %}g-bad{% endif %}">{% if c.capa_action %}اتكتب{% else %}مطلوب{% endif %}</span></summary>
+  {% if may.capa %}<form method="post">{% csrf_token %}<input type="hidden" name="step" value="capa">
+    <div class="field"><label for="cc">سبب المشكلة</label><textarea class="input" id="cc" name="capa_cause" rows="2" required>{{ c.capa_cause }}</textarea></div>
+    <div class="field"><label for="ca">الإجراء التصحيحي</label><textarea class="input" id="ca" name="capa_action" rows="2" required>{{ c.capa_action }}</textarea></div>
+    <button class="btn">حفظ الإجراء</button></form>
+  {% else %}<p class="muted m-0">مستني مدير الفرع يكتب السبب والإجراء التصحيحي.</p>{% endif %}
+</details>
+{% endif %}{% endif %}

@@ -1,0 +1,14 @@
+{% load quality_tags %}{% comment %}What happened, on the complaint's page: the problem, the customer, what was done for them, photos and videos.{% endcomment %}
+<div class="card" id="problem">
+  <h2 class="cv-type">{{ c.type }}</h2>
+  <p class="cv-cause">{{ c.causes_text }}</p>
+  <div class="cv-text">{{ c.details }}</div>
+  {% if c.notes %}<div class="cv-note"><b>ملاحظات</b><div class="cv-text">{{ c.notes }}</div></div>{% endif %}
+  {% if c.photos.all %}<div class="thumbs sup-thumbs mt-14">{% for p in c.photos.all %}<span class="ph-wrap"><a href="{{ p.image.url }}"><img src="{{ p.image.url }}" alt="صورة الشكوى" loading="lazy"></a>{% if may.edit %}{% url 'complaint_photo_delete' p.pk as del_url %}{% include "quality/_photo_del.html" with url=del_url %}{% endif %}</span>{% endfor %}</div>{% endif %}
+  {% if c.videos.all %}<div class="vid-list mt-14">{% for v in c.videos.all %}<span class="ph-wrap vid-wrap"><video src="{{ v.file.url }}" controls preload="metadata" playsinline></video>{% if may.edit %}{% url 'complaint_video_delete' v.pk as del_url %}{% include "quality/_photo_del.html" with url=del_url what="الفيديو" %}{% endif %}</span>{% endfor %}</div>{% endif %}
+  <dl class="cv-did">
+    <div><dt>الإجراء المتخذ</dt><dd>{{ c.action }}</dd></div>
+    <div><dt>رد العميل</dt><dd>{{ c.reply }}</dd></div>
+    <div><dt>التعويض</dt><dd>{% if c.compensated %}{{ c.comp_type }}{% if c.comp_cost %} · <bdi class="num">{{ c.comp_cost|floatformat:"-2" }}</bdi> جنيه{% endif %}{% else %}لا يوجد{% endif %}</dd></div>
+  </dl>
+</div>

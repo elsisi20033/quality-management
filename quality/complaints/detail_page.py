@@ -1,6 +1,6 @@
 """One complaint (no review step for now: the review saved on older complaints is still shown): the feedback call, the branch's corrective action, who pays the
 compensation and the food-safety follow-up (followup.py), whose responsibility it is and its root cause
-(responsibility.py), the replies of the departments (replies.py), who recorded and edited it (only for «complaint_who.view»:
+(responsibility.py), «المتابعات» between the departments and the call centre (replies.py, updates.py), who recorded and edited it (only for «complaint_who.view»:
 the call centre and delivery), its log, and deleting it."""
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
@@ -12,7 +12,7 @@ from django.utils import timezone
 from .. import undo
 from ..models import CHARGE_CHOICES, UNVERIFIED_LABEL, Branch, ComplaintType
 from ..permissions import allowed_branches, can, require
-from . import followup, replies, responsibility
+from . import followup, replies, responsibility, updates
 from .answering import asked_of
 from .common import locked, may_change, options, scoped
 from .message import whatsapp
@@ -53,12 +53,14 @@ def _do_step(request, c, may):
     user, now = request.user, timezone.now()
     if step == "feedback" and may["feedback"]:
         fb = P.get("feedback", "")
-        if fb not in options("feedback", c.feedback):
+        if fb not in options("feedback"):
             messages.error(request, "اختار نتيجة الفيد باك.")
         else:
+            replies.keep_old_call(c)
             c.feedback, c.feedback_note = fb, P.get("feedback_note", "").strip()
             c.feedback_by, c.feedback_at = user, now
             c.save(update_fields=["feedback", "feedback_note", "feedback_by", "feedback_at", "updated_at"])
+            replies.save_call(c, user, fb, c.feedback_note, now)   # the calls before it stay in «المتابعات»
             messages.success(request, "اتحفظ الفيد باك.")
     elif step == "capa" and may["capa"]:
         cause, action = P.get("capa_cause", "").strip(), P.get("capa_action", "").strip()
@@ -119,12 +121,13 @@ def complaint_detail(request, pk):
     from urllib.parse import quote
     return render(request, "quality/complaints/detail.html", {
         "c": c, "may": may, "show_phone": show_phone, "msg": msg, "wa_link": "https://wa.me/?text=" + quote(msg), "history": history,
-        "feedbacks": options("feedback", c.feedback),
+        "feedbacks": options("feedback"),
         "charges": CHARGE_CHOICES, "unverified_label": UNVERIFIED_LABEL,
         "safety_actions": options("safety", c.safety_action),
         "events": c.events.select_related("user")[:50],
         "staff_note": _staff_note(c) if may["edit"] else "",
-        "replies": c.dept_replies.select_related("department", "by"), "reply_depts": replies.may_reply_for(user, c),
+        "updates": updates.timeline(c, may["who"]), "writers": replies.writes_as(user, c),
+        "told_sides": replies.told_sides(c),
         "dept_actions": responsibility.actions_for(user, c),
         **(responsibility.form_context(user, c) if may["cause"] else {}),
         **(_charge_choices(c) if may["charge"] else {}),

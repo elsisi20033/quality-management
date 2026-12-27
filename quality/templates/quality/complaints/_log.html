@@ -1,0 +1,18 @@
+{% comment %}The complaint's log on its page, and who recorded / edited it (only for «complaint_who.view»).{% endcomment %}
+{% if may.who %}
+<details class="card cv-fold" id="who">
+  <summary><h2>مين عمل ومين عدّل</h2></summary>
+  <dl class="cmp-kv cv-kv">
+    <dt>سجّلها</dt><dd>{% firstof c.created_by.get_full_name c.created_by.username "-" %} <span class="muted num">{{ c.created_at|date:"d/m H:i" }}</span></dd>
+    {% if c.updated_by and c.updated_at|date:"d/m H:i" != c.created_at|date:"d/m H:i" %}<dt>آخر تعديل</dt><dd>{{ c.updated_by.get_full_name|default:c.updated_by.username }} <span class="muted num">{{ c.updated_at|date:"d/m H:i" }}</span></dd>{% endif %}
+    {% if c.feedback_by %}<dt>عمل الفيد باك</dt><dd>{{ c.feedback_by.get_full_name|default:c.feedback_by.username }} <span class="muted num">{{ c.feedback_at|date:"d/m H:i" }}</span></dd>{% endif %}
+    {% if c.charge_by %}<dt>غيّر التحميل</dt><dd>{{ c.charge_by.get_full_name|default:c.charge_by.username }} <span class="muted num">{{ c.charge_at|date:"d/m H:i" }}</span></dd>{% endif %}
+  </dl>
+</details>
+{% endif %}
+{% if events %}
+<details class="card cv-fold" id="log">
+  <summary><h2>سجل الشكوى</h2></summary>
+  <div class="cv-lines">{% for e in events %}<div>{{ e.text }}<small><bdi class="num">{{ e.at|date:"d/m H:i" }}</bdi>{% if may.who %} · {% firstof e.user.get_full_name e.user.username "-" %}{% endif %}</small></div>{% endfor %}</div>
+</details>
+{% endif %}

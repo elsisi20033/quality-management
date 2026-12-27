@@ -22,5 +22,5 @@ def start(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
-    dependencies = [("quality", "0123_maintenance_types")]
+    dependencies = [("quality", "0126_maintenance_types")]
     operations = [migrations.RunPython(start, migrations.RunPython.noop)]
