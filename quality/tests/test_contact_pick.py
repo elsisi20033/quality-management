@@ -7,10 +7,10 @@ import os
 import unittest
 
 from django.contrib.auth.models import User
-from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import Client
 from django.urls import reverse
 
+from .browser import BrowserTests
 from .helpers import LoggedIn, setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
 
 try:
@@ -35,7 +35,7 @@ class ContactPickPageTests(LoggedIn):
 
 
 @unittest.skipIf(sync_playwright is None, "Playwright is not installed")
-class ContactPickBrowserTests(StaticLiveServerTestCase):
+class ContactPickBrowserTests(BrowserTests):
     def setUp(self):
         os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] = "true"   # Playwright runs its own event loop
         User.objects.create_superuser("boss", "", "x")

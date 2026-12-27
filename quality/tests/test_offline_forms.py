@@ -4,7 +4,6 @@ import os
 import unittest
 
 from django.contrib.auth.models import User
-from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
@@ -12,6 +11,7 @@ from django.utils import timezone
 from .. import general
 from ..models import Branch, Evaluation, GeneralSettings, Item, ItemScope, ReportType
 from ..models.reports import BUILTIN_REPORTS
+from .browser import BrowserTests
 from .helpers import setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
 
 try:
@@ -32,7 +32,7 @@ FORGET_ONE = """async (part) => {
 
 
 @unittest.skipIf(sync_playwright is None, "Playwright is not installed")
-class OfflineFormsTests(StaticLiveServerTestCase):
+class OfflineFormsTests(BrowserTests):
     def setUp(self):
         os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] = "true"   # as in test_verify_offline.py
         self.branch = Branch.objects.create(name="البستان", type="sales")
@@ -86,7 +86,7 @@ class OfflineFormsTests(StaticLiveServerTestCase):
         page.reload(wait_until="networkidle")
         self.wait_kept(len(REPORTS) * 2 + 1)
 
-        self.context.set_offline(True)
+        self.lose_connection(self.context)
         for kind in REPORTS:
             for query in (f"?report={kind}&branch={self.branch.pk}", f"?report={kind}"):
                 self.open(query)
@@ -108,7 +108,7 @@ class OfflineFormsTests(StaticLiveServerTestCase):
         expect(page.locator(".queued")).to_be_visible(timeout=20000)
         self.assertFalse(Evaluation.objects.exists())
 
-        self.context.set_offline(False)
+        self.get_connection_back(self.context)
         expect(page.locator("#syncBar")).to_be_hidden(timeout=20000)
         saved = Evaluation.objects.get()
         self.assertEqual((saved.kind, saved.branch, saved.date), ("r77", self.branch, timezone.localdate()))

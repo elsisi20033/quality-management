@@ -6,12 +6,12 @@ import tempfile
 import unittest
 
 from django.contrib.auth.models import User
-from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import Client, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 from ..models import ApprovalPolicy, Branch, Evaluation, EvaluationLine, LinePhoto, SecuritySettings
+from .browser import BrowserTests
 from .helpers import _jpeg, make_item, setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
 
 try:
@@ -22,7 +22,7 @@ except ImportError:
 
 @unittest.skipIf(sync_playwright is None, "Playwright is not installed")
 @override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix="quality-last-time-"))
-class LastTimeOnThePhoneTests(StaticLiveServerTestCase):
+class LastTimeOnThePhoneTests(BrowserTests):
     def setUp(self):
         os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] = "true"   # as in test_mobile_layout.py
         SecuritySettings.objects.all().delete()

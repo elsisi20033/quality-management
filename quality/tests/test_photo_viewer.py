@@ -7,11 +7,11 @@ import unittest
 from pathlib import Path
 
 from django.contrib.auth.models import User
-from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import Client, SimpleTestCase
 from django.urls import reverse
 
 from ..models import Branch, Evaluation, EvaluationLine, Item, ItemScope, LinePhoto, SecuritySettings
+from .browser import BrowserTests
 from .helpers import _jpeg, setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
 
 try:
@@ -49,7 +49,7 @@ class OneViewerTests(SimpleTestCase):
 
 
 @unittest.skipIf(sync_playwright is None, "Playwright is not installed")
-class ViewerInTheBrowserTests(StaticLiveServerTestCase):
+class ViewerInTheBrowserTests(BrowserTests):
     def setUp(self):
         os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] = "true"   # as in test_mobile_layout.py
         SecuritySettings.objects.all().delete()

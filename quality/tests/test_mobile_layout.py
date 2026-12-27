@@ -10,12 +10,12 @@ import os
 import unittest
 
 from django.contrib.auth.models import User
-from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import Client
 from django.urls import NoReverseMatch, reverse
 
 from ..models import Branch, Evaluation, GeneralSettings, Item, ItemScope, SecuritySettings
 from ..presence_labels import PAGES
+from .browser import BrowserTests
 from .helpers import setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
 
 try:
@@ -54,7 +54,7 @@ FIND_WIDE = """() => {
 
 
 @unittest.skipIf(sync_playwright is None, "Playwright is not installed")
-class MobileLayoutTests(StaticLiveServerTestCase):
+class MobileLayoutTests(BrowserTests):
     maxDiff = None  # show every page that is too wide, not only the first
 
     def setUp(self):

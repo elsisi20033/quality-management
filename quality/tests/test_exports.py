@@ -6,13 +6,13 @@ import os
 import unittest
 
 from django.contrib.auth.models import User
-from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import Client, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 from .. import exports
 from ..models import Branch, GeneralSettings, Notification, ReportExport
+from .browser import BrowserTests
 from .helpers import (  # noqa: F401  (run before / after this file's tests)
     TMP_MEDIA,
     LoggedIn,
@@ -171,7 +171,7 @@ class ExportTests(LoggedIn):
 
 
 @unittest.skipIf(sync_playwright is None, "Playwright is not installed")
-class ExportBoxBrowserTests(StaticLiveServerTestCase):
+class ExportBoxBrowserTests(BrowserTests):
     """The «⏳ بنجهّز التقرير» box of exports.js (needs Playwright, like test_mobile_layout.py)."""
 
     def setUp(self):

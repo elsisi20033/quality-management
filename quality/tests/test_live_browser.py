@@ -5,7 +5,6 @@ import os
 import unittest
 
 from django.contrib.auth.models import User
-from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
@@ -13,6 +12,7 @@ from django.utils import timezone
 from ..models import (ApprovalPolicy, Branch, Evaluation, EvaluationLine, GeneralSettings, Notification, Profile, Role,
                       SecuritySettings)
 from ..permissions import forget_roles
+from .browser import BrowserTests
 from .helpers import make_item, setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
 
 try:
@@ -24,7 +24,7 @@ ROWS = "[data-fresh^=approvals] > [data-fresh-id]"
 
 
 @unittest.skipIf(sync_playwright is None, "Playwright is not installed")
-class OpenPageTests(StaticLiveServerTestCase):
+class OpenPageTests(BrowserTests):
     workers = "block"
 
     def setUp(self):

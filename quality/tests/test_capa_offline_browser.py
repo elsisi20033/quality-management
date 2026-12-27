@@ -7,13 +7,13 @@ import tempfile
 import unittest
 
 from django.contrib.auth.models import User
-from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import Client, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 from .. import general
 from ..models import ApprovalPolicy, Branch, CorrectiveAction, Evaluation, EvaluationLine, Profile
+from .browser import BrowserTests
 from .helpers import (  # noqa: F401  (setUpModule, tearDownModule: run before / after this file's tests)
     _jpeg,
     set_general,
@@ -32,9 +32,8 @@ WRITTEN = {"cause": "مفيش جدول تنظيف", "immediate": "الثلاجة
 
 @unittest.skipIf(sync_playwright is None, "Playwright is not installed")
 @override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix="quality-capa-offline-"))
-class CapaOfflineBrowserTests(StaticLiveServerTestCase):
-    """The user fills in no reports, so the phone doesn't fetch the empty forms at the same time: the test server answers
-    over one SQLite connection, where requests at the same moment can break each other."""
+class CapaOfflineBrowserTests(BrowserTests):
+    """The user fills in no reports, so the phone has no empty forms to fetch in the background."""
 
     KEPT = """async (n) => {
       const name = (await caches.keys()).find((k) => k.startsWith('qa-capa-'));
@@ -74,7 +73,8 @@ class CapaOfflineBrowserTests(StaticLiveServerTestCase):
                                          service_workers=service_workers)
         self.phone.add_cookies([{"name": "sessionid", "value": self.session, "url": self.live_server_url}])
         self.page = self.phone.new_page()
-        self.banner, self.bar = self.page.locator("#capaNet"), self.page.locator("#syncBar")
+        # the banner's one part that shows: the others are in the page too, with their words
+        self.banner, self.bar = self.page.locator("#capaNet > :visible"), self.page.locator("#syncBar")
 
     def goto(self, path):
         self.page.goto(self.live_server_url + path, wait_until="networkidle")
@@ -116,7 +116,7 @@ class CapaOfflineBrowserTests(StaticLiveServerTestCase):
         self.goto(reverse("help"))   # any page: the action was never opened on this phone
         self.wait_true(self.KEPT, 1)
 
-        self.phone.set_offline(True)
+        self.lose_connection(self.phone)
         self.goto(self.path)
         expect(self.banner).to_contain_text("مفيش نت دلوقتي")
         self.fits()
@@ -164,7 +164,7 @@ class CapaOfflineBrowserTests(StaticLiveServerTestCase):
         self.assertEqual(CorrectiveAction.objects.filter(cause="").count(), 2)   # nothing has reached the server
 
         # the connection is back: it goes from whatever page is open
-        self.phone.set_offline(False)
+        self.get_connection_back(self.phone)
         expect(self.page.locator(".toast.success")).to_contain_text("اتبعت الإجراء التصحيحي")
         expect(self.bar).to_be_hidden()
         self.visit.refresh_from_db()
@@ -188,7 +188,7 @@ class CapaOfflineBrowserTests(StaticLiveServerTestCase):
         self.phone.clear_cookies()   # as when the account is opened on another phone, or stopped
         self.goto(reverse("list"))
         self.wait_true(self.NO_COPIES)
-        self.phone.set_offline(True)
+        self.lose_connection(self.phone)
         self.goto(self.path)
         expect(self.page.locator("body")).not_to_contain_text("نظافة الثلاجة")
 
@@ -218,13 +218,13 @@ class CapaOfflineBrowserTests(StaticLiveServerTestCase):
         ApprovalPolicy.objects.update(send_ready=True)
         self.open_phone(service_workers="block")
         self.goto(self.path)
-        self.phone.set_offline(True)
+        self.lose_connection(self.phone)
         self.write(self.first)
         self.take_photo(self.first)
         self.back(self.first)
         self.page.click(".capa-bar [value=submit]")
         expect(self.banner).to_contain_text("هيتبعت لوحده أول ما النت يرجع")
-        self.phone.set_offline(False)
+        self.get_connection_back(self.phone)
         expect(self.banner).to_contain_text("اتبعت 1 بند. لسه فاضل 1 بند")
         self.fits()
         self.write(self.second)   # the page still works
@@ -240,7 +240,7 @@ class CapaOfflineBrowserTests(StaticLiveServerTestCase):
         self.take_photo(self.first)
         self.back(self.first)
         self.page.click(".capa-bar [value=submit]")
-        expect(self.page.locator("#capaLeft")).to_contain_text("نظافة الأرضية")   # the server says what is left
+        expect(self.page.locator("#capaLeft:visible")).to_contain_text("نظافة الأرضية")   # the server says what is left
         self.page.click("#capaLeft [data-close]")
         self.write(self.second)
         self.take_photo(self.second)
@@ -280,7 +280,7 @@ class CapaOfflineBrowserTests(StaticLiveServerTestCase):
     def test_what_the_server_cannot_take_does_not_hold_up_the_rest(self):
         self.open_phone(service_workers="block")
         self.goto(self.path)
-        self.phone.set_offline(True)
+        self.lose_connection(self.phone)
         self.write(self.first)
         self.back(self.first)
         self.write(self.second)
@@ -289,7 +289,7 @@ class CapaOfflineBrowserTests(StaticLiveServerTestCase):
         self.page.evaluate("""() => QAOffline.enqueue({ kind: 'evaluation', url: '/evaluate/', draftKey: 'x', entries: [] }, {})
           .then(() => QAOffline.waiting((x) => x.kind === 'capa')).then((all) => Promise.all(all.map((x) => QAOffline.enqueue(x, { instead: x.id }))))""")
         self.phone.route("**/evaluate/", lambda route: route.fulfill(status=500, body="busy"))   # the first in the line
-        self.phone.set_offline(False)
+        self.get_connection_back(self.phone)
         expect(self.bar).to_contain_text("1 تقييم")
         for action in (self.first, self.second):
             for _ in range(50):
@@ -302,13 +302,13 @@ class CapaOfflineBrowserTests(StaticLiveServerTestCase):
     def test_what_the_server_refuses_is_shown_with_what_was_written(self):
         self.open_phone(service_workers="block")
         self.goto(self.path)
-        self.phone.set_offline(True)
+        self.lose_connection(self.phone)
         self.write(self.first)
         self.back(self.first)
         expect(self.row(self.first)).to_contain_text(ON_PHONE)
         self.visit.status = "closed"   # somebody ended the stage meanwhile
         self.visit.save()
-        self.phone.set_offline(False)
+        self.get_connection_back(self.phone)
         expect(self.bar).to_contain_text("البند «نظافة الثلاجة»")
         expect(self.bar).to_contain_text("مااترفعش")
         self.page.click("#syncBar summary")

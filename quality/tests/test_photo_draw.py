@@ -5,13 +5,13 @@ import os
 import unittest
 
 from django.contrib.auth.models import User
-from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import Client, override_settings
 from django.urls import reverse
 from PIL import Image
 
 from .. import general
 from ..models import Branch, GeneralSettings, LinePhoto, SecuritySettings
+from .browser import BrowserTests
 from .helpers import TMP_MEDIA, LoggedIn, make_item, setUpModule, tearDownModule  # noqa: F401
 
 try:
@@ -49,7 +49,7 @@ class SwitchTests(LoggedIn):
 
 @unittest.skipIf(sync_playwright is None, "Playwright is not installed")
 @override_settings(MEDIA_ROOT=TMP_MEDIA)
-class DrawingTests(StaticLiveServerTestCase):
+class DrawingTests(BrowserTests):
     def setUp(self):
         os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] = "true"   # as in test_mobile_layout.py
         SecuritySettings.objects.all().delete()

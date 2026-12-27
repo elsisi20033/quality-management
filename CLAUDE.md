@@ -113,7 +113,8 @@ Rules for working on this app («إدارة الجودة», Django). Follow them
   - Templates starting with `_` in `quality/templates/quality/`: shared pieces to include.
   - `quality/static/quality/base.css`, `pages.css`, `features.css` (loaded in this order): existing classes
     (`card`, `badge g-good/g-mid/g-bad`, `rank-row`, `bar` …).
-  - `quality/tests/helpers.py`: what the tests share (`LoggedIn`, `make_item`, `ApprovalSetup` …).
+  - `quality/tests/helpers.py`: what the tests share (`LoggedIn`, `make_item`, `ApprovalSetup` …);
+    `quality/tests/browser.py`: `BrowserTests`, what every test in a real browser is made from.
 
 ## Working on this repo
 

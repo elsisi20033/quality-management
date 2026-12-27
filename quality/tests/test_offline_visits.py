@@ -5,13 +5,13 @@ import os
 import unittest
 
 from django.contrib.auth.models import User
-from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
 
 from .. import general
 from ..models import Branch, CorrectiveAction, Evaluation, EvaluationLine, Profile
+from .browser import BrowserTests
 from .helpers import (  # noqa: F401  (setUpModule, tearDownModule: run before / after this file's tests)
     LoggedIn,
     set_general,
@@ -85,7 +85,7 @@ class VisitsToKeepTests(LoggedIn):
 
 
 @unittest.skipIf(sync_playwright is None, "Playwright is not installed")
-class OfflineVisitsBrowserTests(StaticLiveServerTestCase):
+class OfflineVisitsBrowserTests(BrowserTests):
     """The user only sees reports (doesn't fill them in), so the phone doesn't fetch the empty forms at the same time:
     the test server answers over one SQLite connection, where requests at the same moment can break each other."""
 
@@ -141,7 +141,7 @@ class OfflineVisitsBrowserTests(StaticLiveServerTestCase):
             self.wait_kept(page, 2)
 
             # no connection: «التقييمات» lists the visits kept on the phone, and one opens from there
-            context.set_offline(True)
+            self.lose_connection(context)
             page.goto(url + reverse("list"))
             expect(page.locator("#keptVisits .card")).to_have_count(2)
             self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 320)
@@ -158,7 +158,7 @@ class OfflineVisitsBrowserTests(StaticLiveServerTestCase):
             page.reload()
             expect(page.locator(f"input[name=verify_{self.action.pk}][value=done]")).to_be_checked()
 
-            context.set_offline(False)
+            self.get_connection_back(context)
             expect(page.locator(".toast.success")).to_contain_text("اترفع تأكيد إجراءات")
             self.action.refresh_from_db()
             self.assertEqual(self.action.verify, "done")
@@ -182,7 +182,7 @@ class OfflineVisitsBrowserTests(StaticLiveServerTestCase):
             context.clear_cookies()   # as when the account is opened on another phone, or stopped
             page.goto(url + reverse("list"), wait_until="networkidle")
             self.wait_true(page, (self.NO_COPIES,))
-            context.set_offline(True)
+            self.lose_connection(context)
             page.goto(url + reverse("detail", args=[self.visit.pk]))
             expect(page.locator("body")).to_contain_text("مفيش نت دلوقتي")
             expect(page.locator("body")).not_to_contain_text("فرع التجربة")

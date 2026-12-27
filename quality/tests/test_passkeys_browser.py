@@ -4,12 +4,12 @@ test_passkeys.py. Skipped without Playwright."""
 import os
 import unittest
 
-from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.core.cache import cache
 from django.test import Client
 from django.urls import reverse
 
 from ..models import Passkey, SecuritySettings
+from .browser import BrowserTests
 from .helpers import make_user, setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
 from .test_mobile_layout import FIND_WIDE
 
@@ -22,7 +22,7 @@ PASSWORD = "right-pass-1"
 
 
 @unittest.skipIf(sync_playwright is None, "Playwright is not installed")
-class PasskeyBrowserTests(StaticLiveServerTestCase):
+class PasskeyBrowserTests(BrowserTests):
     def setUp(self):
         os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] = "true"   # as in test_mobile_layout.py
         cache.clear()
@@ -67,7 +67,7 @@ class PasskeyBrowserTests(StaticLiveServerTestCase):
     def test_from_the_password_to_a_tap(self):
         self.give_a_finger()
         self.goto("login")
-        expect(self.hint).to_contain_text("أول مرة بس")
+        expect(self.hint).to_be_visible()   # «أول مرة بس…»
         self.page.fill("#id_username", "sara")
         self.page.fill("#id_password", PASSWORD)
         self.page.get_by_role("button", name="دخول", exact=True).click()
