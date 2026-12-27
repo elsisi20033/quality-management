@@ -5,13 +5,12 @@ from types import SimpleNamespace
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
-from django.db.models import Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from .dashboard import PRESETS, _avg, grade, load_visits, period
 from .insights import Targets, mark
-from .models import Branch, Complaint, Department, report_types
+from .models import Branch, Complaint, Department, company_paid, report_types
 from .owned import branch_levels, moved_items, moved_lines
 from .permissions import (DEPT_PREFIX, allowed_branches, branch_kinds_seen, can, department_jobs, roles, role_of,
                           unapproved_hidden)
@@ -43,7 +42,7 @@ def summary(dept, start, end, branches, kinds=None, complaints=None, hide=True):
     if complaints is not None:
         mine = complaints.filter(department_ref=dept, date__gte=start, date__lte=end)
         out["complaints"] = mine.count()
-        out["compensation"] = mine.aggregate(total=Sum("comp_cost"))["total"] or 0
+        out["compensation"] = mine.aggregate(total=company_paid())["total"] or 0
     return out
 
 

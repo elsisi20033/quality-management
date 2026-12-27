@@ -14,7 +14,7 @@ from django.utils.crypto import constant_time_compare, salted_hmac
 
 from ..general import current as general
 from ..images import InvalidImage, shrink
-from ..models import Branch, Complaint, ComplaintPhoto, ComplaintResponsible, ComplaintVideo
+from ..models import CARE_CENTRE, Branch, Complaint, ComplaintPhoto, ComplaintResponsible, ComplaintVideo
 from ..permissions import allowed_branches, can, require
 from .common import (
     PHONE_RE,
@@ -136,8 +136,8 @@ def complaint_form(request, pk=None):
     # editing someone else's complaint without «complaint_phone.view»: the number stays as it is and shows as stars
     keep_phone = c is not None and not sees_phone(request.user)
     # «يتحمّل على» and «تنبيه»: set when recording; changed later only by the call-centre manager and supervisors.
-    # One already put on a branch is changed from the complaint's page.
-    may_charge = (c is None or can(request.user, "complaint_charge.edit")) and not (c and c.charge_to == "branch")
+    # One already put on a branch or a delivery employee is changed from the complaint's page.
+    may_charge = (c is None or can(request.user, "complaint_charge.edit")) and not (c and c.charge_to in ("branch", "driver"))
     # sent by the page's script (online, or saved on the phone with no connection and uploaded later): JSON back
     as_json = request.headers.get("X-Entry-Sync") == "1"
     offline = request.POST.get("offline") == "1"
@@ -251,6 +251,7 @@ def complaint_form(request, pk=None):
                     type_changed = obj.type != t["name"]
                     obj.type, obj.cause, obj.responsible = t["name"], d["cause"], resp["name"]
                     obj.extra_causes, obj.extra_responsibles = d["extra_causes"], d["extra_responsibles"]
+                    was_care = obj.department == CARE_CENTRE
                     if is_new or obj.department_ref_id != getattr(dept, "pk", None) or not obj.department:
                         obj.department_ref, obj.department = dept, dept.name if dept else ""
                     obj.driver = d["driver"][:120] if any(r["driver"] for r in chosen) else ""
@@ -264,6 +265,9 @@ def complaint_form(request, pk=None):
                         obj.charge_to, obj.warning = d["charge"], d["warning"]
                         # «مش قادرين نتأكد منها» = customer satisfaction pays
                         obj.verified = "no" if d["charge"] == "care" else ("" if obj.verified == "no" else obj.verified)
+                    elif was_care and obj.department != CARE_CENTRE and obj.charge_to == "care":
+                        obj.charge_to, obj.verified = "dept", ""   # it was only for its department, now corrected
+                    obj.settle_charge()
                     if is_new or type_changed:
                         obj.capa_required = t["capa"]
                         obj.safety = t["safety"]
@@ -313,6 +317,7 @@ def complaint_form(request, pk=None):
         "max_videos": general().videos_complaint, "video_mb": general().video_mb,
         "seen": _fingerprint(c) if c else "",   # to know at saving if somebody changed it meanwhile
         "today": timezone.localdate(), "may_charge": may_charge, "keep_phone": keep_phone,
+        "care_centre": CARE_CENTRE, "care_first": bool(c and c.department == CARE_CENTRE),
         # a saved one: from its page
         **(responsibility.form_context(request.user) if c is None else {}),
     })

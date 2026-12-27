@@ -1,11 +1,11 @@
 """The complaints list: filters, counts and the Excel export."""
 from django.core.exceptions import PermissionDenied
-from django.db.models import Count, Exists, OuterRef, Q, Sum
+from django.db.models import Count, Exists, OuterRef, Q
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.utils import timezone
 
-from ..models import Branch, ComplaintDeptAction, ComplaintType, Department
+from ..models import Branch, ComplaintDeptAction, ComplaintType, Department, company_paid
 from ..permissions import allowed_branches, can, require
 from .common import _date, scoped
 from . import phone as phones
@@ -81,7 +81,7 @@ def _filtered(request):
 
 
 def _count_rows(qs, field):
-    rows = list(qs.values(field).annotate(n=Count("id"), cost=Sum("comp_cost")).order_by("-n"))
+    rows = list(qs.values(field).annotate(n=Count("id"), cost=company_paid()).order_by("-n"))
     top = rows[0]["n"] if rows else 0
     return [{"name": r[field] or "—", "n": r["n"], "cost": r["cost"] or 0,
              "width": round(r["n"] * 100 / top) if top else 0} for r in rows]
@@ -91,8 +91,8 @@ def _count_names(qs, field, extra_field):
     """Like `_count_rows`, for the cause or the responsible: a complaint with more than one (its `extra_field`) is
     counted once for each of them."""
     counts = {r[field]: [r["n"], r["cost"] or 0]
-              for r in qs.values(field).annotate(n=Count("id"), cost=Sum("comp_cost"))}
-    for names, cost in qs.exclude(**{extra_field: []}).values_list(extra_field, "comp_cost"):
+              for r in qs.values(field).annotate(n=Count("id"), cost=company_paid())}
+    for names, cost in qs.exclude(**{extra_field: []}).annotate(paid=company_paid()).values_list(extra_field, "paid"):
         for name in names or []:
             row = counts.setdefault(name, [0, 0])
             row[0] += 1
@@ -105,9 +105,10 @@ def _count_names(qs, field, extra_field):
 
 def _dept_cost_rows(qs):
     """The compensation paid for each responsible department (the most first): {name, n (complaints that were
-    compensated), dept (the department's name, "" for none: no link), cost, share (% of all the compensation), width (bar)}. Whoever the cost was later charged to."""
-    rows = list(qs.filter(comp_cost__gt=0).values("department")
-                .annotate(n=Count("id"), cost=Sum("comp_cost")).order_by("-cost"))
+    compensated), dept (the department's name, "" for none: no link), cost, share (% of all the compensation), width (bar)}. Whoever the cost was later charged to, except a
+    delivery employee: the company didn't pay that."""
+    rows = list(qs.filter(comp_cost__gt=0).exclude(charge_to="driver").values("department")
+                .annotate(n=Count("id"), cost=company_paid()).order_by("-cost"))
     total = sum(r["cost"] for r in rows)
     top = rows[0]["cost"] if rows else 0
     return [{"name": r["department"] or "—", "dept": r["department"], "n": r["n"], "cost": r["cost"],
@@ -124,7 +125,7 @@ def complaint_list(request):
         return _export(qs.order_by("date", "id"), start, end, who=can(request.user, "complaint_who.view"),
                        show_phone=phones.sees_phone(request.user))
     total = qs.count()
-    cost = qs.aggregate(s=Sum("comp_cost"))["s"] or 0
+    cost = qs.aggregate(s=company_paid())["s"] or 0
     by_branch = list(qs.values("branch__name").annotate(n=Count("id")).order_by("-n"))
     show_phone = phones.sees_phone(request.user)
     stage_counts = {k: qs.filter(_stage_q(k)).count() for k, _ in STAGES}
@@ -160,7 +161,7 @@ def _export(qs, start, end, who=False, show_phone=False):
             "وقت تلقي الشكوى", "نوع المشكلة", "المسؤول", "السبب الأولي", "المندوب", "التفاصيل", "الإجراء المتخذ",
             "رد العميل", "تم التعويض", "نوع التعويض", "تكلفة التعويض", "شكوى موثقة", "ملاحظات", "الإدارة المسؤولة",
             "الحالة النهائية", "تقييم التشغيل", "الفيد باك", "إجراء الفرع", "المرحلة", "سجلها",
-            "اتأكدت؟", "تنبيه", "التعويض يتحمّل على", "سبب التحميل على الموظف", "مين طلب", "متابعة سلامة الغذاء",
+            "اتأكدت؟", "تنبيه", "التعويض يتحمّل على", "سبب التحميل", "مين طلب", "متابعة سلامة الغذاء",
             "المشكلة قائمة؟", "السبب الجذري", "شرح السبب الجذري", "المسؤولية على", "إجراء الإدارات", "المتابعات"]
     recorder = head.index("سجلها")
     if not who:

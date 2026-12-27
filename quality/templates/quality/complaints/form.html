@@ -86,11 +86,11 @@
     <p class="muted" id="noComp" hidden>مفيش تعويض، والتكلفة هتتسجل صفر.</p>
     <div class="field"><span class="lbl-t">التعويض يتحمّل على{% if may_charge %} *{% endif %}</span>
       {% if may_charge %}<div class="chips cmp-pick">
-        <label class="chip-chk"><input type="radio" name="charge" value="dept" {% if d.charge != "care" %}checked{% endif %}> تحميل على مركز تكلفة <span id="chargeDept">{{ c.department|default:"الإدارة المسؤولة" }}</span></label>
-        <label class="chip-chk"><input type="radio" name="charge" value="care" {% if d.charge == "care" %}checked{% endif %}> إرضاء العملاء (مش قادرين نتأكد منها)</label>
+        <label class="chip-chk" id="chargeDeptPick"><input type="radio" name="charge" value="dept" {% if d.charge != "care" %}checked{% endif %}> تحميل على مركز تكلفة <span id="chargeDept">{{ c.department|default:"الإدارة المسؤولة" }}</span></label>
+        <label class="chip-chk"><input type="radio" name="charge" value="care" {% if d.charge == "care" %}checked{% endif %}> {{ care_centre }} (أو مش قادرين نتأكد منها)</label>
       </div>
       <label class="chip-chk mt-8"><input type="checkbox" name="warning" value="1" {% if d.warning %}checked{% endif %}> الشكوى تنبيه</label>
-      {% else %}<p class="m-0"><b>{{ c.charge_label }}</b>{% if c.warning %} · الشكوى تنبيه{% endif %} <span class="muted">(بيتغيّر من مدير الكول سنتر أو المشرفين{% if c.charge_to == "branch" %} من صفحة الشكوى{% endif %})</span></p>{% endif %}
+      {% else %}<p class="m-0"><b>{{ c.charge_label }}</b>{% if c.warning %} · الشكوى تنبيه{% endif %} <span class="muted">(بيتغيّر من مدير الكول سنتر أو المشرفين{% if c.charge_to == "branch" or c.charge_to == "driver" %} من صفحة الشكوى{% endif %})</span></p>{% endif %}
     </div>
     <p class="muted m-0 mb-12 fs-13">📎 الشكوى بتبقى «موثقة» لوحدها لما يكون فيها صور.</p>
     <div class="field"><label for="f-notes">ملاحظات إضافية</label><textarea class="input" id="f-notes" name="notes" rows="2">{{ d.notes|default:'' }}</textarea></div>
@@ -165,12 +165,22 @@
     const line=document.getElementById('deptLine');
     line.hidden=!(r&&r.dept); if(r) line.querySelector('b').textContent=r.dept;
     const cd=document.getElementById('chargeDept'); if(cd) cd.textContent=(r&&r.dept)||'الإدارة المسؤولة';
+    fillCharge(!!r && r.dept==='{{ care_centre|escapejs }}');
     // the departments of the other responsibles are told too
     const others=t?t.resps.filter(x=>ticked('extra_responsible').includes(x.name)):[];
     const depts=[...new Set(others.map(x=>x.dept).filter(x=>x && x!==(r&&r.dept)))];
     const more=document.getElementById('extraDeptLine');
     more.hidden=!depts.length; more.querySelector('b').textContent=depts.join('، ');
     show('driverBox', !!(r&&r.driver) || others.some(x=>x.driver));
+  }
+  // «إرضاء العملاء» as the department is the same as «مش قادرين نتأكد منها»: only that choice stays. Leaving it goes back
+  // to the department's cost centre.
+  let careChosen={{ care_first|yesno:"true,false" }};
+  function fillCharge(care){
+    const pick=document.getElementById('chargeDeptPick'); if(!pick) return;
+    pick.style.display=care?'none':'';
+    if(care!==careChosen) form.querySelector('input[name=charge][value='+(care?'care':'dept')+']').checked=true;
+    careChosen=care;
   }
   // the order number is a must for some order channels (their setting in «طرق الطلب»)
   const needsOrderNo=JSON.parse(document.getElementById('cmpNeedsOrderNo').textContent), orderNo=document.getElementById('f-ono');

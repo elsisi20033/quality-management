@@ -236,7 +236,8 @@ async def list_complaints(branch_id: int | None = None, date_from: str | None = 
                           offset: int = 0) -> dict:
     """Customer complaints (default: the last 30 days), newest first: branch, customer, order channel, problem type
     and cause, who is responsible and their department, the action taken, the customer's reply, compensation and its
-    cost and who pays it (charged_to: the department's cost centre 'dept', a 'branch', or customer satisfaction
+    cost and who pays it (charged_to: the department's cost centre 'dept', a 'branch', the delivery employee
+    himself 'driver' (left out of the compensation totals), or customer satisfaction
     'care' — an unverified complaint), the customer feedback, the food-safety follow-up by
     the quality supervisors and the branch's corrective action. Plus, for the same filter,
     counts per stage, branch, type, cause, responsible and department, the compensation paid and repeat customers.

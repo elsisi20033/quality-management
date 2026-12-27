@@ -27,8 +27,10 @@ COMPLAINT_OPTION_FLAGS = {"reply": "يلزم تعويض", "comp": "ليه تكل
 
 
 # who pays a complaint's compensation: the cost centre of the department responsible (the default), a branch (chosen
-# after the complaint was sent), or customer satisfaction (a complaint that couldn't be verified)
-CHARGE_CHOICES = [("dept", "مركز تكلفة الإدارة المسؤولة"), ("branch", "الفرع"), ("care", "إرضاء العملاء")]
+# after the complaint was sent), the delivery employee himself (not counted in the compensation paid), or customer
+# satisfaction (a complaint that couldn't be verified)
+CHARGE_CHOICES = [("dept", "مركز تكلفة الإدارة المسؤولة"), ("branch", "الفرع"),
+                  ("driver", "موظف الدليفري"), ("care", "إرضاء العملاء")]
 CARE_CENTRE = "إرضاء العملاء"
 VERIFIED_CHOICES = [("yes", "أيوه، اتأكدت"), ("no", "لأ، مش قادرين نتأكد")]
 # the name an unverified complaint is shown with
@@ -195,8 +197,9 @@ class Complaint(models.Model):
     verified = models.CharField("الشكوى اتأكدت؟", max_length=3, blank=True, choices=VERIFIED_CHOICES)
     charge_to = models.CharField("التعويض يتحمّل على", max_length=10, default="dept", choices=CHARGE_CHOICES)
     charge_branch = models.CharField("الفرع اللي اتحمّل التعويض", max_length=120, blank=True)
-    charge_reason = models.CharField("سبب التحميل على الفرع", max_length=200, blank=True)
-    charge_asked_by = models.CharField("مين طلب التحميل على الفرع", max_length=120, blank=True)
+    charge_driver = models.CharField("موظف الدليفري اللي اتحمّل التعويض", max_length=120, blank=True)
+    charge_reason = models.CharField("سبب التحميل", max_length=200, blank=True)
+    charge_asked_by = models.CharField("مين طلب التحميل", max_length=120, blank=True)
     charge_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                   related_name="+")
     charge_at = models.DateTimeField(null=True, blank=True)
@@ -275,12 +278,19 @@ class Complaint(models.Model):
 
     @property
     def charge_label(self):
-        """Who pays: «مركز تكلفة التشغيل», «الفرع: …» or «إرضاء العملاء»."""
+        """Who pays: «مركز تكلفة التشغيل», «الفرع: …», «موظف الدليفري: …» or «إرضاء العملاء»."""
+        if self.charge_to == "driver":
+            return f"موظف الدليفري: {self.charge_driver}"
         if self.charge_to == "branch":
             return f"الفرع: {self.charge_branch}" if self.charge_branch else "الفرع"
         if self.charge_to == "care":
             return CARE_CENTRE
         return f"مركز تكلفة {self.department}" if self.department else "مركز تكلفة الإدارة المسؤولة"
+
+    def settle_charge(self):
+        """«إرضاء العملاء» as the department responsible and «مش قادرين نتأكد منها» mean the same: one choice, «care»."""
+        if self.charge_to == "dept" and self.department == CARE_CENTRE:
+            self.charge_to, self.verified = "care", "no"
 
     def refresh_documented(self):
         """«موثقة» = it has a photo or a video. A complaint brought from the sheet keeps what it had."""
@@ -288,6 +298,11 @@ class Complaint(models.Model):
         if documented != self.documented:
             self.documented = documented
             self.save(update_fields=["documented"])
+
+
+def company_paid():
+    """The compensation the company paid, to add up in a query: without what a delivery employee pays himself."""
+    return models.Sum("comp_cost", filter=~models.Q(charge_to="driver"))
 
 
 # «تحليل الوقت والتاريخ» on the complaints dashboard counts by one of these two times

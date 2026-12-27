@@ -9,7 +9,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("quality", "0124_complaint_talk_start"),
+        ("quality", "0125_charge_driver"),
     ]
 
     operations = [
