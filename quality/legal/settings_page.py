@@ -1,4 +1,4 @@
-"""«الإعدادات › المحاضر»: the penalties of a ruling with their units, and the endings with no penalty."""
+"""«الإعدادات › الشئون القانونية»: the penalties of a ruling with their units, and the endings with no penalty."""
 from django import forms
 from django.contrib import messages
 from django.shortcuts import redirect, render
@@ -39,6 +39,6 @@ def legal_settings(request):
     if request.method == "POST" and all([penalties.is_valid(), endings.is_valid()]):
         penalties.save()
         endings.save()
-        messages.success(request, "اتحفظت إعدادات المحاضر.")
+        messages.success(request, "اتحفظت إعدادات الشئون القانونية.")
         return redirect("legal_settings")
     return render(request, "quality/legal/settings.html", {"penalties": penalties, "endings": endings})

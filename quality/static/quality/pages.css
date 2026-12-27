@@ -41,9 +41,11 @@ body.auth{min-height:100vh;display:grid;place-items:center;background:radial-gra
 @media(min-width:721px) and (max-width:800px){.nav svg{display:none}}
 /* 7 links or more: words only, and tighter on the narrowest tablets */
 @media(min-width:721px){.nav:has(> .nav-rest.many) svg{display:none}}
-@media(min-width:721px) and (max-width:1000px){.nav:has(> .nav-rest.many) a{padding:7px 6px}}
-@media(min-width:721px) and (max-width:900px){.nav:has(> .nav-rest.many) a{padding:6px 4px;font-size:12px}}
-@media(min-width:721px) and (max-width:780px){.nav:has(> .nav-rest.many) a{padding:6px 2px;font-size:11px}}
+@media(min-width:721px) and (max-width:1060px){.nav:has(> .nav-rest.many) a{padding:7px 6px}}
+@media(min-width:721px) and (max-width:960px){.nav:has(> .nav-rest.many) a{padding:6px 4px;font-size:12px}}
+@media(min-width:721px) and (max-width:820px){.nav:has(> .nav-rest.many) a{padding:6px 2px;font-size:11px}}
+@media(min-width:721px) and (max-width:767px){.topbar .in:has(.nav-rest.many){gap:4px;padding-inline:6px}.nav:has(> .nav-rest.many){gap:0;padding-inline:2px}}
+@media(min-width:1181px){.nav:has(> .nav-rest.many) a{padding-inline:8px}}
 
 /* ===== Users ===== */
 .role-list{display:grid;gap:8px}

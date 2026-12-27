@@ -1,11 +1,11 @@
 {% extends "quality/base.html" %}
 {% load quality_tags %}
-{% comment %}«الإعدادات › المحاضر» (legal/settings_page.py).{% endcomment %}
-{% block title %}المحاضر: الإعدادات{% endblock %}
+{% comment %}«الإعدادات › الشئون القانونية» (legal/settings_page.py).{% endcomment %}
+{% block title %}الشئون القانونية: الإعدادات{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% asset 'legal.css' %}">{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>المحاضر</h1><p>المحاضر القديمة بتفضل بالأسماء اللي اتحفظت بيها حتى لو غيّرت القوايم دي.</p></div>
+  <div><h1>الشئون القانونية</h1><p>المحاضر القديمة بتفضل بالأسماء اللي اتحفظت بيها حتى لو غيّرت القوايم دي.</p></div>
 </div>
 {% if penalties.total_error_count or endings.total_error_count %}<div class="note-box forced">فيه حاجات محتاجة تتصلّح تحت.</div>{% endif %}
 <form method="post" novalidate>{% csrf_token %}
