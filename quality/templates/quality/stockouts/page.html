@@ -1,0 +1,26 @@
+{% extends "quality/base.html" %}
+{% load stockout_tags %}
+{% comment %}«المنتجات الخلصانة»: reporting, what is out now, and the log (stockouts/page.py).{% endcomment %}
+{% block title %}المنتجات الخلصانة | إدارة الجودة{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>المنتجات الخلصانة</h1>
+    <p>بلّغ أول ما منتج يخلص، ودوس «اتوفر» أول ما يرجع. الكول سنتر بيشوفها على طول.</p></div>
+  {% if perm.stockout_settings.edit %}<div class="head-acts"><a class="btn ghost" href="{% url 'stockout_settings' %}">الإعدادات</a></div>{% endif %}
+</div>
+{% if not s.enabled %}<div class="note-box mb-14">التبليغ مقفول من الإعدادات، والشريط مش ظاهر عند الكول سنتر.</div>{% endif %}
+{% if reports %}{% include "quality/stockouts/_form.html" %}{% endif %}
+
+<section class="card">
+  <h2 class="card-title">خلصان دلوقتي</h2>
+  <div data-fresh-copy="out-empty">{% if not open %}<p class="muted m-0">كل المنتجات متوفرة.</p>{% endif %}</div>
+  <div data-fresh="stockouts">{% for o in open %}
+    <div class="out-row" data-fresh-id="s{{ o.pk|stringformat:'d' }}">
+      <div class="out-what"><b data-fresh-mark>{{ o.product_name }}</b>
+        <span class="muted">{{ o.branch.name }} · من <bdi class="num">{{ o.started_at|date:"H:i" }}</bdi>{% if o.started_at|date:"Y-m-d" != now|date:"Y-m-d" %} يوم <bdi class="num">{{ o.started_at|date:"Y-m-d" }}</bdi>{% endif %}{% if o.reported_by %} · {{ o.reported_by|person }}{% endif %}</span></div>
+      <bdi class="num out-timer" data-since="{{ o.started_at|date:'U' }}">{{ o|out_for:now }}</bdi>
+      {% if perm.stockout.edit %}<form method="post" action="{% url 'stockout_back' o.pk %}">{% csrf_token %}<button class="btn">اتوفر</button></form>{% endif %}
+    </div>{% endfor %}</div>
+</section>
+{% include "quality/stockouts/_log.html" %}
+{% endblock %}

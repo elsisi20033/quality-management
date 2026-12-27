@@ -1,0 +1,50 @@
+"""The bar of «المنتجات الخلصانة» in a real browser: it comes and goes by itself on an open page, its timer runs, and it says
+when the connection is lost. Skipped without Playwright."""
+import unittest
+
+from django.utils import timezone
+
+from ..models import MenuProduct, Role, Stockout, StockoutSettings
+from .helpers import setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
+from .test_live_browser import OpenPageTests, expect, sync_playwright
+
+
+@unittest.skipIf(sync_playwright is None, "Playwright is not installed")
+class BarTests(OpenPageTests):
+    def setUp(self):
+        super().setUp()
+        role = Role.objects.get(code="approver")
+        role.caps = [*role.caps, "stockout.view", "stockout.edit", "stockout_bar.view"]
+        role.save()
+        StockoutSettings.objects.update_or_create(pk=StockoutSettings.get().pk, defaults={"refresh_seconds": 5})
+        self.products = [MenuProduct.objects.create(name=f"منتج رقم {n}", order=n) for n in range(10)]
+
+    def test_it_comes_and_goes_by_itself(self):
+        self.open("help")
+        bar = self.page.locator(".out-bar")
+        expect(bar).to_have_count(0)
+        out = Stockout.objects.create(branch=self.branches[0], product=self.products[0], product_name="كفتة مشوية",
+                                      started_at=timezone.now() - timezone.timedelta(minutes=65))
+        expect(bar).to_contain_text("كفتة مشوية")   # nobody pressed anything
+        timer = bar.locator(".out-timer")
+        expect(timer).to_contain_text("1:05:")
+        before = timer.inner_text()
+        expect(timer).not_to_have_text(before)
+        self.lose_connection(self.page.context)
+        expect(self.page.locator("[data-out-lost]")).to_be_visible()
+        self.get_connection_back(self.page.context)
+        expect(self.page.locator("[data-out-lost]")).to_be_hidden()
+        Stockout.objects.filter(pk=out.pk).update(ended_at=timezone.now())
+        expect(bar).to_have_count(0)
+
+    def test_reporting_and_back_from_a_phone(self):
+        self.open("stockouts")
+        self.page.select_option("#outBranch", label="الحدائق")
+        self.page.fill("[data-out-search]", "رقم 7")
+        expect(self.page.locator(".out-pick .chip-chk:visible")).to_have_count(1)
+        self.page.locator(".out-pick .chip-chk:visible").tap()
+        self.page.get_by_role("button", name="بلّغ إنه خلص").tap()
+        expect(self.page.locator(".out-bar")).to_contain_text("منتج رقم 7")
+        self.page.get_by_role("button", name="اتوفر").tap()
+        expect(self.page.locator(".out-bar")).to_have_count(0)
+        self.assertIsNotNone(Stockout.objects.get().ended_at)

@@ -1,4 +1,4 @@
-{% load static quality_tags hub_tags %}<!doctype html>
+{% load static quality_tags hub_tags stockout_tags %}<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% asset 'base.css' %}"><link rel="stylesheet" href="{% asset 'pages.css' %}"><link rel="stylesheet" href="{% asset 'features.css' %}"><link rel="stylesheet" href="{% asset 'followup.css' %}"><link rel="stylesheet" href="{% asset 'util.css' %}"><link rel="stylesheet" href="{% asset 'account-menu.css' %}"><link rel="stylesheet" href="{% asset 'main-menu.css' %}"><link rel="stylesheet" href="{% asset 'easier.css' %}">
+<link rel="stylesheet" href="{% asset 'base.css' %}"><link rel="stylesheet" href="{% asset 'pages.css' %}"><link rel="stylesheet" href="{% asset 'features.css' %}"><link rel="stylesheet" href="{% asset 'followup.css' %}"><link rel="stylesheet" href="{% asset 'util.css' %}"><link rel="stylesheet" href="{% asset 'account-menu.css' %}"><link rel="stylesheet" href="{% asset 'main-menu.css' %}"><link rel="stylesheet" href="{% asset 'easier.css' %}"><link rel="stylesheet" href="{% asset 'stockouts.css' %}">
 {% block head %}{% endblock %}
 {% include "quality/_motion.html" %}
 </head>
@@ -34,6 +34,9 @@
 </div></header>
 {% endwith %}
 
+{# the products that ran out, for the call centre (quality/stockouts/). Not on a kept copy: it would be old #}
+{% if perm.stockout_bar.view and not must_change and not offline_copy %}{% stockout_refresh as refresh %}{% if refresh %}<div data-out-lost hidden role="status"><div class="out-lost">النت فاصل، والمنتجات الخلصانة ممكن تكون اتغيّرت.</div></div>
+<div id="stockoutBar" data-url="{% url 'stockout_bar' %}" data-seconds="{{ refresh|stringformat:"d" }}">{% stockouts_now user as bar %}{% include "quality/stockouts/_bar.html" %}</div>{% endif %}{% endif %}
 {% if user.is_authenticated %}<div class="sync-bar" id="syncBar" role="status" hidden></div>{% endif %}
 {% if offline_copy and request.resolver_match.url_name != "capa" %}<div class="sync-bar" id="copyBar" role="status"><span>📴 مفيش نت. دي نسخة محفوظة <span data-copy-time></span></span><button type="button" class="btn ghost sm" data-copy-reload>جرّب تاني</button></div>{% endif %}
 {# a copy kept on the phone leaves out what changes by the hour, and never uses up the messages waiting for this person #}
@@ -102,6 +105,7 @@
 </script>
 {% if user.is_authenticated and not must_change and general.easy_search %}{% include "quality/search/_dialog.html" %}<script src="{% asset 'quick-search.js' %}"></script>{% endif %}
 {% if user.is_authenticated %}<script src="{% asset 'account-menu.js' %}"></script><script src="{% asset 'main-menu.js' %}"></script><script src="{% asset 'toasts.js' %}"></script>{% motion_on as motion %}{% if motion %}<script src="{% asset 'live-filter.js' %}"></script>{% endif %}<script src="{% asset 'photo-viewer.js' %}"></script><script src="{% asset 'unsaved.js' %}"></script><script src="{% asset 'offline.js' %}"></script><script src="{% asset 'offline-visits.js' %}"></script><script src="{% asset 'geo.js' %}"></script><script src="{% asset 'push.js' %}"></script>{% if general.easy_draw %}<script src="{% asset 'photo-draw.js' %}" data-side="{{ general.image_side|stringformat:"d" }}"></script>{% endif %}<script src="{% asset 'photo-picker.js' %}"></script><script src="{% asset 'contact-pick.js' %}"></script><script src="{% asset 'exports.js' %}" data-start="{% url 'export_start' %}"></script>{% endif %}
+{% if perm.stockout_bar.view or perm.stockout.view %}<script src="{% asset 'stockouts.js' %}"></script>{% endif %}
 {% if user.is_authenticated %}<script src="{% asset 'live.js' %}" data-url="{% url 'presence' %}" data-seconds="{{ general.live_seconds|stringformat:"d" }}"></script>{% if general.pages_ahead %}<script src="{% asset 'ahead.js' %}" data-most="{{ general.pages_ahead|stringformat:"d" }}"></script>{% endif %}{% endif %}
 {% block foot %}{% endblock %}
 <script>/* a phone starts these folds closed (the filters), so the results are on the first screen */

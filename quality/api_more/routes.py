@@ -4,7 +4,7 @@ from .endpoints import (
     complaint_dashboard, complaint_lists, complaint_photo, complaints, critical_item, critical_photo, dashboard,
     deleted_items, department_items, departments, early_warnings, errors, item_analysis, jobs, logins,
     monthly_file, monthly_summaries, notifications, people, periodic, plan, plan_followup, readings,
-    saved_report, saved_reports, server, settings, substitutes, supplier_lists, supplier_photo, supplier_report,
+    saved_report, saved_reports, server, settings, stockouts, substitutes, supplier_lists, supplier_photo, supplier_report,
     supplier_reports, syslog, targets, team, trash, weekly_file,
 )
 
@@ -82,6 +82,10 @@ ROUTES = [
     ("early-warnings", "api_early_warnings", early_warnings, "Branches whose rating dropped (kind score: before / now "
      "in %, span = visits) or whose complaints rose (kind complaints: usual / now, span = days), open and ended lately",
      []),
+    ("stockouts", "api_stockouts", stockouts, "Products that ran out in the branches: what is out now, and a period's "
+     "log (default: the last 30 days) with how long each product and branch was out",
+     [("branch", "integer", "branch id"), ("from", "date", ""), ("to", "date", ""), ("limit", "integer", "max 500"),
+      ("offset", "integer", "")]),
     ("claims", "api_claims", claims, "Problems the branches reported («البلاغات»), newest first: kind, department, "
      "state, urgency, dates, whether it is late, its log and the reports whose score moved off the branch because of it",
      [("branch", "integer", "branch id"), ("state", "string", "approve | info | new | working | parts | fixed | closed | rejected | "
