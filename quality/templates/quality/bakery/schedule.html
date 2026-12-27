@@ -1,0 +1,21 @@
+{% extends "quality/base.html" %}
+{% load quality_tags bakery_tags %}
+{% comment %}The fixed schedule: every branch's quantities in each order that has one (bakery/schedule_page.py).{% endcomment %}
+{% block title %}الجدول الثابت للعيش{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'bakery.css' %}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>الجدول الثابت للعيش</h1><p>الكميات دي بتروح كل يوم لوحدها، إلا لو الفرع عدّلها قبل آخر ميعاد. الأوردر اللي الفرع حفظه خلاص مبيتغيرش من هنا.</p></div>
+  <div class="head-acts"><a class="btn ghost" href="{% url 'bakery_settings' %}">المواعيد والأنواع</a></div>
+</div>
+{% for t in tables %}
+<form method="post" class="card bake-order" id="r{{ t.round.pk|stringformat:'d' }}" data-warn-unsaved>{% csrf_token %}<input type="hidden" name="round" value="{{ t.round.pk|stringformat:'d' }}">
+  <h2 class="card-title">أوردر {{ t.round.time|time_words }}</h2>
+  {% for r in t.rows %}<fieldset class="bake-branch"><legend>{{ r.branch.name }}</legend>
+    <div class="bake-breads">{% for c in r.cells %}<label class="field">{{ c.bread.name }} <span class="muted">({{ c.bread.unit }})</span>
+      <input class="input num" name="q_{{ r.branch.pk|stringformat:'d' }}_{{ c.bread.pk|stringformat:'d' }}" value="{{ c.quantity|stringformat:'d' }}" inputmode="numeric" pattern="[0-9٠-٩]*" autocomplete="off"></label>{% endfor %}</div></fieldset>{% endfor %}
+  <p class="muted">الإجمالي: {% for x in t.totals %}<bdi class="num">{{ x.quantity }}</bdi> {{ x.bread.unit }} {{ x.bread.name }}{% if not forloop.last %}، {% endif %}{% endfor %}</p>
+  <button class="btn">حفظ جدول {{ t.round.time|time_words }}</button>
+</form>
+{% empty %}<section class="card"><p class="muted m-0">مفيش أوردر متعلّم عليه «جدول ثابت». <a href="{% url 'bakery_settings' %}">علّم عليه من المواعيد</a></p></section>{% endfor %}
+{% endblock %}

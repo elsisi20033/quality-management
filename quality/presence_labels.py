@@ -43,6 +43,8 @@ PAGES = {
     "claim_batch": "بيشوف بلاغ مجمع",
     "maint": "بيوجّه مشاكل الصيانة",
     "maint_pdf": "بيطلع تقرير الصيانة PDF",
+    "bakery": "بيراجع أوردرات العيش",
+    "bakery_make": "بيشوف المطلوب من الفرن",
     "digests": "في التقرير الأسبوعي",
     "digest_file": "بيقرا التقرير الأسبوعي",
     "monthly": "في التقرير الشهري",
@@ -85,6 +87,8 @@ PAGES = {
     "complaint_settings": "في إعدادات الشكاوى",
     "early_settings": "في إعدادات الإنذار المبكر",
     "claim_settings": "في إعدادات البلاغات",
+    "bakery_settings": "في إعدادات أوردرات العيش",
+    "bakery_schedule": "في الجدول الثابت للعيش",
     "claim_policy": "في خطوات اعتماد البلاغات",
     "supplier_data": "في إعدادات الموردين",
     "targets": "في أهداف الفروع والأقسام",
@@ -122,6 +126,7 @@ ACTIONS = {
     "supplier_delete", "user_delete", "user_toggle", "user_invite", "job_delete",
     "claim_act", "claim_batch_act", "claim_delete",   # a claim's buttons: approving, maintenance's answer, the branch's confirmation, deleting it
     "maint_sort",   # saving which maintenance problems are structural and which are inside the branch
+    "bakery_save",   # a branch saving its quantities of an order
     "department_delete",
     "department_boards",   # sends the person to their department's board
     # notifications and phone alerts

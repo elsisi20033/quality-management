@@ -13,6 +13,7 @@ KINDS = [
     ("complaints", "💬 الشكاوى", "شكوى جديدة، الإجراء والفيد باك والتحميل"),
     ("reminders", "⏰ التقارير المتأخرة", "تقرير لسه متعملش في معاده"),
     ("claims", "🛠 البلاغات", "بلاغ جديد أو مستني موافقتك، رد الإدارة عليه، أو اتأخر"),
+    ("bakery", "🍞 أوردرات العيش", "المطلوب إنتاجه في الفرن بعد ميعاد كل أوردر"),
     ("early", "📉 الإنذار المبكر", "تقييم فرع نزل أو شكاويه زادت"),
     ("plan", "📅 خطة الزيارات", "اتضافلك زيارة، أو زيارة مخططة متعملتش"),
     ("location", "📍 مكان حفظ التقرير", "تقرير اتحفظ بعيد عن الفرع"),
@@ -25,7 +26,7 @@ KINDS = [
 CODES = [code for code, _, _ in KINDS]
 
 # a link's start → its kind (the first that matches)
-_BY_URL = [("/early/", "early"), ("/claims/", "claims"), ("/complaints/", "complaints"), ("/critical/", "critical"), ("/plan/", "plan"), ("/trash/", "trash"),
+_BY_URL = [("/bakery/", "bakery"), ("/early/", "early"), ("/claims/", "claims"), ("/complaints/", "complaints"), ("/critical/", "critical"), ("/plan/", "plan"), ("/trash/", "trash"),
            ("/weekly/", "periodic"), ("/exports/", "exports"), ("/monthly/", "periodic"), ("/settings/security/", "security")]
 
 
@@ -77,6 +78,8 @@ def possible(user):
         ok.add("plan")
     if "claim.view" in caps:
         ok.add("claims")
+    if "bread_make.view" in caps:
+        ok.add("bakery")
     if "early.view" in caps:
         ok.add("early")
     if "geo.view" in caps:

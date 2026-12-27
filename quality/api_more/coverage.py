@@ -13,6 +13,8 @@ IN_API = {
     "builder": "api_saved_reports", "builder_xlsx": "api_saved_report", "builder_pdf": "api_saved_report",
     "readings": "api_readings", "early_warnings": "api_early_warnings",
     "claims": "api_claims", "claim_detail": "api_claim", "claim_batch": "api_claims", "maint": "api_claims", "maint_pdf": "api_claims",
+    "bakery": "api_bread_orders", "bakery_make": "api_bread_orders", "bakery_settings": "api_bread_orders",
+    "bakery_schedule": "api_bread_orders",
     "digests": "api_periodic", "digest_file": "api_weekly_file", "monthly": "api_periodic",
     "monthly_file": "api_monthly_file", "monthly_summaries": "api_monthly_summaries",
     # complaints and suppliers

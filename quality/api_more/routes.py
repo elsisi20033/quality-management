@@ -1,7 +1,7 @@
 """The paths of these URLs, and what the documentation (OpenAPI) says about each one."""
 from .endpoints import (
     action_followup, action_photo, actions, approval_settings, approvals, claim, claim_photo, claims, complaint,
-    complaint_dashboard, complaint_lists, complaint_photo, complaints, critical_item, critical_photo, dashboard,
+    complaint_dashboard, complaint_lists, complaint_photo, complaints, bread_orders, critical_item, critical_photo, dashboard,
     deleted_items, department_items, departments, early_warnings, errors, item_analysis, jobs, logins,
     monthly_file, monthly_summaries, notifications, people, periodic, plan, plan_followup, readings,
     saved_report, saved_reports, server, settings, substitutes, supplier_lists, supplier_photo, supplier_report,
@@ -82,6 +82,9 @@ ROUTES = [
     ("early-warnings", "api_early_warnings", early_warnings, "Branches whose rating dropped (kind score: before / now "
      "in %, span = visits) or whose complaints rose (kind complaints: usual / now, span = days), open and ended lately",
      []),
+    ("bread-orders", "api_bread_orders", bread_orders, "Bread orders from the bakery: the coming ones, or those of a day: "
+     "delivery time, deadline, whether it is closed, and each branch's quantities",
+     [("day", "date", "default: the orders not delivered yet")]),
     ("claims", "api_claims", claims, "Problems the branches reported («البلاغات»), newest first: kind, department, "
      "state, urgency, dates, whether it is late, its log and the reports whose score moved off the branch because of it",
      [("branch", "integer", "branch id"), ("state", "string", "approve | info | new | working | parts | fixed | closed | rejected | "

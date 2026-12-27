@@ -1,0 +1,1 @@
+{% load bakery_tags %}{# Who confirmed the branch's quantities, and when. #}{% if order.saved_at %}{% if order.saved_by %}{{ order.saved_by.get_full_name|default:order.saved_by.username }}{% else %}اتأكد{% endif %}، <bdi class="num">{{ order.saved_at|date:"d/m H:i" }}</bdi>{% else %}الفرع لسه مأكدش{% endif %}

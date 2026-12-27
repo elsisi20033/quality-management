@@ -20,7 +20,7 @@ ASSET_VERSIONS = {"base.css": "10", "pages.css": "14", "features.css": "20", "en
                   "toasts.js": "2", "unsaved.js": "1", "field-errors.js": "1", "util.css": "1",
                   "motion.css": "1", "motion.js": "1", "live-filter.js": "1", "easier.css": "3", "changes.js": "1",
                   "entry-next.js": "1", "quick-search.js": "1", "quick-approve.js": "2", "live.js": "1", "ahead.js": "1",
-                  "tips.js": "1", "capa-answers.js": "1", "passkeys.js": "1", "passkeys.css": "1"}
+                  "tips.js": "1", "bakery.css": "1", "capa-answers.js": "1", "passkeys.js": "1", "passkeys.css": "1"}
 SW_FILES = ["sw.js", "sw-visits.js", "sw-capa.js", "sw-ahead.js"]   # the service worker's parts, joined in this order into /sw.js
 PRECACHE = [
     *(static(f"quality/{name}") + f"?v={v}" for name, v in ASSET_VERSIONS.items()),

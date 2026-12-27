@@ -1,0 +1,34 @@
+{% extends "quality/base.html" %}
+{% load quality_tags bakery_tags %}
+{% comment %}«أوردرات العيش»: the branch reviews, changes or asks for its bread (bakery/order_page.py).{% endcomment %}
+{% block title %}أوردرات العيش | إدارة الجودة{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'bakery.css' %}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>أوردرات العيش</h1><p>راجع الكميات وعدّلها قبل آخر ميعاد لكل أوردر. بعده الفرن بيبدأ على الأرقام دي.</p></div>
+  {% if perm.bakery_settings.edit %}<div class="head-acts"><a class="btn ghost" href="{% url 'bakery_settings' %}">الإعدادات</a></div>{% endif %}
+</div>
+{% include "quality/bakery/_tabs.html" with tab="order" %}
+{% if branches|length > 1 %}<nav class="chips mb-14 bake-branches" aria-label="الفرع">{% for b in branches %}<a class="chip{% if b == branch %} on{% endif %}" href="?branch={{ b.pk|stringformat:'d' }}"{% if b == branch %} aria-current="page"{% endif %}>{{ b.name }}</a>{% endfor %}</nav>
+{% elif not branch %}<section class="card"><p class="muted m-0">مفيش فرع بيع متحدد ليك.</p></section>{% endif %}
+{% for o in orders %}{% with slot=o.slot row=o.row %}
+<section class="card bake-order{% if not o.open %} closed{% endif %}" id="{{ slot.key }}">
+  {% include "quality/bakery/_title.html" with open=o.open %}
+  <p class="muted mt-4 mb-10">{% if o.open %}آخر ميعاد للتعديل {{ slot.deadline_at|time_words }}، فاضل <b>{{ o.left|left_words }}</b>.{% else %}اتقفل {{ slot.deadline_at|time_words }}.{% endif %}
+    {% if slot.fixed %}ليه جدول ثابت.{% else %}حسب الطلب.{% endif %}</p>
+  {% if o.open and perm.bread_order.edit and row.cells %}
+  <form method="post" action="{% url 'bakery_save' %}" data-warn-unsaved>{% csrf_token %}
+    <input type="hidden" name="branch" value="{{ branch.pk|stringformat:'d' }}"><input type="hidden" name="order" value="{{ slot.key }}">
+    <div class="bake-breads">{% for c in row.cells %}<div class="field"><label for="{{ slot.key }}-{{ c.bread }}">{{ c.name }} <span class="muted">({{ c.unit }})</span></label>
+      <input id="{{ slot.key }}-{{ c.bread }}" class="input num" name="q_{{ c.bread|stringformat:'d' }}" value="{{ c.quantity|stringformat:'d' }}" inputmode="numeric" pattern="[0-9٠-٩]*" autocomplete="off">
+      {% if slot.fixed %}<small class="muted">في الجدول: <bdi class="num">{{ c.standing }}</bdi></small>{% endif %}</div>{% endfor %}</div>
+    <div class="bake-foot"><button class="btn">{% if row.order.saved_at %}حفظ التعديل{% elif slot.fixed %}تأكيد الكميات{% else %}ابعت الطلب{% endif %}</button>
+      <small class="muted">{% include "quality/bakery/_saved.html" with order=row.order %}</small></div>
+  </form>
+  {% elif row.cells and row.any %}
+  <div class="bake-total">{% for c in row.cells %}<div><b class="num">{{ c.quantity }}</b> <span>{{ c.unit }} {{ c.name }}{% if c.changed %} <small class="muted">(الجدول <bdi class="num">{{ c.standing }}</bdi>)</small>{% endif %}</span></div>{% endfor %}</div>
+  <small class="muted">{% include "quality/bakery/_saved.html" with order=row.order %}</small>
+  {% else %}<p class="muted m-0">مفيش كميات للفرع في الأوردر ده.</p>{% endif %}
+</section>
+{% endwith %}{% empty %}{% if branch and s.enabled %}<section class="card"><p class="muted m-0">مفيش مواعيد أوردرات شغالة.{% if perm.bakery_settings.edit %} <a href="{% url 'bakery_settings' %}">ضيفها من الإعدادات</a>{% endif %}</p></section>{% endif %}{% endfor %}
+{% endblock %}

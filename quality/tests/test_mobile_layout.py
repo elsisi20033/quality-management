@@ -73,6 +73,28 @@ class MobileLayoutTests(BrowserTests):
         client.force_login(user)
         self.session = client.cookies["sessionid"].value
 
+    def bread_orders(self, user, branch):
+        """Every order with a fixed schedule, and the next open one changed by the branch."""
+        from django.utils import timezone
+
+        from ..bakery.closing import locked_batch, write_lines
+        from ..bakery.sheet import sheet
+        from ..bakery.slots import coming
+        from ..models import BakeryRound, BreadOrder, BreadStanding, BreadType
+        # the starting rows of the migrations may be gone: the database is emptied after each browser test
+        BreadType.objects.get_or_create(name="حبة كاملة بالسمسم وحبة البركة للسندوتشات الكبيرة", defaults={"unit": "طاولة كبيرة"})
+        BakeryRound.objects.get_or_create(time=datetime.time(6), defaults={"deadline": datetime.time(1), "fixed": True})
+        for bakery_round in BakeryRound.objects.filter(fixed=True):
+            for bread in BreadType.objects.all():
+                BreadStanding.objects.create(round=bakery_round, branch=branch, bread=bread, quantity=100000)
+        now = timezone.now()
+        slot = next((slot for slot in coming(now) if slot.fixed and slot.open(now)), None)
+        if slot:
+            slot.batch = locked_batch(slot)
+            order = BreadOrder.objects.create(batch=slot.batch, branch=branch, saved_by=user, saved_at=now)
+            cells = sheet([slot], [branch])[0]["rows"][0]["cells"]
+            write_lines(order, [{**cell, "quantity": 99999} for cell in cells])
+
     def followup_data(self, user, branch):
         """A long item routed to a department («بنود الإدارات») and an earlier closed visit whose action is checked on
         the test report's page («اتنفذ فعلاً؟»), so those parts are on the screens too."""
@@ -138,6 +160,8 @@ class MobileLayoutTests(BrowserTests):
         self.claim_item = Item.objects.create(name=name, section="الصيانة", order=1)
         ItemScope.objects.create(item=self.claim_item, location_type=branch.type, max_score=3)
         self.branch = branch
+        # bread orders (quality/bakery/): a long name, big quantities, and one changed by the branch
+        self.bread_orders(user, branch)
         # a long paragraph on «ملخص الشهر» (of the month that ended: the page opens on it)
         from .. import monthly_summary
         from ..models import MonthlySummary

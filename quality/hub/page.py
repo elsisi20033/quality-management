@@ -9,13 +9,14 @@ from .groups import visible_groups, visible_tools
 from .search import entries
 
 # settings pages that aren't a card themselves (they open from another page) → the page they belong to
-OPENED_FROM = {"monthly_summaries": "monthly", "user_edit": "users", "user_new": "users", "user_share": "users",
+OPENED_FROM = {"bakery_schedule": "bakery_settings",
+               "monthly_summaries": "monthly", "user_edit": "users", "user_new": "users", "user_share": "users",
                "job_edit": "org", "job_new": "org", "department_edit": "org", "department_new": "org"}
 
 # the URL names with a card in «الإعدادات»: checked first, so the other pages of the app cost nothing
 CARDS = {"setup", "general_settings", "targets", "approval_settings", "cause_types", "substitutes",
          "complaint_settings", "supplier_data", "users", "org", "alert_settings", "digests", "monthly", "early_settings",
-         "claim_settings", "security",
+         "claim_settings", "bakery_settings", "security",
          "api_docs", "trash", "syslog", "server", "errors"}
 
 

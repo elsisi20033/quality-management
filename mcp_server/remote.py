@@ -81,7 +81,7 @@ server = MCPServer(
         "(list_complaints, get_complaint, complaint_lists), the visit plan (visit_plan), "
         "the weekly and monthly reports (periodic_reports), people and jobs (list_people, org_chart), the approval "
         "settings, deleted reports and other deleted things, the system log and sign-ins, and the server's resources. "
-        "Following up: pending_approvals, corrective_action_followup, plan_followup, early_warnings, list_claims, item_analysis, item_readings "
+        "Following up: pending_approvals, corrective_action_followup, plan_followup, early_warnings, list_claims, list_bread_orders, item_analysis, item_readings "
         "and list_targets; departments: list_departments and department_items (an item with a `department` is that "
         "department's, not in the branch's percentage: see department_levels); the report builder's saved reports "
         "(list_saved_reports, run_saved_report); and app_settings. Overviews: dashboard and complaint_dashboard. "

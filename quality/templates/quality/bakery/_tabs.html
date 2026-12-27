@@ -1,0 +1,6 @@
+{# The two pages of «أوردرات العيش»: what a branch asks for, and what the bakery makes. #}
+{% if perm.bread_order.view %}<nav class="chips bake-tabs" aria-label="أوردرات العيش">
+  <a class="chip{% if tab == 'order' %} on{% endif %}" href="{% url 'bakery' %}"{% if tab == 'order' %} aria-current="page"{% endif %}>طلب الفرع</a>
+  <a class="chip{% if tab == 'make' %} on{% endif %}" href="{% url 'bakery_make' %}"{% if tab == 'make' %} aria-current="page"{% endif %}>{% if perm.bread_make.view %}المطلوب من الفرن{% else %}كل الأوردرات{% endif %}</a>
+</nav>{% endif %}
+{% if not s.enabled %}<div class="note-box mb-14">أوردرات العيش مقفولة من الإعدادات.</div>{% endif %}

@@ -48,6 +48,9 @@ KEPT = {
     "quality.ClaimUrgency": "درجة استعجال (البلاغات)",
     "quality.ClaimStaffProblem": "نوع مشكلة عمالة (البلاغات)",
     "quality.MaintenanceType": "نوع صيانة",
+    "quality.BreadType": "نوع عيش",
+    "quality.BakeryRound": "ميعاد أوردر عيش",
+    "quality.BreadStanding": "كمية في جدول العيش الثابت",
     "quality.SavedReport": "تقرير محفوظ (صانع التقارير)",
 }
 
@@ -75,6 +78,10 @@ NOT_KEPT = {
     "quality.EarlySettings": "إعدادات (صف واحد)، مبتتمسحش",
     "quality.EarlyWarning": "إنذار البرنامج بيعمله ويقفله لوحده، ومحدش بيمسحه (بيرجع مع الفرع)",
     "quality.ClaimSettings": "إعدادات (صف واحد)، مبتتمسحش",
+    "quality.BakerySettings": "إعدادات (صف واحد)، مبتتمسحش",
+    "quality.BakeryBatch": "أوردر عيش ليوم: البرنامج بيعمله ويقفله لوحده، ومحدش بيمسحه",
+    "quality.BreadOrder": "كميات فرع في أوردر عيش: محدش بيمسحها (بترجع مع الفرع)",
+    "quality.BreadOrderLine": "كمية نوع في أوردر عيش: محدش بيمسحها (بترجع مع الفرع)",
     "quality.ClaimPolicy": "إعدادات (صف لكل نوع بلاغ)، مبتتمسحش",
     "quality.ClaimBatch": "بيجمع البلاغات اللي اتبعتت سوا بس، والبلاغ نفسه بيتحفظ (وبيرجع مع الفرع)",
     "quality.ClaimEvent": "سجل البلاغ، بيتمسح معاه بس (وبيرجع معاه)",

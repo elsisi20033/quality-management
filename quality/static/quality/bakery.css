@@ -1,0 +1,27 @@
+/* «أوردرات العيش» (quality/bakery/): the branch's orders, the bakery's page, the times and the fixed schedule. */
+.bake-tabs{margin:0 0 14px}
+.bake-tabs .chip.on,.bake-branches .chip.on{background:var(--brand-soft);color:var(--brand);border-color:var(--brand)}
+.bake-off{background:var(--surface);color:var(--ink-2);border:1px solid var(--line)}
+.bake-order{scroll-margin-top:80px}
+.bake-order + .bake-order{margin-top:14px}
+.bake-order.closed{background:var(--surface-2)}
+.bake-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px}
+.bake-breads{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),1fr));gap:10px 14px}
+.bake-breads .field{min-width:0;overflow-wrap:anywhere}
+.bake-breads .input{min-height:48px;font-size:18px;font-weight:700;text-align:center}
+.bake-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:14px}
+.bake-total{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.bake-total > div{min-width:0;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow-wrap:anywhere}
+.bake-total b{font-size:24px}
+.bake-branch{border:0;border-top:1px solid var(--line);margin:0;padding:10px 0;min-width:0}
+.bake-branch legend{float:inline-start;width:100%;padding:0;margin-bottom:6px;font-weight:700}
+.bake-branch .bake-breads{clear:both}
+/* one line of a list in the settings */
+.bake-line{display:flex;flex-wrap:wrap;align-items:end;gap:8px 12px;margin:0;padding:12px 0;border-top:1px solid var(--line)}
+.bake-line > label:not(.chip-chk){flex:1 1 110px;min-width:0;font-size:13px;color:var(--ink-2)}
+.bake-line > .wide{flex-basis:180px!important}
+.bake-line > .tiny{flex:0 1 80px!important}
+.bake-line .chip-chk{min-height:44px}
+.bake-name{flex:0 0 90px;align-self:center}
+.bake-acts{display:flex;gap:6px;margin-inline-start:auto}
+@media(max-width:720px){.bake-name{flex-basis:100%}}
