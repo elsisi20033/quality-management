@@ -1,12 +1,13 @@
 """Rating scales from «الفروع والبنود»: add / edit / delete a scale, pick each report's default, add one item.
 A scale is a few options (a number 0–9 and a label, some marked «problem»); a rating is worth value / the top value.
+A checklist's items may only use a scale of two options, 1 and 0 (RatingScale.two_way), as «متاح / غير متاح».
 Lines keep a copy of the label and the problem flag, so changing a scale never changes old evaluations."""
 from django.contrib import messages
 from django.db import IntegrityError, transaction
 from django.db.models import Max
 
 from . import undo
-from .models import LOCATION_TYPES, REPORT_LABELS, Item, ItemScope, RatingScale
+from .models import LOCATION_TYPES, REPORT_LABELS, Item, ItemScope, RatingScale, report_types, rtype
 
 MAX_OPTIONS = 10
 
@@ -44,6 +45,12 @@ def parse_options(post, prefix):
     return sorted(rows, key=lambda r: -r["value"]), errors
 
 
+def _on_a_checklist(scale):
+    """Whether a checklist's items use this scale: it then has to stay two options."""
+    checklists = [key for key, t in report_types().items() if t.checklist]
+    return bool(scale.pk) and scale.items.filter(active=True, kind__in=checklists).exists()
+
+
 def _set_default(scale, report, on):
     """Make `scale` the default of `report` (only one scale is the default of a report)."""
     if on:
@@ -69,6 +76,9 @@ def handle(request, kind, report):
         options, errors = parse_options(post, "")
         if not name:
             errors.insert(0, "اكتب اسم لطريقة التقييم.")
+        if not errors and not RatingScale(options=options).two_way and (
+                rtype(report).checklist or _on_a_checklist(scale)):
+            errors.append("بنود التشيك ليست محتاجة اختيارين بس: 1 (تمام) و0 (متعلّم عليه «خطأ»).")
         if errors:
             for e in errors:
                 messages.error(request, e)

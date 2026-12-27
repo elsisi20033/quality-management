@@ -83,7 +83,7 @@ class ReportTypeTests(LoggedIn):
         self.assertEqual([i.name for i in items], ["الإضاءة", "الأرضية نضيفة", "الكاشير جاهز"])
         r = self.client.get(reverse("setup") + f"?report={t.key}")
         self.assertContains(r, 'class="mx-chk"')
-        self.assertNotContains(r, 'id="scales"')            # no rating scales on a checklist
+        self.assertNotContains(r, 'value="مطابق / جزئي / غير مطابق"')   # only the two-option scales on a checklist
         r = self.client.get(reverse("entry") + f"?report={t.key}&branch={self.branch.pk}&date={self.day}")
         self.assertEqual(r.context["report"], t.key)
         self.assertContains(r, "data-checklist")

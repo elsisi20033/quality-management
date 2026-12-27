@@ -19,7 +19,9 @@ LINKS = [
     ("approvals", "الاعتماد"),
     ("claims", "البلاغات"),
     ("bakery", "العيش"),
+    ("stockouts", "الخلصان"),
     ("suppliers", "الموردين"),
+    ("legal", "المحاضر"),
     ("settings", "الإعدادات"),
 ]
 COMPLAINT_PAGES = ("complaints", "complaint_detail", "complaint_edit")
@@ -46,7 +48,9 @@ def _all_links(ctx):
         "approvals": (perm["approvals"]["view"] or perm["dept_items"]["view"] or perm["claim"]["approve"], ("approvals", "capa")),
         "claims": (ctx["claims_link"], ("claims", "claim_new", "claim_detail", "claim_batch", "maint")),
         "bakery": (ctx["bakery_link"], ("bakery", "bakery_make")),
+        "stockouts": (ctx["stockouts_link"], ("stockouts",)),
         "suppliers": (perm["supplier"]["view"], ("suppliers", "supplier_new", "supplier_detail", "supplier_edit")),
+        "legal": (perm["legal"]["view"] or perm["legal"]["edit"], ("legal", "legal_new", "legal_detail", "legal_edit")),
         "settings": (perm["settings"], ("settings",)),
     }
 

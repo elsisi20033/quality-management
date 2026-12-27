@@ -79,6 +79,15 @@ async def early_warnings() -> dict:
 
 
 @server.tool(annotations=READ_ONLY)
+async def list_stockouts(date_from: str | None = None, date_to: str | None = None, branch: int | None = None,
+                         limit: int = 100, offset: int = 0) -> dict:
+    """Products that ran out in the branches. `open_now`: still not available (what the call centre sees). `results`: every
+    time one ran out between the dates (default: the last 30 days), newest first, `from` / `to` / `minutes`; `products`
+    and `branches`: how many times and how many minutes in all."""
+    return await _run(api_more.data_stockouts, date_from, date_to, branch, limit, offset)
+
+
+@server.tool(annotations=READ_ONLY)
 async def list_bread_orders(day: str | None = None) -> dict:
     """Bread orders the bakery sends to the branches. Default: the orders not delivered yet; `day` (YYYY-MM-DD): the orders
     of that day. Each has `deliver_at`, `deadline`, `closed` (nothing changes any more: this is what is made), `totals` per
@@ -101,6 +110,22 @@ async def list_claims(branch: int | None = None, state: str | None = None, kind:
     department and not on the branch. `counts_on`: the branch or the department the quality team put it on (null: not
     decided yet)."""
     return await _run(api_more.data_claims, branch, state, kind, limit, offset)
+
+
+@server.tool(annotations=READ_ONLY)
+async def list_legal_cases(branch: int | None = None, stage: str | None = None, q: str | None = None, limit: int = 100,
+                           offset: int = 0) -> dict:
+    """Legal reports written against the branches («المحاضر»), newest first: date, branch, kind, authority, the partial and
+    appeal case numbers, the hearing and the rulings of both degrees. `stage`: waiting = no ruling yet, first or second =
+    the latest ruling there is. A ruling has its text and either `ending` (no penalty) or `penalties`, each with value and
+    unit, or open = no fixed period. `q` searches the case numbers, the kind and the authority."""
+    return await _run(api_more.data_legal_cases, branch, stage, q, limit, offset)
+
+
+@server.tool(annotations=READ_ONLY)
+async def get_legal_case(case_id: int) -> dict:
+    """One legal report («محضر») in full."""
+    return await _run(api_more.data_legal_case, int(case_id))
 
 
 @server.tool(annotations=READ_ONLY)

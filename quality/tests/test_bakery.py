@@ -275,7 +275,7 @@ class SettingsTests(BakerySetup):
                 "a_chef": ["claim.approve", "complaint.view", "supplier_data.view"], "a_none": ["complaint.view"]}
         for code, caps in jobs.items():
             Role.objects.create(code=code, name=code, caps=caps)
-        import_module("quality.migrations.0130_bakery_start").start(apps, None)
+        import_module("quality.migrations.0136_bakery_start").start(apps, None)
         forget_roles()
         people = [self.user(code, code) for code in jobs]
         got = {u.username: [can(u, cap) for cap in ("bread_order.edit", "bread_make.view")] for u in people}

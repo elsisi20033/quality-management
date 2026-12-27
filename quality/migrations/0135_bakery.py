@@ -10,7 +10,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("quality", "0128_complaint_repeat_times"),
+        ("quality", "0133_legal_cases_start"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from . import alerts, audit, bakery, brand, builder, causes, claims, exports, complaints, general_page, hub, insights, live, main_menu_page, maint, monitor, monthly, monthly_summary, offline_visits, owned, passkeys, push, pwa, quick_search, suppliers, accounts, analysis, api, api_more, approval, dashboard_details, department_board, digest, early, errors, readings, oauth, plans, presence, security, tracking, undo, views
+from . import alerts, audit, bakery, brand, builder, causes, claims, exports, complaints, general_page, hub, insights, legal, live, main_menu_page, maint, monitor, monthly, monthly_summary, offline_visits, owned, passkeys, push, pwa, quick_search, suppliers, accounts, analysis, api, api_more, approval, dashboard_details, department_board, digest, early, errors, readings, oauth, plans, presence, security, stockouts, tracking, undo, views
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -54,6 +54,12 @@ urlpatterns = [
     path("readings/", readings.readings, name="readings"),
     path("early/", early.early_warnings, name="early_warnings"),
     path("settings/early/", early.early_settings, name="early_settings"),
+    path("stockouts/", stockouts.stockouts_page, name="stockouts"),
+    path("stockouts/report/", stockouts.stockout_report, name="stockout_report"),
+    path("stockouts/<int:pk>/back/", stockouts.stockout_back, name="stockout_back"),
+    path("stockouts/<int:pk>/delete/", stockouts.stockout_delete, name="stockout_delete"),
+    path("live/stockouts/", stockouts.stockout_bar, name="stockout_bar"),
+    path("settings/stockouts/", stockouts.stockout_settings, name="stockout_settings"),
     path("bakery/", bakery.order_page, name="bakery"),
     path("bakery/save/", bakery.order_save, name="bakery_save"),
     path("bakery/make/", bakery.make_page, name="bakery_make"),
@@ -153,6 +159,12 @@ urlpatterns = [
     path("suppliers/<int:pk>/", suppliers.report_detail, name="supplier_detail"),
     path("suppliers/<int:pk>/edit/", suppliers.report_form, name="supplier_edit"),
     path("suppliers/<int:pk>/delete/", suppliers.report_delete, name="supplier_delete"),
+    path("legal/", legal.legal_list, name="legal"),
+    path("legal/new/", legal.legal_form, name="legal_new"),
+    path("legal/<int:pk>/", legal.legal_detail, name="legal_detail"),
+    path("legal/<int:pk>/edit/", legal.legal_form, name="legal_edit"),
+    path("legal/<int:pk>/delete/", legal.legal_delete, name="legal_delete"),
+    path("settings/legal/", legal.legal_settings, name="legal_settings"),
     path("users/", accounts.user_list, name="users"),
     path("users/new/", accounts.user_edit, name="user_new"),
     path("users/<int:pk>/", accounts.user_edit, name="user_edit"),

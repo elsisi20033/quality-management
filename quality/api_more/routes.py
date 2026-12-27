@@ -2,9 +2,9 @@
 from .endpoints import (
     action_followup, action_photo, actions, approval_settings, approvals, claim, claim_photo, claims, complaint,
     complaint_dashboard, complaint_lists, complaint_photo, complaints, bread_orders, critical_item, critical_photo, dashboard,
-    deleted_items, department_items, departments, early_warnings, errors, item_analysis, jobs, logins,
+    deleted_items, department_items, departments, early_warnings, errors, item_analysis, jobs, legal_case, legal_cases, logins,
     monthly_file, monthly_summaries, notifications, people, periodic, plan, plan_followup, readings,
-    saved_report, saved_reports, server, settings, substitutes, supplier_lists, supplier_photo, supplier_report,
+    saved_report, saved_reports, server, settings, stockouts, substitutes, supplier_lists, supplier_photo, supplier_report,
     supplier_reports, syslog, targets, team, trash, weekly_file,
 )
 
@@ -82,6 +82,10 @@ ROUTES = [
     ("early-warnings", "api_early_warnings", early_warnings, "Branches whose rating dropped (kind score: before / now "
      "in %, span = visits) or whose complaints rose (kind complaints: usual / now, span = days), open and ended lately",
      []),
+    ("stockouts", "api_stockouts", stockouts, "Products that ran out in the branches: what is out now, and a period's "
+     "log (default: the last 30 days) with how long each product and branch was out",
+     [("branch", "integer", "branch id"), ("from", "date", ""), ("to", "date", ""), ("limit", "integer", "max 500"),
+      ("offset", "integer", "")]),
     ("bread-orders", "api_bread_orders", bread_orders, "Bread orders from the bakery: the coming ones, or those of a day: "
      "delivery time, deadline, whether it is closed, and each branch's quantities",
      [("day", "date", "default: the orders not delivered yet")]),
@@ -127,6 +131,12 @@ ROUTES = [
     ("critical-items/<int:pk>", "api_critical_item", critical_item, "The critical item rated 0 an alert is about "
      "(its page is /critical/<id>/)", []),
     ("critical-items/photos/<int:pk>", "api_critical_photo", critical_photo, "Critical item photo (JPEG)", []),
+    ("legal/cases", "api_legal_cases", legal_cases, "Legal reports against the branches («المحاضر»), newest first: case "
+     "numbers, hearing, the rulings of both degrees with their penalties; plus the penalties and endings to choose from",
+     [("branch", "integer", "branch id"), ("stage", "string", "waiting | first | second: the latest ruling there is"),
+      ("q", "string", "search the case numbers / kind / authority"), ("limit", "integer", "max 500"),
+      ("offset", "integer", "")]),
+    ("legal/cases/<int:pk>", "api_legal_case", legal_case, "One legal report in full", []),
 ]
 
 

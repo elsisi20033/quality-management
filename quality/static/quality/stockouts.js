@@ -1,0 +1,54 @@
+/* «المنتجات الخلصانة» (quality/stockouts/):
+   - the timers: every [data-since] (seconds since 1970) shows how long ago that was, going up every second
+   - the big bar (#stockoutBar in base.html) is asked for again every data-seconds, and at once when the person comes back
+     to the page or a phone notification arrives. Unlike the other lists of live.js it shows by itself: who is on the
+     phone with a customer has to see it without pressing anything
+   - the search over the products in the form */
+(function () {
+  const bar = document.getElementById('stockoutBar');
+  const lost = document.querySelector('[data-out-lost]');
+  const two = (number) => String(number).padStart(2, '0');
+
+  function tick() {
+    document.querySelectorAll('[data-since]').forEach((timer) => {
+      const seconds = Math.max(0, Math.floor(Date.now() / 1000) - Number(timer.dataset.since));
+      timer.textContent = Math.floor(seconds / 3600) + ':' + two(Math.floor(seconds / 60) % 60) + ':' + two(seconds % 60);
+    });
+  }
+
+  let shown = null;    // the bar's HTML as the server last sent it
+  let asking = false;
+  async function refresh() {
+    if (asking || document.visibilityState !== 'visible') return;
+    asking = true;
+    try {
+      const res = await fetch(bar.dataset.url, { credentials: 'same-origin', cache: 'no-store', headers: { 'X-Requested-With': 'fetch' } });
+      if (!res.ok || res.redirected) throw new Error('no bar');
+      const now = (await res.text()).trim();
+      if (now !== shown) { bar.innerHTML = now; shown = now; tick(); }
+      lost.hidden = true;
+    } catch (e) {
+      lost.hidden = false;   // what the bar says may be old: the person must know
+    }
+    asking = false;
+  }
+
+  if (bar) {
+    setInterval(refresh, Number(bar.dataset.seconds) * 1000);
+    refresh();   // the page may have been kept for a while before it was opened
+    document.addEventListener('visibilitychange', refresh);
+    addEventListener('pageshow', (e) => { if (e.persisted) refresh(); });
+    addEventListener('online', refresh);
+    if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'news') refresh(); });
+  }
+  tick();
+  setInterval(tick, 1000);
+
+  const search = document.querySelector('[data-out-search]');
+  if (search) search.addEventListener('input', () => {
+    const words = search.value.trim().split(/\s+/);
+    document.querySelectorAll('.out-pick .chip-chk').forEach((chip) => {
+      chip.hidden = !chip.querySelector('input').checked && !words.every((word) => chip.textContent.includes(word));
+    });
+  });
+})();

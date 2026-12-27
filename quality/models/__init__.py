@@ -22,6 +22,8 @@
 - early.py: the early warnings (a branch's rating dropped, its complaints rose) and their settings
 - claims.py: «البلاغات»: faults reported to maintenance before a visit, their photos, log and settings
 - bakery.py: «أوردرات العيش»: the breads, the times and deadlines, the fixed schedule, what each branch asked for, the settings
+- legal.py: «المحاضر» of the legal affairs: the records, their rulings and the lists of penalties and endings
+- stockouts.py: «المنتجات الخلصانة»: the products, when each ran out in a branch and was back, and the settings
 - builder.py: reports people build themselves in «صانع التقارير», saved and shared
 - deleted.py: what was deleted (other than reports), kept so it can be restored from «المحذوفات»
 
@@ -54,6 +56,7 @@ from .planning import PlannedVisit, Target
 from .early import EarlySettings, EarlyWarning
 from .claims import (Claim, ClaimBatch, ClaimEvent, ClaimPhoto, ClaimPolicy, ClaimSettings, ClaimStaffProblem,
                      ClaimUrgency, MaintenanceType)
+from .legal import LegalCase, LegalEnding, LegalPenalty
 from .periodic import (
     DigestSettings, digest_path, WeeklyDigest, _delete_digest_file, _monthly_roles, _monthly_branch_roles,
     MonthlySettings, monthly_path, MonthlyReport, _delete_monthly_file, MonthlySummary,
@@ -76,5 +79,6 @@ from .errors import AppError
 from .bakery import (
     BakeryBatch, BakeryRound, BakerySettings, BreadOrder, BreadOrderLine, BreadStanding, BreadType,
 )
+from .stockouts import MenuProduct, Stockout, StockoutSettings
 from .builder import SavedReport
 from .deleted import DeletedRecord

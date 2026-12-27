@@ -51,7 +51,12 @@ KEPT = {
     "quality.BreadType": "نوع عيش",
     "quality.BakeryRound": "ميعاد أوردر عيش",
     "quality.BreadStanding": "كمية في جدول العيش الثابت",
+    "quality.MenuProduct": "منتج في المنيو",
+    "quality.Stockout": "تبليغ منتج خلصان",
     "quality.SavedReport": "تقرير محفوظ (صانع التقارير)",
+    "quality.LegalCase": "محضر",
+    "quality.LegalPenalty": "عقوبة (المحاضر)",
+    "quality.LegalEnding": "نهاية حكم من غير عقوبة (المحاضر)",
 }
 
 # "app_label.ModelName": why deleting it keeps nothing
@@ -77,6 +82,7 @@ NOT_KEPT = {
     "quality.MonthlySettings": "إعدادات (صف واحد)، مبتتمسحش",
     "quality.EarlySettings": "إعدادات (صف واحد)، مبتتمسحش",
     "quality.EarlyWarning": "إنذار البرنامج بيعمله ويقفله لوحده، ومحدش بيمسحه (بيرجع مع الفرع)",
+    "quality.StockoutSettings": "إعدادات (صف واحد)، مبتتمسحش",
     "quality.ClaimSettings": "إعدادات (صف واحد)، مبتتمسحش",
     "quality.BakerySettings": "إعدادات (صف واحد)، مبتتمسحش",
     "quality.BakeryBatch": "أوردر عيش ليوم: البرنامج بيعمله ويقفله لوحده، ومحدش بيمسحه",

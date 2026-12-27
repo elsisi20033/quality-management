@@ -29,7 +29,7 @@ class HubTests(_WithJob):
     def test_the_first_page_shows_the_groups_only(self):
         r = self.client.get(reverse("settings"))
         self.assertEqual([g["key"] for g in r.context["groups"]],
-                         ["reports", "approval", "complaints", "suppliers", "people", "alerts", "system"])
+                         ["reports", "approval", "complaints", "suppliers", "legal", "people", "alerts", "system"])
         self.assertIsNone(r.context["group"])
         page = r.content.decode()
         lines = page[page.index('id="setAll"'):]

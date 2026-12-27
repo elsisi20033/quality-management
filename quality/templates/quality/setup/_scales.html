@@ -1,0 +1,60 @@
+{# «طرق التقييم» in «الفروع والبنود»: the rating scales, or the two-option ones a checklist may use #}
+<details class="card fold mt-14" id="scales" data-fold>
+  <summary class="fold-head"><span class="card-title">{% if rt.checklist %}اختيارات البنود{% else %}طرق التقييم{% endif %} <span class="badge g-good num">{{ scales|length }}</span></span>
+    <span class="muted fold-hint">الافتراضية لـ{{ report_label }}: <b>{{ default_scale.name }}</b> · كل بند ممكن ياخد طريقة خاصة بيه</span><span class="chev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></span></summary>
+  <div class="fold-body">
+  {% if rt.checklist %}<div class="hint">بنود التشيك ليست بتبدأ بـ«تم / لم يتم». هنا تعمل اختيارين تانيين (زي «متاح / غير متاح»)، وبعدها تختارهم لأي بند من جدول البنود.
+    الرقم <bdi class="num">1</bdi> للتمام، و<bdi class="num">0</bdi> للناقص ومتعلّم عليه «خطأ». التعديل بيتطبق على التقارير الجديدة بس.</div>{% else %}
+  <div class="hint">كل طريقة تقييم هي شوية اختيارات، كل اختيار ليه <b>رقم</b> (من 0 لـ 9) و<b>اسم</b>. أعلى رقم بياخد درجة البند كاملة، والباقي بالنسبة
+    (مثلاً في «1 لـ 5»: الـ4 = 80% من الدرجة). علّم <b>خطأ</b> على الاختيارات اللي محتاجة ملاحظة (ولو الاعتماد شغال للتقرير: صورة وإجراء تصحيحي من مدير الفرع).
+    التعديل بيتطبق على التقييمات الجديدة بس، والقديمة بتفضل زي ما اتسجلت.</div>
+
+  <form method="post" class="scale-default">{% csrf_token %}<input type="hidden" name="report" value="{{ report }}"><input type="hidden" name="kind" value="scale_default">
+    <label for="f-scale">الطريقة الافتراضية لبنود {{ report_label }}</label>
+    <select id="f-scale" class="input sm" name="scale">{% for sc in scales %}<option value="{{ sc.pk }}" {% if sc.pk == default_scale.pk %}selected{% endif %}>{{ sc.name }}</option>{% endfor %}</select>
+    {% if perm.items.edit %}<button class="btn sm">حفظ</button>{% endif %}
+  </form>
+  {% endif %}
+
+  <div class="scale-list">
+  {% for sc in scales %}
+  <form method="post" class="scale-card">{% csrf_token %}<input type="hidden" name="report" value="{{ report }}"><input type="hidden" name="kind" value="scale_save"><input type="hidden" name="id" value="{{ sc.pk }}">
+    <div class="scale-head">
+      <input class="input sm" name="name" value="{{ sc.name }}" maxlength="80" required aria-label="اسم طريقة التقييم">
+      <span class="muted">{% if sc.defaults %}افتراضية لـ{{ sc.defaults|join:"، " }}{% endif %}{% if sc.used %}{% if sc.defaults %} · {% endif %}<span class="num">{{ sc.used }}</span> بند عليها{% endif %}</span>
+    </div>
+    <div class="scale-rows">
+      <div class="scale-row scale-hdr"><span>الرقم</span><span>الاسم</span><span>خطأ؟</span></div>
+      {% for o in sc.rows %}
+      <div class="scale-row">
+        <input class="input sm num" name="value_{{ forloop.counter0 }}" value="{{ o.value|default_if_none:'' }}" inputmode="numeric" maxlength="1" aria-label="الرقم">
+        <input class="input sm" name="label_{{ forloop.counter0 }}" value="{{ o.label|default:'' }}" maxlength="60" placeholder="{% if not o %}اختيار جديد…{% endif %}" aria-label="الاسم">
+        <label class="chk-mini" title="محتاج ملاحظة{% if report == 'quality' %} وصورة وإجراء تصحيحي{% endif %}"><input type="checkbox" name="problem_{{ forloop.counter0 }}" {% if o.problem %}checked{% endif %}> خطأ</label>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="scale-acts">
+      {% if perm.items.edit %}<button class="btn sm">حفظ</button>{% endif %}
+      {% if not sc.defaults and perm.items.delete %}<button class="btn ghost sm danger" name="kind" value="scale_delete" formnovalidate data-del-scale="{{ sc.name }}">مسح</button>{% endif %}
+    </div>
+  </form>
+  {% endfor %}
+
+  {% if perm.items.edit %}<form method="post" class="scale-card new">{% csrf_token %}<input type="hidden" name="report" value="{{ report }}"><input type="hidden" name="kind" value="scale_save">
+    <div class="scale-head"><input class="input sm" name="name" maxlength="80" required placeholder="{% if rt.checklist %}اختيارين جداد، مثلاً: ساري / منتهي{% else %}طريقة جديدة، مثلاً: نعم / لا أو من 1 لـ 5{% endif %}" aria-label="اسم طريقة التقييم الجديدة"></div>
+    <div class="scale-rows">
+      <div class="scale-row scale-hdr"><span>الرقم</span><span>الاسم</span><span>خطأ؟</span></div>
+      {% for n in new_rows %}
+      <div class="scale-row">
+        <input class="input sm num" name="value_{{ n }}"{% if rt.checklist %} value="{% if n == 0 %}1{% else %}0{% endif %}"{% endif %} inputmode="numeric" maxlength="1" placeholder="{% if n == 0 %}1{% elif n == 1 %}0{% endif %}" aria-label="الرقم">
+        <input class="input sm" name="label_{{ n }}" maxlength="60" placeholder="{% if n == 0 %}نعم{% elif n == 1 %}لا{% endif %}" aria-label="الاسم">
+        <label class="chk-mini"><input type="checkbox" name="problem_{{ n }}"{% if rt.checklist and n == 1 %} checked{% endif %}> خطأ</label>
+      </div>
+      {% endfor %}
+    </div>
+    {% if not rt.checklist %}<label class="check"><input type="checkbox" name="default" value="1"> خليها الافتراضية لبنود {{ report_label }}</label>{% endif %}
+    <div class="scale-acts"><button class="btn sm">+ إضافة طريقة تقييم</button></div>
+  </form>{% endif %}
+  </div>
+  </div>
+</details>

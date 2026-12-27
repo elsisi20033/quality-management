@@ -26,6 +26,7 @@ def _groups(ctx):
             _page("plan", "خطة الزيارات", "plan", ctx["sees_plan"]),
             _page("claims", "البلاغات", "claims", perm["claim"]["view"] and not ctx["claims_link"]),
             _page("bakery", "أوردرات العيش", "bakery", perm["bread_order"]["view"] and not ctx["bakery_link"]),
+            _page("stockouts", "المنتجات الخلصانة", "stockouts", perm["stockout"]["view"] and not ctx["stockouts_link"]),
             _page("early", "الإنذار المبكر", "early_warnings", perm["early"]["view"]),
         ]),
         ("التحليل والتقارير", [

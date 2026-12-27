@@ -14,7 +14,7 @@
   <div class="grid g2">
     <div class="field"><span class="lbl-t">طريقة التقييم</span><div class="opts" role="group" aria-label="طريقة التقييم">
       {% for v, label in rt_modes %}<label><input type="radio" name="mode" value="{{ v }}" {% if t.mode|default:'scored' == v %}checked{% endif %}>
-        <span>{{ label }}<small>{% if v == "checklist" %}كل بند «تم» أو «لم يتم»، والنتيجة = عدد اللي اتعمل من الكل. من غير درجات.{% else %}كل بند ليه درجة، وبيتقيّم بطرق التقييم (مطابق / جزئي / غير مطابق أو غيرها).{% endif %}</small></span></label>{% endfor %}
+        <span>{{ label }}<small>{% if v == "checklist" %}كل بند «تم / لم يتم» (أو «متاح / غير متاح»)، والنتيجة = عدد اللي اتعمل من الكل. من غير درجات.{% else %}كل بند ليه درجة، وبيتقيّم بطرق التقييم (مطابق / جزئي / غير مطابق أو غيرها).{% endif %}</small></span></label>{% endfor %}
     </div></div>
     <div class="field"><span class="lbl-t">بيتعمل كل قد إيه</span><div class="opts" role="group" aria-label="بيتعمل كل قد إيه">
       {% for v, label in rt_periods %}<label><input type="radio" name="period" value="{{ v }}" {% if t.period|default:'day' == v %}checked{% endif %}><span>{{ label }}</span></label>{% endfor %}

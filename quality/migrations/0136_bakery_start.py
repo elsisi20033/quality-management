@@ -52,6 +52,6 @@ def take_back(apps, schema_editor):
 
 class Migration(migrations.Migration):
 
-    dependencies = [("quality", "0129_bakery")]
+    dependencies = [("quality", "0135_bakery")]
 
     operations = [migrations.RunPython(start, take_back)]

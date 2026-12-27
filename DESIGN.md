@@ -14,6 +14,8 @@ calm, the same shape on every page, and nothing moves unless the person did some
   a loop except the ring in a button that is saving. Nothing moves for a person who turned movement off on their device.
 - What comes by itself while a page is open (a new report to approve) never moves the page: it waits behind the button
   of `live.js`, «وصل 2 جداد، اعرضهم», and takes its place, marked «جديد», when the person presses it.
+- One exception: the bar of the products that ran out (`stockouts.js`) shows and goes by itself, because the call centre
+  must not sell what is finished.
 - A filter form (`method="get"`) gets `data-live`: the result changes without loading the page (`live-filter.js`).
   Only on a page whose scripts are inside its content or listen on `document`, because the content is replaced.
 

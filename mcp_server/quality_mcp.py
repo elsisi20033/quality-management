@@ -316,6 +316,15 @@ def early_warnings() -> dict:
 
 
 @server.tool(annotations=READ_ONLY)
+def list_stockouts(date_from: str | None = None, date_to: str | None = None, branch: int | None = None,
+                   limit: int = 100, offset: int = 0) -> dict:
+    """Products that ran out in the branches. `open_now`: still not available (what the call centre sees). `results`: every
+    time one ran out between the dates (default: the last 30 days), newest first, `from` / `to` / `minutes`; `products`
+    and `branches`: how many times and how many minutes in all."""
+    return _get("stockouts", {"from": date_from, "to": date_to, "branch": branch, "limit": limit, "offset": offset})
+
+
+@server.tool(annotations=READ_ONLY)
 def list_bread_orders(day: str | None = None) -> dict:
     """Bread orders the bakery sends to the branches. Default: the orders not delivered yet; `day` (YYYY-MM-DD): the orders
     of that day. Each has `deliver_at`, `deadline`, `closed` (nothing changes any more: this is what is made), `totals` per
@@ -338,6 +347,22 @@ def list_claims(branch: int | None = None, state: str | None = None, kind: str |
     department and not on the branch. `counts_on`: the branch or the department the quality team put it on (null: not
     decided yet)."""
     return _get("claims", {"branch": branch, "state": state, "kind": kind, "limit": limit, "offset": offset})
+
+
+@server.tool(annotations=READ_ONLY)
+def list_legal_cases(branch: int | None = None, stage: str | None = None, q: str | None = None, limit: int = 100,
+                     offset: int = 0) -> dict:
+    """Legal reports written against the branches («المحاضر»), newest first: date, branch, kind, authority, the partial and
+    appeal case numbers, the hearing and the rulings of both degrees. `stage`: waiting = no ruling yet, first or second =
+    the latest ruling there is. A ruling has its text and either `ending` (no penalty) or `penalties`, each with value and
+    unit, or open = no fixed period. `q` searches the case numbers, the kind and the authority."""
+    return _get("legal/cases", {"branch": branch, "stage": stage, "q": q, "limit": limit, "offset": offset})
+
+
+@server.tool(annotations=READ_ONLY)
+def get_legal_case(case_id: int) -> dict:
+    """One legal report («محضر») in full."""
+    return _get(f"legal/cases/{int(case_id)}")
 
 
 @server.tool(annotations=READ_ONLY)
