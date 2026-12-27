@@ -6,6 +6,7 @@ from django.utils import timezone
 from .. import alerts
 from ..models import Notification
 from ..permissions import can, role_of
+from .common import settings
 from .times import day_words, time_words
 
 
@@ -24,10 +25,16 @@ def quantities(totals):
     return "، ".join(f"\u2068{t['quantity']}\u2069 {t['unit']} {t['name']}" for t in totals if t["quantity"])
 
 
+def _opens(user, slot):
+    """What the alert opens: the order's PDF, or its place in the page (also for somebody told who isn't of the bakery)."""
+    if settings().alert_pdf and can(user, "bread_make.view"):
+        return reverse("bakery_pdf", args=[slot.batch.pk])
+    return f"{reverse('bakery_make')}?day={slot.day}#{slot.key}"
+
+
 def tell_make(slot, totals):
     text = alerts.text("bakery.make", الأوردر=time_words(slot.deliver_at), اليوم=day_words(slot.day, timezone.localdate()),
                        الكميات=quantities(totals), الديدلاين=time_words(slot.deadline_at))
     if text:
-        url = f"{reverse('bakery_make')}?day={slot.day}#{slot.key}"
-        Notification.objects.bulk_create([Notification(user=u, text=text[:300], url=url, kind="bakery")
+        Notification.objects.bulk_create([Notification(user=u, text=text[:300], url=_opens(u, slot), kind="bakery")
                                           for u in people(alerts.who("bakery.make"))])

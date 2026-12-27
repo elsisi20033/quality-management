@@ -130,6 +130,12 @@ class OrderTests(BakerySetup):
         self.assertEqual(self.ask(self.six, "10", who=self.baker).status_code, 403)
         self.assertEqual(BreadOrder.objects.count(), 0)
 
+    def test_the_main_menu_has_a_link_for_whoever_opens_it(self):
+        for who, sees in ((self.boss, True), (self.baker, True), (self.bm, True), (self.user("x_none", "inspector"), False)):
+            self.client.force_login(who)
+            nav = self.client.get(reverse("help")).content.decode().split('<nav class="nav">')[1].split("</nav>")[0]
+            self.assertEqual('data-key="bakery"' in nav, sees, who.username)
+
     def test_who_sees_what(self):
         self.client.force_login(self.bm)
         page = self.client.get(reverse("bakery_make"), {"day": DAY})
@@ -154,14 +160,41 @@ class ClosingTests(BakerySetup):
         close_due()
         close_due(at(1, 1))
         self.assertEqual(self.notes_of(self.baker),
-                         ["🍞 أوردر 6 صباحا (النهارده) اتقفل. المطلوب إنتاجه: 230 رغيف شامي، 20 رغيف حبة كاملة."])
+                         ["🍞 أوردر 6 صباحا (النهارده) اتقفل. المطلوب إنتاجه: 230 رغيف شامي، 20 رغيف حبة كاملة. "
+                          "تقرير PDF بكمية كل فرع جاهز."])
         self.assertFalse(Notification.objects.exclude(user=self.baker).exists())
         note = self.baker.notifications.get()
         self.assertEqual(note.kind, "bakery")
         self.client.force_login(self.baker)
-        page = self.client.get(note.url.partition("#")[0])
+        self.assertEqual(note.url, reverse("bakery_pdf", args=[BakeryBatch.objects.get(round=self.six).pk]))
+        page = self.client.get(reverse("bakery_make"), {"day": DAY})
+        self.assertContains(page, note.url)
         self.assertContains(page, f'id="{self.key(self.six)}"')
         self.assertContains(page, "بدل")   # the branch asked for less than its schedule
+
+    def pdf_html(self, who):
+        """The answer for the PDF of the six o'clock order, with the page it is made from instead of the file."""
+        self.client.force_login(who)
+        with mock.patch("quality.pdf.make", side_effect=lambda html, base: html.encode()):
+            return self.client.get(reverse("bakery_pdf", args=[BakeryBatch.objects.get(round=self.six).pk]))
+
+    def test_the_pdf_has_every_branch_and_the_total(self):
+        self.ask(self.six, "80", "20")
+        self.assertEqual(self.pdf_html(self.baker).status_code, 404)   # still open: the numbers may change
+        self.clock(at(1))
+        close_due()
+        self.shami.delete()   # what was closed stays in it
+        page = self.pdf_html(self.baker)
+        self.assertEqual(page["Content-Type"], "application/pdf")
+        for text in ("البستان", "الشاطئ", "شامي", ">80<", ">150<", ">230<"):
+            self.assertContains(page, text)
+        self.assertEqual(self.pdf_html(self.bm).status_code, 403)
+
+    def test_the_alert_opens_the_page_when_the_pdf_is_switched_off(self):
+        BakerySettings.objects.filter(pk=BakerySettings.get().pk).update(alert_pdf=False)
+        self.clock(at(1))
+        close_due()
+        self.assertIn(reverse("bakery_make") + "?day=", self.baker.notifications.get().url)
 
     def test_a_closed_order_stays_as_the_bakery_was_told(self):
         self.clock(at(1))
