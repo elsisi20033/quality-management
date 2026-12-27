@@ -74,7 +74,7 @@
 
   /* ---------- outbox ---------- */
   // resolves to the item's number. `instead`: the number of an earlier one that still waits, which it takes the place of.
-  // `hurry`: the page is being closed, maybe before the database is done, so it is also put in localStorage, which is
+  // `hurry`: the page is being closed, or may be, before the database is done, so it is also put in localStorage, which is
   // written at once: the next page finds it there. (Only words, and only what may be uploaded twice.)
   function enqueue(item, { instead, hurry } = {}) {
     const whole = { ...item, user: USER, status: 'waiting', queuedAt: Date.now() };
@@ -83,7 +83,7 @@
       if (instead) s.delete(instead);
       return req(s.add(whole));
     }).then((id) => {
-      if (hurry) setHurried(hurried().filter((x) => x.queuedAt !== whole.queuedAt));
+      if (hurry) forgetHurried(whole);
       render();
       return id;
     });
@@ -98,12 +98,20 @@
       if (list.length) localStorage.setItem(HURRIED, JSON.stringify(list)); else localStorage.removeItem(HURRIED);
     } catch (e) { /* no room: the database has the time in most cases */ }
   }
-  // what the page before this one was writing when it was closed
+  // that one alone: others may have been put there at the same moment, and still wait for the database
+  const forgetHurried = (item) => setHurried(hurried().filter((x) => x.key !== item.key || x.queuedAt !== item.queuedAt));
+
+  // what the page before this one was writing when it was closed. The database may have had the time for it too, or hold an
+  // older text of the same thing (`key`): the newest one stays
   async function takeHurried() {
     const mine = hurried().filter((x) => x.user === USER);
     if (!mine.length) return;
-    setHurried(hurried().filter((x) => x.user !== USER));
-    for (const item of mine) await enqueue(item).catch(() => {});
+    const kept = await allMine('outbox');
+    for (const item of mine) {
+      const last = kept.filter((x) => x.key === item.key).pop();
+      if (!last || last.queuedAt < item.queuedAt) await enqueue(item, { instead: last && last.id }).catch(() => {});
+      forgetHurried(item);   // only now: this page may be closed at once too
+    }
   }
 
   const drop = (id) => tx('outbox', 'readwrite', (s) => s.delete(id));

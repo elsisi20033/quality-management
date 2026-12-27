@@ -250,6 +250,66 @@ class CapaOfflineBrowserTests(BrowserTests):
         self.page.wait_for_url("**" + reverse("detail", args=[self.visit.pk]))
         expect(self.page.locator(".toast.success")).to_contain_text("اتبعت الإجراء التصحيحي")
 
+    def test_leaving_right_after_sending_does_not_lose_it(self):
+        """«إرسال» with no connection and then another page at once: the phone's database had no time to write it."""
+        self.open_phone(service_workers="block")
+        self.goto(self.path)
+        for action in (self.first, self.second):
+            self.write(action)
+            self.take_photo(action)
+            self.back(action)
+            expect(self.row(action)).to_contain_text("تمام")
+        self.phone.route("**/evaluations/*/capa/", lambda route: route.abort())
+        self.page.evaluate("() => { IDBObjectStore.prototype.add = function () { this.transaction.abort(); return {}; }; }")
+        self.page.click(".capa-bar [value=submit]")
+        expect(self.page.locator(".toast.error")).to_be_visible()
+        self.phone.unroute("**/evaluations/*/capa/")
+        self.goto(reverse("help"))
+        expect(self.page.locator(".toast.success")).to_contain_text("اتبعت الإجراء التصحيحي")
+        self.visit.refresh_from_db()
+        self.assertNotIn(self.visit.status, ("capa", "capa_returned"))
+
+    # What is written while the page is being closed is kept in two places (`hurry` in offline.js). WORDS makes an item's
+    # words as the page does, TEXTS says what waits on the phone.
+    WORDS = "(key, text) => ({ kind: 'capa', key, page: '/x/', url: '/evaluations/1/capa/1/', date: '', entries: [['cause', text]] })"
+    TEXTS = "() => QAOffline.waiting(() => true).then((all) => all.map((x) => x.entries[0][1]).sort())"
+
+    def next_page_has(self, texts):
+        self.goto(reverse("help"))
+        self.assertEqual(self.page.evaluate(self.TEXTS), texts)
+        self.assertIsNone(self.page.evaluate("localStorage.getItem('qa-hurried')"))
+
+    def test_what_was_kept_twice_is_there_once_and_the_newest_stays(self):
+        self.open_phone(service_workers="block")
+        self.phone.route("**/evaluations/*/capa/**", lambda route: route.abort())
+        self.goto(reverse("help"))
+        keep_both = f"""async ([inDatabase, atOnce, later]) => {{
+          const words = {self.WORDS};
+          if (inDatabase) await QAOffline.enqueue(words('item', inDatabase));
+          localStorage.setItem('qa-hurried', JSON.stringify([{{ ...words('item', atOnce), user: QAOffline.user, queuedAt: Date.now() + later }}]));
+        }}"""
+        self.page.evaluate(keep_both, ["الأخير", "قبله", -60000])
+        self.next_page_has(["الأخير"])
+        self.page.evaluate(keep_both, [None, "أحدث منه", 60000])
+        self.next_page_has(["أحدث منه"])
+
+    def test_items_left_at_the_same_moment_are_all_kept(self):
+        """The page is closed when the first of them is in the database and the second isn't yet."""
+        self.open_phone(service_workers="block")
+        self.phone.route("**/evaluations/*/capa/**", lambda route: route.abort())
+        self.goto(reverse("help"))
+        self.page.evaluate(f"""async () => {{
+          const words = {self.WORDS}, now = Date.now(), add = IDBObjectStore.prototype.add;
+          Date.now = () => now;
+          IDBObjectStore.prototype.add = function (item) {{
+            if (item.key === 'first') return add.call(this, item);
+            this.transaction.abort();
+            return {{}};
+          }};
+          await Promise.allSettled(['first', 'second'].map((key) => QAOffline.enqueue(words(key, key), {{ hurry: true }})));
+        }}""")
+        self.next_page_has(["first", "second"])
+
     def test_leaving_the_page_at_once_loses_nothing(self):
         self.open_phone(service_workers="block")
         self.goto(self.path)

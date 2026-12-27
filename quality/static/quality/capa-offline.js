@@ -80,7 +80,7 @@
   }
 
   /* ---------- keeping on the phone ---------- */
-  // one more thing waits; with a `key` it takes the place of the one before it. `hurry`: the page is being closed
+  // one more thing waits; with a `key` it takes the place of the one before it. `hurry`: the page is being closed, or may be
   async function add(more, hurry) {
     const record = { kind: 'capa', page, branchName: info.branch, date: info.date, seconds: 60, draftKey: 'capa|' + store().uid(), ...more };
     const before = record.key && waiting.find((old) => old.key === record.key);
@@ -281,7 +281,8 @@
       show();
       return;
     }
-    await add({ key: page + 'submit', url: page, entries: [['action', 'submit']], last: true });
+    // in a hurry: whoever presses «إرسال» may open another page at once, before the phone's database has written it
+    await add({ key: page + 'submit', url: page, entries: [['action', 'submit']], last: true }, true);
     told = true;
     window.scrollTo(0, 0);
     tryNow();
