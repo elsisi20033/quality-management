@@ -21,6 +21,7 @@
 - general.py: «الإعدادات العامة»: grades, weekend, night visits, photos, location, plan, server limits
 - early.py: the early warnings (a branch's rating dropped, its complaints rose) and their settings
 - claims.py: «البلاغات»: faults reported to maintenance before a visit, their photos, log and settings
+- stockouts.py: «المنتجات الخلصانة»: the products, when each ran out in a branch and was back, and the settings
 - builder.py: reports people build themselves in «صانع التقارير», saved and shared
 - deleted.py: what was deleted (other than reports), kept so it can be restored from «المحذوفات»
 
@@ -72,5 +73,6 @@ from .general import GeneralSettings
 from .exports import EXPORT_FORMATS, EXPORT_STATUSES, export_path, ReportExport, _delete_export_file
 from .system import ResourceSample, ClockBeat, AuditEntry, SecuritySettings, LoginEvent, PageHit, BlockedIP
 from .errors import AppError
+from .stockouts import MenuProduct, Stockout, StockoutSettings
 from .builder import SavedReport
 from .deleted import DeletedRecord

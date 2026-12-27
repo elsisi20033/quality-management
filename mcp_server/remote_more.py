@@ -79,6 +79,15 @@ async def early_warnings() -> dict:
 
 
 @server.tool(annotations=READ_ONLY)
+async def list_stockouts(date_from: str | None = None, date_to: str | None = None, branch: int | None = None,
+                         limit: int = 100, offset: int = 0) -> dict:
+    """Products that ran out in the branches. `open_now`: still not available (what the call centre sees). `results`: every
+    time one ran out between the dates (default: the last 30 days), newest first, `from` / `to` / `minutes`; `products`
+    and `branches`: how many times and how many minutes in all."""
+    return await _run(api_more.data_stockouts, date_from, date_to, branch, limit, offset)
+
+
+@server.tool(annotations=READ_ONLY)
 async def list_claims(branch: int | None = None, state: str | None = None, kind: str | None = None, limit: int = 100,
                       offset: int = 0) -> dict:
     """Problems the branches reported («البلاغات»), newest first. `kind`: maintenance, operations or staff (a

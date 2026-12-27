@@ -1,0 +1,20 @@
+{# Saying that products ran out in a branch (stockouts/report.py). #}
+<form method="post" action="{% url 'stockout_report' %}" class="card out-form">{% csrf_token %}
+  <h2 class="card-title">بلّغ إن منتج خلص</h2>
+  {% if not form_products %}<p class="muted m-0">مفيش منتجات في القايمة لسه.{% if perm.stockout_settings.edit %} <a href="{% url 'stockout_settings' %}#products">ضيف المنتجات</a>{% else %} مدير النظام يضيفها من الإعدادات.{% endif %}</p>
+  {% elif not form_branches %}<p class="muted m-0">مفيش فرع بيع متحدد ليك.</p>
+  {% else %}
+  <div class="grid g2">
+    <div class="field"><label for="outBranch">الفرع</label><select id="outBranch" class="input" name="branch" required>
+      {% if form_branches|length > 1 %}<option value="">اختار الفرع</option>{% endif %}
+      {% for b in form_branches %}<option value="{{ b.pk }}">{{ b.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="outStart">خلص من الساعة</label><input id="outStart" class="input num" type="time" name="start">
+      <small class="muted">سيبها فاضية لو خلص دلوقتي.</small></div>
+  </div>
+  <fieldset class="out-pick"><legend>المنتج (ممكن أكتر من واحد)</legend>
+    {% if form_products|length > 8 %}<input class="input mb-8" type="search" data-out-search placeholder="دوّر على منتج" aria-label="دوّر على منتج">{% endif %}
+    <div class="chips mt-0">{% for p in form_products %}<label class="chip-chk"><input type="checkbox" name="product" value="{{ p.pk }}"> <span>{{ p.name }}</span></label>{% endfor %}</div>
+  </fieldset>
+  <button class="btn mt-14">بلّغ إنه خلص</button>
+  {% endif %}
+</form>

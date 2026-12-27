@@ -138,6 +138,12 @@ class MobileLayoutTests(BrowserTests):
         self.claim_item = Item.objects.create(name=name, section="الصيانة", order=1)
         ItemScope.objects.create(item=self.claim_item, location_type=branch.type, max_score=3)
         self.branch = branch
+        # products that ran out (quality/stockouts/): the bar on top of every page, their page and settings
+        from ..models import MenuProduct, Stockout
+        for product_name in (name, "x" * 60, "كفتة"):
+            product = MenuProduct.objects.create(name=product_name)
+            Stockout.objects.create(branch=branch, product=product, product_name=product_name, started_at=opened,
+                                    reported_by=user)
         # a long paragraph on «ملخص الشهر» (of the month that ended: the page opens on it)
         from .. import monthly_summary
         from ..models import MonthlySummary

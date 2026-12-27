@@ -43,6 +43,7 @@ PAGES = {
     "claim_batch": "بيشوف بلاغ مجمع",
     "maint": "بيوجّه مشاكل الصيانة",
     "maint_pdf": "بيطلع تقرير الصيانة PDF",
+    "stockouts": "بيتابع المنتجات الخلصانة",
     "digests": "في التقرير الأسبوعي",
     "digest_file": "بيقرا التقرير الأسبوعي",
     "monthly": "في التقرير الشهري",
@@ -84,6 +85,7 @@ PAGES = {
     "alert_settings": "في إعدادات التنبيهات",
     "complaint_settings": "في إعدادات الشكاوى",
     "early_settings": "في إعدادات الإنذار المبكر",
+    "stockout_settings": "في إعدادات المنتجات الخلصانة",
     "claim_settings": "في إعدادات البلاغات",
     "claim_policy": "في خطوات اعتماد البلاغات",
     "supplier_data": "في إعدادات الموردين",
@@ -121,6 +123,8 @@ ACTIONS = {
     "complaint_lookup",   # the complaint form asks it for the customer's earlier complaints
     "supplier_delete", "user_delete", "user_toggle", "user_invite", "job_delete",
     "claim_act", "claim_batch_act", "claim_delete",   # a claim's buttons: approving, maintenance's answer, the branch's confirmation, deleting it
+    "stockout_bar",   # an open page asking for the bar of the products that ran out
+    "stockout_report", "stockout_back", "stockout_delete",   # a product ran out, it is back, a mistake deleted
     "maint_sort",   # saving which maintenance problems are structural and which are inside the branch
     "department_delete",
     "department_boards",   # sends the person to their department's board
