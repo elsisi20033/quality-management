@@ -161,7 +161,7 @@ def _export(qs, start, end, who=False, show_phone=False):
             "رد العميل", "تم التعويض", "نوع التعويض", "تكلفة التعويض", "شكوى موثقة", "ملاحظات", "الإدارة المسؤولة",
             "الحالة النهائية", "تقييم التشغيل", "الفيد باك", "إجراء الفرع", "المرحلة", "سجلها",
             "اتأكدت؟", "تنبيه", "التعويض يتحمّل على", "سبب التحميل على الموظف", "مين طلب", "متابعة سلامة الغذاء",
-            "المشكلة قائمة؟", "السبب الجذري", "شرح السبب الجذري", "المسؤولية على", "إجراء الإدارات", "رد الإدارات"]
+            "المشكلة قائمة؟", "السبب الجذري", "شرح السبب الجذري", "المسؤولية على", "إجراء الإدارات", "المتابعات"]
     recorder = head.index("سجلها")
     if not who:
         del head[recorder]
@@ -181,7 +181,7 @@ def _export(qs, start, end, who=False, show_phone=False):
                    "" if c.safety_open is None else ("قائمة" if c.safety_open else "مش قائمة"),
                    c.root_cause, c.root_note, "، ".join(a.department.name for a in c.dept_actions.all()),
                    "\n".join(f"{a.department.name}: {a.action}" for a in c.dept_actions.all() if a.action),
-                   "\n".join(f"{r.department.name}: {r.text}" for r in c.dept_replies.all())])
+                   "\n".join(f"{r.author}: {' — '.join(x for x in (r.call_result, r.text) if x)}" for r in c.dept_replies.all())])
         if not who:
             del row[recorder]
         add_row(ws, row)

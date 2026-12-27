@@ -1,0 +1,20 @@
+{% load quality_tags %}{% comment %}The facts of the complaint, on its page: the customer, the order, who is responsible and who pays.{% endcomment %}
+<div class="card" id="facts">
+  <h2 class="card-title">بيانات الشكوى</h2>
+  <dl class="cv-facts">
+    <div><dt>العميل</dt><dd>{{ c.customer|default:"-" }}</dd></div>
+    <div><dt>رقم العميل</dt><dd><bdi class="num" dir="ltr">{{ c.phone|phone_for:show_phone }}</bdi></dd></div>
+    <div><dt>طريقة الطلب</dt><dd><bdi>{{ c.channel }}</bdi></dd></div>
+    {% if c.order_no %}<div><dt>رقم الأوردر</dt><dd><bdi class="num">{{ c.order_no }}</bdi></dd></div>{% endif %}
+    {% if c.order_time %}<div><dt>تنفيذ الطلب</dt><dd class="num">{{ c.order_time|time:"h:i A" }}</dd></div>{% endif %}
+    {% if c.complaint_time %}<div><dt>تلقي الشكوى</dt><dd class="num">{{ c.complaint_time|time:"h:i A" }}</dd></div>{% endif %}
+    <div><dt>المسؤول</dt><dd>{{ c.responsibles_text }}</dd></div>
+    {% if c.driver %}<div><dt>المندوب</dt><dd>{{ c.driver }}</dd></div>{% endif %}
+    {% if c.department %}<div><dt>الإدارة</dt><dd>{{ c.department }}</dd></div>{% endif %}
+    <div><dt>يتحمّل على</dt><dd>{{ c.charge_label }}</dd></div>
+    <div><dt>موثقة</dt><dd>{% if c.documented %}نعم{% else %}لا{% endif %}</dd></div>
+    {% if c.root_cause or c.root_note %}<div><dt>السبب الجذري</dt><dd>{{ c.root_cause }}{% if c.root_note %}<div class="cv-text">{{ c.root_note }}</div>{% endif %}</dd></div>{% endif %}
+    {% if c.final_status %}<div><dt>المراجعة</dt><dd>{{ c.final_status }}{% if c.ops_rating %} · تقييم التشغيل: {{ c.ops_rating }}{% endif %}{% if c.review_note %}<div class="cv-text">{{ c.review_note }}</div>{% endif %}</dd></div>{% endif %}
+    <div><dt>اتسجلت</dt><dd><bdi class="num">{{ c.created_at|date:"d/m H:i" }}</bdi></dd></div>
+  </dl>
+</div>
