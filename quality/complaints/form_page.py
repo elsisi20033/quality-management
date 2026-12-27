@@ -32,7 +32,7 @@ from .common import (
     tree,
 )
 from .followup import log, ready_for_feedback
-from . import responsibility
+from . import driver_charge, responsibility
 from .message import _plain
 from .phone import HIDDEN, sees_phone
 from .videos import InvalidVideo, check as check_video
@@ -43,7 +43,7 @@ from .alerts import notify_new
 
 FIELDS = ("phone", "customer", "branch", "channel", "order_no", "order_time", "complaint_time", "type", "cause",
           "responsible", "driver", "details", "action", "reply", "compensated", "comp_type", "comp_cost",
-          "notes", "date", "charge")
+          "notes", "date", "charge", "charge_driver", "driver_reason", "driver_asked_by")
 
 
 def _extras(post, key, allowed, main):
@@ -216,8 +216,18 @@ def complaint_form(request, pk=None):
                 wrong("comp_cost", "اكتب تكلفة التعويض بالجنيه (أكبر من صفر).")
             if cost is None:
                 wrong("comp_cost", "تكلفة التعويض لازم تكون رقم.")
-        if may_charge and d["charge"] not in ("dept", "care"):
+        if d["charge"] == "driver" and not comp:   # nothing for him to pay
+            d["charge"] = "dept"
+        pays = {}   # the delivery employee who pays it himself, the reason and who asked
+        if may_charge and d["charge"] not in ("dept", "care", "driver"):
             wrong("charge", "اختار التعويض يتحمّل على مين.")
+        elif may_charge and d["charge"] == "driver":
+            if not any(r["driver"] for r in chosen):
+                wrong("charge", "التحميل على موظف الدليفري لما يكون المسؤول من الدليفري بس.")
+            elif branch:
+                pays, mistakes = driver_charge.typed(P, branch)
+                for field, text in mistakes:
+                    wrong(field, text)
         most = general().photos_complaint
         if kept + len(uploads) > most:
             wrong("photos", f"أقصى عدد صور {most}.")
@@ -265,6 +275,10 @@ def complaint_form(request, pk=None):
                         obj.charge_to, obj.warning = d["charge"], d["warning"]
                         # «مش قادرين نتأكد منها» = customer satisfaction pays
                         obj.verified = "no" if d["charge"] == "care" else ("" if obj.verified == "no" else obj.verified)
+                        if pays:
+                            obj.charge_by, obj.charge_at = request.user, timezone.now()
+                            for field, value in pays.items():
+                                setattr(obj, field, value)
                     elif was_care and obj.department != CARE_CENTRE and obj.charge_to == "care":
                         obj.charge_to, obj.verified = "dept", ""   # it was only for its department, now corrected
                     obj.settle_charge()
@@ -284,8 +298,9 @@ def complaint_form(request, pk=None):
                     for f, kind in zip(videos, video_kinds):
                         ComplaintVideo.objects.create(complaint=obj, file=f, kind=kind, size_bytes=f.size)
                     obj.refresh_documented()   # «موثقة» = it has photos or videos
-                    if not is_new and old_charge != (obj.charge_to, obj.warning):
+                    if pays or (not is_new and old_charge != (obj.charge_to, obj.warning)):
                         log(obj, request.user, f"التعويض يتحمّل على: {obj.charge_label}"
+                            + (f" — السبب: {obj.charge_reason} — بطلب من: {obj.charge_asked_by}" if pays else "")
                             + (" · الشكوى تنبيه" if obj.warning else ""))
             except ChangedMeanwhile as e:
                 c = e.now
@@ -317,6 +332,8 @@ def complaint_form(request, pk=None):
         "max_videos": general().videos_complaint, "video_mb": general().video_mb,
         "seen": _fingerprint(c) if c else "",   # to know at saving if somebody changed it meanwhile
         "today": timezone.localdate(), "may_charge": may_charge, "keep_phone": keep_phone,
+        # the names for «موظف الدليفري», by branch
+        "delivery": driver_charge.lists(list(branches)) if may_charge else {},
         "care_centre": CARE_CENTRE, "care_first": bool(c and c.department == CARE_CENTRE),
         # a saved one: from its page
         **(responsibility.form_context(request.user) if c is None else {}),

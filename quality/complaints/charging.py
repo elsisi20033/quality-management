@@ -5,16 +5,15 @@
   only the second one is offered (Complaint.settle_charge);
 - a branch, picked with the reason and which of the branch's managers asked;
 - for a complaint about delivery: the delivery employee who pays it himself, instead of the branch, with the reason and
-  which delivery supervisor of the branch asked. It isn't counted in the compensation paid (models: company_paid)."""
+  which delivery supervisor of the branch asked (driver_charge.py; the recording form offers it too)."""
 from django.contrib import messages
 from django.utils import timezone
 
-from ..models import CARE_CENTRE, CHARGE_CHOICES, UNVERIFIED_LABEL, Branch, Complaint, ComplaintResponsible
-from ..permissions import DEPT_PREFIX
-from . import alerts
-from .drivers import name_key, one_spelling
+from ..models import CARE_CENTRE, CHARGE_CHOICES, UNVERIFIED_LABEL, Branch, ComplaintResponsible
+from . import alerts, driver_charge
+from .drivers import name_key
 from .followup import log
-from .telling import _people, charge_askers, full_name
+from .telling import charge_askers
 
 
 # ── what the form offers ───────────────────────────────────────────────────────────────────────────────────────
@@ -45,21 +44,9 @@ def branch_names(c):
     return sorted(names | {c.charge_branch} - {""})
 
 
-def driver_names(c):
-    """The delivery employees known in the complaint's branch, from its complaints (they have no accounts): each once,
-    with the spelling used most. This complaint's own driver comes first."""
-    typed = Complaint.objects.filter(branch=c.branch_id).exclude(driver="").order_by().values_list("driver", flat=True)
-    others = one_spelling(name for name in typed if name_key(name) != name_key(c.driver))
-    return ([c.driver] if c.driver else []) + others
-
-
-def delivery_supervisors(c):
-    """Names of the delivery people of the complaint's own branch; when it has none, the delivery managers who see it."""
-    departments = {r.department for r in _delivery_responsibles(c) if r.department}
-    people = {u.pk: u for d in departments for u in _people([f"{DEPT_PREFIX}{d.pk}"], c.branch, "complaint.view")}
-    # whose own branches (chosen on their user page) have this one, even when their job sees every branch
-    in_branch = [u for u in people.values() if u.profile.branches.filter(pk=c.branch_id).exists()]
-    return sorted({full_name(u) for u in in_branch or people.values()})
+def driver_names(c, known):
+    """The delivery employees `known` in the complaint's branch, with this complaint's own driver first."""
+    return ([c.driver] if c.driver else []) + [n for n in known if name_key(n) != name_key(c.driver)]
 
 
 def _keep_saved(names, c, key):
@@ -76,8 +63,9 @@ def form_lists(c):
         groups.append(("اتسجل قبل كده", [c.charge_asked_by]))
     out = {"charges": choices(c), "charge_branches": branch_names(c), "charge_askers": groups}
     if "driver" in dict(out["charges"]):
-        out.update(charge_drivers=driver_names(c),
-                   driver_askers=_keep_saved(delivery_supervisors(c), c, "driver"))
+        people = driver_charge.lists([c.branch])[c.branch_id]
+        out.update(charge_drivers=driver_names(c, people["drivers"]),
+                   driver_askers=_keep_saved(people["askers"], c, "driver"))
     return out
 
 
@@ -96,14 +84,8 @@ def _typed(P, c, key):
         if not out["charge_reason"]:
             return out, "اكتب سبب التحميل على الفرع."
     if key == "driver":
-        out.update(charge_driver=text("charge_driver", 120), charge_reason=text("driver_reason", 200),
-                   charge_asked_by=P.get("driver_asked_by", "").strip())
-        if not out["charge_driver"]:
-            return out, "اختار موظف الدليفري اللي هيتحمّل التعويض."
-        if out["charge_asked_by"] not in _keep_saved(delivery_supervisors(c), c, key):
-            return out, "اختار مشرف الدليفري اللي طلب التحميل من القايمة."
-        if not out["charge_reason"]:
-            return out, "اكتب سبب التحميل على الموظف."
+        details, wrong = driver_charge.typed(P, c.branch, c.charge_asked_by if c.charge_to == "driver" else "")
+        return {**out, **details}, wrong[0][1] if wrong else ""
     return out, ""
 
 
