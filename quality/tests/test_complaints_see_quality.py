@@ -10,7 +10,7 @@ from ..models import Branch, Complaint, Evaluation, Profile, Role
 from ..permissions import can, forget_roles
 from .helpers import LoggedIn, setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
 
-start = importlib.import_module("quality.migrations.0131_complaints_see_quality").start
+start = importlib.import_module("quality.migrations.0134_complaints_see_quality").start
 CAP = "report.quality.view"
 
 

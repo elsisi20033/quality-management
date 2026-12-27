@@ -18,7 +18,7 @@ def start(apps, schema_editor):
 
 class Migration(migrations.Migration):
 
-    dependencies = [("quality", "0130_stockout_caps")]
+    dependencies = [("quality", "0133_legal_cases_start")]
 
     # going back leaves the box ticked: by then it can't be told from one ticked by hand
     operations = [migrations.RunPython(start, migrations.RunPython.noop)]
