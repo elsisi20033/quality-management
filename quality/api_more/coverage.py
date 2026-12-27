@@ -14,7 +14,7 @@ IN_API = {
     "readings": "api_readings", "early_warnings": "api_early_warnings",
     "stockouts": "api_stockouts", "stockout_settings": "api_stockouts",
     "claims": "api_claims", "claim_detail": "api_claim", "claim_batch": "api_claims", "maint": "api_claims", "maint_pdf": "api_claims",
-    "bakery": "api_bread_orders", "bakery_make": "api_bread_orders", "bakery_settings": "api_bread_orders",
+    "bakery": "api_bread_orders", "bakery_make": "api_bread_orders", "bakery_pdf": "api_bread_orders", "bakery_settings": "api_bread_orders",
     "bakery_schedule": "api_bread_orders",
     "digests": "api_periodic", "digest_file": "api_weekly_file", "monthly": "api_periodic",
     "monthly_file": "api_monthly_file", "monthly_summaries": "api_monthly_summaries",
