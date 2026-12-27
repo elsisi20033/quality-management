@@ -10,6 +10,7 @@ def _claim(c, seen):
     return {"id": c.pk, "kind": c.kind, "department": c.side if c.dept or c.is_maintenance else None, "sent_together": c.batch_id,
             "sent_to_department_at": c.routed_at, "branch": _branch(c.branch), "equipment": c.equipment, "problem": c.problem,
             "interim": c.interim, "people_needed": c.staff_count, "shift": c.staff_shift, "item": c.item.name if c.item else None, "urgency": c.urgency_name,
+            "maintenance_type": c.maint_type.name if c.maint_type else None,   # structural, or inside the branch
             "counts_on": c.charged_to or None, "counts_on_decided_at": c.charged_at,   # the quality team's decision
             "state": c.state, "state_label": c.state_label, "opened_by": c.opener, "opened_at": c.opened_at,
             "repair_by": c.due, "deadline": c.deadline, "late": c.late, "fixed_at": c.fixed_at,
@@ -22,7 +23,7 @@ def _claim(c, seen):
 
 def _settings():
     from ..claims.setup_page import ClaimForm
-    from ..models import Claim, ClaimPolicy, ClaimSettings, ClaimStaffProblem, ClaimUrgency
+    from ..models import Claim, ClaimPolicy, ClaimSettings, ClaimStaffProblem, ClaimUrgency, MaintenanceType
     s = ClaimSettings.get()
 
     def value(name):
@@ -36,6 +37,7 @@ def _settings():
             "steps": [{"kind": kind, **{f.name: getattr(ClaimPolicy.get(kind), f.name) for f in ClaimPolicy._meta.fields
                                         if f.name not in ("id", "kind")}} for kind, _ in Claim.KINDS],
             "staff_problems": list(ClaimStaffProblem.objects.values("name", "active")),
+            "maintenance_types": list(MaintenanceType.objects.values("name", "active")),
             "urgencies": list(ClaimUrgency.objects.values("name", "hours", "urgent", "active"))}
 
 
@@ -50,7 +52,7 @@ def _claims(bqs, user):
 
 def _whole(qs):
     """With everything `_claim` reads."""
-    return (qs.select_related("branch", "item", "urgency", "opened_by", "dept", "charge_dept")
+    return (qs.select_related("branch", "item", "urgency", "opened_by", "dept", "charge_dept", "maint_type")
             .prefetch_related("events__user", "lines", "photos"))
 
 

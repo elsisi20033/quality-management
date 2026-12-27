@@ -1,10 +1,10 @@
-"""«الإعدادات › البلاغات»: the departments of each kind of claim, the visit, the lists (urgency, staff problems) and
+"""«الإعدادات › البلاغات»: the departments of each kind of claim, the visit, the lists (urgency, staff problems, maintenance types) and
 the alerts. The approval of each kind is in policy_page.py."""
 from django import forms
 from django.contrib import messages
 from django.shortcuts import redirect, render
 
-from ..models import Claim, ClaimSettings, ClaimStaffProblem, ClaimUrgency, Department, Item, report_types
+from ..models import Claim, ClaimSettings, ClaimStaffProblem, ClaimUrgency, Department, Item, MaintenanceType, report_types
 from ..permissions import require
 
 # (icon, title, the fields people change, the ones under «اختيارات أكتر»)
@@ -14,6 +14,7 @@ SECTIONS = [
     ("👥", "بلاغات العمالة", ["staff_on", "hr_department"], []),
     ("📋", "في الزيارة", ["quality_decides", "charge_moves", "score_on", "ops_score_on", "kinds"], ["moved_in_level", "evidence_item", "evidence_days"]),
     ("⏱", "المواعيد", ["working_days"], []),
+    ("🏗", "توجيه وتقرير الصيانة", ["sort_remember", "report_note"], ["report_photos", "report_most"]),
 ]
 
 
@@ -22,7 +23,8 @@ class ClaimForm(forms.ModelForm):
 
     class Meta:
         model = ClaimSettings
-        widgets = {"ops_departments": forms.CheckboxSelectMultiple}
+        widgets = {"ops_departments": forms.CheckboxSelectMultiple,
+                   "report_note": forms.Textarea(attrs={"class": "input", "rows": 2})}
         fields = [name for _, _, basic, more in SECTIONS for name in (*basic, *more)]
 
     def __init__(self, *args, **kwargs):
@@ -66,17 +68,25 @@ StaffProblemForms = forms.modelformset_factory(
              "order": forms.NumberInput(attrs={"class": "input num", "inputmode": "numeric"})})
 
 
+MaintenanceTypeForms = forms.modelformset_factory(
+    MaintenanceType, fields=["name", "order", "active"], extra=1, can_delete=True,
+    widgets={"name": forms.TextInput(attrs={"class": "input", "placeholder": "نوع جديد"}),
+             "order": forms.NumberInput(attrs={"class": "input num", "inputmode": "numeric"})})
+
+
 @require("claim_settings.edit")
 def claim_settings(request):
     form = ClaimForm(request.POST or None, instance=ClaimSettings.get())
     urgencies = UrgencyForms(request.POST or None, queryset=ClaimUrgency.objects.all(), prefix="u")
     problems = StaffProblemForms(request.POST or None, queryset=ClaimStaffProblem.objects.all(), prefix="p")
-    if request.method == "POST" and all([form.is_valid(), urgencies.is_valid(), problems.is_valid()]):
+    types = MaintenanceTypeForms(request.POST or None, queryset=MaintenanceType.objects.all(), prefix="m")
+    if request.method == "POST" and all([form.is_valid(), urgencies.is_valid(), problems.is_valid(), types.is_valid()]):
         form.save()
         urgencies.save()
         problems.save()
+        types.save()
         messages.success(request, "اتحفظت إعدادات البلاغات.")
         return redirect("claim_settings")
     return render(request, "quality/claims/settings.html", {
-        "form": form, "sections": form.sections(), "urgencies": urgencies, "problems": problems,
+        "form": form, "sections": form.sections(), "urgencies": urgencies, "problems": problems, "types": types,
         "claim_kinds": Claim.KINDS})

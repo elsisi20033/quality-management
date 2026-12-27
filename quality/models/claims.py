@@ -53,6 +53,23 @@ class ClaimStaffProblem(models.Model):
         return self.name
 
 
+class MaintenanceType(models.Model):
+    """One choice of «نوع الصيانة»: structural work (for the maintenance company) or work inside the branch. The
+    maintenance manager picks one for every problem that waits on them (quality/maint/)."""
+
+    name = models.CharField("الاسم", max_length=40, unique=True)
+    order = models.PositiveSmallIntegerField("الترتيب", default=0)
+    active = models.BooleanField("شغّال", default=True)
+
+    class Meta:
+        verbose_name = "نوع صيانة"
+        verbose_name_plural = "أنواع الصيانة"
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return self.name
+
+
 class ClaimSettings(models.Model):
     """How the claims work (one row). No maintenance claim can be opened before its department is chosen."""
 
@@ -99,6 +116,13 @@ class ClaimSettings(models.Model):
                                       verbose_name="بند «توثيق طلبات الصيانة»",
                                       help_text="عدد بلاغات الفرع بيظهر جنبه للمشرف كإثبات جاهز.")
     evidence_days = _num("بلاغات آخر (يوم) كإثبات", 30, 1, 365)
+    # sorting the maintenance problems by type, and the report of them (quality/maint/)
+    sort_remember = models.BooleanField("المشكلة المتكررة تاخد نفس نوع آخر مرة", default=True,
+                                        help_text="لو نفس البند ظهر تاني في زيارة جديدة لنفس الفرع.")
+    report_note = models.TextField("كلام يظهر في أول التقرير", blank=True,
+                                   help_text="مثلاً: برجاء المعاينة وتحديد ميعاد التنفيذ.")
+    report_photos = _num("أقصى عدد صور لكل مشكلة في التقرير", 3, 0, 20, "صفر = من غير صور.")
+    report_most = _num("أقصى عدد مشاكل في التقرير", 300, 10, 2000)
 
     class Meta:
         verbose_name = "إعدادات البلاغات"
@@ -196,6 +220,8 @@ class Claim(models.Model):
     # the item of the report the fault affects: chosen by the quality team (or the opener, see ClaimSettings)
     item = models.ForeignKey(Item, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
                              verbose_name="البند المتأثر")
+    maint_type = models.ForeignKey(MaintenanceType, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+                                   verbose_name="نوع الصيانة")
     # who its score counts on, as the quality team decided (claims/charge.py); empty: not decided yet
     charge = models.CharField("يتحمّل على", max_length=6, choices=[("branch", "الفرع"), ("dept", "إدارة")], blank=True)
     charge_dept = models.ForeignKey("Department", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",

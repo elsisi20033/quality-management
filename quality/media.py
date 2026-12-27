@@ -12,6 +12,7 @@ from django.http import FileResponse, Http404, HttpResponse, StreamingHttpRespon
 from django.views.decorators.http import require_GET
 
 from .images import small_copy
+from .maint import may_see_line
 from .models import ActionPhoto, Evaluation, LinePhoto, SupplierPhoto
 from .permissions import can
 from .workflow import scope_for, sees_critical
@@ -37,7 +38,9 @@ def photo_file(request, path):
         raise Http404
     if not scope_for(request.user, Evaluation.all_objects.filter(pk=evaluation.pk)).exists():
         # a critical item at 0 is shown to the operations manager before the report is approved
-        if not (isinstance(photo, LinePhoto) and not evaluation.deleted_at and sees_critical(request.user, photo.line)):
+        # and a problem on maintenance to whoever sorts them (quality/maint/)
+        if not (isinstance(photo, LinePhoto) and not evaluation.deleted_at
+                and (sees_critical(request.user, photo.line) or may_see_line(request.user, photo.line))):
             raise Http404
     if evaluation.deleted_at and not can(request.user, "trash.view"):   # in the trash
         raise Http404

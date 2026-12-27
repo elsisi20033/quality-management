@@ -93,6 +93,7 @@ def _models():
         m.ClaimSettings: ("claim_settings", "إعدادات البلاغات", {"no_add": True}),
         m.ClaimPolicy: ("claim_settings", "خطوات اعتماد البلاغات", {"no_add": True}),
         m.ClaimStaffProblem: ("claim_settings", "نوع مشكلة عمالة (البلاغات)", {}),
+        m.MaintenanceType: ("claim_settings", "نوع صيانة", {}),
         m.ClaimUrgency: ("claim_settings", "درجة استعجال (البلاغات)", {}),
         m.Product: ("supplier_data", "منتج", {}),
         m.Supplier: ("supplier_data", "مورد", {}),

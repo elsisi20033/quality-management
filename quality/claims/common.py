@@ -97,7 +97,7 @@ def visible(user):
     theirs = Q(opened_by=user) | Q(dept__in=seen_departments(user))
     others = Q(branch__in=allowed_branches(user)) | Q(charge="dept", charge_dept__in=seen_departments(user))
     return (Claim.objects.filter(theirs | (~Q(kind="staff") & others) | (Q(kind="staff") & may_see_staff(user)))
-            .select_related("branch", "urgency", "opened_by", "item", "dept", "suggested", "charge_dept"))
+            .select_related("branch", "urgency", "opened_by", "item", "dept", "suggested", "charge_dept", "maint_type"))
 
 
 def may_open(user, branch):

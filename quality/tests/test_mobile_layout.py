@@ -114,6 +114,10 @@ class MobileLayoutTests(BrowserTests):
         Claim.objects.create(branch=branch, equipment="فرن", problem=name, opened_by=user, state="fixed")
         EvaluationLine.objects.create(evaluation=self.evaluation, item_name=name, max_score=3, rating=0, problem=True,
                                       department=dept, claim=claim, claimed_at=opened)
+        # the problems on maintenance (quality/maint/): one sorted, one not, and a type with a long name
+        from ..models import MaintenanceType
+        long_type = MaintenanceType.objects.create(name="تكييف وتبريد وثلاجات العرض والمخازن", order=9)
+        Claim.objects.create(branch=branch, equipment=name, problem=name * 3, opened_by=user, maint_type=long_type)
         # an operations claim waiting for its manager (this admin): the form that sends it to a department
         self.ops_claim = Claim.objects.create(branch=branch, kind="operations", equipment=name, problem=name * 2,
                                               opened_by=user, state="approve", suggested=dept, deadline=opened)

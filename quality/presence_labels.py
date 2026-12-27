@@ -41,6 +41,8 @@ PAGES = {
     "claim_new": "بيفتح بلاغ جديد",
     "claim_detail": "بيشوف بلاغ",
     "claim_batch": "بيشوف بلاغ مجمع",
+    "maint": "بيوجّه مشاكل الصيانة",
+    "maint_pdf": "بيطلع تقرير الصيانة PDF",
     "digests": "في التقرير الأسبوعي",
     "digest_file": "بيقرا التقرير الأسبوعي",
     "monthly": "في التقرير الشهري",
@@ -119,6 +121,7 @@ ACTIONS = {
     "complaint_lookup",   # the complaint form asks it for the customer's earlier complaints
     "supplier_delete", "user_delete", "user_toggle", "user_invite", "job_delete",
     "claim_act", "claim_batch_act", "claim_delete",   # a claim's buttons: approving, maintenance's answer, the branch's confirmation, deleting it
+    "maint_sort",   # saving which maintenance problems are structural and which are inside the branch
     "department_delete",
     "department_boards",   # sends the person to their department's board
     # notifications and phone alerts

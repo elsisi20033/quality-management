@@ -239,6 +239,9 @@ class EvaluationLine(models.Model):
     # is deleted later); empty = no claim
     claim = models.ForeignKey("Claim", null=True, blank=True, on_delete=models.SET_NULL, related_name="lines")
     claimed_at = models.DateTimeField(null=True, blank=True)
+    # structural work or work inside the branch, as the maintenance manager chose (quality/maint/)
+    maint_type = models.ForeignKey("MaintenanceType", null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="+")
 
     class Meta:
         ordering = ["id"]

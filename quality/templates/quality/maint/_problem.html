@@ -1,0 +1,10 @@
+{# One problem on maintenance (`p`: maint/found.py) and the type to pick for it. #}
+<article class="mnt-one">
+  <a class="mnt-what" href="{{ p.url }}"><b>{{ p.text|default:p.subject|truncatechars:240 }}</b>
+    {% if p.text %}<span class="muted">{{ p.subject|truncatechars:160 }}</span>{% endif %}
+    <span class="muted">{{ p.source }} · <bdi class="num">{{ p.date|date:"Y-m-d" }}</bdi></span></a>
+  {% if p.photos %}{% include "quality/claims/_photos.html" with photos=p.photos alt="صورة المشكلة" %}{% endif %}
+  {% if perm.maint.edit %}{% include "quality/maint/_types.html" with key=p.key picked=p.type.pk saved=p.record.maint_type_id %}
+  {% elif p.type %}<span class="badge">{{ p.type.name }}</span>{% endif %}
+  {% if p.remembered %}<small class="muted">زي آخر مرة البند ده ظهر في الفرع.</small>{% endif %}
+</article>

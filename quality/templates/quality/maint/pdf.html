@@ -1,0 +1,37 @@
+{% load quality_tags %}<!doctype html>
+{# The maintenance problems as a PDF for the maintenance company (maint/report.py). #}
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>{{ report_title }}</title>
+{% include "quality/_pdf_style.html" %}
+<style>
+  .one { border: .8pt solid #dfe4ea; border-radius: 6pt; padding: 7pt 9pt; margin-bottom: 7pt; page-break-inside: avoid; }
+  .one .what { font-weight: 700; font-size: 10.5pt; overflow-wrap: anywhere; }
+  .one .ph { margin-top: 6pt; }
+  .group h2 { font-size: 14pt; color: #0f1b2d; border-bottom: 2pt solid #D72445; padding-bottom: 4pt; margin: 14pt 0 8pt; page-break-after: avoid; }
+</style>
+</head>
+<body>
+<div class="cover"><div class="stripe"></div>
+  <table><tr><td>
+    <h1>{{ report_title }}</h1>
+    <div class="meta"><b>{{ scope }}</b> · <span class="num">{{ total }}</span> مشكلة{% if f.start %} · من <span class="num">{{ f.start|date:"j/n/Y" }}</span>{% endif %}{% if f.end %} · إلى <span class="num">{{ f.end|date:"j/n/Y" }}</span>{% endif %}</div>
+    <div class="meta">أعدّه {{ generated_by }} · <span class="num">{{ generated_at|date:"j/n/Y H:i" }}</span></div>
+  </td>{% if brand_logo_file %}<td style="text-align:left;width:90pt"><img class="logo" src="{{ brand_logo_file }}" alt=""></td>{% endif %}</tr></table>
+</div>
+{% if note %}<div class="summary">{{ note|linebreaksbr }}</div>{% endif %}
+{% if not groups %}<div class="empty"><h2>مفيش مشاكل مفتوحة هنا</h2></div>{% endif %}
+{% if table|length > 1 %}<h3 class="sec">ملخص الفروع</h3>
+<table class="grid"><thead><tr><th>الفرع</th>{% for t in types %}<th class="c">{{ t.name }}</th>{% endfor %}{% if types %}<th class="c">لسه متوجهتش</th>{% endif %}<th class="c">عدد المشاكل</th><th class="c">أقدم معاينة</th></tr></thead>
+  {% for r in table %}<tr><td class="item-label">{{ r.branch.name }}</td>{% for name, n in r.counts %}<td class="c num">{{ n }}</td>{% endfor %}{% if types %}<td class="c num">{{ r.unsorted }}</td>{% endif %}<td class="c num">{{ r.total }}</td><td class="c num">{{ r.oldest|date:"j/n/Y" }}</td></tr>{% endfor %}
+</table>{% endif %}
+{% for branch, problems in groups %}<section class="group"><h2>{{ branch.name }}</h2>
+  {% for p in problems %}<div class="one">
+    <div class="what"><span class="num">{{ p.number }}.</span> {{ p.text|default:p.subject|linebreaksbr }}</div>
+    {% if p.text %}<div class="note">{{ p.subject }}</div>{% endif %}
+    <div class="note">{% if p.is_claim %}تاريخ البلاغ{% else %}تاريخ المعاينة{% endif %}: <span class="num">{{ p.date|date:"j/n/Y" }}</span> · {{ p.source }}{% if types and p.type %} · {{ p.type.name }}{% endif %}</div>
+    {% for src in p.pictures %}<div class="ph"><img src="{{ src }}" alt=""></div>{% endfor %}
+  </div>{% endfor %}</section>{% endfor %}
+</body>
+</html>

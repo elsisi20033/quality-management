@@ -12,8 +12,8 @@ from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 
 from .. import clock
-from ..models import (ApprovalPolicy, Branch, CauseType, Claim, Complaint, CorrectiveAction, Department, DeptAction,
-                      Evaluation, EvaluationLine, Notification, Passkey, PlannedVisit, Profile)
+from ..models import (ApprovalPolicy, Branch, CauseType, Claim, ClaimSettings, Complaint, CorrectiveAction, Department, DeptAction,
+                      Evaluation, EvaluationLine, MaintenanceType, Notification, Passkey, PlannedVisit, Profile)
 from ..page_memo import once
 from ..presence_labels import PAGES
 from .helpers import make_item, setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
@@ -31,6 +31,8 @@ class Growth:
         self.dept = Department.objects.create(name="إدارة الصيانة")
         self.cause = CauseType.objects.create(name="عطل", department=self.dept)
         self.made = 0
+        ClaimSettings.objects.update_or_create(pk=ClaimSettings.get().pk, defaults={"department": self.dept})
+        self.maint_type = MaintenanceType.objects.first()
         # the timed work (deadlines …) runs once a minute after some page: it isn't part of what the page asks
         work = mock.patch.object(clock, "work")
         work.start()
@@ -59,7 +61,7 @@ class Growth:
                 Claim.objects.create(branch=branch, kind=kind, equipment="تلاجة", problem="عطلانة", opened_by=user,
                                      state="approve", deadline=now)
                 Claim.objects.create(branch=branch, kind=kind, equipment="فرن", problem="عطلان", opened_by=user,
-                                     state="new", dept=self.dept, deadline=now)
+                                     state="new", dept=self.dept, deadline=now, maint_type=self.maint_type)
             Complaint.objects.create(branch=branch, date=today, phone="01000000055", channel="Hotline",
                                      type="نقص عدد", cause="خطأ موظف فرع", responsible="الفرع", details="تفاصيل",
                                      action="اعتذار", reply="تقبل", created_by=user)

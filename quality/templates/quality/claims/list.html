@@ -8,6 +8,7 @@
   <div><h1>البلاغات</h1><p>مشاكل الصيانة والتشغيل والعمالة اللي اتبلّغ عنها، ووصلت لفين.</p></div>
   <div class="head-acts">
     {% if perm.claim.edit and ready %}<a class="btn" href="{% url 'claim_new' %}{% if branch %}?branch={{ branch.pk }}{% endif %}">+ بلاغ جديد</a>{% endif %}
+    {% if perm.maint.view %}<a class="btn ghost" href="{% url 'maint' %}{% if branch %}?branch={{ branch.pk }}{% endif %}">توجيه وتقرير الصيانة</a>{% endif %}
     {% if perm.claim_settings.edit %}<a class="btn ghost" href="{% url 'claim_settings' %}">الإعدادات</a>{% endif %}
   </div>
 </div>

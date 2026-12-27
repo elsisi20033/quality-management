@@ -43,7 +43,7 @@ def _all_links(ctx):
         "complaints": (ctx["complaints_link"], COMPLAINT_PAGES),
         "list": (perm["reports"], list_pages),
         "approvals": (perm["approvals"]["view"] or perm["dept_items"]["view"] or perm["claim"]["approve"], ("approvals", "capa")),
-        "claims": (ctx["claims_link"], ("claims", "claim_new", "claim_detail", "claim_batch")),
+        "claims": (ctx["claims_link"], ("claims", "claim_new", "claim_detail", "claim_batch", "maint")),
         "suppliers": (perm["supplier"]["view"], ("suppliers", "supplier_new", "supplier_detail", "supplier_edit")),
         "settings": (perm["settings"], ("settings",)),
     }

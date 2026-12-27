@@ -1,0 +1,6 @@
+{# On a claim's own page: is it structural work, or inside the branch? (`maint_types`: only for whoever may pick) #}
+<section class="card clm-do"><div class="card-title">نوع الصيانة</div>
+  <form method="post" action="{% url 'maint_sort' %}">{% csrf_token %}<input type="hidden" name="claim" value="{{ c.pk }}">
+    <div class="field">{% include "quality/maint/_types.html" with key=maint_key types=maint_types picked=c.maint_type_id saved=c.maint_type_id %}</div>
+    <button class="btn">حفظ</button></form>
+</section>
