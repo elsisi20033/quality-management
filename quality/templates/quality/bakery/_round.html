@@ -1,0 +1,8 @@
+{% load bakery_tags %}
+{# One order's time and deadline in the settings, or the empty form that adds one. #}
+<form method="post" class="bake-line">{% csrf_token %}<input type="hidden" name="list" value="round">{% if not new %}<input type="hidden" name="pk" value="{{ f.instance.pk|stringformat:'d' }}">{% endif %}
+  <b class="bake-name">{% if new %}ميعاد جديد{% else %}{{ f.instance.time|time_words }}{% endif %}</b>
+  <label>الأوردر{{ f.time }}</label><label>آخر ميعاد{{ f.deadline }}</label>
+  <label class="chip-chk">{{ f.fixed }} جدول ثابت</label><label class="chip-chk">{{ f.active }} شغال</label>
+  {% include "quality/bakery/_line_buttons.html" with ask="تمسح الميعاد ده وجدوله الثابت؟" %}
+</form>

@@ -11,6 +11,7 @@ One file per part:
 - analysis_data.py: the items that fail most, the readings, the targets and how the visit plan is kept
 - early.py: the early warnings: branches whose rating dropped or whose complaints rose
 - claims.py: the faults the branches reported to maintenance («البلاغات»)
+- bakery.py: the bread orders of a day, their deadlines and the fixed schedule
 - legal.py: «المحاضر» of the legal affairs
 - stockouts.py: the products that ran out in the branches and for how long
 - settings_data.py: the general settings, the alerts, the report types and the cause types
@@ -46,6 +47,7 @@ from .followup import data_approvals, data_action_followup
 from .analysis_data import data_item_analysis, data_readings, data_targets, data_plan_followup
 from .early import data_early_warnings
 from .claims import data_claim, data_claims, claim_photo_for
+from .bakery import data_bread_orders
 from .legal import data_legal_case, data_legal_cases
 from .stockouts import data_stockouts
 from .settings_data import data_settings

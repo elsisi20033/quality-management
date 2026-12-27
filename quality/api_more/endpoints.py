@@ -17,6 +17,7 @@ from .complaint_board import data_complaint_dashboard
 from .complaints import complaint_photo_for, data_complaint, data_complaint_lists, data_complaints
 from .dashboard_data import data_dashboard
 from .departments import data_department_items, data_departments
+from .bakery import data_bread_orders
 from .claims import claim_photo_for, data_claim, data_claims
 from .early import data_early_warnings
 from .errors_data import data_errors
@@ -239,6 +240,11 @@ def stockouts(request):
     g = request.GET
     return _json(data_stockouts(_b(request), g.get("from"), g.get("to"), g.get("branch"), g.get("limit"), g.get("offset"),
                                 user=_u(request)))
+
+
+@endpoint
+def bread_orders(request):
+    return _json(data_bread_orders(_b(request), request.GET.get("day"), user=_u(request)))
 
 
 @endpoint

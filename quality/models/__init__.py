@@ -21,6 +21,7 @@
 - general.py: «الإعدادات العامة»: grades, weekend, night visits, photos, location, plan, server limits
 - early.py: the early warnings (a branch's rating dropped, its complaints rose) and their settings
 - claims.py: «البلاغات»: faults reported to maintenance before a visit, their photos, log and settings
+- bakery.py: «أوردرات العيش»: the breads, the times and deadlines, the fixed schedule, what each branch asked for, the settings
 - legal.py: «المحاضر» of the legal affairs: the records, their rulings and the lists of penalties and endings
 - stockouts.py: «المنتجات الخلصانة»: the products, when each ran out in a branch and was back, and the settings
 - builder.py: reports people build themselves in «صانع التقارير», saved and shared
@@ -75,6 +76,9 @@ from .general import GeneralSettings
 from .exports import EXPORT_FORMATS, EXPORT_STATUSES, export_path, ReportExport, _delete_export_file
 from .system import ResourceSample, ClockBeat, AuditEntry, SecuritySettings, LoginEvent, PageHit, BlockedIP
 from .errors import AppError
+from .bakery import (
+    BakeryBatch, BakeryRound, BakerySettings, BreadOrder, BreadOrderLine, BreadStanding, BreadType,
+)
 from .stockouts import MenuProduct, Stockout, StockoutSettings
 from .builder import SavedReport
 from .deleted import DeletedRecord

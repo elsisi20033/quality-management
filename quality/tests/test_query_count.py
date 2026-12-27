@@ -12,7 +12,7 @@ from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 
 from .. import clock
-from ..models import (ApprovalPolicy, Branch, CauseType, Claim, ClaimSettings, Complaint, CorrectiveAction, Department, DeptAction,
+from ..models import (ApprovalPolicy, BakeryBatch, BakeryRound, Branch, BreadOrder, BreadStanding, BreadType, CauseType, Claim, ClaimSettings, Complaint, CorrectiveAction, Department, DeptAction,
                       Evaluation, EvaluationLine, LegalCase, MaintenanceType, MenuProduct, Notification, Passkey, PlannedVisit, Profile,
                       Stockout)
 from ..page_memo import once
@@ -73,6 +73,7 @@ class Growth:
             for ended in (None, now):
                 Stockout.objects.create(branch=branch, product=product, product_name=product.name, reported_by=user,
                                         ended_at=ended, ended_by=user if ended else None)
+            self.add_bread(branch, user, today)
             Notification.objects.create(user=self.boss, text="تنبيه", url="/")
             Passkey.objects.create(user=self.boss, credential=f"key-{self.made}", public_key="x", device="iPhone · Safari")
 
@@ -85,6 +86,17 @@ class Growth:
                     break
                 except NoReverseMatch:
                     continue
+
+    def add_bread(self, branch, user, today):
+        """Bread orders: the fixed schedule, and what the branch asked for tomorrow."""
+        now = timezone.now()
+        bread = BreadType.objects.first()
+        for bakery_round in BakeryRound.objects.all():
+            BreadStanding.objects.create(round=bakery_round, branch=branch, bread=bread, quantity=10)
+            batch, _ = BakeryBatch.objects.get_or_create(round=bakery_round, day=today + datetime.timedelta(days=1),
+                                                         defaults={"deliver_at": now, "deadline_at": now})
+            order = BreadOrder.objects.create(batch=batch, branch=branch, saved_by=user, saved_at=now)
+            order.lines.create(bread=bread, bread_name=bread.name, unit=bread.unit, quantity=20, standing=10)
 
     def count(self):
         """{page: how many queries it made} for the logged-in person."""

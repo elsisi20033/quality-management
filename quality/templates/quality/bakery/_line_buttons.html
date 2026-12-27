@@ -1,0 +1,3 @@
+{# The buttons of one line in the settings. #}
+<span class="bake-acts">{% if new %}<button class="btn sm" name="action" value="add">إضافة</button>{% else %}<button class="btn sm" name="action" value="save">حفظ</button>
+  <button class="btn sm ghost danger" name="action" value="delete" formnovalidate{% if not general.easy_undo %} onclick="return confirm('{{ ask }}')"{% endif %}>مسح</button>{% endif %}</span>

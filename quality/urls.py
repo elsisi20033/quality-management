@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from . import alerts, audit, brand, builder, causes, claims, exports, complaints, general_page, hub, insights, legal, live, main_menu_page, maint, monitor, monthly, monthly_summary, offline_visits, owned, passkeys, push, pwa, quick_search, suppliers, accounts, analysis, api, api_more, approval, dashboard_details, department_board, digest, early, errors, readings, oauth, plans, presence, security, stockouts, tracking, undo, views
+from . import alerts, audit, bakery, brand, builder, causes, claims, exports, complaints, general_page, hub, insights, legal, live, main_menu_page, maint, monitor, monthly, monthly_summary, offline_visits, owned, passkeys, push, pwa, quick_search, suppliers, accounts, analysis, api, api_more, approval, dashboard_details, department_board, digest, early, errors, readings, oauth, plans, presence, security, stockouts, tracking, undo, views
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -60,6 +60,11 @@ urlpatterns = [
     path("stockouts/<int:pk>/delete/", stockouts.stockout_delete, name="stockout_delete"),
     path("live/stockouts/", stockouts.stockout_bar, name="stockout_bar"),
     path("settings/stockouts/", stockouts.stockout_settings, name="stockout_settings"),
+    path("bakery/", bakery.order_page, name="bakery"),
+    path("bakery/save/", bakery.order_save, name="bakery_save"),
+    path("bakery/make/", bakery.make_page, name="bakery_make"),
+    path("settings/bakery/", bakery.bakery_settings, name="bakery_settings"),
+    path("settings/bakery/schedule/", bakery.bakery_schedule, name="bakery_schedule"),
     path("claims/", claims.claims_list, name="claims"),
     path("claims/new/", claims.claim_new, name="claim_new"),
     path("claims/<int:pk>/", claims.claim_detail, name="claim_detail"),

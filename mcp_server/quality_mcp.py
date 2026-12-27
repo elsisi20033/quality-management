@@ -325,6 +325,14 @@ def list_stockouts(date_from: str | None = None, date_to: str | None = None, bra
 
 
 @server.tool(annotations=READ_ONLY)
+def list_bread_orders(day: str | None = None) -> dict:
+    """Bread orders the bakery sends to the branches. Default: the orders not delivered yet; `day` (YYYY-MM-DD): the orders
+    of that day. Each has `deliver_at`, `deadline`, `closed` (nothing changes any more: this is what is made), `totals` per
+    bread and `branches` with their quantities (`usual` = the fixed schedule's, `confirmed_by` = null when untouched)."""
+    return _get("bread-orders", {"day": day})
+
+
+@server.tool(annotations=READ_ONLY)
 def list_claims(branch: int | None = None, state: str | None = None, kind: str | None = None, limit: int = 100,
                       offset: int = 0) -> dict:
     """Problems the branches reported («البلاغات»), newest first. `kind`: maintenance, operations or staff (a

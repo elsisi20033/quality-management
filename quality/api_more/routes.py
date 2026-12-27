@@ -1,7 +1,7 @@
 """The paths of these URLs, and what the documentation (OpenAPI) says about each one."""
 from .endpoints import (
     action_followup, action_photo, actions, approval_settings, approvals, claim, claim_photo, claims, complaint,
-    complaint_dashboard, complaint_lists, complaint_photo, complaints, critical_item, critical_photo, dashboard,
+    complaint_dashboard, complaint_lists, complaint_photo, complaints, bread_orders, critical_item, critical_photo, dashboard,
     deleted_items, department_items, departments, early_warnings, errors, item_analysis, jobs, legal_case, legal_cases, logins,
     monthly_file, monthly_summaries, notifications, people, periodic, plan, plan_followup, readings,
     saved_report, saved_reports, server, settings, stockouts, substitutes, supplier_lists, supplier_photo, supplier_report,
@@ -86,6 +86,9 @@ ROUTES = [
      "log (default: the last 30 days) with how long each product and branch was out",
      [("branch", "integer", "branch id"), ("from", "date", ""), ("to", "date", ""), ("limit", "integer", "max 500"),
       ("offset", "integer", "")]),
+    ("bread-orders", "api_bread_orders", bread_orders, "Bread orders from the bakery: the coming ones, or those of a day: "
+     "delivery time, deadline, whether it is closed, and each branch's quantities",
+     [("day", "date", "default: the orders not delivered yet")]),
     ("claims", "api_claims", claims, "Problems the branches reported («البلاغات»), newest first: kind, department, "
      "state, urgency, dates, whether it is late, its log and the reports whose score moved off the branch because of it",
      [("branch", "integer", "branch id"), ("state", "string", "approve | info | new | working | parts | fixed | closed | rejected | "

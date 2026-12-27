@@ -209,7 +209,7 @@ _last = {"at": 0.0}
 
 
 def run_soon():
-    """Every round above, plus the weekly and monthly reports the early warnings and the late claims, at most
+    """Every round above, plus the weekly and monthly reports the early warnings, the late claims and the bread orders, at most
     once a minute per process (from the presence middleware).
     Never breaks a page: a failure is logged and the next minute tries again."""
     if time.monotonic() - _last["at"] < 60:
@@ -242,6 +242,12 @@ def run_soon():
             sweep()
     except Exception:
         logging.getLogger(__name__).exception("late claims failed")
+    try:
+        from .bakery import close_due
+        if getattr(settings, "REMINDERS_ENABLED", True):
+            close_due()
+    except Exception:
+        logging.getLogger(__name__).exception("bread orders: closing failed")
     try:
         from .errors import tidy as tidy_errors
         tidy_errors()

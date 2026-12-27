@@ -1,0 +1,32 @@
+{% extends "quality/base.html" %}
+{% load alert_tags quality_tags bakery_tags %}
+{% comment %}«الإعدادات › أوردرات العيش» (bakery/setup_page.py).{% endcomment %}
+{% block title %}أوردرات العيش: الإعدادات{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'settings.css' %}"><link rel="stylesheet" href="{% asset 'bakery.css' %}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>أوردرات العيش</h1><p>مواعيد الأوردرات، آخر ميعاد لكل واحد، وأنواع العيش.</p></div>
+  <div class="head-acts"><a class="btn" href="{% url 'bakery_schedule' %}">الجدول الثابت</a></div>
+</div>
+<section class="card" id="rounds">
+  <h2 class="card-title">المواعيد</h2>
+  <p class="muted mt-0">آخر ميعاد بيتحسب قبل التسليم على طول: <bdi>01:00</bdi> لأوردر <bdi>06:00</bdi> يبقى نفس الليلة، و<bdi>22:00</bdi> يبقى الليلة اللي قبلها.</p>
+  {% for f in rounds %}{% include "quality/bakery/_round.html" %}{% endfor %}
+  {% include "quality/bakery/_round.html" with f=new_round new=True %}
+</section>
+<section class="card mt-14" id="breads">
+  <h2 class="card-title">أنواع العيش</h2>
+  {% for f in breads %}{% include "quality/bakery/_bread.html" %}{% endfor %}
+  {% include "quality/bakery/_bread.html" with f=new_bread new=True %}
+</section>
+<form method="post" novalidate>{% csrf_token %}
+  <section class="card set-sec mt-14">
+    <h2 class="card-title">التشغيل</h2>
+    {% for f in basic %}{% include "quality/_setting_field.html" %}{% endfor %}
+    <details class="set-more"{% if more_wrong %} open{% endif %}><summary><span>اختيارات أكتر (<bdi class="num">{{ more|length }}</bdi>)</span></summary>
+      <div class="grid g2">{% for f in more %}{% include "quality/_setting_field.html" %}{% endfor %}</div></details>
+    <button class="btn mt-10">حفظ</button>
+  </section>
+</form>
+{% part_alerts "bakery" %}
+{% endblock %}

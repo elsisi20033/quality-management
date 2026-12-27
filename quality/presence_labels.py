@@ -43,6 +43,8 @@ PAGES = {
     "claim_batch": "بيشوف بلاغ مجمع",
     "maint": "بيوجّه مشاكل الصيانة",
     "maint_pdf": "بيطلع تقرير الصيانة PDF",
+    "bakery": "بيراجع أوردرات العيش",
+    "bakery_make": "بيشوف المطلوب من الفرن",
     "stockouts": "بيتابع المنتجات الخلصانة",
     "digests": "في التقرير الأسبوعي",
     "digest_file": "بيقرا التقرير الأسبوعي",
@@ -92,6 +94,8 @@ PAGES = {
     "early_settings": "في إعدادات الإنذار المبكر",
     "stockout_settings": "في إعدادات المنتجات الخلصانة",
     "claim_settings": "في إعدادات البلاغات",
+    "bakery_settings": "في إعدادات أوردرات العيش",
+    "bakery_schedule": "في الجدول الثابت للعيش",
     "claim_policy": "في خطوات اعتماد البلاغات",
     "supplier_data": "في إعدادات الموردين",
     "legal_settings": "في إعدادات المحاضر",
@@ -132,6 +136,7 @@ ACTIONS = {
     "stockout_bar",   # an open page asking for the bar of the products that ran out
     "stockout_report", "stockout_back", "stockout_delete",   # a product ran out, it is back, a mistake deleted
     "maint_sort",   # saving which maintenance problems are structural and which are inside the branch
+    "bakery_save",   # a branch saving its quantities of an order
     "department_delete",
     "department_boards",   # sends the person to their department's board
     # notifications and phone alerts
