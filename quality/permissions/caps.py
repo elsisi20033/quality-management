@@ -76,8 +76,8 @@ AREAS = [
     ("maint", "🏗 توجيه وتقرير الصيانة",
      "يشوف مشاكل الصيانة المفتوحة وتقريرها / يحدد كل مشكلة صيانة إنشائية ولا داخل الفرع", ("view", "edit")),
     ("claim_settings", "إعدادات البلاغات", "إدارة الصيانة والموارد البشرية، إدارات التشغيل، خطوات الاعتماد، درجات الاستعجال، ونقل الدرجة", ("edit",)),
-    ("legal", "⚖️ المحاضر (الشؤون القانونية)", "يشوف محاضر فروعه / يسجّل محضر ويعدّله / يمسح", ("view", "edit", "delete")),
-    ("legal_data", "إعدادات المحاضر", "العقوبات ووحداتها، والأحكام اللي من غير عقوبة", ("edit",)),
+    ("legal", "⚖️ الشئون القانونية (المحاضر)", "يشوف محاضر فروعه / يسجّل محضر ويعدّله / يمسح", ("view", "edit", "delete")),
+    ("legal_data", "إعدادات الشئون القانونية", "العقوبات ووحداتها، والأحكام اللي من غير عقوبة", ("edit",)),
     ("branches", "الفروع", "", ("view", "edit", "delete")),
     ("items", "البنود والدرجات والمقاييس", "", ("view", "edit", "delete")),
     ("rtypes", "أنواع التقارير ومواعيدها", "", ("view", "edit", "delete")),
@@ -128,7 +128,7 @@ CAP_GROUPS = [
     ("complaints", "💬", "الشكاوى",
      ("complaint", "complaint_feedback", "complaint_charge", "complaint_cause", "complaint_talk", "complaint_who", "complaint_phone", "complaint_safety",
       "complaint_data")),
-    ("legal", "⚖️", "الشؤون القانونية", ("legal", "legal_data")),
+    ("legal", "⚖️", "الشئون القانونية", ("legal", "legal_data")),
     ("people", "👥", "المستخدمين والفريق", ("users", "jobs", "substitutes", "team", "departments", "team_map")),
     ("system", "🔒", "الحماية والنظام", ("syslog", "trash", "api", "server", "general")),
 ]
@@ -159,7 +159,7 @@ LANDINGS = [
     ("team", "فريقي"),
     ("suppliers", "تقييم الموردين"),
     ("complaints", "شكاوى العملاء"),
-    ("legal", "المحاضر"),
+    ("legal", "الشئون القانونية"),
 ]
 
 

@@ -21,7 +21,7 @@ LINKS = [
     ("bakery", "العيش"),
     ("stockouts", "لاست المنتجات"),
     ("suppliers", "الموردين"),
-    ("legal", "المحاضر"),
+    ("legal", "الشئون القانونية"),
     ("settings", "الإعدادات"),
 ]
 COMPLAINT_PAGES = ("complaints", "complaint_detail", "complaint_edit")

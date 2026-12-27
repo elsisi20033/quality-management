@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from ..api_more import data_legal_case, data_legal_cases
 from ..legal.rulings import amount
+from ..main_menu import LINKS
 from ..models import Branch, DeletedRecord, LegalCase, LegalEnding, LegalPenalty, Role
 from ..permissions import forget_roles
 from .helpers import LoggedIn, make_user, setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
@@ -90,6 +91,10 @@ class LegalCaseTests(LoggedIn):
         self.assertContains(r, "حد عدّل المحضر ده")
         case.refresh_from_db()
         self.assertEqual(case.kind, "مخالفة")
+
+    def test_the_part_is_called_legal_affairs(self):
+        self.assertContains(self.client.get(reverse("legal")), "<h1>الشئون القانونية</h1>")
+        self.assertIn(("legal", "الشئون القانونية"), LINKS)
 
     def test_the_list_searches_and_filters(self):
         self.fined(partial_no="1204")
