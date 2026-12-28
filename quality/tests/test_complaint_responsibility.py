@@ -183,11 +183,11 @@ class ResponsibilityTests(LoggedIn):
         self.ask(c, self.stores)
         self.assertEqual((c.dept_actions.count(), self.notes(self.keeper)), (1, []))
 
-    def test_root_causes_in_the_list_and_the_excel(self):
+    def test_root_causes_on_the_dashboard_and_the_excel(self):
         c = self.new()
         self.ask(c, self.stores, root_cause="خامة تالفة")
         self.client.force_login(self.admin_user)
-        page = self.client.get(reverse("complaints"))
+        page = self.client.get(reverse("complaint_dashboard"))
         self.assertEqual([(r["name"], r["n"]) for r in page.context["by_root"]], [("خامة تالفة", 1)])
         self.assertEqual(self.client.get(reverse("complaints") + "?export=xlsx").status_code, 200)
 

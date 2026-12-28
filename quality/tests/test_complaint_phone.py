@@ -58,7 +58,7 @@ class ComplaintPhoneTests(LoggedIn):
 
     def test_repeat_customer_link(self):
         """«اشتكوا أكتر من مرة» links to the customer's complaints without the number in the address."""
-        html = self.page(self.viewer, "complaints")
+        html = self.page(self.viewer, "complaint_dashboard")
         self.assertIn("same=", html)
         last = Complaint.objects.order_by("-id").first()
         html = self.page(self.viewer, "complaints", query=f"?same={last.pk}")

@@ -20,8 +20,9 @@ from ..permissions import allowed_branches, require
 from .common import scoped
 from . import by_time
 from . import phone as phones
+from .counts import _count_names, _count_rows, _dept_cost_rows
 from .drivers import driver_rows
-from .list_page import STAGES, _count_names, _count_rows, _dept_cost_rows, _stage_q
+from .list_page import STAGES, _stage_q
 from .tabs import tabs_context
 
 
@@ -89,7 +90,7 @@ def _charge_rows(qs):
 
 
 def _employees_pay(qs):
-    """What was charged to delivery employees, kept out of the compensation paid: {n, cost}."""
+    """What was charged to employees (delivery, call centre), kept out of the compensation paid: {n, cost}."""
     return qs.filter(charge_to__in=EMPLOYEE_PAYERS, comp_cost__gt=0).aggregate(n=Count("id"), cost=Sum("comp_cost"))
 
 
@@ -124,7 +125,7 @@ def numbers(user, shown, start, end, by=""):
         "by_channel": _count_rows(qs, "channel"), "by_charge": _charge_rows(qs),
         "employees_pay": _employees_pay(qs),
         "dept_cost": _dept_cost_rows(qs),
-        "repeat": phones.repeat_customers(qs, 8, phones.sees_phone(user)),
+        "repeat": phones.repeat_customers(qs, 10, phones.sees_phone(user)),
     }
 
 
