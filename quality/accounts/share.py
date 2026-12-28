@@ -45,7 +45,9 @@ def user_share(request, pk):
                 f"اتعملك حساب على سيستم «إدارة الجودة».\n\n"
                 f"افتح اللينك ده واختار كلمة السر بتاعتك، وبعدها هتدخل على طول:\n{invite}\n\n"
                 f"👤 اسم الدخول: {target.username}\n"
-                f"⏳ اللينك بيشتغل مرة واحدة بس، ولمدة {invite_days()} أيام.")
+                f"⏳ اللينك ده بيشتغل مرة واحدة بس، ولمدة {invite_days()} أيام.\n\n"
+                # the invite link dies after its first use, so the app's own address goes with it
+                f"📌 لينك البرنامج (احتفظ بيه، وادخل منه في أي وقت بعد كده):\n{link}")
     else:
         text = (f"أهلاً {name} 👋\n"
                 f"اتعملك حساب على سيستم «إدارة الجودة».\n\n"

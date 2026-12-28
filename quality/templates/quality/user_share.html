@@ -26,6 +26,7 @@
     <div class="card-title">{% if invite %}🔗 لينك الدعوة{% else %}🔑 بيانات الدخول{% endif %}</div>
     {% if invite %}
     <div class="cred"><span>لينك الدعوة</span><b dir="ltr" style="word-break:break-all">{{ invite }}</b></div>
+    <div class="cred"><span>لينك البرنامج</span><b dir="ltr" style="word-break:break-all">{{ link }}</b></div>
     <div class="cred"><span>اسم الدخول</span><b dir="ltr">{{ obj.username }}</b></div>
     <p class="muted m-0 mt-12">يفتح اللينك ويختار كلمة السر بنفسه، وبعدها يدخل على طول. اللينك بيشتغل مرة واحدة بس، ولمدة <bdi>{{ invite_days }}</bdi> أيام.</p>
     {% else %}
