@@ -104,9 +104,11 @@ class StockoutSettings(models.Model):
 
     enabled = models.BooleanField("التبليغ عن المنتجات الخلصانة شغال", default=True)
     bar_title = models.CharField("عنوان الشريط", max_length=60, default="منتجات خلصانة دلوقتي",
-                                 help_text="الشريط الكبير اللي بيظهر فوق كل الصفحات عند الكول سنتر.")
+                                 help_text="الشريط اللي بيظهر فوق كل الصفحات عند الكول سنتر.")
     refresh_seconds = _num("الشريط يتحدّث كل (ثانية)", 15, 5, 300)
     bar_products = _num("أقصى عدد منتجات لكل فرع في الشريط", 12, 1, 100, "الباقي بيتفتح من «التفاصيل».")
+    can_hide = models.BooleanField("كل واحد يقدر يخفي الشريط عنده", default=True,
+                                   help_text="بيفضل منه سطر صغير، وبيرجع لوحده لو منتج جديد خلص.")
     back_hours = _num("أقدم وقت ينفع يتسجل (ساعة)", 12, 1, 48,
                       "لو الفرع بلّغ متأخر، يقدر يكتب إن المنتج خلص من كام ساعة لحد كده.")
     spans = models.CharField("المدد اللي يختار منها (بالدقايق)", max_length=200, default="30, 60, 120, 180, 240", blank=True,

@@ -3,6 +3,8 @@
    - the big bar (#stockoutBar in base.html) is asked for again every data-seconds, and at once when the person comes back
      to the page or a phone notification arrives. Unlike the other lists of live.js it shows by itself: who is on the
      phone with a customer has to see it without pressing anything
+   - «إخفاء» makes the bar one thin line for this person. The cookie says which products they hid, so the server
+     (stockouts/bar.py) draws the next page the same way, and shows the bar again when another product runs out
    - in the form, «لآخر اليوم» says when the chosen branch closes, and hides for a branch that works 24 hours
    - the search over the products in the form */
 (function () {
@@ -19,14 +21,16 @@
 
   let shown = null;    // the bar's HTML as the server last sent it
   let asking = false;
+  let pressed = 0;     // times «إخفاء» / «إظهار» was pressed: an answer asked for before the press is old
   async function refresh() {
     if (asking || document.visibilityState !== 'visible') return;
     asking = true;
+    const before = pressed;
     try {
       const res = await fetch(bar.dataset.url, { credentials: 'same-origin', cache: 'no-store', headers: { 'X-Requested-With': 'fetch' } });
       if (!res.ok || res.redirected) throw new Error('no bar');
       const now = (await res.text()).trim();
-      if (now !== shown) { bar.innerHTML = now; shown = now; tick(); }
+      if (now !== shown && before === pressed) { bar.innerHTML = now; shown = now; tick(); }
       lost.hidden = true;
     } catch (e) {
       lost.hidden = false;   // what the bar says may be old: the person must know
@@ -34,7 +38,19 @@
     asking = false;
   }
 
+  const WEEK = 7 * 24 * 3600;
+  function hide(section, hidden) {
+    pressed += 1;
+    document.cookie = 'out_hidden=' + (hidden ? section.dataset.outKey : '') + ';path=/;SameSite=Lax;max-age=' + (hidden ? WEEK : 0);
+    section.classList.toggle('is-hidden', hidden);
+    section.querySelector(hidden ? '[data-out-show]' : '[data-out-hide]').focus();
+  }
+
   if (bar) {
+    bar.addEventListener('click', (e) => {
+      const button = e.target.closest('[data-out-hide],[data-out-show]');
+      if (button) hide(button.closest('.out-bar'), 'outHide' in button.dataset);
+    });
     setInterval(refresh, Number(bar.dataset.seconds) * 1000);
     refresh();   // the page may have been kept for a while before it was opened
     document.addEventListener('visibilitychange', refresh);

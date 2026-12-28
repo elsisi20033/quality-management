@@ -11,9 +11,9 @@ register.filter("clock", clock)
 
 
 @register.simple_tag
-def stockouts_now(user):
+def stockouts_now(request):
     """What the bar shows this person, or None."""
-    return bar_rows(user)
+    return bar_rows(request)
 
 
 @register.simple_tag
