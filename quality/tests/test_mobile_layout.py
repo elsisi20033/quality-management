@@ -264,13 +264,14 @@ class MobileLayoutTests(BrowserTests):
             browser.close()
 
     def test_the_main_menu_with_every_link_fits_phones_and_tablets(self):
-        """The admin's menu, the longest one: every link inside the menu and the page no wider than the screen."""
+        """The admin's menu, the longest one: every link inside the menu with its icon showing, and the page no wider
+        than the screen."""
         with sync_playwright() as pw:
             browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
             page = browser.new_page()
             page.context.add_cookies([{"name": "sessionid", "value": self.session, "url": self.live_server_url}])
             page.goto(self.live_server_url + reverse("help"))
-            for width in (320, 393, 721, 768, 781, 801, 821, 901, 961, 1001, 1024, 1061, 1181, 1220, 1281):
+            for width in (320, 393, 721, 768, 781, 801, 821, 901, 961, 1001, 1024, 1061, 1181, 1220, 1281, 1420):
                 page.set_viewport_size({"width": width, "height": 700})
                 page.wait_for_timeout(50)
                 page.wait_for_function("() => !document.getAnimations().length")   # the links finished resizing
@@ -279,6 +280,15 @@ class MobileLayoutTests(BrowserTests):
                     [...document.querySelectorAll('.topbar .nav a')].filter(a => a.scrollWidth > a.clientWidth + 1)
                         .map(a => a.textContent.trim())]""")
                 self.assertEqual((out[0] <= 0, out[1]), (True, []), f"{width}: {out}")
+                without_icon = page.evaluate("""() => [...document.querySelectorAll('.topbar .nav a')]
+                    .filter(a => a.checkVisibility() && a.querySelector('svg').getBoundingClientRect().width < 14)
+                    .map(a => a.textContent.trim())""")
+                self.assertEqual(without_icon, [], f"{width}: links with no icon")
+                outside = page.evaluate("""() => { const box = document.querySelector('.topbar .nav').getBoundingClientRect();
+                    return [...document.querySelectorAll('.topbar .nav a')].filter(a => a.checkVisibility())
+                        .filter(a => { const r = a.getBoundingClientRect(); return r.left < box.left || r.right > box.right; })
+                        .map(a => a.textContent.trim()); }""")
+                self.assertEqual(outside, [], f"{width}: links outside the menu's box")
             self.assertGreaterEqual(page.locator(".topbar .nav a").count(), 7)
             browser.close()
 
