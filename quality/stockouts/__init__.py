@@ -18,7 +18,7 @@ Permissions: Â«stockout.view / edit (says it ran out, says it is back) / deleteÂ
 - setup_page.py: the settings page: the products, the closing times and the numbers
 
 Everything is imported here, so urls.py writes `stockouts.stockouts_page`."""
-from .common import duration, form_branches, visible
+from .common import clock, duration, form_branches, visible
 from .bar import bar_rows, stockout_bar
 from .report import start_time, stockout_back, stockout_delete, stockout_report
 from .ending import end_due
