@@ -90,7 +90,7 @@ AUDIENCES = [("branch", "كل اللي بيشوف الفرع"), ("chain", "صا�
 
 
 # Monday = 0, as datetime.weekday(); shown from Saturday (the week starts on Saturday)
-WEEKDAYS = ["الاتنين", "التلات", "الأربع", "الخميس", "الجمعة", "السبت", "الحد"]
+WEEKDAYS = ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"]
 
 
 WEEK_ORDER = [5, 6, 0, 1, 2, 3, 4]
