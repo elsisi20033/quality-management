@@ -22,7 +22,7 @@ def start(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("quality", "0142_complaint_dept_action_by_type"),
+        ("quality", "0144_complaint_dept_action_by_type"),
     ]
 
     operations = [migrations.RunPython(start, migrations.RunPython.noop)]

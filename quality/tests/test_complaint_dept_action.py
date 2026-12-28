@@ -94,7 +94,7 @@ class DeptActionTests(LoggedIn):
             rows[name] = Complaint.objects.create(branch=self.bahr, date="2026-12-01", phone="1", channel="Hotline",
                                                   type=type, cause="x", responsible="x", details="x", safety=safety)
         AlertSetting.objects.create(key="complaints.dept_asked", on=False)
-        import_module("quality.migrations.0143_complaint_dept_action_start").start(apps, None)
+        import_module("quality.migrations.0145_complaint_dept_action_start").start(apps, None)
         asks = {name: Complaint.objects.get(pk=c.pk).dept_action_required for name, c in rows.items()}
         self.assertEqual(asks, {"other": False, "food": True, "sheet": True})
         self.assertEqual(list(ComplaintType.objects.filter(asks_dept_action=True).values_list("name", flat=True)),

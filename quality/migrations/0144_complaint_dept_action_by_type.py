@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("quality", "0141_product_groups_start"),
+        ("quality", "0143_push_site"),
     ]
 
     operations = [
