@@ -6,10 +6,19 @@ from ..permissions import can
 from .common import _need
 
 
+def _absent(r):
+    """Someone who doesn't open the app: since when (None = never opened) and the work stopped at them."""
+    return {"id": r.user_id, "name": _user(r.user), "job": r.job, "last_opened": r.since, "stopped_claims": r.claims,
+            "stopped_reports": r.reports, "stopped_department_items": r.items, "late": r.late}
+
+
 def data_team(bqs, user=None):
     """The people in the jobs under this person's, online or not, what they are doing, their branches and the reports
-    they made this week, per branch. Needs «فريقي: يشوف» and jobs under theirs in the chart."""
+    they made this week, per branch; and who of them stopped opening the app. Needs «فريقي: يشوف» and jobs under theirs in the chart."""
+    from ..absent.page import visible
+    from ..absent.setup_page import AbsentForm
     from ..accounts.org import has_team, team_tree
+    from ..models import AbsentSettings
     _need(user, "team.view")
     if not has_team(user):
         raise ApiError(403, "not allowed: no job is under yours in the organisation chart")
@@ -21,7 +30,12 @@ def data_team(bqs, user=None):
         "this_week_by_branch": [{"branch": r["branch"], "reports": {k: v for k, v in r.items()
                                                                     if k not in ("branch", "counts") and v}}
                                 for r in m["week"]]} for n in tree for m in n["people"]]
-    return {"week_start": start, "week_end": end, "count": len(people),
+    out = {"absent": [_absent(r) for r in visible(user)]}
+    if can(user, "users.edit"):
+        s = AbsentSettings.get()
+        out["absent_settings"] = [{"key": f, "name": str(s._meta.get_field(f).verbose_name), "value": getattr(s, f)}
+                                  for f in AbsentForm.Meta.fields]
+    return {**out, "week_start": start, "week_end": end, "count": len(people),
             "online_now": sum(1 for p in people if p["online"]), "results": people}
 
 

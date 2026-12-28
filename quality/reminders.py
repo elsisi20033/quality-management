@@ -237,6 +237,11 @@ def run_soon():
     except Exception:
         logging.getLogger(__name__).exception("early warnings failed")
     try:
+        from .absent import check_soon as absent_soon
+        absent_soon()
+    except Exception:
+        logging.getLogger(__name__).exception("absent accounts failed")
+    try:
         from .claims import sweep
         if getattr(settings, "REMINDERS_ENABLED", True):
             sweep()

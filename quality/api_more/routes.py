@@ -117,7 +117,7 @@ ROUTES = [
      "it waits for", []),
     ("claims/photos/<int:pk>", "api_claim_photo", claim_photo, "Claim photo (JPEG)", []),
     ("team", "api_team", team, "The people under the key's user in the organisation chart: online, what they are "
-     "doing, branches and this week's reports", []),
+     "doing, branches, this week's reports, and who stopped opening the app", []),
     ("substitutes", "api_substitutes", substitutes, "Who takes whose approvals while they are away", []),
     ("monthly-summaries", "api_monthly_summaries", monthly_summaries, "The paragraphs written for a month's branch "
      "reports and whether they were approved", [("month", "date", "any day of the month; default the last one")]),

@@ -23,7 +23,7 @@ _ctx = contextvars.ContextVar("audit_request", default=None)
 
 YES, NO, EMPTY = "أيوه", "لأ", "—"
 # fields saved by the system itself (not a person's change) or that mean nothing to read
-SKIP = {"id", "last_login", "date_joined", "last_seen", "activity", "updated_at", "updated_by", "created_at",
+SKIP = {"id", "last_login", "date_joined", "last_seen", "last_opened", "activity", "updated_at", "updated_by", "created_at",
         "last_used_at", "uses", "key_hash", "prefix", "created_by", "builtin", "missed_sent", "planned_by",
         "session_key"}
 FALLBACK_LABELS = {"order": "الترتيب", "username": "اسم الدخول", "first_name": "الاسم", "last_name": "اسم العائلة",
@@ -90,6 +90,7 @@ def _models():
         m.DigestSettings: ("digest", "إعدادات التقرير الأسبوعي", {"no_add": True}),
         m.MonthlySettings: ("digest", "إعدادات التقرير الشهري", {"no_add": True}),
         m.EarlySettings: ("early", "إعدادات الإنذار المبكر", {"no_add": True}),
+        m.AbsentSettings: ("users", "إعدادات الحسابات الغايبة", {"no_add": True}),
         m.ClaimSettings: ("claim_settings", "إعدادات البلاغات", {"no_add": True}),
         m.ClaimPolicy: ("claim_settings", "خطوات اعتماد البلاغات", {"no_add": True}),
         m.ClaimStaffProblem: ("claim_settings", "نوع مشكلة عمالة (البلاغات)", {}),

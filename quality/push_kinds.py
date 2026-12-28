@@ -16,6 +16,7 @@ KINDS = [
     ("bakery", "🍞 أوردرات العيش", "أوردر قرب يتقفل والفرع معملوش، والمطلوب إنتاجه في الفرن"),
     ("stockouts", "⛔ لاست المنتجات", "منتج خلص في فرع، أو اتوفر تاني"),
     ("early", "📉 الإنذار المبكر", "تقييم فرع نزل أو شكاويه زادت"),
+    ("absent", "💤 الحسابات الغايبة", "حد من فريقك بطّل يفتح البرنامج وعنده شغل واقف"),
     ("plan", "📅 خطة الزيارات", "اتضافلك زيارة، أو زيارة مخططة متعملتش"),
     ("location", "📍 مكان حفظ التقرير", "تقرير اتحفظ بعيد عن الفرع"),
     ("trash", "🗑 المحذوفات", "حد مسح تقرير"),
@@ -89,6 +90,8 @@ def possible(user):
         ok.add("location")
     if "trash.view" in caps or team:
         ok.add("trash")
+    if team:
+        ok.add("absent")
     if _sees_digests(user) or _sees_monthly(user):
         ok.add("periodic")
     if "export.view" in caps:
