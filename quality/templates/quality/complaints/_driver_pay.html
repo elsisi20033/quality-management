@@ -4,7 +4,7 @@ The names follow the branch chosen above. The form's script calls `fillDriverPay
   <div class="grid g3">
     <div class="field"><label for="f-pay-driver">موظف الدليفري *</label><input class="input" id="f-pay-driver" name="charge_driver" maxlength="120" list="driverNames" autocomplete="off" placeholder="اختار الاسم أو اكتبه" value="{{ d.charge_driver|default:'' }}"></div>
     <div class="field"><label for="f-pay-why">السبب *</label><input class="input" id="f-pay-why" name="driver_reason" maxlength="200" value="{{ d.driver_reason|default:'' }}"></div>
-    <div class="field"><label for="f-pay-asker">مشرف الدليفري اللي طلب كده *</label><select class="input" id="f-pay-asker" name="driver_asked_by" data-val="{{ d.driver_asked_by|default:'' }}"></select></div>
+    <div class="field"><label for="f-pay-asker">مين من الدليفري طلب كده؟ *</label><select class="input" id="f-pay-asker" name="driver_asked_by" data-val="{{ d.driver_asked_by|default:'' }}"></select></div>
   </div>
   <p class="muted m-0 fs-13">المبلغ ده هيدفعه الموظف، فمش بيتحسب في التعويضات اللي اتصرفت.</p>
 </div>
@@ -21,7 +21,10 @@ window.fillDriverPay=function(form, offered, chosen, otherwise){
   document.getElementById('driverPay').hidden=!paying;
   document.getElementById('driverNames').replaceChildren(...people.drivers.map(n=>new Option('',n)));
   const asker=document.getElementById('f-pay-asker'), old=asker.value||asker.dataset.val;
-  asker.replaceChildren(new Option(chosen('branch')?'اختار الاسم':'اختار الفرع الأول',''), ...people.askers.map(n=>new Option(n,n,false,n===old)));
+  asker.replaceChildren(new Option(chosen('branch')?'اختار الاسم':'اختار الفرع الأول',''), ...people.askers.map(([job,names])=>{
+    const group=document.createElement('optgroup'); group.label=job;
+    group.append(...names.map(n=>new Option(n,n,false,n===old))); return group;
+  }));
   asker.dataset.val='';
   // starts with the driver written above
   const name=document.getElementById('f-pay-driver');

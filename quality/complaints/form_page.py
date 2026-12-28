@@ -14,7 +14,7 @@ from django.utils.crypto import constant_time_compare, salted_hmac
 
 from ..general import current as general
 from ..images import InvalidImage, shrink
-from ..models import CARE_CENTRE, Branch, Complaint, ComplaintPhoto, ComplaintResponsible, ComplaintVideo
+from ..models import CARE_CENTRE, EMPLOYEE_PAYERS, Branch, Complaint, ComplaintPhoto, ComplaintResponsible, ComplaintVideo
 from ..permissions import allowed_branches, can, require
 from .common import (
     PHONE_RE,
@@ -32,7 +32,7 @@ from .common import (
     tree,
 )
 from .followup import log, ready_for_feedback
-from . import driver_charge, responsibility
+from . import agent_charge, driver_charge, responsibility
 from .message import _plain
 from .phone import HIDDEN, sees_phone
 from .videos import InvalidVideo, check as check_video
@@ -43,7 +43,8 @@ from .alerts import notify_new
 
 FIELDS = ("phone", "customer", "branch", "channel", "order_no", "order_time", "complaint_time", "type", "cause",
           "responsible", "driver", "details", "action", "reply", "compensated", "comp_type", "comp_cost",
-          "notes", "date", "charge", "charge_driver", "driver_reason", "driver_asked_by")
+          "notes", "date", "charge", "charge_driver", "driver_reason", "driver_asked_by",
+          "charge_agent", "agent_code", "agent_reason", "agent_asked_by")
 
 
 def _extras(post, key, allowed, main):
@@ -136,8 +137,8 @@ def complaint_form(request, pk=None):
     # editing someone else's complaint without «complaint_phone.view»: the number stays as it is and shows as stars
     keep_phone = c is not None and not sees_phone(request.user)
     # «يتحمّل على» and «تنبيه»: set when recording; changed later only by the call-centre manager and supervisors.
-    # One already put on a branch or a delivery employee is changed from the complaint's page.
-    may_charge = (c is None or can(request.user, "complaint_charge.edit")) and not (c and c.charge_to in ("branch", "driver"))
+    # One already put on a branch or an employee is changed from the complaint's page.
+    may_charge = (c is None or can(request.user, "complaint_charge.edit")) and not (c and c.charge_to in ("branch", *EMPLOYEE_PAYERS))
     # sent by the page's script (online, or saved on the phone with no connection and uploaded later): JSON back
     as_json = request.headers.get("X-Entry-Sync") == "1"
     offline = request.POST.get("offline") == "1"
@@ -216,16 +217,23 @@ def complaint_form(request, pk=None):
                 wrong("comp_cost", "اكتب تكلفة التعويض بالجنيه (أكبر من صفر).")
             if cost is None:
                 wrong("comp_cost", "تكلفة التعويض لازم تكون رقم.")
-        if d["charge"] == "driver" and not comp:   # nothing for him to pay
+        if d["charge"] in EMPLOYEE_PAYERS and not comp:   # nothing for him to pay
             d["charge"] = "dept"
-        pays = {}   # the delivery employee who pays it himself, the reason and who asked
-        if may_charge and d["charge"] not in ("dept", "care", "driver"):
+        pays = {}   # the employee who pays it himself, the reason and who asked
+        if may_charge and d["charge"] not in ("dept", "care", *EMPLOYEE_PAYERS):
             wrong("charge", "اختار التعويض يتحمّل على مين.")
         elif may_charge and d["charge"] == "driver":
             if not any(r["driver"] for r in chosen):
                 wrong("charge", "التحميل على موظف الدليفري لما يكون المسؤول من الدليفري بس.")
             elif branch:
                 pays, mistakes = driver_charge.typed(P, branch)
+                for field, text in mistakes:
+                    wrong(field, text)
+        elif may_charge and d["charge"] == "agent":
+            if not any(r["agent"] for r in chosen):
+                wrong("charge", "التحميل على موظف الكول سنتر لما يكون المسؤول الكول سنتر بس.")
+            else:
+                pays, mistakes = agent_charge.typed(P)
                 for field, text in mistakes:
                     wrong(field, text)
         most = general().photos_complaint
@@ -301,7 +309,8 @@ def complaint_form(request, pk=None):
                     obj.refresh_documented()   # «موثقة» = it has photos or videos
                     if pays or (not is_new and old_charge != (obj.charge_to, obj.warning)):
                         log(obj, request.user, f"التعويض يتحمّل على: {obj.charge_label}"
-                            + (f" — السبب: {obj.charge_reason} — بطلب من: {obj.charge_asked_by}" if pays else "")
+                            + (f" — السبب: {obj.charge_reason}" if pays else "")
+                            + (f" — بطلب من: {obj.charge_asked_by}" if pays and obj.charge_asked_by else "")
                             + (" · الشكوى تنبيه" if obj.warning else ""))
             except ChangedMeanwhile as e:
                 c = e.now
@@ -335,6 +344,7 @@ def complaint_form(request, pk=None):
         "today": timezone.localdate(), "may_charge": may_charge, "keep_phone": keep_phone,
         # the names for «موظف الدليفري», by branch
         "delivery": driver_charge.lists(list(branches)) if may_charge else {},
+        "call_centre": agent_charge.lists() if may_charge else {},   # the same for «موظف الكول سنتر»
         "care_centre": CARE_CENTRE, "care_first": bool(c and c.department == CARE_CENTRE),
         # a saved one: from its page
         **(responsibility.form_context(request.user) if c is None else {}),

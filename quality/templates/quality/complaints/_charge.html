@@ -3,9 +3,9 @@ come from complaints/charging.py `form_lists`. Included by complaints/detail.htm
 {% if may.charge or c.charge_by %}
 <details class="card cv-fold" id="charge">
   <summary><h2>تحميل التعويض</h2></summary>
-  <p class="muted m-0 mb-8">بيتحدد وقت تسجيل الشكوى. بعد كده اللي معاه صلاحية التحميل بس هو اللي يغيّره. اللي يتحمّله موظف الدليفري مش بيتحسب في التعويضات اللي اتصرفت.</p>
+  <p class="muted m-0 mb-8">بيتحدد وقت تسجيل الشكوى. بعد كده اللي معاه صلاحية التحميل بس هو اللي يغيّره. اللي يتحمّله موظف (دليفري أو كول سنتر) مش بيتحسب في التعويضات اللي اتصرفت.</p>
   {% if c.charge_by %}<dl class="cmp-kv">
-    <dt>يتحمّل على</dt><dd><b>{{ c.charge_label }}</b>{% if c.charge_reason %}<br><span class="muted">السبب: {{ c.charge_reason }} · بطلب من: {{ c.charge_asked_by }}</span>{% endif %}</dd>
+    <dt>يتحمّل على</dt><dd><b>{{ c.charge_label }}</b>{% if c.charge_reason %}<br><span class="muted">السبب: {{ c.charge_reason }}{% if c.charge_asked_by %} · بطلب من: {{ c.charge_asked_by }}{% endif %}</span>{% endif %}</dd>
     <dt>آخر تغيير</dt><dd><span class="muted num">{{ c.charge_at|date:"d/m H:i" }}</span></dd>
   </dl>{% endif %}
   {% if may.charge %}
@@ -24,14 +24,19 @@ come from complaints/charging.py `form_lists`. Included by complaints/detail.htm
         <div class="field"><label for="cd">موظف الدليفري</label><input class="input" id="cd" name="charge_driver" maxlength="120" list="cdNames" autocomplete="off" placeholder="اختار الاسم أو اكتبه" value="{{ c.charge_driver|default:c.driver }}">
           <datalist id="cdNames">{% for n in charge_drivers %}<option value="{{ n }}"></option>{% endfor %}</datalist></div>
         <div class="field"><label for="cdr">السبب</label><input class="input" id="cdr" name="driver_reason" maxlength="200" value="{% if c.charge_to == 'driver' %}{{ c.charge_reason }}{% endif %}"></div>
-        <div class="field"><label for="cda">مشرف الدليفري اللي طلب كده</label><select class="input" id="cda" name="driver_asked_by"><option value="">اختار الاسم</option>{% for n in driver_askers %}<option {% if c.charge_asked_by == n %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="cda">مين من الدليفري طلب كده؟</label><select class="input" id="cda" name="driver_asked_by"><option value="">اختار الاسم</option>{% for title, names in driver_askers %}<optgroup label="{{ title }}">{% for n in names %}<option {% if c.charge_asked_by == n %}selected{% endif %}>{{ n }}</option>{% endfor %}</optgroup>{% endfor %}</select></div>
+      </div>
+    </div>{% endif %}
+    {% if charge_agents is not None %}<div class="cmp-comp" data-payer="agent" {% if c.charge_to != "agent" %}hidden{% endif %}>
+      <div class="cv-charge">
+        {% if c.charge_to == "agent" %}{% include "quality/complaints/_agent_fields.html" with agents=charge_agents askers=agent_askers agent=c.charge_agent code=c.charge_agent_code reason=c.charge_reason asker=c.charge_asked_by %}{% else %}{% include "quality/complaints/_agent_fields.html" with agents=charge_agents askers=agent_askers %}{% endif %}
       </div>
     </div>{% endif %}
     <label class="chip-chk m-0 mb-12"><input type="checkbox" name="warning" value="1" {% if c.warning %}checked{% endif %}> الشكوى تنبيه</label>
     <div><button class="btn">حفظ التحميل</button></div></form>
   <script>
   (function(){
-    // each payer's details (the branch, the delivery employee) show only when it is chosen
+    // each payer's details (the branch, the employee) show only when it is chosen
     const form=document.getElementById('chargeForm');
     form.addEventListener('change',()=>{
       const chosen=form.querySelector('input[name=charge_to]:checked');

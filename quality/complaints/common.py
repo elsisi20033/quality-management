@@ -110,7 +110,7 @@ def order_no_channels():
 
 def tree(c=None):
     """The problem types for the form: [{name, capa, safety, note (for the call centre), causes, suggest: {cause: responsible}, max_causes,
-    max_resps (how many may be chosen), resps: [{name, dept, driver}]}], active only, plus
+    max_resps (how many may be chosen), resps: [{name, dept, driver, agent}]}], active only, plus
     what complaint `c` already has."""
     resps = {r.pk: r for r in ComplaintResponsible.objects.select_related("department")}
     usual = _usual_responsibles()
@@ -133,7 +133,7 @@ def tree(c=None):
                     "note": t.staff_note, "causes": causes,
                     "suggest": suggest, "max_causes": max(t.max_causes, 1), "max_resps": max(t.max_responsibles, 1),
                     "resps": [{"name": r.name, "dept": r.department.name if r.department else "",
-                               "driver": r.asks_driver} for r in rs]})
+                               "driver": r.asks_driver, "agent": r.asks_agent} for r in rs]})
     return out
 
 

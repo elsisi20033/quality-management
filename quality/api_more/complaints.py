@@ -48,6 +48,7 @@ def _complaint_json(c, photo_ref=None, who=True, show_phone=True):
            "branch_action_at": c.capa_at,
            "verified": {"yes": True, "no": False}.get(c.verified), "warning": c.warning, "charged_to": c.charge_to,
            "charged_to_label": c.charge_label, "charged_branch": c.charge_branch, "charged_driver": c.charge_driver,
+           "charged_agent": c.charge_agent, "charged_agent_code": c.charge_agent_code,
            "charge_reason": c.charge_reason, "charge_asked_by": c.charge_asked_by, "food_safety": c.safety,
            "food_safety_by": _user(c.safety_by), "food_safety_action": c.safety_action,
            "food_safety_problem_open": c.safety_open, "food_safety_note": c.safety_note,
@@ -180,6 +181,7 @@ def data_complaint_lists(bqs, user=None):
                    "responsibles": [r.name for r in t.responsibles.all()]}
                   for t in ComplaintType.objects.prefetch_related("causes", "responsibles", "items")],
         "responsibles": [{"id": r.pk, "name": r.name, "active": r.active, "asks_driver": r.asks_driver,
+                          "asks_call_centre_employee": r.asks_agent,
                           "department": r.department.name if r.department else None}
                          for r in ComplaintResponsible.objects.select_related("department")],
         "departments": [{"id": d.pk, "name": d.name, "active": d.active, "may_reply": d.replies_complaints,
