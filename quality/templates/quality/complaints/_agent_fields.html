@@ -1,0 +1,23 @@
+{% comment %}The details of the call-centre employee who pays the compensation (complaints/agent_charge.py), on the complaint's
+page and on the recording form. Needs: agents [{name, code}], askers [(job, names)], and what is saved: agent, code, reason,
+asker. Choosing a known name writes its code, and typing a known code writes its name.{% endcomment %}
+<div class="field"><label for="ag-name">موظف الكول سنتر</label><input class="input" id="ag-name" name="charge_agent" maxlength="120" list="agNames" autocomplete="off" placeholder="اختار الاسم أو اكتبه" value="{{ agent|default:'' }}">
+  <datalist id="agNames">{% for a in agents %}<option value="{{ a.name }}">{{ a.code }}</option>{% endfor %}</datalist></div>
+<div class="field"><label for="ag-code">كود الموظف <small class="muted">(اختياري)</small></label><input class="input" id="ag-code" name="agent_code" maxlength="30" dir="ltr" autocomplete="off" value="{{ code|default:'' }}"></div>
+<div class="field"><label for="ag-why">السبب</label><input class="input" id="ag-why" name="agent_reason" maxlength="200" value="{{ reason|default:'' }}"></div>
+<div class="field"><label for="ag-asker">مين من الكول سنتر طلب كده؟</label><select class="input" id="ag-asker" name="agent_asked_by"><option value="">اختار الاسم</option>{% for title, names in askers %}<optgroup label="{{ title }}">{% for n in names %}<option {% if asker == n %}selected{% endif %}>{{ n }}</option>{% endfor %}</optgroup>{% endfor %}</select></div>
+{{ agents|json_script:"agKnown" }}
+<script>
+(function(){
+  const known=JSON.parse(document.getElementById('agKnown').textContent);
+  const name=document.getElementById('ag-name'), code=document.getElementById('ag-code');
+  const digits=v=>v.trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).toLowerCase();
+  const ofCode=()=>known.find(a=>a.code && a.code.toLowerCase()===digits(code.value));
+  name.addEventListener('change',()=>{
+    const a=known.find(x=>x.name===name.value.trim()), b=ofCode();
+    if(a && a.code) code.value=a.code;
+    else if(b && b.name!==name.value.trim()) code.value='';   // it was another employee's code
+  });
+  code.addEventListener('change',()=>{ const a=ofCode(); if(a) name.value=a.name; });
+})();
+</script>

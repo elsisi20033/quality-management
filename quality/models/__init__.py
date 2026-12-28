@@ -68,7 +68,7 @@ from .suppliers import (
 from .complaints import (
     COMPLAINT_OPTION_KINDS, COMPLAINT_OPTION_FLAGS, ComplaintOption, ComplaintResponsible,
     ComplaintType, ComplaintCause, Complaint, complaint_photo_path, ComplaintPhoto, ComplaintEvent, CHARGE_CHOICES,
-    complaint_video_path, ComplaintVideo, company_paid, CARE_CENTRE, VERIFIED_CHOICES, UNVERIFIED_LABEL,
+    complaint_video_path, ComplaintVideo, company_paid, CARE_CENTRE, EMPLOYEE_PAYERS, VERIFIED_CHOICES, UNVERIFIED_LABEL,
     SAFETY_STAFF_NOTE, COMPLAINT_TIME_CHOICES, COMPLAINT_BAND_CHOICES, ComplaintTimeSettings,
 )
 from .complaint_depts import ComplaintDeptAction, ComplaintReply

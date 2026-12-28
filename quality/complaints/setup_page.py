@@ -241,6 +241,7 @@ def _settings_post(request, what, action):
         if action == "add":
             r = ComplaintResponsible.objects.create(name=_name(request), department=dept,
                                                     asks_driver=bool(P.get("asks_driver")),
+                                                    asks_agent=bool(P.get("asks_agent")),
                                                     order=_next_order(ComplaintResponsible.objects))
             messages.success(request, f"اتضاف «{r.name}». اختاره في أنواع المشاكل اللي يظهر معاها.")
             return f"#r{r.pk}"
@@ -250,6 +251,7 @@ def _settings_post(request, what, action):
             return ""
         r.name, r.department, r.asks_driver, r.active = (_name(request), dept, bool(P.get("asks_driver")),
                                                          _active(request))
+        r.asks_agent = bool(P.get("asks_agent"))
         _order(request, r)
         r.save()
         messages.success(request, f"اتحفظ «{r.name}».")

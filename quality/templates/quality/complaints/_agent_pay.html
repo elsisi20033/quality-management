@@ -1,0 +1,17 @@
+{% comment %}On the recording form: what is asked when the call-centre employee pays the compensation (complaints/agent_charge.py).
+The form's script calls `fillAgentPay`.{% endcomment %}
+<div class="cmp-comp mt-8" id="agentPay" hidden>
+  <div class="grid g2">
+    {% include "quality/complaints/_agent_fields.html" with agents=call_centre.agents askers=call_centre.askers agent=d.charge_agent code=d.agent_code reason=d.agent_reason asker=d.agent_asked_by %}
+  </div>
+  <p class="muted m-0 fs-13">المبلغ ده هيدفعه الموظف، فمش بيتحسب في التعويضات اللي اتصرفت.</p>
+</div>
+<script>
+// «موظف الكول سنتر» is offered when the call centre is responsible and the customer was compensated.
+// `chosen(name)`: the value ticked on the form; `otherwise`: who pays when it can't be the employee any more.
+window.fillAgentPay=function(form, offered, chosen, otherwise){
+  document.getElementById('chargeAgentPick').style.display=offered?'':'none';
+  if(!offered && chosen('charge')==='agent') form.querySelector('input[name=charge][value='+otherwise+']').checked=true;
+  document.getElementById('agentPay').hidden=chosen('charge')!=='agent';
+};
+</script>

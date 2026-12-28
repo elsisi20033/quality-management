@@ -27,10 +27,11 @@ Permissions: «complaint.view / edit / delete / approve (told of the branch's co
 - hours.py: the hours' names, the parts of the day, and the list's filters by hour and weekday
 - time_setup.py: saving «إعدادات الشكاوى › تحليل الوقت»
 - driver_charge.py: charging the delivery employee: the names to pick from, and checking what was typed
+- agent_charge.py: charging a call-centre employee: the names and codes, and checking what was typed
 - form_page.py: recording (the tab of «تقييم جديد») and editing a complaint, and looking up a customer by phone
 - followup.py: after sending: the food-safety pool, the follow-up call's alert, the complaint's log
-- charging.py: «تحميل التعويض»: who pays the compensation (a department, a branch, a delivery employee, customer
-  satisfaction)
+- charging.py: «تحميل التعويض»: who pays the compensation (a department, a branch, a delivery or call-centre employee,
+  customer satisfaction)
 - responsibility.py: «المسؤولية والسبب الجذري»: the departments the problem is on, their corrective actions, the root
   cause
 - replies.py: writing in «المتابعات»: a department (e.g. الدليفري), the call centre after it, and so on

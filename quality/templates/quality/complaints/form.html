@@ -87,13 +87,15 @@
     <p class="muted" id="noComp" hidden>مفيش تعويض، والتكلفة هتتسجل صفر.</p>
     <div class="field"><span class="lbl-t">التعويض يتحمّل على{% if may_charge %} *{% endif %}</span>
       {% if may_charge %}<div class="chips cmp-pick">
-        <label class="chip-chk" id="chargeDeptPick"><input type="radio" name="charge" value="dept" {% if d.charge != "care" and d.charge != "driver" %}checked{% endif %}> تحميل على مركز تكلفة <span id="chargeDept">{{ c.department|default:"الإدارة المسؤولة" }}</span></label>
+        <label class="chip-chk" id="chargeDeptPick"><input type="radio" name="charge" value="dept" {% if d.charge != "care" and d.charge != "driver" and d.charge != "agent" %}checked{% endif %}> تحميل على مركز تكلفة <span id="chargeDept">{{ c.department|default:"الإدارة المسؤولة" }}</span></label>
         <label class="chip-chk" id="chargeDriverPick" style="display:none"><input type="radio" name="charge" value="driver" {% if d.charge == "driver" %}checked{% endif %}> موظف الدليفري</label>
+        <label class="chip-chk" id="chargeAgentPick" style="display:none"><input type="radio" name="charge" value="agent" {% if d.charge == "agent" %}checked{% endif %}> موظف الكول سنتر</label>
         <label class="chip-chk"><input type="radio" name="charge" value="care" {% if d.charge == "care" %}checked{% endif %}> {{ care_centre }} (أو مش قادرين نتأكد منها)</label>
       </div>
       {% include "quality/complaints/_driver_pay.html" %}
+      {% include "quality/complaints/_agent_pay.html" %}
       <label class="chip-chk mt-8"><input type="checkbox" name="warning" value="1" {% if d.warning %}checked{% endif %}> الشكوى تنبيه</label>
-      {% else %}<p class="m-0"><b>{{ c.charge_label }}</b>{% if c.warning %} · الشكوى تنبيه{% endif %} <span class="muted">(بيتغيّر من مدير الكول سنتر أو المشرفين{% if c.charge_to == "branch" or c.charge_to == "driver" %} من صفحة الشكوى{% endif %})</span></p>{% endif %}
+      {% else %}<p class="m-0"><b>{{ c.charge_label }}</b>{% if c.warning %} · الشكوى تنبيه{% endif %} <span class="muted">(بيتغيّر من مدير الكول سنتر أو المشرفين{% if c.charge_to == "branch" or c.charge_to == "driver" or c.charge_to == "agent" %} من صفحة الشكوى{% endif %})</span></p>{% endif %}
     </div>
     <p class="muted m-0 mb-12 fs-13">📎 الشكوى بتبقى «موثقة» لوحدها لما يكون فيها صور.</p>
     <div class="field"><label for="f-notes">ملاحظات إضافية</label><textarea class="input" id="f-notes" name="notes" rows="2">{{ d.notes|default:'' }}</textarea></div>
@@ -178,11 +180,14 @@
     show('driverBox', !!(r&&r.driver) || others.some(x=>x.driver));
     fillPayer();
   }
-  // «موظف الدليفري»: _driver_pay.html
+  // «موظف الدليفري»: _driver_pay.html، «موظف الكول سنتر»: _agent_pay.html
   function fillPayer(){
     if(!window.fillDriverPay) return;   // this person can't choose who pays
     const delivery=!document.getElementById('driverBox').hidden;
-    fillDriverPay(form, delivery && val('compensated')==='1', val, careChosen?'care':'dept');
+    const t=curType(), callCentre=!!t && t.resps.some(r=>r.agent && (r.name===val('responsible') || ticked('extra_responsible').includes(r.name)));
+    const paid=val('compensated')==='1', otherwise=careChosen?'care':'dept';
+    fillDriverPay(form, delivery && paid, val, otherwise);
+    fillAgentPay(form, callCentre && paid, val, otherwise);
   }
   // «إرضاء العملاء» as the department is the same as «مش قادرين نتأكد منها»: only that choice stays. Leaving it goes back
   // to the department's cost centre.

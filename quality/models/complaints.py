@@ -30,7 +30,8 @@ COMPLAINT_OPTION_FLAGS = {"reply": "يلزم تعويض", "comp": "ليه تكل
 # after the complaint was sent), the delivery employee himself (not counted in the compensation paid), or customer
 # satisfaction (a complaint that couldn't be verified)
 CHARGE_CHOICES = [("dept", "مركز تكلفة الإدارة المسؤولة"), ("branch", "الفرع"),
-                  ("driver", "موظف الدليفري"), ("care", "إرضاء العملاء")]
+                  ("driver", "موظف الدليفري"), ("agent", "موظف الكول سنتر"), ("care", "إرضاء العملاء")]
+EMPLOYEE_PAYERS = ("driver", "agent")   # they pay it themselves: not counted in what the company paid
 CARE_CENTRE = "إرضاء العملاء"
 VERIFIED_CHOICES = [("yes", "أيوه، اتأكدت"), ("no", "لأ، مش قادرين نتأكد")]
 # the name an unverified complaint is shown with
@@ -69,6 +70,8 @@ class ComplaintResponsible(models.Model):
     department = models.ForeignKey(Department, null=True, blank=True, on_delete=models.SET_NULL,
                                    related_name="responsibles", verbose_name="الإدارة")
     asks_driver = models.BooleanField("يطلب اسم المندوب", default=False)
+    # a complaint on it may be charged to a call-centre employee (complaints/agent_charge.py)
+    asks_agent = models.BooleanField("يتحمّل على موظف كول سنتر", default=False)
     active = models.BooleanField("نشط", default=True)
     order = models.PositiveIntegerField("الترتيب", default=0)
 
@@ -203,6 +206,8 @@ class Complaint(models.Model):
     charge_to = models.CharField("التعويض يتحمّل على", max_length=10, default="dept", choices=CHARGE_CHOICES)
     charge_branch = models.CharField("الفرع اللي اتحمّل التعويض", max_length=120, blank=True)
     charge_driver = models.CharField("موظف الدليفري اللي اتحمّل التعويض", max_length=120, blank=True)
+    charge_agent = models.CharField("موظف الكول سنتر اللي اتحمّل التعويض", max_length=120, blank=True)
+    charge_agent_code = models.CharField("كود موظف الكول سنتر", max_length=30, blank=True)
     charge_reason = models.CharField("سبب التحميل", max_length=200, blank=True)
     charge_asked_by = models.CharField("مين طلب التحميل", max_length=120, blank=True)
     charge_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
@@ -285,9 +290,12 @@ class Complaint(models.Model):
 
     @property
     def charge_label(self):
-        """Who pays: «مركز تكلفة التشغيل», «الفرع: …», «موظف الدليفري: …» or «إرضاء العملاء»."""
+        """Who pays: «مركز تكلفة التشغيل», «الفرع: …», «موظف الدليفري: …», «موظف الكول سنتر: …» or «إرضاء العملاء»."""
         if self.charge_to == "driver":
             return f"موظف الدليفري: {self.charge_driver}"
+        if self.charge_to == "agent":
+            code = f" (كود \u2068{self.charge_agent_code}\u2069)" if self.charge_agent_code else ""
+            return f"موظف الكول سنتر: {self.charge_agent}{code}"
         if self.charge_to == "branch":
             return f"الفرع: {self.charge_branch}" if self.charge_branch else "الفرع"
         if self.charge_to == "care":
@@ -308,8 +316,8 @@ class Complaint(models.Model):
 
 
 def company_paid():
-    """The compensation the company paid, to add up in a query: without what a delivery employee pays himself."""
-    return models.Sum("comp_cost", filter=~models.Q(charge_to="driver"))
+    """The compensation the company paid, to add up in a query: without what an employee pays himself."""
+    return models.Sum("comp_cost", filter=~models.Q(charge_to__in=EMPLOYEE_PAYERS))
 
 
 # «تحليل الوقت والتاريخ» on the complaints dashboard counts by one of these two times

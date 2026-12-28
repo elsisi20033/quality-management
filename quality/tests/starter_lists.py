@@ -49,7 +49,8 @@ def seed():
     for n, (name, dept, driver) in enumerate(RESPONSIBLES):
         if dept not in depts:   # after a live-server test the database is empty: the migrations' rows are gone
             depts[dept] = Department.objects.create(name=dept, order=len(depts), takes_complaints=True)
-        resps[name] = ComplaintResponsible.objects.create(name=name, department=depts[dept], asks_driver=driver, order=n)
+        resps[name] = ComplaintResponsible.objects.create(name=name, department=depts[dept], asks_driver=driver,
+                                                          asks_agent=name == "الكول سنتر", order=n)
     for n, (name, capa, causes, rs) in enumerate(TYPES):
         t = ComplaintType.objects.create(name=name, opens_capa=capa, order=n, safety_pool=name.startswith("سلامة"),
                                          asks_dept_action=name.startswith("سلامة"))

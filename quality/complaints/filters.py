@@ -41,6 +41,7 @@ FIXED = {
 # "dept" is read from the departments' actions, not from the complaint.
 PEOPLE = [("safety", "مشرف الجودة اللي استلمها", "safety_by", True), ("branch", "كتب إجراء الفرع", "capa_by", True),
           ("dept", "كتب إجراء الإدارة", "", True), ("paid", "موظف دليفري اتحمّل التعويض", "charge_driver", False),
+          ("agent", "موظف كول سنتر اتحمّل التعويض", "charge_agent", False),
           ("asked", "طلب تحميل التعويض", "charge_asked_by", False),
           ("made", "سجّل الشكوى", "created_by", True), ("call", "كلّم العميل (فيد باك)", "feedback_by", True)]
 CALL_CENTRE = {"made", "call"}   # names shown only to whoever has «complaint_who.view»

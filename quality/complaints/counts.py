@@ -2,7 +2,7 @@
 the width of each bar: what the charts of the complaints dashboard (dashboard_page.py) and the API show."""
 from django.db.models import Count
 
-from ..models import company_paid
+from ..models import EMPLOYEE_PAYERS, company_paid
 
 
 def _count_rows(qs, field):
@@ -32,9 +32,9 @@ def _count_names(qs, field, extra_field):
 
 def _dept_cost_rows(qs):
     """The compensation paid for each responsible department (the most first): {name, n (complaints that were
-    compensated), dept (the department's name, "" for none: no link), cost, share (% of all the compensation), width (bar)}. Whoever the cost was later charged to, except a
-    delivery employee: the company didn't pay that."""
-    rows = list(qs.filter(comp_cost__gt=0).exclude(charge_to="driver").values("department")
+    compensated), dept (the department's name, "" for none: no link), cost, share (% of all the compensation), width (bar)}. Whoever the cost was later charged to, except an
+    employee: the company didn't pay that."""
+    rows = list(qs.filter(comp_cost__gt=0).exclude(charge_to__in=EMPLOYEE_PAYERS).values("department")
                 .annotate(n=Count("id"), cost=company_paid()).order_by("-cost"))
     total = sum(r["cost"] for r in rows)
     top = rows[0]["cost"] if rows else 0

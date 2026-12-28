@@ -8,6 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from ..builder.src_other import COMPLAINTS
+from ..complaints.driver_charge import names_in
 from ..models import CARE_CENTRE, Branch, Complaint, ComplaintEvent, Department, Profile
 from .helpers import LoggedIn, setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
 
@@ -101,7 +102,7 @@ class ChargingTests(LoggedIn):
     def test_a_delivery_complaint_offers_the_employee_instead_of_the_branch(self):
         page = self.page(self.delivery())
         self.assertEqual([k for k, _ in page.context["charges"]], ["dept", "driver", "care"])
-        self.assertEqual(page.context["driver_askers"], ["sup1"])   # the supervisor of the complaint's own branch
+        self.assertEqual(names_in(page.context["driver_askers"]), ["sup1"])   # the supervisor of the complaint's own branch
         self.assertEqual(page.context["charge_drivers"], ["كريم علي"])
 
     def test_a_branch_complaint_does_not_offer_a_delivery_employee(self):
@@ -131,7 +132,7 @@ class ChargingTests(LoggedIn):
         self.assertEqual((d["kpi"]["total"], d["kpi"]["cost"], d["rows"][0]["cost"]), (2, 30, 30))
         self.assertEqual([(r["name"], r["cost"]) for r in d["dept_cost"]], [("التشغيل", 30)])
         self.assertEqual(sum(r["cost"] for r in d["by_charge"]), 30)
-        self.assertEqual((d["drivers_pay"]["n"], d["drivers_pay"]["cost"]), (1, 100))
+        self.assertEqual((d["employees_pay"]["n"], d["employees_pay"]["cost"]), (1, 100))
         paid = COMPLAINTS.rows(self.admin_user).values_list("company_cost", flat=True)
         self.assertEqual(sorted(paid), [0, 30])
 
@@ -176,5 +177,75 @@ class ChargingTests(LoggedIn):
         self.user("sup2", "delivery_supervisor", [self.shorouk])
         self.new(responsible="الطيار", driver="كريم علي")
         names = self.client.get(reverse("complaint_new")).context["delivery"]
-        self.assertEqual(names[self.bahr.pk], {"askers": ["sup1"], "drivers": ["كريم علي"]})
-        self.assertEqual(names[self.shorouk.pk], {"askers": ["sup2"], "drivers": []})
+        self.assertEqual(names[self.bahr.pk], {"askers": [("مشرف خدمة توصيل", ["sup1"])], "drivers": ["كريم علي"]})
+        self.assertEqual(names[self.shorouk.pk], {"askers": [("مشرف خدمة توصيل", ["sup2"])], "drivers": []})
+
+    def test_the_delivery_managers_may_have_asked_too(self):
+        """The branch's supervisors first, then the managers who have no branch of their own."""
+        self.user("area", "delivery_manager")
+        c = self.delivery()
+        self.assertEqual(names_in(self.page(c).context["driver_askers"]), ["sup1", "area"])
+        self.charge(c, charge_to="driver", charge_driver="كريم علي", driver_reason="سبب", driver_asked_by="area")
+        self.assertEqual((c.charge_to, c.charge_asked_by), ("driver", "area"))
+
+    # ── the call-centre employee ──
+
+    AGENT = {"responsible": "الكول سنتر", "charge": "agent", "charge_agent": "منى سعيد", "agent_code": "٤٥٠",
+             "agent_reason": "سجّل الأوردر غلط", "agent_asked_by": "lead"}
+
+    def call_centre(self):
+        """The call centre's manager, and an employee with a code on the account."""
+        self.user("lead", "cs_manager")
+        agent = self.user("سامي", "cs_supervisor")
+        Profile.objects.filter(user=agent).update(employee_code="77")
+
+    def test_a_call_centre_complaint_offers_its_employee_instead_of_the_branch(self):
+        self.call_centre()
+        c = self.new(responsible="الكول سنتر")
+        page = self.page(c)
+        self.assertEqual([k for k, _ in page.context["charges"]], ["dept", "agent", "care"])
+        self.assertIn({"name": "سامي", "code": "77"}, page.context["charge_agents"])
+        self.assertEqual(sorted(names_in(page.context["agent_askers"])), ["lead", "سامي"])
+
+    def test_charging_the_call_centre_employee_with_the_code(self):
+        self.call_centre()
+        c = self.new(responsible="الكول سنتر")
+        good = {"charge_to": "agent", "charge_agent": "منى سعيد", "agent_code": "٤٥٠", "agent_reason": "غلط في التسجيل",
+                "agent_asked_by": "lead"}
+        for wrong in ({"charge_agent": ""}, {"agent_reason": ""}, {"agent_asked_by": "حد تاني"}):
+            self.charge(c, **{**good, **wrong})
+            self.assertEqual(c.charge_to, "dept", wrong)
+        self.charge(c, **good)
+        self.assertEqual((c.charge_to, c.charge_agent, c.charge_agent_code), ("agent", "منى سعيد", "450"))
+        self.assertIn("منى سعيد", c.charge_label)
+        self.assertIn("450", c.charge_label)
+        self.assertIn({"name": "منى سعيد", "code": "450"}, self.page(c).context["charge_agents"])   # known next time
+        d = self.dashboard()
+        self.assertEqual((d["kpi"]["cost"], d["employees_pay"]["cost"]), (0, 100))
+        self.charge(c, charge_to="dept")   # back to the department: nothing of the employee stays
+        self.assertEqual((c.charge_agent, c.charge_agent_code), ("", ""))
+
+    def test_the_code_finds_the_name_and_the_name_its_code(self):
+        self.call_centre()
+        for typed in ({"charge_agent": "", "agent_code": "77"}, {"charge_agent": "سامي", "agent_code": ""}):
+            c = self.new(**{**self.AGENT, **typed})
+            self.assertEqual((c.charge_to, c.charge_agent, c.charge_agent_code), ("agent", "سامي", "77"))
+
+    def test_recording_a_complaint_the_call_centre_employee_pays(self):
+        self.call_centre()
+        c = self.new(**self.AGENT)
+        self.assertEqual((c.charge_agent, c.charge_agent_code, c.charge_reason, c.charge_asked_by),
+                         ("منى سعيد", "450", "سجّل الأوردر غلط", "lead"))
+        r = self.client.post(reverse("complaint_new"), self.data(**{**self.AGENT, "responsible": "الفرع - تعبئة"}))
+        self.assertEqual([e["field"] for e in r.context["errors"]], ["charge"])
+        self.edit(c, responsible="الكول سنتر", charge="dept", details="تفاصيل تانية")   # editing keeps the employee
+        self.assertEqual((c.charge_to, c.details), ("agent", "تفاصيل تانية"))
+
+    def test_the_setting_decides_who_may_be_charged(self):
+        from ..models import ComplaintResponsible
+        self.call_centre()
+        c = self.new(responsible="الكول سنتر")
+        r = ComplaintResponsible.objects.get(name="الكول سنتر")
+        self.client.post(reverse("complaint_settings"), {"tab": "resp", "what": "resp", "action": "save", "pk": r.pk,
+                                                         "name": r.name, "department": r.department_id, "active": "1"})
+        self.assertEqual([k for k, _ in self.page(c).context["charges"]], ["dept", "branch", "care"])
