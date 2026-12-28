@@ -77,6 +77,6 @@ def start(apps, schema_editor):
 
 class Migration(migrations.Migration):
 
-    dependencies = [("quality", "0143_bakery_week")]
+    dependencies = [("quality", "0146_bakery_week")]
 
     operations = [migrations.RunPython(start, migrations.RunPython.noop)]

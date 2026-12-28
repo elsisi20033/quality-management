@@ -362,7 +362,7 @@ class SettingsTests(BakerySetup):
     def test_the_companys_tables_are_the_starting_schedule(self):
         talkha, here = Branch.objects.create(name="طلخا"), Branch.objects.create(name="السويس")
         self.standing(self.six, here, 7)   # it has quantities of its own: they stay
-        import_module("quality.migrations.0144_bakery_week_start").start(apps, None)
+        import_module("quality.migrations.0147_bakery_week_start").start(apps, None)
         rows = BreadStanding.objects.filter(branch=talkha)
         self.assertEqual(rows.count(), 7 * 7)   # seven lines in its table
         friday = rows.filter(weekday=4, round__time=datetime.time(12))
