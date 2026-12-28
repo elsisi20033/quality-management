@@ -62,6 +62,8 @@ class PushSubscription(models.Model):
     p256dh = models.CharField(max_length=200)
     auth = models.CharField(max_length=100)
     agent = models.CharField(max_length=200, blank=True)
+    # the app's address it was turned on from: the browser writes it on every message. Empty = from before it was kept
+    site = models.CharField(max_length=255, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     last_ok = models.DateTimeField(null=True, blank=True)
     fails = models.PositiveSmallIntegerField(default=0)

@@ -197,9 +197,15 @@ def send_one(sub, message):
     return status
 
 
+def full_link(path):
+    """The page at the app's public address, so a phone that signed up at an older address still opens the right one."""
+    base = (getattr(settings, "PUBLIC_URL", "") or "").rstrip("/")
+    return base + path if base.startswith("https://") else path
+
+
 def message_for(n, unread):
     from django.urls import reverse
-    return {"title": _app_name(), "body": n.text, "url": reverse("notification_open", args=[n.pk]),
+    return {"title": _app_name(), "body": n.text, "url": full_link(reverse("notification_open", args=[n.pk])),
             "tag": f"n{n.pk}", "unread": unread}
 
 
@@ -254,6 +260,20 @@ def public_key(request):
     return JsonResponse({"key": vapid_key()[1]})
 
 
+def forget_other_addresses(sub):
+    """The app moved to a new address: the browser keeps what was turned on at the old one apart, so the same phone
+    would get every message twice, one of them with the old address on it. Signing up at the app's public address
+    drops this person's sign-ups from the same kind of device at any other address."""
+    from .models import PushSubscription
+    from .security import device
+
+    if sub.site != urlsplit(getattr(settings, "PUBLIC_URL", "") or "").netloc:
+        return
+    for old in PushSubscription.objects.filter(user=sub.user).exclude(site=sub.site):
+        if device(old.agent) == device(sub.agent):
+            old.delete()
+
+
 @require_POST
 def subscribe(request):
     from cryptography.hazmat.primitives.asymmetric import ec
@@ -273,7 +293,9 @@ def subscribe(request):
         return HttpResponseBadRequest("bad subscription")
     sub, _ = PushSubscription.objects.update_or_create(
         endpoint=endpoint, defaults={"user": request.user, "p256dh": p256dh, "auth": auth, "fails": 0,
-                                     "agent": request.headers.get("user-agent", "")[:200]})
+                                     "agent": request.headers.get("user-agent", "")[:200],
+                                     "site": request.get_host()})
+    forget_other_addresses(sub)
     # the newest phones only: every one of them is sent to, one after the other
     most = current().push_devices
     for old in PushSubscription.objects.filter(user=request.user).exclude(pk=sub.pk).order_by("-pk")[most - 1:]:
@@ -307,7 +329,7 @@ def test(request):
     if not subs:
         return JsonResponse({"ok": False, "sent": 0})
     unread = Notification.objects.filter(user=request.user, read=False).count()
-    msg = {"title": _app_name(), "body": "✅ الإشعارات شغالة على الموبايل ده.", "url": "/notifications/",
+    msg = {"title": _app_name(), "body": "✅ الإشعارات شغالة على الموبايل ده.", "url": full_link("/notifications/"),
            "tag": "test", "unread": unread}
     sent = sum(1 for s in subs if 200 <= send_one(s, msg) < 300)
     return JsonResponse({"ok": sent > 0, "sent": sent})
