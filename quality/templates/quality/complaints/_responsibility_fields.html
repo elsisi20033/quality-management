@@ -1,8 +1,9 @@
 {% comment %}The fields of «المسؤولية والسبب الجذري» (complaints/responsibility.py), for the new complaint's form and the
-complaint's page. `root_form`: {depts: [{dept, asked, answered}], roots}; `c`: the complaint (none on a new one).{% endcomment %}
+complaint's page. `root_form`: {depts: [{dept, asked, answered}], roots}; `c`: the complaint (none on a new one,
+where form.html shows `askAction` by the chosen type).{% endcomment %}
 <div class="field"><span class="lbl-t">المشكلة مسؤولية مين؟</span>
   {% if root_form.depts %}<div class="chips cmp-pick">{% for r in root_form.depts %}<label class="chip-chk"><input type="checkbox" name="ask_dept" value="{{ r.dept.pk }}" {% if r.asked %}checked{% endif %} {% if r.answered %}disabled{% endif %}> {{ r.dept }}</label>{% endfor %}</div>
-  <p class="muted m-0 mt-6 fs-13">الإدارة اللي تختارها بيوصلها تنبيه على طول، وبيتطلب منها إجراء تصحيحي.</p>
+  <p class="muted m-0 mt-6 fs-13">الإدارة اللي تختارها بيوصلها تنبيه على طول<span id="askAction" {% if not c.dept_action_required %}hidden{% endif %}>، وبيتطلب منها إجراء تصحيحي</span>.</p>
   {% else %}<p class="muted m-0">مفيش إدارات بتستقبل شكاوى لسه{% if perm.complaint_data.view %}: ضيفها من <a href="{% url 'complaint_settings' %}?tab=resp">إعدادات الشكاوى</a>{% endif %}.</p>{% endif %}</div>
 {% if root_form.depts %}<div class="field"><label for="f-asknote">ملاحظة للإدارة</label><input class="input" id="f-asknote" name="ask_note" maxlength="300" placeholder="اختياري: عايزهم يراجعوا إيه؟"></div>{% endif %}
 {% if root_form.roots %}<div class="field"><label for="f-root">السبب الجذري</label>

@@ -136,7 +136,8 @@
     }
     fillExtra('extra_cause','extraCauseBox','extraCauseChips','extraCauseHint', t?t.causes:[], t?t.max_causes:1, keep?extras.cause:ticked('extra_cause'));
     fillExtra('extra_responsible','extraRespBox','extraRespChips','extraRespHint', t?t.resps.map(r=>r.name):[], t?t.max_resps:1, keep?extras.responsible:ticked('extra_responsible'));
-    show('capaNote', !!(t&&t.capa)); fillResp();
+    show('capaNote', !!(t&&t.capa));
+    if(document.getElementById('askAction')) show('askAction', !!(t&&t.dept_action)); fillResp();
     // the type's note for the call centre (e.g. food safety: the product must come back)
     document.getElementById('staffNote').textContent=t&&t.note?'⚠️ '+t.note:''; show('staffNote', !!(t&&t.note));
   }

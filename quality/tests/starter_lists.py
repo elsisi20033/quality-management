@@ -51,7 +51,8 @@ def seed():
             depts[dept] = Department.objects.create(name=dept, order=len(depts), takes_complaints=True)
         resps[name] = ComplaintResponsible.objects.create(name=name, department=depts[dept], asks_driver=driver, order=n)
     for n, (name, capa, causes, rs) in enumerate(TYPES):
-        t = ComplaintType.objects.create(name=name, opens_capa=capa, order=n, safety_pool=name.startswith("سلامة"))
+        t = ComplaintType.objects.create(name=name, opens_capa=capa, order=n, safety_pool=name.startswith("سلامة"),
+                                         asks_dept_action=name.startswith("سلامة"))
         t.responsibles.set([resps[r] for r in rs])
         for m, cause in enumerate(causes):
             ComplaintCause.objects.create(type=t, name=cause, order=m,
