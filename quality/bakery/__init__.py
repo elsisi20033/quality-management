@@ -1,5 +1,5 @@
 """«أوردرات العيش»: the bakery sends bread to the branches several times a day. Some orders have a fixed schedule (each
-branch's quantities, the same every day), the others are only what the branches ask for. A branch reviews and changes its
+branch's quantities, by the days of the week), the others are only what the branches ask for. A branch reviews and changes its
 quantities until the order's deadline; then the order is closed and the bakery is told how much to make.
 
 Permissions: «bread_order.view / edit» the orders of a person's branches; «bread_make.view» the bakery: every branch's
@@ -17,7 +17,7 @@ quantities and the alert; «bakery_settings.edit» the times, deadlines, breads 
 - alert_list.py: the alerts sent and who may get them (quality/alerts/)
 - telling.py: finding those people and sending
 - setup_page.py: the settings page: the times, the breads and the numbers
-- schedule_page.py: the fixed schedule
+- schedule_page.py: the fixed schedule, by the days of the week
 
 Everything is imported here, so urls.py writes `bakery.order_page`."""
 from .times import time_words, slot_times

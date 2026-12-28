@@ -86,7 +86,8 @@ class MobileLayoutTests(BrowserTests):
         BakeryRound.objects.get_or_create(time=datetime.time(6), defaults={"deadline": datetime.time(1), "fixed": True})
         for bakery_round in BakeryRound.objects.filter(fixed=True):
             for bread in BreadType.objects.all():
-                BreadStanding.objects.create(round=bakery_round, branch=branch, bread=bread, quantity=100000)
+                for day in range(7):
+                    BreadStanding.objects.create(round=bakery_round, branch=branch, bread=bread, weekday=day, quantity=100000)
         now = timezone.now()
         slot = next((slot for slot in coming(now) if slot.fixed and slot.open(now)), None)
         if slot:
