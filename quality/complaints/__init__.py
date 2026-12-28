@@ -19,7 +19,8 @@ Permissions: «complaint.view / edit / delete / approve (told of the branch's co
   quality/alerts/)
 - tabs.py: the «💬 الشكاوى» tab beside the report tabs (dashboard, reports list, new report)
 - list_page.py: the complaints list, its filters and the Excel export (the tab of «التقييمات والتقارير»)
-- dashboard_page.py: the complaints dashboard (the tab of «اللوحة»)
+- dashboard_page.py: the complaints dashboard (the tab of «اللوحة»): every chart about complaints is there
+- counts.py: counting complaints by type, cause, responsible … for the dashboard's charts and the API
 - filters.py: the rest of the list's filters: the problem, the compensation, what is repeated, who is responsible
 - drivers.py: «الطيارين»: the complaints of each driver, however the name was spelled
 - by_time.py: «تحليل الوقت والتاريخ» on the dashboard: each branch by part of the day, weekday and date
@@ -65,7 +66,8 @@ from .responsibility import save as save_responsibility, write_action, actions_f
 from .replies import save as save_reply, writes_as
 from .updates import timeline
 from .tabs import PAGES, PAGE_CAPS, report_tabs, tabs_context, complaints_instead
-from .list_page import STAGES, _stage_q, _filtered, _count_rows, _count_names, complaint_list, _export
+from .list_page import STAGES, _stage_q, _filtered, complaint_list, _export
+from .counts import _count_rows, _count_names
 from .drivers import driver_rows, of_driver, one_spelling
 from .hours import hour_name, bands, band_index, list_filter
 from .by_time import analysis as time_analysis

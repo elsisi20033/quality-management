@@ -132,7 +132,6 @@ class ChargingTests(LoggedIn):
         self.assertEqual([(r["name"], r["cost"]) for r in d["dept_cost"]], [("التشغيل", 30)])
         self.assertEqual(sum(r["cost"] for r in d["by_charge"]), 30)
         self.assertEqual((d["drivers_pay"]["n"], d["drivers_pay"]["cost"]), (1, 100))
-        self.assertEqual(self.client.get(reverse("complaints")).context["cost"], 30)
         paid = COMPLAINTS.rows(self.admin_user).values_list("company_cost", flat=True)
         self.assertEqual(sorted(paid), [0, 30])
 

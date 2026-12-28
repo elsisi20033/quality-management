@@ -1,6 +1,7 @@
 """Complaints as one more report: the «💬 الشكاوى» tab on the dashboard, the reports list and the «new report» page,
 the complaints dashboard, and where the call centre (no reports, complaints only) lands."""
 import datetime
+from urllib.parse import quote
 
 from django.contrib.auth.models import User
 from django.urls import reverse
@@ -144,12 +145,31 @@ class ComplaintTabTests(LoggedIn):
         self.complaint(self.shorouk, compensated=True, comp_type="استرجاع نقدي", comp_cost=120,
                        department="الدليفري", charge_to="care")   # counted for its department whoever paid
         self.complaint(self.shorouk, department="الكول سنتر")         # no compensation: not listed
-        for page in ("complaint_dashboard", "complaints"):
-            r = self.client.get(reverse(page))
-            rows = [(x["name"], x["n"], x["cost"], x["share"]) for x in r.context["dept_cost"]]
-            self.assertEqual(rows, [("الدليفري", 1, 120, 60), ("التشغيل", 2, 80, 40)], page)
-            self.assertContains(r, "تكلفة التعويض حسب الإدارة")
-            self.assertContains(r, "dept=%D8%A7%D9%84%D8%AA%D8%B4%D8%BA%D9%8A%D9%84")   # each row opens its department's complaints
-        # the list filtered on one department shows only its cost
-        r = self.client.get(reverse("complaints") + "?dept=التشغيل")
-        self.assertEqual([x["cost"] for x in r.context["dept_cost"]], [80])
+        r = self.client.get(reverse("complaint_dashboard"))
+        rows = [(x["name"], x["n"], x["cost"], x["share"]) for x in r.context["dept_cost"]]
+        self.assertEqual(rows, [("الدليفري", 1, 120, 60), ("التشغيل", 2, 80, 40)])
+        self.assertContains(r, "تكلفة التعويض حسب الإدارة")
+        self.assertContains(r, f"dept={quote('التشغيل')}")   # each row opens its department's complaints
+
+    def test_charts_are_on_the_dashboard_not_on_the_list(self):
+        self.complaint(self.bahr, capa_required=True, compensated=True, comp_type="استرجاع نقدي", comp_cost=50)
+        self.complaint(self.shorouk, feedback="تم حل الشكوى بشكل مرضي")
+        listed, board = (self.client.get(reverse(page)) for page in ("complaints", "complaint_dashboard"))
+        for title in ("تكلفة التعويض حسب الإدارة", "حسب نوع المشكلة", "أكتر الأسباب", "حسب المسؤول",
+                      "عملاء اشتكوا أكتر من مرة"):
+            self.assertNotContains(listed, title)
+            self.assertContains(board, title)
+        # the list keeps how many there are, and how many wait for an action (the branch's, the department's)
+        self.assertEqual(listed.context["total"], 2)
+        self.assertEqual([(k, n) for k, _, n in listed.context["waiting"]], [("capa", 1), ("dept", 0)])
+        self.assertEqual(len(listed.context["rows"]), 2)
+
+    def test_a_cause_or_responsible_on_the_dashboard_opens_its_complaints(self):
+        c = self.complaint(self.bahr)
+        self.complaint(self.bahr, cause="", responsible="")        # no name: a bar without a link
+        board = self.client.get(reverse("complaint_dashboard"))
+        for param, name in (("cause", c.cause), ("resp", c.responsible)):
+            self.assertContains(board, f'&amp;{param}={quote(name)}"')
+            self.assertNotContains(board, f"{param}={quote('—')}")
+            found = self.client.get(reverse("complaints"), {param: name}).context["rows"]
+            self.assertEqual([x.pk for x in found], [c.pk])

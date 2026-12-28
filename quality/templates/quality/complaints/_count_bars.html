@@ -1,0 +1,5 @@
+{% comment %}A chart of the complaints dashboard: how many complaints each name has (complaints/counts.py). Needs `title`,
+   `rows`, `bar` (its colour: bad / mid) and `link` = the list's address ending with the filter's name («…&cause=»):
+   each row opens its complaints. Complaints without a name have no filter, so no link.{% endcomment %}
+<div class="card"><div class="card-title">{{ title }}</div>
+  {% for r in rows %}{% if r.value %}<a class="sup-reason" href="{{ link }}{{ r.value|urlencode }}">{% else %}<div class="sup-reason">{% endif %}<span>{{ r.name }}</span><b class="num">{{ r.n }}</b><div class="bar {{ bar }}"><span style="--w:{{ r.width }}%"></span></div>{% if r.value %}</a>{% else %}</div>{% endif %}{% endfor %}</div>

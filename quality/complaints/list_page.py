@@ -1,17 +1,21 @@
-"""The complaints list: filters, counts and the Excel export."""
+"""The complaints list: its filters, how many there are and how many wait for an action, and the Excel export.
+The charts and the compensation are on the complaints dashboard only (dashboard_page.py)."""
 from django.core.exceptions import PermissionDenied
-from django.db.models import Count, Exists, OuterRef, Q
+from django.db.models import Exists, OuterRef, Q
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.utils import timezone
 
-from ..models import Branch, ComplaintDeptAction, ComplaintType, Department, company_paid
+from ..models import Branch, ComplaintDeptAction, ComplaintType, Department
 from ..permissions import allowed_branches, can, require
 from .common import _date, scoped
 from . import phone as phones
 from . import filters
 from .hours import list_filter
 from .tabs import tabs_context
+
+# the stages counted above the list: an action somebody still owes
+WAITING_ACTION = ("capa", "dept")
 
 # ── list ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -86,42 +90,6 @@ def _filtered(request):
     return qs.filter(q), start, end, f
 
 
-def _count_rows(qs, field):
-    rows = list(qs.values(field).annotate(n=Count("id"), cost=company_paid()).order_by("-n"))
-    top = rows[0]["n"] if rows else 0
-    return [{"name": r[field] or "—", "n": r["n"], "cost": r["cost"] or 0,
-             "width": round(r["n"] * 100 / top) if top else 0} for r in rows]
-
-
-def _count_names(qs, field, extra_field):
-    """Like `_count_rows`, for the cause or the responsible: a complaint with more than one (its `extra_field`) is
-    counted once for each of them."""
-    counts = {r[field]: [r["n"], r["cost"] or 0]
-              for r in qs.values(field).annotate(n=Count("id"), cost=company_paid())}
-    for names, cost in qs.exclude(**{extra_field: []}).annotate(paid=company_paid()).values_list(extra_field, "paid"):
-        for name in names or []:
-            row = counts.setdefault(name, [0, 0])
-            row[0] += 1
-            row[1] += cost or 0
-    rows = sorted(counts.items(), key=lambda kv: -kv[1][0])
-    top = rows[0][1][0] if rows else 0
-    return [{"name": name or "—", "n": n, "cost": cost, "width": round(n * 100 / top) if top else 0}
-            for name, (n, cost) in rows]
-
-
-def _dept_cost_rows(qs):
-    """The compensation paid for each responsible department (the most first): {name, n (complaints that were
-    compensated), dept (the department's name, "" for none: no link), cost, share (% of all the compensation), width (bar)}. Whoever the cost was later charged to, except a
-    delivery employee: the company didn't pay that."""
-    rows = list(qs.filter(comp_cost__gt=0).exclude(charge_to="driver").values("department")
-                .annotate(n=Count("id"), cost=company_paid()).order_by("-cost"))
-    total = sum(r["cost"] for r in rows)
-    top = rows[0]["cost"] if rows else 0
-    return [{"name": r["department"] or "—", "dept": r["department"], "n": r["n"], "cost": r["cost"],
-             "share": round(r["cost"] * 100 / total) if total else 0,
-             "width": round(r["cost"] * 100 / top) if top else 0} for r in rows]
-
-
 @require("complaint.view", "complaint.edit")
 def complaint_list(request):
     qs, start, end, f = _filtered(request)
@@ -131,22 +99,16 @@ def complaint_list(request):
         return _export(qs.order_by("date", "id"), start, end, who=can(request.user, "complaint_who.view"),
                        show_phone=phones.sees_phone(request.user))
     total = qs.count()
-    cost = qs.aggregate(s=company_paid())["s"] or 0
-    by_branch = list(qs.values("branch__name").annotate(n=Count("id")).order_by("-n"))
     show_phone = phones.sees_phone(request.user)
-    stage_counts = {k: qs.filter(_stage_q(k)).count() for k, _ in STAGES}
     rows = list(qs[:300])
     return render(request, "quality/complaints/list.html", {
         **tabs_context(request.user, "list"),
-        "rows": rows, "more": max(total - 300, 0), "total": total, "cost": cost,
+        "rows": rows, "more": max(total - 300, 0), "total": total,
         "start": start, "end": end, "f": f,
         "branches": allowed_branches(request.user, Branch.objects.filter(type="sales")),
         "types": ComplaintType.objects.all(), "depts": Department.objects.filter(takes_complaints=True),
-        "stages": [(k, label, stage_counts[k]) for k, label in STAGES],
-        "by_branch": by_branch, "by_type": _count_rows(qs, "type"), "by_cause": _count_names(qs, "cause", "extra_causes")[:8],
-        "by_root": _count_rows(qs.exclude(root_cause=""), "root_cause")[:8],
-        "by_resp": _count_names(qs, "responsible", "extra_responsibles"), "dept_cost": _dept_cost_rows(qs),
-        "repeat": phones.repeat_customers(qs, 10, show_phone), "show_phone": show_phone,
+        "stages": STAGES, "show_phone": show_phone,
+        "waiting": [(k, label, qs.filter(_stage_q(k)).count()) for k, label in STAGES if k in WAITING_ACTION],
         "query": filters.without(request.GET),
     })
 
