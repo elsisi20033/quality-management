@@ -17,7 +17,7 @@
   <div data-fresh="stockouts">{% for o in open %}
     <div class="out-row" data-fresh-id="s{{ o.pk|stringformat:'d' }}">
       <div class="out-what"><b data-fresh-mark>{{ o.product_name }}</b>
-        <span class="muted">{{ o.branch.name }} · من <bdi class="num">{{ o.started_at|date:"H:i" }}</bdi>{% if o.started_at|date:"Y-m-d" != now|date:"Y-m-d" %} يوم <bdi class="num">{{ o.started_at|date:"Y-m-d" }}</bdi>{% endif %} · {% if o.until %}لحد <bdi class="num">{{ o.until|date:"H:i" }}</bdi>{% else %}لحد ما يتوفر{% endif %}{% if o.reported_by %} · {{ o.reported_by|person }}{% endif %}</span></div>
+        <span class="muted">{{ o.branch.name }} · من <bdi class="num">{{ o.started_at|clock }}</bdi>{% if o.started_at|date:"Y-m-d" != now|date:"Y-m-d" %} يوم <bdi class="num">{{ o.started_at|date:"Y-m-d" }}</bdi>{% endif %} · {% if o.until %}لحد <bdi class="num">{{ o.until|clock }}</bdi>{% else %}لحد ما يتوفر{% endif %}{% if o.reported_by %} · {{ o.reported_by|person }}{% endif %}</span></div>
       <bdi class="num out-timer" data-since="{{ o.started_at|date:'U' }}">{{ o|out_for:now }}</bdi>
       {% if perm.stockout.edit %}<form method="post" action="{% url 'stockout_back' o.pk %}">{% csrf_token %}<button class="btn">اتوفر</button></form>{% endif %}
     </div>{% endfor %}</div>

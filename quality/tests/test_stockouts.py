@@ -12,7 +12,7 @@ from ..api import ApiError
 from ..deleted import for_good
 from ..models import (AlertSetting, Branch, DeletedRecord, MenuProduct, Notification, Role, Stockout, StockoutSettings)
 from ..permissions import allowed_branches, forget_roles
-from ..stockouts import duration, start_time
+from ..stockouts import clock, duration, start_time
 from .helpers import ApprovalSetup, setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
 
 
@@ -160,6 +160,20 @@ class StartTimeTests(StockoutSetup):
     def test_words(self):
         self.assertEqual(duration(30), "أقل من دقيقة")
         self.assertEqual(duration(4980).replace("\u2068", "").replace("\u2069", ""), "1 س 23 د")
+
+
+class ClockTests(StockoutSetup):
+    def test_times_are_written_with_am_and_pm(self):
+        written = [clock(datetime.time(*time)) for time in ((0, 30), (9, 5), (12, 0), (13, 56))]
+        self.assertEqual(written, ["12:30\u00a0AM", "9:05\u00a0AM", "12:00\u00a0PM", "1:56\u00a0PM"])
+        self.assertEqual(clock(None), "")
+
+    def test_in_the_bar_the_page_and_the_alert(self):
+        self.report(self.kofta)
+        shown = clock(Stockout.objects.get().started_at)
+        self.assertContains(self.bar(), shown)
+        self.assertContains(self.client.get(reverse("stockouts")), shown, count=3)   # the bar, what is out now, the log
+        self.assertIn(shown, self.agent.notifications.get().text)
 
 
 class AlertTests(StockoutSetup):

@@ -2,11 +2,12 @@
 from django import template
 from django.utils import timezone
 
-from ..stockouts import bar_rows, duration
+from ..stockouts import bar_rows, clock, duration
 from ..stockouts.common import settings
 
 register = template.Library()
 register.filter("duration", duration)
+register.filter("clock", clock)
 
 
 @register.simple_tag

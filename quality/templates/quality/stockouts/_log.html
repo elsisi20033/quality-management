@@ -22,8 +22,8 @@
     <thead><tr><th>المنتج</th><th>الفرع</th><th>خلص من</th><th>اتوفر</th><th>المدة</th><th>اللي سجّل</th>{% if perm.stockout.delete %}<th></th>{% endif %}</tr></thead>
     <tbody>{% for o in log %}<tr>
       <td class="wrap-any"><b>{{ o.product_name }}</b></td><td data-label="الفرع">{{ o.branch.name }}</td>
-      <td data-label="خلص من"><bdi class="num">{{ o.started_at|date:"Y-m-d H:i" }}</bdi></td>
-      <td data-label="اتوفر">{% if o.ended_at %}<bdi class="num">{{ o.ended_at|date:"Y-m-d H:i" }}</bdi>{% if o.by_itself %} <span class="muted">لوحده</span>{% endif %}{% else %}<span class="badge g-bad">لسه خلصان</span>{% endif %}</td>
+      <td data-label="خلص من"><bdi class="num">{{ o.started_at|date:"Y-m-d" }} {{ o.started_at|clock }}</bdi></td>
+      <td data-label="اتوفر">{% if o.ended_at %}<bdi class="num">{{ o.ended_at|date:"Y-m-d" }} {{ o.ended_at|clock }}</bdi>{% if o.by_itself %} <span class="muted">لوحده</span>{% endif %}{% else %}<span class="badge g-bad">لسه خلصان</span>{% endif %}</td>
       <td data-label="المدة">{{ o|out_for:now }}</td>
       <td data-label="اللي سجّل" class="wrap-any">{{ o.reported_by|person }}{% if o.ended_by and o.ended_by_id != o.reported_by_id %}، وقفلها {{ o.ended_by|person }}{% endif %}</td>
       {% if perm.stockout.delete %}<td><form method="post" action="{% url 'stockout_delete' o.pk %}"{% if not general.easy_undo %} onsubmit="return confirm('تمسح التبليغ ده؟')"{% endif %}>{% csrf_token %}<button class="btn sm ghost danger">مسح</button></form></td>{% endif %}
