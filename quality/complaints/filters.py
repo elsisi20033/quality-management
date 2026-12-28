@@ -192,7 +192,7 @@ def fields(f, period):
                      names(PAID[0]), fixed("charge"), names(PAID[1])]),
         ("مين المسؤول", [_select("driver", "الطيار / المندوب", driver, [(n, n) for n in drivers]),
                          _select("person", "شخص معيّن", f["person"], groups=period.person_groups()),
-                         _select("asked", "إدارة مطلوب منها إجراء", f["asked"], [(n, n) for n in asked])]),
+                         _select("asked", "إدارة عليها المسؤولية", f["asked"], [(n, n) for n in asked])]),
         ("المتابعة والتكرار", [names(row) for row in FOLLOWED] + [fixed("verified"), fixed("warning"),
                                {"name": "times", "label": "متكرر كام مرة على الأقل", "times": True, "chosen": f["times"]}]),
     ]

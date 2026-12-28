@@ -129,6 +129,7 @@ def tree(c=None):
             if name in allowed:
                 suggest[x.name] = name
         out.append({"name": t.name, "capa": t.opens_capa, "safety": t.safety_pool, "root": t.needs_root,
+                    "dept_action": t.asks_dept_action,
                     "note": t.staff_note, "causes": causes,
                     "suggest": suggest, "max_causes": max(t.max_causes, 1), "max_resps": max(t.max_responsibles, 1),
                     "resps": [{"name": r.name, "dept": r.department.name if r.department else "",

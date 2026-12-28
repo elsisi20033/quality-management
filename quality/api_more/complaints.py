@@ -52,9 +52,12 @@ def _complaint_json(c, photo_ref=None, who=True, show_phone=True):
            "food_safety_by": _user(c.safety_by), "food_safety_action": c.safety_action,
            "food_safety_problem_open": c.safety_open, "food_safety_note": c.safety_note,
            "root_cause_required": c.root_required, "root_cause": c.root_cause, "root_cause_note": c.root_note, "root_cause_at": c.root_at,
-           # the departments the call centre put it on, and what each wrote (action "" = still waiting)
+           # the departments the call centre put it on, and what each wrote (action "" = still waiting, only when
+           # department_action_required; when it isn't, what was written before is cancelled and left out)
+           "department_action_required": c.dept_action_required,
            "department_actions": [{"department": a.department.name, "asked_at": a.asked_at, "note": a.note,
-                                   "cause": a.cause, "action": a.action, "written_at": a.written_at}
+                                   **({"cause": a.cause, "action": a.action, "written_at": a.written_at}
+                                      if c.dept_action_required else {"cause": "", "action": "", "written_at": None})}
                                   for a in c.dept_actions.all()],
            "imported_from_sheet": c.imported, "created_at": c.created_at}
     if who:   # who recorded it and who did the feedback: «complaint_who.view» (the call centre and delivery)
@@ -170,6 +173,7 @@ def data_complaint_lists(bqs, user=None):
     times = ComplaintTimeSettings.get() if user is None or can(user, "complaint_data.view") else None
     return {
         "types": [{"id": t.pk, "name": t.name, "active": t.active, "asks_branch_corrective_action": t.opens_capa,
+                   "asks_department_corrective_action": t.asks_dept_action,
                    "goes_to_quality_supervisors": t.safety_pool, "root_cause_required": t.needs_root, "note_for_call_centre": t.staff_note, "max_causes": t.max_causes,
                    "max_responsibles": t.max_responsibles, "linked_items": [i.label for i in t.items.all()],
                    "causes": [{"id": x.pk, "name": x.name, "active": x.active} for x in t.causes.all()],

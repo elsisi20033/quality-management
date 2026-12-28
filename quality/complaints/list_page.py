@@ -25,7 +25,7 @@ def _stage_q(stage):
     something else at the same time: a department works on its action while the customer is called."""
     if stage == "open":
         return ~_stage_q("done")
-    dept_open = Q(Exists(ComplaintDeptAction.objects.filter(complaint=OuterRef("pk"), action="")))
+    dept_open = Q(dept_action_required=True) & Q(Exists(ComplaintDeptAction.objects.filter(complaint=OuterRef("pk"), action="")))
     if stage == "dept":
         return dept_open
     root_open = Q(root_required=True, root_cause="", root_note="") & ~Q(verified="no")   # Complaint.waiting_root

@@ -24,7 +24,8 @@ class ComplaintUpdatesTests(LoggedIn):
         self.bm = self.user("bm", "branch_manager", [self.bahr])
         self.c = Complaint.objects.create(branch=self.bahr, date=timezone.localdate(), phone="01000000055",
                                           channel="Hotline", type="جودة", cause="جودة", responsible="الفرع",
-                                          details="طعم متغير", action="اعتذار", reply="تقبل")
+                                          details="طعم متغير", action="اعتذار", reply="تقبل",
+                                          dept_action_required=True)
         self.action = self.c.dept_actions.create(department=self.stores, asked_by=self.sup, note="راجعوا التبريد")
         self.url = reverse("complaint_detail", args=[self.c.pk])
 

@@ -83,10 +83,12 @@ class ComplaintResponsible(models.Model):
 
 class ComplaintType(models.Model):
     """A kind of problem (نقص عدد، جودة...): its causes, the responsibles that may be chosen with it, and whether it
-    asks the branch for a corrective action (سلامة الغذاء)."""
+    asks the branch, or the departments it is put on, for a corrective action (سلامة الغذاء)."""
 
     name = models.CharField("نوع المشكلة", max_length=100, unique=True)
     opens_capa = models.BooleanField("يطلب إجراء تصحيحي من الفرع", default=False)
+    # off: the department the responsibility is put on is only told of it (complaints/responsibility.py)
+    asks_dept_action = models.BooleanField("يطلب إجراء تصحيحي من الإدارة المسؤولة", default=False)
     # سلامة الغذاء: every quality supervisor hears of it; one of them takes it and says whether the problem is still there
     safety_pool = models.BooleanField("يروح لمشرفين الجودة (سلامة غذاء)", default=False)
     responsibles = models.ManyToManyField(ComplaintResponsible, blank=True, related_name="types",
@@ -185,6 +187,9 @@ class Complaint(models.Model):
     capa_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                 related_name="+")
     capa_at = models.DateTimeField(null=True, blank=True)
+    # the departments it is put on owe a corrective action (from its type, when recorded). Off: what they were asked or
+    # wrote before stays in the database, but isn't waited for or shown
+    dept_action_required = models.BooleanField("مطلوب إجراء من الإدارة المسؤولة", default=False)
     # the root cause, found after looking into it («complaint_cause.edit»: complaints/responsibility.py)
     root_required = models.BooleanField("السبب الجذري مطلوب", default=False)   # from its type, when recorded
     root_cause = models.CharField("السبب الجذري", max_length=100, blank=True)
@@ -247,6 +252,8 @@ class Complaint(models.Model):
     @property
     def waiting_departments(self):
         """The departments that were asked about it and haven't written their corrective action."""
+        if not self.dept_action_required:
+            return []
         return [a.department for a in self.dept_actions.all() if not a.action]
 
     @property
