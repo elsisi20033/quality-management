@@ -13,7 +13,7 @@ from django.utils import timezone
 
 from .. import clock
 from ..models import (ApprovalPolicy, BakeryBatch, BakeryRound, Branch, BreadOrder, BreadStanding, BreadType, CauseType, Claim, ClaimSettings, Complaint, CorrectiveAction, Department, DeptAction,
-                      Evaluation, EvaluationLine, LegalCase, MaintenanceType, MenuProduct, Notification, Passkey, PlannedVisit, Profile,
+                      Evaluation, EvaluationLine, LegalCase, MaintenanceType, MenuProduct, Notification, Passkey, PlannedVisit, ProductGroup, Profile,
                       Stockout)
 from ..page_memo import once
 from ..presence_labels import PAGES
@@ -69,7 +69,8 @@ class Growth:
             LegalCase.objects.create(branch=branch, made_on=today, kind="مخالفة", authority="الصحة", created_by=user,
                                      first_penalties=[{"name": "الغرامة", "value": "500", "unit": "جنيه", "open": False}])
             PlannedVisit.objects.create(branch=branch, assignee=user, date=today, planned_by=self.boss)
-            product = MenuProduct.objects.create(name=f"منتج {self.made}")
+            group = ProductGroup.objects.create(name=f"مجموعة {self.made}")
+            product = MenuProduct.objects.create(name=f"منتج {self.made}", group=group)
             for ended in (None, now):
                 Stockout.objects.create(branch=branch, product=product, product_name=product.name, reported_by=user,
                                         ended_at=ended, ended_by=user if ended else None)

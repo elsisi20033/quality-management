@@ -14,7 +14,8 @@ Permissions: Â«stockout.view / edit (says it ran out, says it is back) / deleteÂ
 - page.py: the page: reporting, what is out now, and the log
 - alert_list.py: the alerts sent and who may get them (quality/alerts/)
 - telling.py: finding those people and sending
-- setup_page.py: the settings page: the products and the numbers
+- products.py: the products under their groups, and changing both from the settings page
+- setup_page.py: the settings page: the products, the closing times and the numbers
 
 Everything is imported here, so urls.py writes `stockouts.stockouts_page`."""
 from .common import duration, form_branches, visible

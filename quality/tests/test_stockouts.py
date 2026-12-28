@@ -201,7 +201,8 @@ class SettingsTests(StockoutSetup):
         self.assertEqual(self.rice.name, "أرز")
         self.post(action="save", pk=self.rice.pk, name="أرز بسمتي", order="9")
         self.client.force_login(self.bm)
-        self.assertEqual([p.name for p in self.client.get(reverse("stockouts")).context["form_products"]],
+        shown = self.client.get(reverse("stockouts")).context["form_products"]
+        self.assertEqual([p.name for group in shown for p in group["products"]],
                          ["كفتة", "فراخ مشوية", "سلطة"])
         self.post(action="delete", pk=self.rice.pk)
         self.assertFalse(MenuProduct.objects.filter(pk=self.rice.pk).exists())

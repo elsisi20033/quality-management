@@ -79,6 +79,6 @@ from .errors import AppError
 from .bakery import (
     BakeryBatch, BakeryRound, BakerySettings, BreadOrder, BreadOrderLine, BreadStanding, BreadType,
 )
-from .stockouts import MenuProduct, Stockout, StockoutSettings
+from .stockouts import MenuProduct, ProductGroup, Stockout, StockoutSettings
 from .builder import SavedReport
 from .deleted import DeletedRecord

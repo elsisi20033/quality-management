@@ -169,9 +169,10 @@ class MobileLayoutTests(BrowserTests):
         ItemScope.objects.create(item=self.claim_item, location_type=branch.type, max_score=3)
         self.branch = branch
         # products that ran out (quality/stockouts/): the bar on top of every page, their page and settings
-        from ..models import MenuProduct, Stockout
+        from ..models import MenuProduct, ProductGroup, Stockout
+        group = ProductGroup.objects.create(name=name[:60])
         for product_name in (name, "x" * 60, "كفتة"):
-            product = MenuProduct.objects.create(name=product_name)
+            product = MenuProduct.objects.create(name=product_name, group=group)
             Stockout.objects.create(branch=branch, product=product, product_name=product_name, started_at=opened,
                                     until=timezone.now() + timezone.timedelta(hours=2), reported_by=user)
         # bread orders (quality/bakery/): a long name, big quantities, and one changed by the branch

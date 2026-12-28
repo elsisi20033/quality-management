@@ -20,7 +20,9 @@
 
 .out-pick{border:0;margin:14px 0 0;padding:0;min-width:0}
 .out-pick legend{padding:0;margin-bottom:6px;font-size:13px;font-weight:700;color:var(--ink-2)}
-.out-pick .chips{max-height:320px;overflow-y:auto}
+.out-groups{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.out-group[hidden]{display:none}
+.out-group > b{display:block;margin-bottom:6px;font-size:15px}
 .out-pick .chip-chk{min-height:44px;padding:6px 14px;font-size:15px;max-width:100%}
 .out-pick .chip-chk span{min-width:0;overflow-wrap:anywhere}
 .out-pick .chip-chk[hidden]{display:none}
@@ -37,13 +39,15 @@
 .out-log-title{margin:22px 2px 10px;font-size:18px;scroll-margin-top:80px}
 .out-total + .out-total{margin-top:12px}
 .out-total > div:first-child{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px;margin-bottom:4px;overflow-wrap:anywhere}
-.out-product{display:grid;grid-template-columns:minmax(0,1fr) 80px auto auto;gap:8px;align-items:center;margin:0;padding:10px 0;border-top:1px solid var(--line)}
+.out-part{margin:22px 0 4px;font-size:16px}
+.out-product{display:grid;grid-template-columns:minmax(0,1fr) 80px 150px auto auto;gap:8px;align-items:center;margin:0;padding:10px 0;border-top:1px solid var(--line)}
+.out-product.no-active{grid-template-columns:minmax(0,1fr) 80px auto}
 form + .out-product{margin-top:14px}
 .out-product + .out-product{margin-top:0}
 .out-product.off > .input{opacity:.55}
 .out-acts{display:flex;gap:6px}
 @media(max-width:720px){
   .out-product{display:flex;flex-wrap:wrap}
-  .out-product > [name=name]{flex:1 1 60%} .out-product > [name=order]{flex:0 0 70px}
+  .out-product > [name=name]{flex:1 1 60%} .out-product > [name=order]{flex:0 0 70px} .out-product > [name=group]{flex:1 1 55%}
   .out-product .chip-chk{min-height:44px} .out-acts{margin-inline-start:auto}
 }

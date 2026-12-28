@@ -103,6 +103,7 @@ def _models():
         m.BreadStanding: ("bakery_settings", "كمية في جدول العيش الثابت", {}),
         m.BakerySettings: ("bakery_settings", "إعدادات أوردرات العيش", {"no_add": True}),
         m.MenuProduct: ("stockout_settings", "منتج في المنيو", {}),
+        m.ProductGroup: ("stockout_settings", "مجموعة منتجات", {}),
         m.StockoutSettings: ("stockout_settings", "إعدادات لاست المنتجات", {"no_add": True}),
         m.Stockout: ("stockout", "تبليغ منتج خلصان", {"deletes_only": True}),
         m.ComplaintOption: ("complaint_data", "اختيار في الشكاوى", {}),

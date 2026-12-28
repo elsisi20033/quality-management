@@ -39,5 +39,6 @@ def data_stockouts(bqs, date_from=None, date_to=None, branch=None, limit=None, o
         s = StockoutSettings.get()
         out["settings"] = [{"key": f, "name": str(s._meta.get_field(f).verbose_name), "value": getattr(s, f)}
                            for f in (*BASIC, *MORE)]
-        out["product_list"] = [{"name": p.name, "active": p.active} for p in MenuProduct.objects.all()]
+        out["product_list"] = [{"name": p.name, "group": p.group.name if p.group else None, "active": p.active}
+                               for p in MenuProduct.objects.select_related("group")]
     return out
