@@ -50,7 +50,7 @@ class BarTests(OpenPageTests):
         self.open("stockouts")
         day, minutes = self.page.locator(".chip-chk:has([value=day])"), self.page.locator("#outMinutes")
         self.page.select_option("#outBranch", str(closing.pk))
-        expect(day).to_contain_text("02:00")
+        expect(day).to_contain_text("2:00\u00a0AM")
         day.tap()
         expect(minutes).to_be_hidden()
         self.page.select_option("#outBranch", str(self.branches[1].pk))   # works 24 hours

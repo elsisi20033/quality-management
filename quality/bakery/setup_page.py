@@ -11,7 +11,7 @@ from ..permissions import require
 from .times import time_words
 
 # the fields people change, and the ones under «اختيارات أكتر»
-BASIC = ["enabled", "alert_pdf"]
+BASIC = ["enabled", "alert_pdf", "remind_minutes"]
 MORE = ["ahead_hours", "most", "day_start"]
 
 
