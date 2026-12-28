@@ -52,6 +52,7 @@ KEPT = {
     "quality.BakeryRound": "ميعاد أوردر عيش",
     "quality.BreadStanding": "كمية في جدول العيش الثابت",
     "quality.MenuProduct": "منتج في المنيو",
+    "quality.ProductGroup": "مجموعة منتجات",
     "quality.Stockout": "تبليغ منتج خلصان",
     "quality.SavedReport": "تقرير محفوظ (صانع التقارير)",
     "quality.LegalCase": "محضر",

@@ -1,0 +1,31 @@
+{# On the settings page: the groups, then the products under them (stockouts/products.py). #}
+<section class="card" id="groups">
+  <h2 class="card-title">المجموعات <bdi class="num muted">{{ groups|length }}</bdi></h2>
+  <p class="muted">المنتجات بتظهر تحتها في التبليغ. لو مسحت مجموعة، منتجاتها بتفضل موجودة من غير مجموعة.</p>
+  {% for g in groups %}<form method="post" class="out-product no-active">{% csrf_token %}<input type="hidden" name="pk" value="{{ g.pk }}">
+    <input class="input sm" name="name" value="{{ g.name }}" maxlength="60" aria-label="اسم المجموعة" required>
+    <input class="input sm num" name="order" value="{{ g.order }}" inputmode="numeric" aria-label="الترتيب">
+    <span class="out-acts"><button class="btn sm" name="action" value="group_save">حفظ</button>
+      <button class="btn sm ghost danger" name="action" value="group_delete" formnovalidate{% if not general.easy_undo %} onclick="return confirm('تمسح المجموعة دي؟')"{% endif %}>مسح</button></span>
+  </form>{% endfor %}
+  <form method="post" class="out-product no-active">{% csrf_token %}<input type="hidden" name="action" value="group_add">
+    <input class="input sm" name="name" maxlength="60" placeholder="مجموعة جديدة" aria-label="مجموعة جديدة" required>
+    <span class="out-acts"><button class="btn sm">إضافة</button></span></form>
+</section>
+<section class="card mt-14" id="products">
+  <h2 class="card-title">المنتجات <bdi class="num muted">{{ count }}</bdi></h2>
+  <form method="post">{% csrf_token %}<input type="hidden" name="action" value="add">
+    <div class="field"><label for="outNames">ضيف منتجات، كل منتج في سطر</label><textarea id="outNames" class="input" name="names" rows="4" required></textarea>
+      <small class="muted">تقدر تلصق القايمة كلها مرة واحدة من إكسيل أو واتساب.</small></div>
+    {% if groups %}<div class="field mt-10"><label for="outGroup">في مجموعة</label><select id="outGroup" class="input" name="group">{% for g in groups %}<option value="{{ g.pk }}">{{ g.name }}</option>{% endfor %}<option value="">من غير مجموعة</option></select></div>{% endif %}
+    <button class="btn mt-10">إضافة</button></form>
+  {% for part in products %}<h3 class="out-part">{{ part.name }} <bdi class="num muted">{{ part.products|length }}</bdi></h3>
+  {% for p in part.products %}<form method="post" class="out-product{% if not p.active %} off{% endif %}">{% csrf_token %}<input type="hidden" name="pk" value="{{ p.pk }}">
+    <input class="input sm" name="name" value="{{ p.name }}" maxlength="150" aria-label="اسم المنتج" required>
+    <input class="input sm num" name="order" value="{{ p.order }}" inputmode="numeric" aria-label="الترتيب">
+    <select class="input sm" name="group" aria-label="المجموعة"><option value="">من غير مجموعة</option>{% for g in groups %}<option value="{{ g.pk }}"{% if g.pk == p.group_id %} selected{% endif %}>{{ g.name }}</option>{% endfor %}</select>
+    <label class="chip-chk"><input type="checkbox" name="active" value="1"{% if p.active %} checked{% endif %}> نشط</label>
+    <span class="out-acts"><button class="btn sm" name="action" value="save">حفظ</button>
+      <button class="btn sm ghost danger" name="action" value="delete" formnovalidate{% if not general.easy_undo %} onclick="return confirm('تمسح المنتج ده؟')"{% endif %}>مسح</button></span>
+  </form>{% endfor %}{% endfor %}
+</section>

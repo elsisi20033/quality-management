@@ -27,10 +27,27 @@ def check_spans(text):
         raise ValidationError(f"اكتب أرقام بينها فاصلة، كل رقم من 1 لحد {LONGEST_SPAN} دقيقة.")
 
 
+class ProductGroup(models.Model):
+    """A heading the products are shown under («العيش», «المشروبات» …), so the one that ran out is found quickly."""
+
+    name = models.CharField("المجموعة", max_length=60, unique=True)
+    order = models.PositiveIntegerField("الترتيب", default=0)
+
+    class Meta:
+        verbose_name = "مجموعة منتجات"
+        verbose_name_plural = "مجموعات المنتجات"
+        ordering = ["order", "name"]
+
+    def __str__(self):
+        return self.name
+
+
 class MenuProduct(models.Model):
     """A product the branches sell, chosen when it runs out (not suppliers.Product: that is what suppliers deliver)."""
 
     name = models.CharField("المنتج", max_length=150, unique=True)
+    group = models.ForeignKey(ProductGroup, null=True, blank=True, on_delete=models.SET_NULL, related_name="products",
+                              verbose_name="المجموعة")
     active = models.BooleanField("نشط", default=True)
     order = models.PositiveIntegerField("الترتيب", default=0)
 

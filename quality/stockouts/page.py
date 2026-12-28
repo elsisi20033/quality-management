@@ -10,6 +10,7 @@ from ..models import Branch, MenuProduct
 from ..permissions import allowed_branches, can, require
 from .common import form_branches, open_now, settings, visible
 from .ending import CHOICES, SPAN, end_due
+from .products import grouped
 from .summary import totals
 
 MOST_ROWS = 200   # rows shown in the log; the totals count them all
@@ -47,11 +48,11 @@ def stockouts_page(request):
     return render(request, "quality/stockouts/page.html", {
         "s": s, "now": now, "open": open_now(user).select_related("reported_by"),
         "reports": reports, "form_branches": form_branches(user) if reports else [],
-        "form_products": [p for p in products if p.active],
+        "form_products": grouped(p for p in products if p.active) if reports else [],
         "end_choices": [choice for choice in CHOICES if choice[0] != SPAN or s.span_minutes],
         "spans": [(minutes, minutes * 60) for minutes in s.span_minutes],
         "log": log[:MOST_ROWS], "more": max(0, len(log) - MOST_ROWS), "count": len(log),
         "totals_shown": [("المدة لكل منتج", found["products"]), ("المدة لكل فرع", found["branches"])],
-        "start": start, "end": end, "chosen": chosen, "products": products,
+        "start": start, "end": end, "chosen": chosen, "products": grouped(products),
         "branches": allowed_branches(user, Branch.objects.filter(active=True, type="sales")),
     })

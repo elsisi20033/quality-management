@@ -63,5 +63,7 @@
     document.querySelectorAll('[data-out-products] .chip-chk').forEach((chip) => {
       chip.hidden = !chip.querySelector('input').checked && !words.every((word) => chip.textContent.includes(word));
     });
+    // a group with nothing found goes with its name
+    document.querySelectorAll('.out-group').forEach((group) => { group.hidden = !group.querySelector('.chip-chk:not([hidden])'); });
   });
 })();
