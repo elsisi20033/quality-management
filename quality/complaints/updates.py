@@ -8,11 +8,13 @@ def _line(kind, side, author, by, at, text="", **more):
 
 
 def _department_lines(c):
-    """For each department asked: what it was asked, then what it wrote."""
-    out = []
+    """For each department the complaint is put on: what it was asked, then what it wrote. When the complaint asks for
+    no corrective action: only that it is responsible, with the note to it."""
+    out, asks = [], c.dept_action_required
     for a in c.dept_actions.select_related("department", "asked_by", "written_by"):
-        out.append(_line("طلب إجراء تصحيحي", "care", "الكول سنتر", a.asked_by, a.asked_at, a.note, to=a.department.name))
-        if a.action:
+        out.append(_line("طلب إجراء تصحيحي" if asks else "تحديد المسؤولية", "care", "الكول سنتر",
+                         a.asked_by, a.asked_at, a.note, to=a.department.name, to_word="من" if asks else "على"))
+        if asks and a.action:
             out.append(_line("إجراء تصحيحي", "dept", a.department.name, a.written_by, a.written_at, a.action,
                              cause=a.cause))
     return out

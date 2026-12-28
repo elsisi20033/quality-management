@@ -1,5 +1,5 @@
 """A complaint whose responsibility the call centre put on a department (الإنتاج، المخازن، المشتريات...): that department
-owes a corrective action for it (complaints/responsibility.py)."""
+is told, and owes a corrective action for it when the complaint asks for one (complaints/responsibility.py)."""
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
@@ -10,7 +10,8 @@ from .departments import Department
 
 class ComplaintDeptAction(models.Model):
     """One department asked about one complaint: what it was asked, then the cause and the corrective action it
-    wrote. `action` empty = still waiting for the department."""
+    wrote. `action` empty = still waiting for the department, if the complaint asks for an action
+    (`Complaint.dept_action_required`)."""
 
     complaint = models.ForeignKey(Complaint, on_delete=models.CASCADE, related_name="dept_actions")
     department = models.ForeignKey(Department, on_delete=models.CASCADE, related_name="complaint_actions",

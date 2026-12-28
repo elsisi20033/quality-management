@@ -7,7 +7,7 @@
   <ol class="cv-talk">
     {% for u in updates %}
     <li class="cv-say {{ u.side }}">
-      <div class="cv-say-head"><b>{{ u.author }}</b>{% if u.kind %}<span class="cv-kind">{{ u.kind }}{% if u.to %} من {{ u.to }}{% endif %}</span>{% endif %}
+      <div class="cv-say-head"><b>{{ u.author }}</b>{% if u.kind %}<span class="cv-kind">{{ u.kind }}{% if u.to %} {{ u.to_word }} {{ u.to }}{% endif %}</span>{% endif %}
         <span class="cv-when">{% if u.by %}{% firstof u.by.get_full_name u.by.username %} · {% endif %}<bdi class="num">{{ u.at|date:"d/m H:i" }}</bdi></span></div>
       {% if u.result %}<p class="cv-result">{{ u.result }}</p>{% endif %}
       {% if u.cause %}<p class="cv-text"><b>السبب:</b> {{ u.cause }}</p>{% endif %}

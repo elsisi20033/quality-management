@@ -1,4 +1,4 @@
-{% comment %}The corrective actions on the complaint's page: one card for each department asked and one for the branch, while it is
+{% comment %}The corrective actions on the complaint's page: one card for each department that owes one and one for the branch, while it is
 still owed, or folded to change it for whoever wrote it. What was written is read in «المتابعات» (_updates.html).{% endcomment %}
 {% for r in dept_actions %}{% if not r.a.action or r.may_write %}
 <details class="card cv-fold {% if not r.a.action %}cv-owed{% endif %}" id="dept{{ r.a.pk }}" {% if not r.a.action %}open{% endif %}>

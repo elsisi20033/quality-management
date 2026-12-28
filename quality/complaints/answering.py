@@ -42,7 +42,7 @@ def may_answer(user, action):
 
 
 def asked_of(user):
-    """The department actions this person's job answers for: their complaints open for them even without
+    """The complaints put on a department that this person's job answers for: their complaints open for them even without
     «شكاوى العملاء: يشوف» (common.scoped)."""
     role = role_of(user)
     depts = [d.pk for d in Department.objects.all() if role and role in expand_jobs(d.complaint_roles)]

@@ -24,6 +24,7 @@ class ResponsibilityTests(LoggedIn):
         self.keeper = self.user("keeper1", "keeper", [self.factory])
         self.sup = self.user("sup", "cs_supervisor")
         self.sup2 = self.user("sup2", "cs_supervisor")
+        ComplaintType.objects.filter(name="جودة").update(asks_dept_action=True)   # off: test_complaint_dept_action.py
         for name in ("خامة تالفة", "تخزين غلط"):
             ComplaintOption.objects.create(kind="root", name=name)
         Notification.objects.all().delete()
