@@ -158,7 +158,7 @@ class ApprovalStepsTests(_WithJob):
         s = GeneralSettings.get()
         s.weekend = [0]
         s.save()
-        self.assertContains(self.client.get(reverse("approval_settings")), "الساعات أيام عمل، من غير الاتنين")
+        self.assertContains(self.client.get(reverse("approval_settings")), "الساعات أيام عمل، من غير الاثنين")
 
     def test_someone_who_only_sees_cannot_change(self):
         self.person("approval_settings.view")

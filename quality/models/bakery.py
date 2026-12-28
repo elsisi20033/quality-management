@@ -7,6 +7,9 @@ from django.db import models
 
 from .branches import Branch
 from .general import _num
+from .reports import WEEK_ORDER, WEEKDAYS
+
+SATURDAY = 5   # the first day of the week, as Python counts the days (Monday = 0)
 
 
 class BreadType(models.Model):
@@ -45,20 +48,21 @@ class BakeryRound(models.Model):
 
 
 class BreadStanding(models.Model):
-    """The fixed schedule: how much of a bread a branch gets in an order every day, unless it changes it."""
+    """The fixed schedule: how much of a bread a branch gets in an order on one day of the week, unless it changes it."""
 
     round = models.ForeignKey(BakeryRound, on_delete=models.CASCADE, related_name="standing", verbose_name="الأوردر")
     branch = models.ForeignKey(Branch, on_delete=models.CASCADE, related_name="+", verbose_name="الفرع")
     bread = models.ForeignKey(BreadType, on_delete=models.CASCADE, related_name="+", verbose_name="نوع العيش")
+    weekday = models.PositiveSmallIntegerField("اليوم", default=SATURDAY, choices=[(d, WEEKDAYS[d]) for d in WEEK_ORDER])
     quantity = models.PositiveIntegerField("الكمية", default=0)
 
     class Meta:
         verbose_name = "كمية في جدول العيش الثابت"
         verbose_name_plural = "جدول العيش الثابت"
-        constraints = [models.UniqueConstraint(fields=["round", "branch", "bread"], name="one_standing_quantity")]
+        constraints = [models.UniqueConstraint(fields=["round", "branch", "bread", "weekday"], name="one_standing_quantity_a_day")]
 
     def __str__(self):
-        return f"{self.round}، {self.branch}، {self.bread}"
+        return f"{self.round}، {self.branch}، {self.bread}، {self.get_weekday_display()}"
 
 
 class BakeryBatch(models.Model):
@@ -134,7 +138,7 @@ class BakerySettings(models.Model):
                           "لمدير الفرع ومساعده، لو محدش منهم عمل الأوردر. تقدر توقفه من التنبيهات تحت.")
     ahead_hours = _num("الأوردرات تظهر قبلها بـ (ساعة)", 24, 6, 168,
                        "24 = كل أوردر يظهر مرة واحدة. زوّدها لو الفروع عايزة تطلب لأيام قدام.")
-    most = _num("أقصى كمية في الخانة", 2000, 1, 100000, "علشان رقم زيادة بالغلط ميوصلش الفرن.")
+    most = _num("أقصى كمية في الخانة", 5000, 1, 100000, "علشان رقم زيادة بالغلط ميوصلش الفرن.")
     day_start = models.TimeField("يوم الشغل يبدأ الساعة", default=datetime.time(5),
                                  help_text="أوردر قبل الساعة دي (زي 12 ليلا) بيتحسب على اليوم اللي قبله.")
 

@@ -13,9 +13,12 @@
 .bake-total{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .bake-total > div{min-width:0;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow-wrap:anywhere}
 .bake-total b{font-size:24px}
-.bake-branch{border:0;border-top:1px solid var(--line);margin:0;padding:10px 0;min-width:0}
-.bake-branch legend{float:inline-start;width:100%;padding:0;margin-bottom:6px;font-weight:700}
-.bake-branch .bake-breads{clear:both}
+/* the week's table of one bread: a row for each order and a column for each day */
+.bake-week-box{overflow-x:auto}
+.bake-week{display:grid;grid-template-columns:max-content repeat(7,minmax(0,1fr));gap:8px;align-items:center;text-align:center}
+.bake-week .input{min-width:0;min-height:44px;padding-inline:4px;font-size:16px;font-weight:700;text-align:center}
+/* on a phone it turns: a row for each day and a column for each order (eight rows: the title and seven days) */
+@media(max-width:720px){.bake-week{grid-auto-flow:column;grid-template-columns:max-content;grid-template-rows:repeat(8,auto);grid-auto-columns:minmax(52px,1fr);gap:6px}}
 /* one line of a list in the settings */
 .bake-line{display:flex;flex-wrap:wrap;align-items:end;gap:8px 12px;margin:0;padding:12px 0;border-top:1px solid var(--line)}
 .bake-line > label:not(.chip-chk){flex:1 1 110px;min-width:0;font-size:13px;color:var(--ink-2)}

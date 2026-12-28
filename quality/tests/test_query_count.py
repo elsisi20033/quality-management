@@ -93,7 +93,8 @@ class Growth:
         now = timezone.now()
         bread = BreadType.objects.first()
         for bakery_round in BakeryRound.objects.all():
-            BreadStanding.objects.create(round=bakery_round, branch=branch, bread=bread, quantity=10)
+            for day in range(7):
+                BreadStanding.objects.create(round=bakery_round, branch=branch, bread=bread, weekday=day, quantity=10)
             batch, _ = BakeryBatch.objects.get_or_create(round=bakery_round, day=today + datetime.timedelta(days=1),
                                                          defaults={"deliver_at": now, "deadline_at": now})
             order = BreadOrder.objects.create(batch=batch, branch=branch, saved_by=user, saved_at=now)

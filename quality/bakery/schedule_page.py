@@ -1,61 +1,91 @@
-"""«الإعدادات › أوردرات العيش › الجدول الثابت»: how much of each bread every branch gets, in the orders that have a fixed
-schedule."""
+"""«الإعدادات › أوردرات العيش › الجدول الثابت»: one branch at a time, how much of each bread it gets on every day of the
+week, in the orders that have a fixed schedule."""
 from django.contrib import messages
 from django.db import transaction
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import redirect, render
 from django.urls import reverse
 
-from ..models import BakeryRound, BakerySettings, BreadStanding, BreadType
+from ..models import WEEK_ORDER, WEEKDAYS, BakeryRound, BakerySettings, BreadStanding, BreadType
 from ..permissions import require
 from .common import bread_branches
-from .times import time_words
+
+
+def _fixed_rounds():
+    """The orders with a fixed schedule, by the working day: 6 in the morning first, midnight last."""
+    day_start = BakerySettings.get().day_start
+    return sorted(BakeryRound.objects.filter(active=True, fixed=True), key=lambda r: (r.time < day_start, r.time))
+
+
+def _saved(branch):
+    """{(round, bread, weekday): its row} of this branch."""
+    return {(x.round_id, x.bread_id, x.weekday): x for x in BreadStanding.objects.filter(branch=branch)}
+
+
+def _tables(branch):
+    """A table for each bread: [{"bread", "rows": [{"round", "cells": [{"name", "day", "quantity"}]}]}]. `name` is the
+    cell's name in the form."""
+    rounds, saved = _fixed_rounds(), _saved(branch)
+    tables = []
+    for bread in BreadType.objects.filter(active=True):
+        rows = []
+        for bakery_round in rounds:
+            cells = []
+            for day in WEEK_ORDER:
+                row = saved.get((bakery_round.pk, bread.pk, day))
+                cells.append({"name": f"q_{bakery_round.pk}_{bread.pk}_{day}", "day": WEEKDAYS[day],
+                              "quantity": row.quantity if row else 0})
+            rows.append({"round": bakery_round, "cells": cells})
+        tables.append({"bread": bread, "rows": rows})
+    return tables
 
 
 def _typed(request, most):
-    """{(branch, bread): quantity} from the form, or None when one isn't a number up to `most`."""
+    """{(round, bread, weekday): quantity} from the form, or None when one isn't a number up to `most`."""
     out = {}
-    for branch in bread_branches():
-        for bread in BreadType.objects.filter(active=True):
-            value = request.POST.get(f"q_{branch.pk}_{bread.pk}")
-            if value is None:
-                continue
-            value = value.strip() or "0"
-            if not value.isdecimal() or len(value) > 9 or int(value) > most:
-                return None
-            out[branch.pk, bread.pk] = int(value)
+    breads = list(BreadType.objects.filter(active=True))
+    for bakery_round in _fixed_rounds():
+        for bread in breads:
+            for day in WEEK_ORDER:
+                value = request.POST.get(f"q_{bakery_round.pk}_{bread.pk}_{day}")
+                if value is None:   # an order or a bread added after the page was opened: as it was
+                    continue
+                value = value.strip() or "0"
+                if not value.isdecimal() or len(value) > 9 or int(value) > most:
+                    return None
+                out[bakery_round.pk, bread.pk, day] = int(value)
     return out
 
 
 @transaction.atomic
-def _save(bakery_round, quantities):
-    for (branch, bread), quantity in quantities.items():
-        BreadStanding.objects.update_or_create(round=bakery_round, branch_id=branch, bread_id=bread,
-                                               defaults={"quantity": quantity})
-
-
-def _tables():
-    """[{"round", "rows": [{"branch", "cells": [{"bread", "quantity"}]}], "totals"}] for the orders with a schedule."""
-    s, branches = BakerySettings.get(), list(bread_branches())
-    breads = list(BreadType.objects.filter(active=True))
-    now = {(x.round_id, x.branch_id, x.bread_id): x.quantity for x in BreadStanding.objects.all()}
-    rounds = sorted(BakeryRound.objects.filter(active=True, fixed=True), key=lambda r: (r.time < s.day_start, r.time))
-    return [{"round": r,
-             "rows": [{"branch": branch, "cells": [{"bread": bread, "quantity": now.get((r.pk, branch.pk, bread.pk), 0)}
-                                                   for bread in breads]} for branch in branches],
-             "totals": [{"bread": bread, "quantity": sum(now.get((r.pk, branch.pk, bread.pk), 0) for branch in branches)}
-                        for bread in breads]} for r in rounds]
+def _save(branch, quantities):
+    """Write only what changed, so the system log says just that."""
+    saved = _saved(branch)
+    for place, quantity in quantities.items():
+        row = saved.get(place)
+        if quantity != (row.quantity if row else 0):
+            bakery_round, bread, day = place
+            BreadStanding.objects.update_or_create(round_id=bakery_round, bread_id=bread, weekday=day, branch=branch,
+                                                   defaults={"quantity": quantity})
 
 
 @require("bakery_settings.edit")
 def bakery_schedule(request):
+    branches = list(bread_branches())
+    chosen = request.POST.get("branch") or request.GET.get("branch", "")
+    branch = next((b for b in branches if str(b.pk) == chosen), None)
     if request.method == "POST":
-        bakery_round = get_object_or_404(BakeryRound, pk=request.POST.get("round"))
         most = BakerySettings.get().most
         quantities = _typed(request, most)
+        if branch is None:
+            messages.error(request, "الفرع ده مش موجود.")
+            return redirect("bakery_schedule")
         if quantities is None:
             messages.error(request, f"الكمية لازم تكون رقم من \u20680\u2069 لحد \u2068{most}\u2069. متحفظش حاجة.")
         else:
-            _save(bakery_round, quantities)
-            messages.success(request, f"اتحفظ جدول أوردر {time_words(bakery_round.time)}.")
-        return redirect(reverse("bakery_schedule") + f"#r{bakery_round.pk}")
-    return render(request, "quality/bakery/schedule.html", {"tables": _tables()})
+            _save(branch, quantities)
+            messages.success(request, f"اتحفظ جدول عيش {branch.name}.")
+        return redirect(reverse("bakery_schedule") + f"?branch={branch.pk}")
+    branch = branch or (branches[0] if branches else None)
+    return render(request, "quality/bakery/schedule.html", {
+        "branches": branches, "branch": branch, "tables": _tables(branch) if branch else [],
+        "days": [WEEKDAYS[day] for day in WEEK_ORDER], "has_rounds": bool(_fixed_rounds())})

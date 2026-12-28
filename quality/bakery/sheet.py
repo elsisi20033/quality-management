@@ -23,7 +23,7 @@ def _cell(slot, column, branch, order, standing):
         usual = line.standing if line else 0
         quantity = line.quantity if line else 0
     else:
-        usual = standing.get((slot.round.pk, branch.pk, key), 0) if slot.fixed else 0
+        usual = standing.get((slot.round.pk, branch.pk, key, slot.day.weekday()), 0) if slot.fixed else 0
         quantity = line.quantity if line else usual
     return {"bread": key, "name": name, "unit": unit, "quantity": quantity, "standing": usual,
             "changed": bool(usual) and quantity != usual}
@@ -38,8 +38,9 @@ def sheet(slots, branches):
     for order in (BreadOrder.objects.filter(batch__in=[s.batch.pk for s in slots if s.batch], branch__in=mine)
                   .select_related("branch", "saved_by").prefetch_related("lines").order_by("branch__order", "branch__name")):
         orders.setdefault(order.batch_id, {})[order.branch_id] = order
-    standing = {(x.round_id, x.branch_id, x.bread_id): x.quantity
-                for x in BreadStanding.objects.filter(round__in=[s.round.pk for s in slots if s.fixed])}
+    standing = {(x.round_id, x.branch_id, x.bread_id, x.weekday): x.quantity
+                for x in BreadStanding.objects.filter(round__in=[s.round.pk for s in slots if s.fixed],
+                                                      weekday__in={s.day.weekday() for s in slots})}
     out = []
     for slot in slots:
         its = orders.get(slot.batch.pk, {}) if slot.batch else {}
