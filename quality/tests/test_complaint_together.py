@@ -69,7 +69,7 @@ class SameMomentTests(TransactionTestCase):
         Profile.objects.create(user=teller, role="quality_manager", all_branches=True)
         dept = Department.objects.create(name="المخازن", takes_complaints=True)
         c = Complaint.objects.create(branch=Branch.objects.create(name="البحر"), date="2026-01-01", created_by=teller,
-                                     phone="01000000055", type="نقص عدد")
+                                     phone="01000000055", type="سلامة غذاء", dept_action_required=True)
         action = ComplaintDeptAction.objects.create(complaint=c, department=dept)
         start = threading.Barrier(4)
 
