@@ -11,7 +11,7 @@ from .products import ACTIONS, grouped
 
 # the fields people change, and the ones under «اختيارات أكتر»
 BASIC = ["enabled", "bar_title", "spans", "refresh_seconds"]
-MORE = ["bar_products", "back_hours", "page_days"]
+MORE = ["can_hide", "bar_products", "back_hours", "page_days"]
 
 
 class StockoutForm(forms.ModelForm):

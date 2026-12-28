@@ -36,7 +36,7 @@
 
 {# the products that ran out, for the call centre (quality/stockouts/). Not on a kept copy: it would be old #}
 {% if perm.stockout_bar.view and not must_change and not offline_copy %}{% stockout_refresh as refresh %}{% if refresh %}<div data-out-lost hidden role="status"><div class="out-lost">النت فاصل، والمنتجات الخلصانة ممكن تكون اتغيّرت.</div></div>
-<div id="stockoutBar" data-url="{% url 'stockout_bar' %}" data-seconds="{{ refresh|stringformat:"d" }}">{% stockouts_now user as bar %}{% include "quality/stockouts/_bar.html" %}</div>{% endif %}{% endif %}
+<div id="stockoutBar" data-url="{% url 'stockout_bar' %}" data-seconds="{{ refresh|stringformat:"d" }}">{% stockouts_now request as bar %}{% include "quality/stockouts/_bar.html" %}</div>{% endif %}{% endif %}
 {% if user.is_authenticated %}<div class="sync-bar" id="syncBar" role="status" hidden></div>{% endif %}
 {% if offline_copy and request.resolver_match.url_name != "capa" %}<div class="sync-bar" id="copyBar" role="status"><span>📴 مفيش نت. دي نسخة محفوظة <span data-copy-time></span></span><button type="button" class="btn ghost sm" data-copy-reload>جرّب تاني</button></div>{% endif %}
 {# a copy kept on the phone leaves out what changes by the hour, and never uses up the messages waiting for this person #}

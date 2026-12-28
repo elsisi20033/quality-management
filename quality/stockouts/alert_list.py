@@ -22,7 +22,7 @@ ALERTS = [
 
 PARTS = [{
     "key": "stockouts", "title": "لاست المنتجات", "icon": "⛔",
-    "help": "كل واحد بيوصله اللي في فروعه بس، واللي عمل الخطوة بنفسه مبيوصلوش تنبيه بيها. الشريط الكبير بيظهر حتى لو التنبيهات دي مقفولة.",
+    "help": "كل واحد بيوصله اللي في فروعه بس، واللي عمل الخطوة بنفسه مبيوصلوش تنبيه بيها. الشريط بيظهر حتى لو التنبيهات دي مقفولة.",
     "view": "stockout_settings.edit", "edit": "stockout_settings.edit", "who": WHO, "jobs": True,
     "page": "stockout_settings", "page_label": "لاست المنتجات",
     "alerts": ALERTS,

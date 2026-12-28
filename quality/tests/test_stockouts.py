@@ -176,6 +176,33 @@ class ClockTests(StockoutSetup):
         self.assertIn(shown, self.agent.notifications.get().text)
 
 
+class HiddenBarTests(StockoutSetup):
+    def bar_class(self):
+        return "is-hidden" in self.bar().content.decode()
+
+    def test_hidden_until_another_product_runs_out(self):
+        self.report(self.kofta)
+        self.assertFalse(self.bar_class())
+        key = self.bar().context["bar"]["key"]
+        self.client.cookies["out_hidden"] = key
+        self.assertTrue(self.bar_class())
+        self.assertContains(self.client.get(reverse("help")), "out-bar is-hidden")   # drawn so from the start
+        self.report(self.rice)
+        self.assertFalse(self.bar_class())
+        self.client.cookies["out_hidden"] = self.bar().context["bar"]["key"]
+        self.back(Stockout.objects.get(product=self.rice))
+        self.assertTrue(self.bar_class())   # one of them is back: nothing new
+        self.client.cookies["out_hidden"] = key.replace(f"{self.agent.pk}-", "0-")   # another person's, on this device
+        self.assertFalse(self.bar_class())
+
+    def test_the_switch(self):
+        self.report(self.kofta)
+        self.client.cookies["out_hidden"] = self.bar().context["bar"]["key"]
+        self.setting(can_hide=False)
+        self.assertFalse(self.bar_class())
+        self.assertNotContains(self.bar(), "data-out-hide")
+
+
 class AlertTests(StockoutSetup):
     def test_the_call_centre_is_told_both_times(self):
         self.report(self.kofta, self.rice)
