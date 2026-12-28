@@ -1,5 +1,5 @@
 """Invite links: making an account without a password, and the person picking their own password from the link."""
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 from django.contrib.auth.models import User
 from django.test import Client
@@ -135,3 +135,14 @@ class InviteLinkTests(LoggedIn):
         request = self.client.get(reverse("users")).wsgi_request
         with self.settings(PUBLIC_URL="https://quality.example.com/"):
             self.assertTrue(invite_link(request, u).startswith("https://quality.example.com/invite/"))
+
+    def test_message_also_carries_the_apps_own_address(self):
+        """The invite link works once; the app's address in the same message is the one to keep."""
+        address = "https://quality.example.com/"
+        with self.settings(PUBLIC_URL=address):
+            page = self.client.get(self.create()["Location"])
+        text = page.context["text"]
+        self.assertIn(page.context["invite"], text)
+        self.assertTrue(text.endswith("\n" + address))   # alone on the last line, so WhatsApp makes it a link
+        self.assertIn(quote(text), page.context["wa"])
+        self.assertContains(page, "لينك البرنامج</span>")
