@@ -83,6 +83,8 @@ NOT_KEPT = {
     "quality.MonthlySettings": "إعدادات (صف واحد)، مبتتمسحش",
     "quality.EarlySettings": "إعدادات (صف واحد)، مبتتمسحش",
     "quality.EarlyWarning": "إنذار البرنامج بيعمله ويقفله لوحده، ومحدش بيمسحه (بيرجع مع الفرع)",
+    "quality.AbsentSettings": "إعدادات (صف واحد)، مبتتمسحش",
+    "quality.AbsentPerson": "قايمة الغايبين: البرنامج بيكتبها ويشيلها لوحده كل كام ساعة",
     "quality.StockoutSettings": "إعدادات (صف واحد)، مبتتمسحش",
     "quality.ClaimSettings": "إعدادات (صف واحد)، مبتتمسحش",
     "quality.BakerySettings": "إعدادات (صف واحد)، مبتتمسحش",

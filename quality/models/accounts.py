@@ -109,6 +109,8 @@ class Profile(models.Model):
     # presence: last request (or heartbeat from an open page) and what the user was doing
     last_seen = models.DateTimeField(null=True, blank=True)
     activity = models.CharField(max_length=150, blank=True)
+    # the last time they opened any page; signing out doesn't clear it (`last_seen` is cleared): quality/absent/
+    last_opened = models.DateTimeField(null=True, blank=True)
     # the one session allowed when «جهاز واحد لكل حساب» is on (quality/security.py)
     session_key = models.CharField(max_length=40, blank=True)
     # where this account may sign in from (quality/security.py): blank = the system's rule

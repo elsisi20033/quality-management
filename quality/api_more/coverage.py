@@ -30,6 +30,7 @@ IN_API = {
     # settings
     "setup": "api_items", "general_settings": "api_settings", "alert_settings": "api_settings",
     "early_settings": "api_early_warnings",   # with the warnings, for who may change them
+    "absent_settings": "api_team",   # with the team, for who may change them
     "claim_settings": "api_claims", "claim_policy": "api_claims",
     "targets": "api_targets", "security": "api_logins", "server": "api_server", "syslog": "api_syslog",
     "errors": "api_errors",

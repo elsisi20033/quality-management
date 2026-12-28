@@ -93,6 +93,7 @@ PAGES = {
     "alert_settings": "في إعدادات التنبيهات",
     "complaint_settings": "في إعدادات الشكاوى",
     "early_settings": "في إعدادات الإنذار المبكر",
+    "absent_settings": "في إعدادات الحسابات الغايبة",
     "stockout_settings": "في إعدادات لاست المنتجات",
     "claim_settings": "في إعدادات البلاغات",
     "bakery_settings": "في إعدادات أوردرات العيش",

@@ -1,0 +1,23 @@
+{% extends "quality/base.html" %}
+{% load alert_tags quality_tags %}
+{% comment %}«الإعدادات › الحسابات الغايبة» (absent/setup_page.py).{% endcomment %}
+{% block title %}الحسابات الغايبة: الإعدادات{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'settings.css' %}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>الحسابات الغايبة</h1>
+    <p>اللي بطّل يفتح البرنامج، والشغل الواقف عنده. القايمة بتظهر لمديره في «فريقي».</p></div>
+  {% if has_team %}<div class="head-acts"><a class="btn ghost" href="{% url 'team' %}#absent">الغايبين دلوقتي</a></div>{% endif %}
+</div>
+{% if form.errors %}<div class="note-box forced">⚠️ فيه حاجات محتاجة تتصلّح تحت.</div>{% endif %}
+<form method="post" novalidate>{% csrf_token %}
+  <section class="card set-sec">
+    <div class="card-title">إمتى يتحسب غايب</div>
+    <div class="grid g2">{% for f in basic %}{% include "quality/_setting_field.html" %}{% endfor %}</div>
+    <details class="set-more"{% if more_wrong %} open{% endif %}><summary><span>اختيارات أكتر (<bdi class="num">{{ more|length }}</bdi>)</span></summary>
+      <div class="grid g2">{% for f in more %}{% include "quality/_setting_field.html" %}{% endfor %}</div></details>
+  </section>
+  <div class="capa-bar"><button class="btn">حفظ الإعدادات</button></div>
+</form>
+{% part_alerts "absent" %}
+{% endblock %}

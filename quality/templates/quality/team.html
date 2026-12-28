@@ -6,6 +6,7 @@
   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">{% if team_map %}<a class="btn ghost" href="{% url 'live_map' %}">خريطة الفريق</a>{% endif %}{% if perm.substitutes.view %}<a class="btn ghost" href="{% url 'substitutes' %}">بديل الإجازات</a>{% endif %}
   <div class="card team-sum"><span class="dot-on"></span> <b class="num">{{ online }}</b> متصل من <b class="num">{{ total }}</b></div></div>
 </div>
+{% if absent %}{% include "quality/absent/_list.html" %}{% endif %}
 {% for n in tree %}
 <div class="card team-job" style="--d:{{ n.depth }}">
   <div class="card-title">{{ n.role.name }} <span class="chip num">{{ n.people|length }}</span>{% if n.role.department %} <span class="chip">{{ n.role.department }}</span>{% endif %}</div>

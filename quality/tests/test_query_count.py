@@ -12,7 +12,7 @@ from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 
 from .. import clock
-from ..models import (ApprovalPolicy, BakeryBatch, BakeryRound, Branch, BreadOrder, BreadStanding, BreadType, CauseType, Claim, ClaimSettings, Complaint, CorrectiveAction, Department, DeptAction,
+from ..models import (AbsentPerson, ApprovalPolicy, BakeryBatch, BakeryRound, Branch, BreadOrder, BreadStanding, BreadType, CauseType, Claim, ClaimSettings, Complaint, CorrectiveAction, Department, DeptAction,
                       Evaluation, EvaluationLine, LegalCase, MaintenanceType, MenuProduct, Notification, Passkey, PlannedVisit, ProductGroup, Profile,
                       Stockout)
 from ..page_memo import once
@@ -47,6 +47,7 @@ class Growth:
             branch = Branch.objects.create(name=f"فرع {self.made}")
             user = User.objects.create_user(f"sup{self.made}")
             Profile.objects.create(user=user, role="inspector").branches.set([branch])
+            AbsentPerson.objects.create(user=user, claims=2)
             for back, status in enumerate(("capa", "pending", "closed", "capa_review", "capa_returned")):
                 e = Evaluation.objects.create(branch=branch, date=today - datetime.timedelta(days=back), created_by=user,
                                               status=status, approved_at=now, deadline=now)

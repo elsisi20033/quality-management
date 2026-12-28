@@ -134,6 +134,11 @@ class MobileLayoutTests(BrowserTests):
         EarlyWarning.objects.create(branch=branch, kind="complaints", before=1.5, now=12, span=7)
         EarlyWarning.objects.create(branch=branch, kind="score", report="maintenance", before=90, now=75, span=2,
                                     ended_at=timezone.now())
+        # someone who doesn't open the app, with work stopped at them: the list in «فريقي» (quality/absent/)
+        from ..models import AbsentPerson, Profile
+        away = User.objects.create_user("away", first_name=name[:60])
+        Profile.objects.create(user=away, role="branch_manager")
+        AbsentPerson.objects.create(user=away, reports=120, claims=85, items=40, late=99)
         # claims (quality/claims/): waiting on maintenance and late, and waiting for the branch; one in the report
         from ..models import Claim, ClaimSettings
         ClaimSettings.objects.update_or_create(pk=ClaimSettings.get().pk, defaults={"department": dept})

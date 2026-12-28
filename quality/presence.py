@@ -68,7 +68,7 @@ def save(user, text, now=None):
         return
     if profile.last_seen and now - profile.last_seen < SAVE_EVERY and profile.activity == text:
         return
-    Profile.objects.filter(pk=profile.pk).update(last_seen=now, activity=text[:150])
+    Profile.objects.filter(pk=profile.pk).update(last_seen=now, last_opened=now, activity=text[:150])
     profile.last_seen, profile.activity = now, text[:150]
 
 

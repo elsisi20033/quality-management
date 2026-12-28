@@ -104,7 +104,9 @@ def team(request):
         raise PermissionDenied
     tree, start, end = team_tree(request.user)
     people = [m for n in tree for m in n["people"]]
+    from ..absent import visible
     return render(request, "quality/team.html", {
+        "absent": visible(request.user),   # who doesn't open the app, and the work stopped at them
         "tree": tree, "total": len(people), "online": sum(1 for m in people if m["online"]),
         "week_from": start, "week_to": end,
     })

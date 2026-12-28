@@ -1,0 +1,15 @@
+{# The absent people at the top of «فريقي» (`absent`: absent/page.py `visible`), each with the work stopped at them. #}
+<section class="card due-card mb-14" id="absent">
+  <div class="card-title">مابيفتحوش البرنامج <span class="chip num">{{ absent|length }}</span></div>
+  {% for r in absent %}<div class="due-row">
+    <div class="due-what"><b>{{ r.user.get_full_name|default:r.user.username }}</b><small class="muted">{{ r.job }}</small></div>
+    <div class="due-list">
+      {% if r.since %}<span class="muted">آخر مرة <bdi class="num">{{ r.since|date:"j/n" }}</bdi></span>{% else %}<span class="muted">لسه مفتحش خالص</span>{% endif %}
+      {% if r.claims %}<span class="badge g-bad">بلاغات <bdi class="num">{{ r.claims }}</bdi></span>{% endif %}
+      {% if r.reports %}<span class="badge g-bad">تقارير <bdi class="num">{{ r.reports }}</bdi></span>{% endif %}
+      {% if r.items %}<span class="badge g-bad">بنود <bdi class="num">{{ r.items }}</bdi></span>{% endif %}
+      {% if r.late %}<small class="muted">متأخر منهم <bdi class="num">{{ r.late }}</bdi></small>{% endif %}
+      {% if not r.work %}<small class="muted">مفيش شغل واقف عنده</small>{% endif %}
+    </div>
+  </div>{% endfor %}
+</section>
