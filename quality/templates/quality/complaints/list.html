@@ -23,7 +23,7 @@
     {% for dpt in depts %}<option {% if f.dept == dpt.name %}selected{% endif %}>{{ dpt.name }}</option>{% endfor %}</select></div>
   <div class="field"><label for="f-stage">المرحلة</label><select id="f-stage" class="input" name="stage"><option value="">الكل</option>
     <option value="open" {% if f.stage == "open" %}selected{% endif %}>كل اللي لسه مفتوح</option>
-    {% for k, label, n in stages %}<option value="{{ k }}" {% if f.stage == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    {% for k, label in stages %}<option value="{{ k }}" {% if f.stage == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
   {% for x in f.main %}{% include "quality/complaints/_filter_field.html" %}{% endfor %}
   <div class="field"><label for="f-from">من</label><input id="f-from" class="input" type="date" name="from" value="{{ start|date:'Y-m-d' }}"></div>
   <div class="field"><label for="f-to">إلى</label><input id="f-to" class="input" type="date" name="to" value="{{ end|date:'Y-m-d' }}"></div>
@@ -40,27 +40,9 @@
 {% if f.chips %}<div class="chips mb-12" data-live>{% for x in f.chips %}<a class="chip" href="?{{ x.url }}" title="شيل الفلتر ده">✕ {{ x.text }}</a>{% endfor %}<a class="chip" href="?from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}">شيل كل الفلاتر</a></div>{% endif %}
 
 {% if total %}
-<div class="grid g4">
+<div class="grid kpi-owned mb-12">
   <div class="card stat"><div class="lbl">عدد الشكاوى</div><div class="val num">{{ total }}</div></div>
-  <div class="card stat"><div class="lbl">تكلفة التعويض</div><div class="val num">{{ cost|floatformat:"-2" }}</div><div class="sub">جنيه</div></div>
-  {% for k, label, n in stages %}{% if k == "capa" or k == "feedback" or k == "dept" and n %}<a class="card stat" style="text-decoration:none;color:inherit" href="?{{ query }}&stage={{ k }}"><div class="lbl">{{ label }}</div><div class="val num">{{ n }}</div></a>{% endif %}{% endfor %}
-</div>
-
-<div class="grid g2">
-  {% include "quality/complaints/_dept_cost.html" with link="?"|add:query %}
-  <div class="card"><div class="card-title">حسب نوع المشكلة</div>
-    {% for r in by_type %}<a class="sup-reason" href="?{{ query }}&type={{ r.name|urlencode }}"><span>{{ r.name }}</span><b class="num">{{ r.n }}</b><div class="bar bad"><span style="--w:{{ r.width }}%"></span></div></a>{% endfor %}</div>
-  <div class="card"><div class="card-title">أكتر الأسباب</div>
-    {% for r in by_cause %}<a class="sup-reason" href="?{{ query }}&cause={{ r.name|urlencode }}"><span>{{ r.name }}</span><b class="num">{{ r.n }}</b><div class="bar mid"><span style="--w:{{ r.width }}%"></span></div></a>{% endfor %}</div>
-  {% if by_root %}<div class="card"><div class="card-title">السبب الجذري</div>
-    {% for r in by_root %}<a class="sup-reason" href="?{{ query }}&root={{ r.name|urlencode }}"><span>{{ r.name }}</span><b class="num">{{ r.n }}</b><div class="bar bad"><span style="--w:{{ r.width }}%"></span></div></a>{% endfor %}</div>{% endif %}
-  <div class="card"><div class="card-title">حسب المسؤول</div>
-    {% for r in by_resp %}<a class="sup-reason" href="?{{ query }}&resp={{ r.name|urlencode }}"><span>{{ r.name }}</span><b class="num">{{ r.n }}</b><div class="bar mid"><span style="--w:{{ r.width }}%"></span></div></a>{% endfor %}</div>
-  <div class="card"><div class="card-title">حسب الفرع</div>
-    <table class="table"><tbody>{% for r in by_branch %}<tr><td>{{ r.branch__name }}</td><td class="num">{{ r.n }}</td></tr>{% endfor %}</tbody></table>
-    {% if repeat %}<div class="card-title mt-14">عملاء اشتكوا أكتر من مرة</div>
-    <table class="table"><tbody>{% for r in repeat %}<tr><td><a href="?{{ query }}&same={{ r.ref }}">{{ r.name|default:"من غير اسم" }}</a> <span class="num muted" dir="ltr">{{ r.phone }}</span></td><td class="num">{{ r.n }}</td></tr>{% endfor %}</tbody></table>{% endif %}
-  </div>
+  {% for k, label, n in waiting %}<a class="card stat cmp-stat" href="?{{ query }}&stage={{ k }}"><div class="lbl">{{ label }}</div><div class="val num">{{ n }}</div></a>{% endfor %}
 </div>
 
 <div class="card">

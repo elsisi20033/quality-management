@@ -164,8 +164,7 @@ class ComplaintTests(LoggedIn):
         self.assertEqual(Complaint.objects.count(), 2)
         j = self.client.get(reverse("complaint_lookup") + "?phone=01000000055").json()
         self.assertEqual((j["count"], j["name"]), (2, "علا"))
-        r = self.client.get(reverse("complaints"))
-        self.assertContains(r, "عملاء اشتكوا أكتر من مرة")
+        self.assertContains(self.client.get(reverse("complaint_dashboard")), "عملاء اشتكوا أكتر من مرة")
         r = self.client.get(reverse("complaints") + "?branch=%d&export=xlsx" % self.shorouk.pk)
         self.assertEqual(r["Content-Type"].split(";")[0],
                          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")

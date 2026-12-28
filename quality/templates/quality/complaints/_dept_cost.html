@@ -1,5 +1,5 @@
-{% comment %}The compensation paid for each responsible department (complaints/list_page.py `_dept_cost_rows`), on the
-   complaints dashboard and list. Needs `dept_cost`; `link` = the list's address with the page's filter (each row
+{% comment %}The compensation paid for each responsible department (complaints/counts.py `_dept_cost_rows`), on the
+   complaints dashboard. Needs `dept_cost`; `link` = the list's address with the page's filter (each row
    opens that department's complaints).{% endcomment %}
 <div class="card"><div class="card-title">تكلفة التعويض حسب الإدارة</div>
   {% for r in dept_cost %}{% if r.dept %}<a class="sup-reason" href="{{ link }}&dept={{ r.dept|urlencode }}">{% else %}<div class="sup-reason">{% endif %}
