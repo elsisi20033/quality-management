@@ -164,6 +164,38 @@ class PushTests(LoggedIn):
         self.assertEqual(msg["url"], reverse("notification_open", args=[n.pk]))
         self.assertEqual(msg["unread"], 1)
 
+    def _sign_up(self, end, host, agent):
+        _, p256dh, auth = _ua_keys()
+        r = self.client.post("/push/subscribe/", {"endpoint": f"https://fcm.googleapis.com/fcm/send/{end}",
+                                                  "keys": {"p256dh": p256dh, "auth": auth}},
+                             content_type="application/json", HTTP_HOST=host, HTTP_USER_AGENT=agent)
+        self.assertEqual(r.status_code, 200)
+
+    @override_settings(PUBLIC_URL="https://new.example.com/", ALLOWED_HOSTS=["*"])
+    def test_moving_to_a_new_address_drops_the_old_one(self):
+        """The same computer signed up at the old address and at the new one gets each message once, from the new."""
+        from ..models import PushSubscription
+        edge, phone = "Mozilla/5.0 (Windows NT 10.0) Chrome/158 Edg/158", "Mozilla/5.0 (Linux; Android 10) Chrome/159"
+        self._sign_up("old-pc", "old.example.com", edge)
+        self._sign_up("before", "old.example.com", edge)
+        PushSubscription.objects.filter(endpoint__endswith="before").update(site="")   # from before `site` was kept
+        self._sign_up("old-phone", "old.example.com", phone)
+        self._sign_up("new-pc", "new.example.com", edge.replace("158", "159"))
+        self._sign_up("new-pc-2", "new.example.com", edge)       # a second computer at the new address: both stay
+        left = {s.endpoint.rsplit("/", 1)[1] for s in PushSubscription.objects.all()}
+        self.assertEqual(left, {"old-phone", "new-pc", "new-pc-2"})   # the phone hasn't moved yet: it still gets its own
+        self._sign_up("old-pc", "old.example.com", edge)         # the old address never drops the new one
+        self.assertEqual(PushSubscription.objects.count(), 4)
+
+    def test_messages_open_the_public_address(self):
+        from ..models import Notification
+        n = Notification.objects.create(user=self.admin_user, text="x")
+        path = reverse("notification_open", args=[n.pk])
+        with self.settings(PUBLIC_URL="https://new.example.com/"):
+            self.assertEqual(push.message_for(n, 1)["url"], "https://new.example.com" + path)
+        with self.settings(PUBLIC_URL=""):
+            self.assertEqual(push.message_for(n, 1)["url"], path)
+
     def test_page_has_the_switch(self):
         r = self.client.get(reverse("notifications"))
         self.assertContains(r, 'id="pushCard"')

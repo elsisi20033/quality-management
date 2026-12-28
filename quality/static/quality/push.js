@@ -5,7 +5,7 @@
   'use strict';
   const body = document.body;
   const USER = body.dataset.user || '';
-  const STORE = 'qa-push';          // {user, endpoint} once this phone is signed up
+  const STORE = 'qa-push';          // {user, endpoint, at, site} once this phone is signed up
   const supported = window.isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -50,7 +50,7 @@
     }
     if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
     await post('/push/subscribe/', sub.toJSON());
-    save({ user: USER, endpoint: sub.endpoint, at: Date.now() });
+    save({ user: USER, endpoint: sub.endpoint, at: Date.now(), site: location.host });
   }
 
   async function turnOff() {
@@ -73,9 +73,10 @@
       return;
     }
     if (!sub) { await turnOn().catch(() => save(null)); return; }
-    if (sub.endpoint !== s.endpoint || !s.at || Date.now() - s.at > 7 * 864e5) {
+    // no `site`: signed up before the app kept the address (forget_other_addresses in push.py needs it)
+    if (sub.endpoint !== s.endpoint || s.site !== location.host || !s.at || Date.now() - s.at > 7 * 864e5) {
       await post('/push/subscribe/', sub.toJSON());
-      save({ user: USER, endpoint: sub.endpoint, at: Date.now() });
+      save({ user: USER, endpoint: sub.endpoint, at: Date.now(), site: location.host });
     }
   }
 
