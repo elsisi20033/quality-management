@@ -13,7 +13,7 @@ KINDS = [
     ("complaints", "💬 الشكاوى", "شكوى جديدة، الإجراء والفيد باك والتحميل"),
     ("reminders", "⏰ التقارير المتأخرة", "تقرير لسه متعملش في معاده"),
     ("claims", "🛠 البلاغات", "بلاغ جديد أو مستني موافقتك، رد الإدارة عليه، أو اتأخر"),
-    ("bakery", "🍞 أوردرات العيش", "المطلوب إنتاجه في الفرن بعد ميعاد كل أوردر"),
+    ("bakery", "🍞 أوردرات العيش", "أوردر قرب يتقفل والفرع معملوش، والمطلوب إنتاجه في الفرن"),
     ("stockouts", "⛔ لاست المنتجات", "منتج خلص في فرع، أو اتوفر تاني"),
     ("early", "📉 الإنذار المبكر", "تقييم فرع نزل أو شكاويه زادت"),
     ("plan", "📅 خطة الزيارات", "اتضافلك زيارة، أو زيارة مخططة متعملتش"),
@@ -79,7 +79,7 @@ def possible(user):
         ok.add("plan")
     if "claim.view" in caps:
         ok.add("claims")
-    if "bread_make.view" in caps:
+    if "bread_make.view" in caps or "bread_order.edit" in caps:
         ok.add("bakery")
     if "stockout.view" in caps or "stockout_bar.view" in caps:
         ok.add("stockouts")

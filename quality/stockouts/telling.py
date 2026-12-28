@@ -1,12 +1,11 @@
 """Who hears that a product ran out or is available again, and sending it."""
 from django.contrib.auth import get_user_model
 from django.urls import reverse
-from django.utils import timezone
 
 from .. import alerts
 from ..models import Notification
 from ..permissions import branch_allowed, can, role_of
-from .common import duration
+from .common import clock, duration
 
 # the permission behind each «who» code of alert_list.WHO
 NEEDS = {"bar": "stockout_bar.view", "branch": "stockout.edit"}
@@ -32,7 +31,7 @@ def _send(key, branch, by, **values):
 
 
 def _hour(moment):
-    return f"\u2066{timezone.localtime(moment):%H:%M}\u2069"
+    return f"\u2066{clock(moment)}\u2069"
 
 
 def until_words(until):

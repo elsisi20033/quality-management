@@ -103,7 +103,7 @@ class EndingTests(StockoutSetup):
         self.branch.refresh_from_db()
         self.assertEqual(self.branch.closes_at, datetime.time(1, 30))
         self.client.force_login(self.bm)
-        self.assertContains(self.client.get(reverse("stockouts")), 'data-closes="01:30"')
+        self.assertContains(self.client.get(reverse("stockouts")), 'data-closes="1:30\u00a0AM"')
         self.client.force_login(self.qm)
         self.client.post(url, {"action": "closing", name: ""})   # 24 hours again
         self.branch.refresh_from_db()

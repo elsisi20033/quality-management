@@ -13,6 +13,7 @@ quantities and the alert; «bakery_settings.edit» the times, deadlines, breads 
 - make_page.py: the bakery's page: what to make, and the earlier days
 - make_pdf.py: the PDF of a closed order, for the bakery
 - closing.py: closing an order at its deadline (every minute, quality/clock.py)
+- remind.py: reminding a branch that didn't do its order, shortly before the deadline (every minute too)
 - alert_list.py: the alerts sent and who may get them (quality/alerts/)
 - telling.py: finding those people and sending
 - setup_page.py: the settings page: the times, the breads and the numbers
@@ -21,6 +22,7 @@ quantities and the alert; «bakery_settings.edit» the times, deadlines, breads 
 Everything is imported here, so urls.py writes `bakery.order_page`."""
 from .times import time_words, slot_times
 from .closing import close_due
+from .remind import remind_due
 from .order_page import order_page, order_save
 from .make_page import make_page
 from .make_pdf import bakery_pdf

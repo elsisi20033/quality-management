@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from .. import alerts, api_more
 from ..api import ApiError
-from ..bakery import close_due, slot_times, time_words
+from ..bakery import close_due, remind_due, slot_times, time_words
 from ..bakery.make_page import sheet_for
 from ..bakery.slots import coming
 from ..models import (AlertSetting, BakeryBatch, BakeryRound, BakerySettings, Branch, BreadOrder, BreadStanding, BreadType,
@@ -256,6 +256,63 @@ class ClosingTests(BakerySetup):
         self.assertEqual(len(self.notes_of(self.baker)), 1)
 
 
+class ReminderTests(BakerySetup):
+    """Half an hour before the deadline, the branches that didn't do the order are reminded."""
+
+    def setUp(self):
+        super().setUp()
+        Role.objects.create(code="assistant", name="مساعد مدير فرع", parent=Role.objects.get(code="ops"),
+                            caps=["bread_order.view", "bread_order.edit"])
+        Role.objects.filter(code="ops").update(caps=["bread_order.view", "bread_order.edit"])
+        forget_roles()
+        self.assistant = self.user("assistant", "assistant", [self.branch])
+        self.other_bm = self.user("bm2", "branch_manager", [self.other])
+        self.ops.profile.branches.set([self.branch])
+
+    def told(self):
+        return sorted(Notification.objects.values_list("user__username", flat=True))
+
+    def test_the_manager_and_the_assistant_are_reminded_once(self):
+        remind_due(at(0, 29))
+        self.assertEqual(self.told(), [])
+        for minute in (30, 31, 59):
+            remind_due(at(0, minute))
+        self.assertEqual(self.told(), ["assistant", "bm", "bm2"])   # not the operations manager, the bakery or the admin
+        note = self.bm.notifications.get()
+        self.assertEqual(plain(note.text), "⏰ أوردر العيش 6 صباحا (النهارده) هيتقفل 1 فجرا، فاضل 30 د، ولسه متعملش لفرع البستان. "
+                                           "لو محدش عمله: هيتبعت بكميات الجدول الثابت (100 رغيف شامي).")
+        self.assertEqual(note.url, f"{reverse('bakery')}?branch={self.branch.pk}#{self.key(self.six)}")
+
+    def test_a_branch_that_did_its_order_is_not_reminded(self):
+        self.ask(self.six, "80")
+        remind_due(at(0, 30))
+        self.assertEqual(self.told(), ["bm2"])
+
+    def test_an_order_without_a_schedule_says_no_bread_comes(self):
+        remind_due(at(9, 40))
+        self.assertIn("لو محدش عمله: مش هيوصل للفرع عيش", self.bm.notifications.get().text)
+
+    def test_nobody_is_reminded_after_the_deadline(self):
+        remind_due(at(1))
+        self.assertEqual(self.told(), [])
+
+    def test_a_reminded_order_still_closes_as_usual(self):
+        remind_due(at(0, 30))
+        self.clock(at(1))
+        close_due()
+        self.assertEqual(self.quantities(self.six), {"البستان": [100, 0], "الشاطئ": [150, 0]})
+        self.assertEqual(self.baker.notifications.count(), 1)
+
+    def test_it_changes_from_the_settings(self):
+        BakerySettings.objects.filter(pk=BakerySettings.get().pk).update(remind_minutes=60)
+        alerts.save("bakery.remind", False, ["branch"], "")
+        remind_due(at(0, 1))
+        self.assertEqual(self.told(), [])
+        alerts.save("bakery.remind", True, ["role:ops"], "{الفرع}: {الفاضل}")
+        remind_due(at(0, 1))
+        self.assertEqual(self.told(), ["ops1", "ops1"])   # the operations manager sees both branches
+
+
 class SettingsTests(BakerySetup):
     def post(self, page="bakery_settings", /, **data):
         self.client.force_login(self.boss)
@@ -293,11 +350,11 @@ class SettingsTests(BakerySetup):
         self.assertEqual(self.quantities(self.six)["الشاطئ"], [150, 40])
 
     def test_the_numbers(self):
-        self.post(enabled="on", ahead_hours="6", most="50", day_start="05:00")
+        self.post(enabled="on", remind_minutes="30", ahead_hours="6", most="50", day_start="05:00")
         self.assertEqual(len(coming(EVENING)), 2)
-        BakerySettings.objects.update(ahead_hours=24)
+        BakerySettings.objects.update(remind_minutes="30", ahead_hours=24)
         self.assertContains(self.ask(self.six, "51"), "متحفظش حاجة")
-        self.post(ahead_hours="24", most="50", day_start="05:00")   # switched off
+        self.post(remind_minutes="30", ahead_hours="24", most="50", day_start="05:00")   # switched off
         self.ask(self.six, "10")
         self.clock(at(1))
         close_due()

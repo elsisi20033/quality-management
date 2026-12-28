@@ -71,6 +71,7 @@ class BakeryBatch(models.Model):
     deliver_at = models.DateTimeField("ميعاد التسليم", db_index=True)
     deadline_at = models.DateTimeField("آخر ميعاد")
     closed_at = models.DateTimeField("اتقفل", null=True, blank=True)
+    reminded_at = models.DateTimeField("الفروع اتنبهت", null=True, blank=True)
 
     class Meta:
         verbose_name = "أوردر عيش ليوم"
@@ -129,6 +130,8 @@ class BakerySettings(models.Model):
                                   help_text="لو مقفولة: الفروع مبتطلبش، والفرن مبيوصلوش تنبيه.")
     alert_pdf = models.BooleanField("تنبيه الفرن يفتح تقرير PDF", default=True,
                                     help_text="التقرير فيه المطلوب لكل فرع. لو مقفولة: التنبيه يفتح صفحة «المطلوب من الفرن».")
+    remind_minutes = _num("نبّه الفرع قبل الديدلاين بـ (دقيقة)", 30, 5, 240,
+                          "لمدير الفرع ومساعده، لو محدش منهم عمل الأوردر. تقدر توقفه من التنبيهات تحت.")
     ahead_hours = _num("الأوردرات تظهر قبلها بـ (ساعة)", 24, 6, 168,
                        "24 = كل أوردر يظهر مرة واحدة. زوّدها لو الفروع عايزة تطلب لأيام قدام.")
     most = _num("أقصى كمية في الخانة", 2000, 1, 100000, "علشان رقم زيادة بالغلط ميوصلش الفرن.")

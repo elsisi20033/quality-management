@@ -243,11 +243,12 @@ def run_soon():
     except Exception:
         logging.getLogger(__name__).exception("late claims failed")
     try:
-        from .bakery import close_due
+        from .bakery import close_due, remind_due
         if getattr(settings, "REMINDERS_ENABLED", True):
             close_due()
+            remind_due()
     except Exception:
-        logging.getLogger(__name__).exception("bread orders: closing failed")
+        logging.getLogger(__name__).exception("bread orders: closing or reminding failed")
     try:
         from .stockouts import end_due
         if getattr(settings, "REMINDERS_ENABLED", True):
