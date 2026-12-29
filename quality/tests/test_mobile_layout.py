@@ -80,10 +80,15 @@ class MobileLayoutTests(BrowserTests):
         from ..bakery.closing import locked_batch, write_lines
         from ..bakery.sheet import sheet
         from ..bakery.slots import coming
-        from ..models import BakeryRound, BreadOrder, BreadStanding, BreadType
+        from ..models import BakeryRound, BreadGroup, BreadOrder, BreadStanding, BreadType
         # the starting rows of the migrations may be gone: the database is emptied after each browser test
         BreadType.objects.get_or_create(name="حبة كاملة بالسمسم وحبة البركة للسندوتشات الكبيرة", defaults={"unit": "طاولة كبيرة"})
         BakeryRound.objects.get_or_create(time=datetime.time(6), defaults={"deadline": datetime.time(1), "fixed": True})
+        store = BakeryRound.objects.create(name="الفينيسيا والباجت الكبير", time=datetime.time(12), deadline=datetime.time(16), to_store=True,
+                                           opens_hours=44, fixed=True)
+        group = BreadGroup.objects.create(name="العيش الفرنساوي والفينيسيا والكايزر", order=1)
+        store.groups.set([group])
+        BreadType.objects.create(name="كايزر بالسمسم وحبة البركة", group=group)
         for bakery_round in BakeryRound.objects.filter(fixed=True):
             for bread in BreadType.objects.all():
                 for day in range(7):
