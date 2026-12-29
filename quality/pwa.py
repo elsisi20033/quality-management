@@ -20,7 +20,7 @@ ASSET_VERSIONS = {"base.css": "11", "pages.css": "21", "features.css": "21", "en
                   "toasts.js": "3", "unsaved.js": "1", "field-errors.js": "1", "util.css": "1",
                   "motion.css": "2", "motion.js": "2", "live-filter.js": "2", "easier.css": "3", "changes.js": "1",
                   "entry-next.js": "1", "quick-search.js": "2", "quick-approve.js": "2", "live.js": "2", "ahead.js": "1",
-                  "tips.js": "1", "bakery.css": "2", "stockouts.css": "5", "stockouts.js": "5", "capa-answers.js": "1", "passkeys.js": "1", "passkeys.css": "1",
+                  "tips.js": "1", "bakery.css": "2", "stockouts.css": "6", "stockouts.js": "6", "capa-answers.js": "1", "passkeys.js": "1", "passkeys.css": "1",
                   "sheet.css": "1", "sheet.js": "1", "skeleton.css": "1", "skeleton.js": "1", "haptics.js": "1", "guides.css": "1", "guides.js": "1", "notifications.js": "1"}
 SW_FILES = ["sw.js", "sw-visits.js", "sw-capa.js", "sw-ahead.js"]   # the service worker's parts, joined in this order into /sw.js
 PRECACHE = [

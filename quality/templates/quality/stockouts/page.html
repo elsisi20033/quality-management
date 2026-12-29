@@ -22,5 +22,6 @@
       {% if perm.stockout.edit %}<form method="post" action="{% url 'stockout_back' o.pk %}">{% csrf_token %}<button class="btn">اتوفر</button></form>{% endif %}
     </div>{% endfor %}</div>
 </section>
+{% if past %}{% include "quality/stockouts/_past.html" %}{% endif %}
 {% include "quality/stockouts/_log.html" %}
 {% endblock %}

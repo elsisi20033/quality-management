@@ -250,7 +250,7 @@ class SettingsTests(StockoutSetup):
 
     def test_the_settings_change_the_bar_and_the_page(self):
         self.report(self.kofta, self.rice)
-        values = {"enabled": "on", "bar_title": "خلص خلاص", "refresh_seconds": 30, "bar_products": 1, "back_hours": 1,
+        values = {"enabled": "on", "bar_title": "خلص خلاص", "refresh_seconds": 30, "bar_products": 1, "back_hours": 1, "past_days": 30,
                   "page_days": 3}
         self.post(**values)
         self.assertContains(self.bar(), "خلص خلاص")

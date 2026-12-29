@@ -38,6 +38,8 @@
 .out-span,.out-self{display:none;margin-top:10px}
 .out-pick:has([value=span]:checked) .out-span{display:block;max-width:260px}
 .out-pick:has([value=span]:checked) .out-self,.out-pick:has([value=day]:checked) .out-self{display:block}
+.out-past > summary{cursor:pointer;font-weight:700;font-size:15px;line-height:44px}
+.out-past .grid{margin-top:14px}
 .out-closing{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:0 12px;align-items:end}
 .out-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px 0;border-top:1px solid var(--line)}
 .out-row:first-child{border-top:0}
