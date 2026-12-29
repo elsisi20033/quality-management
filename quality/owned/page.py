@@ -12,8 +12,9 @@ from django.views.decorators.http import require_POST
 
 from .. import workflow
 from ..causes.inbox_page import answers_for
+from ..causes.reach import items_reaching
 from ..models import DeptAction
-from ..permissions import allowed_branches, can, require, role_of
+from ..permissions import can, require, role_of
 from .actions import accept, reject, send
 
 
@@ -40,7 +41,7 @@ def _get(request, pk):
     """The item, locked till the request's save ends: sending and reviewing at the same moment wait for each other."""
     a = get_object_or_404(DeptAction.objects.select_for_update(of=("self",)).select_related("dept", "line", "evaluation__branch"), pk=pk,
                           evaluation__deleted_at__isnull=True)
-    if not allowed_branches(request.user).filter(pk=a.evaluation.branch_id).exists():
+    if not items_reaching(request.user, DeptAction.objects.filter(pk=a.pk)).exists():
         raise PermissionDenied
     return a
 

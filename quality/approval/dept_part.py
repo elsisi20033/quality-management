@@ -16,7 +16,7 @@ from django.utils import timezone
 from .. import workflow
 from ..general import current as general
 from ..models import CorrectiveAction, Department, DeptAction, Evaluation
-from ..permissions import allowed_branches, can, hide_unapproved, scope_reports
+from ..permissions import can, hide_unapproved, scope_reports
 
 MOST_ROWS = 100   # the list of every item shows at most this many (the newest first)
 LIST_STATES = [("open", "مستنية الإدارة"), ("sent", "مستنية مدير الجودة"), ("done", "اتقفلت")]
@@ -59,14 +59,15 @@ def _of(rows, dept_ids):
 
 
 def _owned(user):
-    qs = DeptAction.objects.filter(evaluation__deleted_at__isnull=True, evaluation__branch__in=allowed_branches(user))
+    from ..causes import items_reaching
+    qs = items_reaching(user, DeptAction.objects.filter(evaluation__deleted_at__isnull=True))
     return hide_unapproved(user, qs, "evaluation__").select_related(
         "dept", "line", "evaluation__branch", "sent_by", "reviewed_by")
 
 
 def _causes(user):
-    qs = CorrectiveAction.objects.filter(dept__isnull=False, evaluation__deleted_at__isnull=True,
-                                         evaluation__branch__in=allowed_branches(user))
+    from ..causes import items_reaching
+    qs = items_reaching(user, CorrectiveAction.objects.filter(dept__isnull=False, evaluation__deleted_at__isnull=True))
     return hide_unapproved(user, qs, "evaluation__").select_related(
         "dept", "cause_type", "line", "evaluation__branch", "dept_by")
 

@@ -13,7 +13,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .. import workflow
-from .common import dept_people, goes_to
+from .common import goes_to
+from .reach import dept_people
 
 
 def _item_name(a):

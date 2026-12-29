@@ -12,7 +12,7 @@ def _item(a):
 
 
 def _people(dept, branch):
-    """The people of `dept` who see `branch`."""
+    """The people of `dept` who hear of an item of `branch`."""
     from ..causes import dept_people
     return dept_people(dept, branch)
 

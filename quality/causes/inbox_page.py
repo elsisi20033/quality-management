@@ -1,7 +1,7 @@
 """The department's answer to a corrective-action item sent to it because of its cause type, and who sees which
 department's items. The items themselves are listed on «الاعتماد» (approval/dept_part.py); the old page
-«بنود الإدارات» sends there. The people of a department answer their own department's items (in the branches they
-see) and see those of the departments under it; whoever may open «إعدادات الاعتماد» (the quality manager) sees every department's."""
+«بنود الإدارات» sends there. The people of a department answer their own department's items (of the branches
+in reach.py) and see those of the departments under it; whoever may open «إعدادات الاعتماد» (the quality manager) sees every department's."""
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect
@@ -9,7 +9,8 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from ..models import CorrectiveAction, Department
-from ..permissions import allowed_branches, can, own_jobs, require, role_of, roles
+from ..permissions import can, own_jobs, require, role_of, roles
+from .reach import items_reaching
 
 
 def own_department(user):
@@ -54,7 +55,7 @@ def dept_item_answer(request, pk):
     """The department's answer to one item; the item closes for the department."""
     a = get_object_or_404(CorrectiveAction.objects.select_related("dept", "line", "evaluation__branch"),
                           pk=pk, dept__isnull=False, dept_done_at__isnull=True, evaluation__deleted_at__isnull=True)
-    if not allowed_branches(request.user).filter(pk=a.evaluation.branch_id).exists():
+    if not items_reaching(request.user, CorrectiveAction.objects.filter(pk=a.pk)).exists():
         raise PermissionDenied
     if not _may_answer(request.user, a):
         raise PermissionDenied
