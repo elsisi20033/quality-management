@@ -57,6 +57,20 @@ class GeneralSettings(models.Model):
         "حركة الواجهة", default=True,
         help_text="الزراير بترد على اللمس، والصفحات والأرقام بتتحرك، والفلتر بيغيّر النتيجة من غير تحميل الصفحة. "
                   "اللي قافل الحركة من إعدادات جهازه مش هتظهرله.")
+    sheets = models.BooleanField(
+        "الشبابيك تطلع من تحت على الموبايل", default=True,
+        help_text="قايمة الحساب ورفض التقرير وتغيير تاريخه و«لسه فاضل» بيطلعوا من تحت، وبيتقفلوا بالسحب لتحت. "
+                  "لو مقفولة: الرفض والتاريخ بيفتحوا في نص الشاشة.")
+    instant = models.BooleanField(
+        "النتيجة تظهر على طول", default=True,
+        help_text="في صفحة التنبيهات: التنبيه بيتعلّم مقروء أو بيتمسح أول ما تدوس، من غير ما يستنى السيرفر. "
+                  "لو ماتحفظش بيرجع زي ما كان ومعاه رسالة.")
+    skeletons = models.BooleanField(
+        "شكل المحتوى وهو بيحمّل", default=True,
+        help_text="سطور رمادي مكان نتيجة البحث، ومربع رمادي مكان الصورة، لحد ما يوصلوا.")
+    haptics = models.BooleanField(
+        "هزة خفيفة مع اللمس", default=True,
+        help_text="لما تختار تقييم أو تحفظ أو تعتمد. على موبايلات الأندرويد بس: متصفح الآيفون مابيسمحش بيها.")
     # «تسهيل الاستخدام»: the short cuts of the daily work, each with its own switch
     easy_next = models.BooleanField(
         "النزول للبند اللي بعده في التقييم", default=True,

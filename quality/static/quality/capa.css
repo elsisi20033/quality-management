@@ -79,7 +79,7 @@
 .capa-left-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-bottom:12px;max-height:50vh;overflow:auto}
 .capa-left-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
 .capa-left>.btn{width:100%;margin-top:6px;justify-content:center}
-@media(max-width:720px){.capa-left{margin:auto auto 0;width:100%;max-width:100%;border-radius:18px 18px 0 0}}
+@media(max-width:720px){.capa-left{margin:auto auto 0;width:100%;max-width:100%;padding-bottom:calc(16px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0}}
 
 /* «الإجراء بصورة ودوسة» (capa/_item_easy.html): two steps, each with a number that turns into ✓ when it is done */
 .capa-easy .capa-item:not(:has(.capa-answers input:checked)) [data-panel="action"]{display:block}

@@ -194,6 +194,7 @@
       if (r.ok) {
         await Q.deleteDraft(key);
         saved = true;   // the button says so until the report opens
+        if (window.QAHaptic) window.QAHaptic('done');
         location.href = r.data.url;
         return;
       }

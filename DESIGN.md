@@ -11,7 +11,15 @@ calm, the same shape on every page, and nothing moves unless the person did some
 - One place: `motion.css` and `motion.js`, on every page through `_motion.html`, while «حركة الواجهة» is on in
   «الإعدادات العامة». A new page gets it by using the existing classes (`btn`, `card`, `bar`, `ring`, `stat`, `q-row` …).
 - Short (up to 0.3s for touch and pages, 0.8s for a chart filling up), only `transform`, `scale` and `opacity`, never in
-  a loop except the ring in a button that is saving. Nothing moves for a person who turned movement off on their device.
+  a loop except the ring in a button that is saving and the grey shapes (below). Nothing moves for a person who turned
+  movement off on their device.
+- A dialog that belongs to a page is a sheet on a phone: `class="dlg{% if general.sheets %} sheet{% endif %}"` (`sheet.css`,
+  `sheet.js`). It rises from the bottom, is pulled down to close, stays above the keyboard and clear of the iPhone's line.
+  It is the only thing that springs past its place (0.4s); don't add a spring to what people see all day.
+- Grey shapes (`skeleton.js`) only where the page is there and a part of it is still coming: search results, photos.
+- A change shows before the server's answer (`notifications.js`) only when it is small and can be put back. Never an
+  approval, a refusal or a report: nobody may read «اتقبل» for something the server refused.
+- `window.QAHaptic` (`haptics.js`, Android only) follows something the person did, never something that arrives.
 - What comes by itself while a page is open (a new report to approve) never moves the page: it waits behind the button
   of `live.js`, «وصل 2 جداد، اعرضهم», and takes its place, marked «جديد», when the person presses it.
 - One exception: the bar of the products that ran out (`stockouts.js`) shows and goes by itself, because the call centre

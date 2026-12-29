@@ -1,0 +1,9 @@
+/* «شكل المحتوى وهو بيحمّل»: grey shapes in the place of what is on its way (skeleton.js), so the page doesn't look empty
+   or jump on a weak connection. */
+.sk{background:linear-gradient(90deg,var(--surface-2) 30%,var(--line) 50%,var(--surface-2) 70%) 0 0/300% 100%;animation:sk-pass 1.4s linear infinite}
+@keyframes sk-pass{from{background-position:100% 0}to{background-position:0 0}}
+.sk-row{display:grid;gap:8px;padding:14px 0;border-bottom:1px solid var(--line)}
+.sk-row:last-child{border-bottom:0}
+.sk-row .sk{height:14px;border-radius:4px}
+.sk-row .sk:first-child{width:60%}
+.sk-row .sk:last-child{width:35%}

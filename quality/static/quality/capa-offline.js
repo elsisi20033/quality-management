@@ -268,7 +268,11 @@
     }
     if (!offline && !waiting.length) {
       const answer = await store().send([['action', 'submit']], { url: page, seconds: 30 });
-      if (answer.ok) { location.assign(answer.data.url); return; }
+      if (answer.ok) {
+        if (window.QAHaptic) window.QAHaptic('done');
+        location.assign(answer.data.url);
+        return;
+      }
       if (answer.invalid) { store().note(answer.errors.join(' '), 'error'); return; }
       offline = true;
     }

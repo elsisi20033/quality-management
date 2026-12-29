@@ -2,7 +2,7 @@
 {% load quality_tags %}{% include "quality/account/_icons.html" %}
 <details class="me" id="accountMenu">
   <summary aria-label="قايمة الحساب"><span class="me-av">{{ user.first_name|default:user.username|slice:":1" }}</span><span class="me-txt"><b>{{ user.first_name|default:user.username }}</b><small>{{ role_label }}</small></span></summary>
-  <div class="me-menu">
+  <div class="me-menu{% if general.sheets %} sheet{% endif %}">
     <div class="me-head">
       <span class="me-av">{{ user.first_name|default:user.username|slice:":1" }}</span>
       <div class="me-who"><b>{{ user.get_full_name|default:user.username }}</b>

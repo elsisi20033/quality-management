@@ -178,6 +178,7 @@ tr.to-delete .mx-in,tr.to-delete .short-in{opacity:.35}
 .dlg::backdrop{background:rgba(15,27,45,.45)}
 .dlg h2{font-size:18px;margin:0 0 6px}
 .dlg .field{margin:14px 0}
+.dlg .btn.danger{background:var(--bad-soft);color:var(--bad-ink)}   /* red words on the green button could not be read */
 .dlg-acts{display:flex;gap:8px;justify-content:flex-start}
 /* system guide */
 .guide-toc{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px;position:sticky;top:70px;z-index:5}

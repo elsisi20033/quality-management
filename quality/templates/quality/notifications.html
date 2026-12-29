@@ -1,4 +1,5 @@
 {% extends "quality/base.html" %}
+{% load quality_tags %}
 {% block title %}التنبيهات | إدارة الجودة{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -26,7 +27,7 @@
     <button class="btn sm" type="submit">حفظ</button>
   </form>
 </details>
-<div class="card notif-list" id="notifList" data-fresh="notifications"{% if not items %} hidden{% endif %}>
+<div class="card notif-list" id="notifList" data-fresh="notifications"{% if general.instant %} data-instant{% endif %}{% if not items %} hidden{% endif %}>
   {% for n in items %}
   <div class="notif-row" data-id="{{ n.pk }}" data-fresh-id="n{{ n.pk|stringformat:'d' }}">
     <div class="nr-bg" aria-hidden="true"><span class="nr-read">✓ {% if n.read %}مش مقروء{% else %}مقروء{% endif %}</span><span class="nr-del">🗑 مسح</span></div>
@@ -44,90 +45,5 @@
   {% endfor %}
 </div>
 <div class="card empty" id="notifEmpty"{% if items %} hidden{% endif %}><div class="ico">🔔</div><h2>مفيش تنبيهات</h2><p class="muted">أي تنبيه يخصك هيظهر هنا.</p></div>
-<script>
-(function(){
-  const list = document.getElementById('notifList');
-  const csrf = document.querySelector('input[name=csrfmiddlewaretoken]').value;
-  function post(url){
-    return fetch(url, {method:'POST', headers:{'X-CSRFToken':csrf, 'X-Requested-With':'fetch'}, credentials:'same-origin'})
-      .then(r => { if(!r.ok) throw r; return r.json(); }).then(d => window.QALive.bell(d.unread));
-  }
-  function remove(row){
-    row.classList.add('gone');
-    post(row.querySelector('[data-act=delete]').form.action).then(() => {
-      setTimeout(() => { row.remove(); sync(); }, 220);
-    }).catch(() => { row.classList.remove('gone'); row.querySelector('.notif').style.transform = ''; alert('مقدرناش نمسح التنبيه، جرّب تاني.'); });
-  }
-  const readAll = document.getElementById('readAll'), bulk = document.querySelector('.notif-bulk');
-  // «علّم الكل مقروء» is only clickable while something on the page is unread, and follows every change made here
-  function sync(){
-    const any = !!list.querySelector('.notif-row');
-    readAll.querySelector('button').disabled = !list.querySelector('.notif.new');
-    list.hidden = bulk.hidden = !any;
-    document.getElementById('notifEmpty').hidden = any;
-  }
-  document.addEventListener('fresh', sync);   // new ones were just shown (live.js)
-  function setRead(row, read){
-    const btn = row.querySelector('[data-act=toggle]'), form = btn.form;
-    row.querySelector('.notif').classList.toggle('new', !read);
-    form.action = form.action.replace(/\/(un)?read\/$/, read ? '/unread/' : '/read/');
-    btn.textContent = read ? '↺' : '✓';
-    btn.title = read ? 'علّمه مش مقروء' : 'علّمه مقروء';
-    row.querySelector('.nr-read').textContent = '✓ ' + (read ? 'مش مقروء' : 'مقروء');
-  }
-  function toggle(row){
-    const toRead = row.querySelector('[data-act=toggle]').form.action.endsWith('/read/');
-    post(row.querySelector('[data-act=toggle]').form.action)
-      .then(() => { setRead(row, toRead); sync(); })
-      .catch(() => alert('مقدرناش نحفظ، جرّب تاني.'));
-  }
-  readAll.addEventListener('submit', e => {
-    e.preventDefault();
-    const btn = readAll.querySelector('button');
-    if(btn.disabled) return;
-    btn.disabled = true;
-    post(readAll.action)
-      .then(() => list.querySelectorAll('.notif-row').forEach(r => setRead(r, true)))
-      .catch(() => alert('مقدرناش نحفظ، جرّب تاني.'))
-      .finally(sync);
-  });
-  list.addEventListener('submit', e => {
-    const btn = e.target.querySelector('[data-act]'); if(!btn) return;
-    e.preventDefault();
-    const row = e.target.closest('.notif-row');
-    btn.dataset.act === 'delete' ? remove(row) : toggle(row);
-  });
-  // swipe: right = read / unread, left = delete
-  let row = null, box = null, x0 = 0, y0 = 0, dx = 0, swiping = false;
-  list.addEventListener('pointerdown', e => {
-    if(e.pointerType === 'mouse' || e.target.closest('.nr-acts')) return;
-    row = e.target.closest('.notif-row'); if(!row) return;
-    box = row.querySelector('.notif'); x0 = e.clientX; y0 = e.clientY; dx = 0; swiping = false;
-  });
-  list.addEventListener('pointermove', e => {
-    if(!row) return;
-    dx = e.clientX - x0;
-    if(!swiping){
-      if(Math.abs(e.clientY - y0) > 12 && Math.abs(e.clientY - y0) > Math.abs(dx)){ row = null; return; }
-      if(Math.abs(dx) < 12) return;
-      swiping = true; box.style.transition = 'none';
-    }
-    row.classList.toggle('to-del', dx < 0); row.classList.toggle('to-read', dx > 0);
-    box.style.transform = 'translateX(' + dx + 'px)';
-  });
-  function end(){
-    if(!row) return;
-    const r = row, b = box, limit = Math.min(110, r.offsetWidth * 0.3);
-    row = null; b.style.transition = '';
-    if(!swiping) return;
-    if(dx < -limit){ b.style.transform = 'translateX(-110%)'; remove(r); }
-    else { b.style.transform = ''; if(dx > limit) toggle(r); }
-    setTimeout(() => r.classList.remove('to-del', 'to-read'), 220);
-  }
-  list.addEventListener('pointerup', end);
-  list.addEventListener('pointercancel', end);
-  // a swipe is not a tap: don't follow the link
-  list.addEventListener('click', e => { if(swiping && e.target.closest('.nr-text')){ e.preventDefault(); swiping = false; } }, true);
-})();
-</script>
 {% endblock %}
+{% block foot %}<script src="{% asset 'notifications.js' %}"></script>{% endblock %}
