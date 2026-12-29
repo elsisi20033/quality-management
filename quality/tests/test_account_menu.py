@@ -24,7 +24,7 @@ class MenuCase(TestCase):
         return self.client.get(reverse(name))
 
     def menu(self):
-        return self.page().content.decode().split('class="me-menu"')[1].split("</details>")[0]
+        return self.page().content.decode().split('class="me-menu')[1].split("</details>")[0]
 
     def nav(self, name="help"):
         return self.page(name).content.decode().split('<nav class="nav">')[1].split("</nav>")[0]

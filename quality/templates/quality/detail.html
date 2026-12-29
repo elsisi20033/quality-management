@@ -62,7 +62,7 @@
 {% if flow %}
 {% include "quality/approval/_stages_card.html" %}
 {% if flow.can_decide or flow.can_send_back %}
-<dialog class="dlg" id="rejectDlg">
+<dialog class="dlg{% if general.sheets %} sheet{% endif %}" id="rejectDlg">
   <form method="post" action="{% url 'evaluation_decide' e.pk %}">{% csrf_token %}<input type="hidden" name="action" value="reject">
     <h2>رفض الزيارة</h2>
     <p class="muted">الزيارة هترجع للمشرف يعدّلها، ومش هيوصل أي إشعار لمدير الفرع أو التشغيل. لو المشكلة في مصداقية الزيارة نفسها (الموقع أو التاريخ) المشرف يعيد الزيارة بالكامل.</p>
@@ -80,7 +80,7 @@
 {% endif %}
 
 {% if perm.visit_date.edit and not e.deleted_at %}
-<dialog class="dlg" id="dateDlg">
+<dialog class="dlg{% if general.sheets %} sheet{% endif %}" id="dateDlg">
   <form method="post" action="{% url 'evaluation_change_date' e.pk %}">{% csrf_token %}
     <h2>تغيير تاريخ الزيارة</h2>
     <p class="muted">{{ e.branch }} · التاريخ الحالي <b class="num" dir="ltr">{{ e.date|date:"Y-m-d" }}</b>. كل البنود والملاحظات والصور هتفضل زي ما هي، والتغيير هيتسجل في سجل التعديلات.</p>

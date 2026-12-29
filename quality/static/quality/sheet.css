@@ -1,0 +1,17 @@
+/* Sheets («الشبابيك من تحت على الموبايل»): on a phone a dialog with the class `sheet` rises from the bottom, near the thumb,
+   and is pulled down by its top to close it (sheet.js). On a wide screen it is an ordinary dialog in the middle.
+   The template adds the class only while the setting is on. How it moves is in motion.css. */
+.sheet-grip{display:none}
+@media(max-width:720px){
+  html:has(dialog.sheet[open]){overflow:hidden}   /* the page behind stays where it is */
+  /* --kb: the keyboard's height (sheet.js), so it never covers the box being typed in */
+  dialog.sheet{margin:auto auto var(--kb,0px);width:100%;max-width:100%;max-height:calc(88dvh - var(--kb,0px));overflow-y:auto;overscroll-behavior:contain;padding:0 16px calc(16px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0}
+  .me-menu.sheet{padding-top:0}
+  .sheet .dlg-acts .btn{flex:1 1 0;min-width:0;justify-content:center}
+  /* the short line on top that says «pull me»: its touch area is the whole width */
+  .sheet-grip{display:grid;place-items:center;height:28px;cursor:grab;touch-action:none}
+  .sheet-grip::before{content:"";width:40px;height:4px;border-radius:999px;background:var(--muted)}
+  .sheet > .me-head,.sheet > h2,.sheet > form > h2{touch-action:none}
+  .me-menu.sheet .sheet-grip{margin-bottom:-14px}   /* the menu's own gap */
+  .sheet.letting-go{transition:translate .2s ease-out}
+}

@@ -28,6 +28,7 @@
     const again = focused && document.getElementById(focused);
     if (again) again.focus({ preventScroll: true });
     if (window.QACountAll) window.QACountAll();
+    if (window.QASkeleton) window.QASkeleton.photos();
   }
 
   async function open(url, back) {

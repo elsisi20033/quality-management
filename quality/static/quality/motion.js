@@ -62,7 +62,6 @@
     if (!label) return;
     label.classList.add('pop');
     label.addEventListener('animationend', () => label.classList.remove('pop'), { once: true });
-    if (navigator.vibrate) navigator.vibrate(10);
   });
 
   /* ---------- 3. numbers ---------- */

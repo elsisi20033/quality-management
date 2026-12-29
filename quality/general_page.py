@@ -18,7 +18,7 @@ from .permissions import can, require
 # page (#gen-<key>), and ?s=<key>,<key> opens the page with these sections only (the cards of «الإعدادات», hub/)
 SECTIONS = [
     ("brand", "🏷", "اسم البرنامج واللوجو", ["app_name", "logo"], ["theme_color"]),
-    ("motion", "👆", "حركة الواجهة", ["motion"], []),
+    ("motion", "👆", "حركة الواجهة", ["motion", "sheets"], ["instant", "skeletons", "haptics"]),
     ("easier", "⚡", "تسهيل الاستخدام", ["easy_next", "easy_approve", "easy_undo", "easy_search", "easy_changes",
                                          "easy_last_time", "easy_answers", "easy_draw", "easy_live", "easy_goal"],
      ["undo_seconds", "search_rows", "note_tips", "note_tips_days", "live_seconds", "pages_ahead"]),

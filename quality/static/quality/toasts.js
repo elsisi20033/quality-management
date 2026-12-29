@@ -37,6 +37,7 @@
     el.appendChild(words);
     prepare(el);
     box.appendChild(el);
+    if (kind === 'error' && window.QAHaptic) window.QAHaptic('wrong');
   };
 
   document.querySelectorAll('.toasts .toast').forEach(prepare);   // the ones the server wrote in the page

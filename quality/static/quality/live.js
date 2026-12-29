@@ -105,7 +105,7 @@
       if (first) first.scrollIntoView({ block: 'center' });
       changed = [];
       pill.hidden = true;
-      document.dispatchEvent(new CustomEvent('fresh'));   // for a page's own script (notifications.html, ahead.js)
+      document.dispatchEvent(new CustomEvent('fresh'));   // for a page's own script (notifications.js, ahead.js)
     } catch (e) {
       window.QAToast('مقدرناش نجيب الجديد، جرّب تاني.', 'error');
     }

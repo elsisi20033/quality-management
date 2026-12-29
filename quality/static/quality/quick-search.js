@@ -22,6 +22,8 @@
     const text = input.value.trim();
     if (!text) { hint(out.dataset.hint); return; }
     out.setAttribute('aria-busy', 'true');
+    // the first search has no old result to keep in sight: grey lines until it comes
+    if (window.QASkeleton && !out.querySelector('.q-row')) window.QASkeleton.rows(out);
     try {
       const res = await fetch(form.action + '?' + new URLSearchParams({ q: text }), {
         credentials: 'same-origin', signal: mine.signal, headers: { 'X-Requested-With': 'fetch' } });
