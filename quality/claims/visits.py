@@ -2,7 +2,7 @@
 one), and moving the item's score from the branch to the department it counts on: the one the quality team chose
 (charge.py), or the one that answers the claim as long as they haven't chosen.
 
-A claim counts only on the item it is about, in that item's report, from when it was opened until its department says
+A claim counts only on the items it is about, each in its own report, from when it was opened until its department says
 it is fixed (after that the item is rated as usual); an operations one also needs to have been approved and sent to a
 department before the visit. The item's problem counts as the reported one unless the supervisor says it is another
 problem, and never for a claim the quality team left on the branch."""
@@ -51,7 +51,8 @@ def _before(s, branch, kind, start):
         which |= Q(kind="maintenance")
     if "operations" in ready and s.ops_score_on:
         which |= Q(kind="operations", dept__isnull=False, routed_at__lt=start)
-    return (Claim.objects.filter(which, branch=branch, item__kind=kind, opened_at__lt=start)
+    about = Q(item__kind=kind) | Q(more_items__kind=kind)
+    return (Claim.objects.filter(which, about, branch=branch, opened_at__lt=start).distinct()
             .exclude(fixed_at__lte=start).exclude(closed_at__lte=start).exclude(state="rejected"))
 
 
@@ -66,7 +67,7 @@ def covering(branch, kind, start, evaluation=None):
     if evaluation is not None:
         ids |= set(evaluation.lines.filter(claim__isnull=False).values_list("claim_id", flat=True))
     return list(Claim.objects.filter(pk__in=ids).select_related("urgency", "opened_by", "item", "branch", "dept", "charge_dept")
-                .prefetch_related("photos").order_by("opened_at", "pk"))
+                .prefetch_related("photos", "more_items").order_by("opened_at", "pk"))
 
 
 def left_on_branch(branch, kind, start):
@@ -74,13 +75,14 @@ def left_on_branch(branch, kind, start):
     s = ClaimSettings.get()
     if branch is None or kind not in (s.kinds or []):
         return []
-    return list(_before(s, branch, kind, start).filter(charge="branch").select_related("item").order_by("opened_at", "pk"))
+    return list(_before(s, branch, kind, start).filter(charge="branch").select_related("item")
+                .prefetch_related("more_items").order_by("opened_at", "pk"))
 
 
 def by_item(claims, evaluation=None):
     """The claims to show on each item: {item id: [claims]}. A saved line keeps the claim it was saved with, even when
-    the quality team chose another item for it since."""
-    on = {(c.item_id, c.pk) for c in claims if c.item_id}
+    the quality team chose other items for it since."""
+    on = {(i.pk, c.pk) for c in claims for i in c.items}
     if evaluation is not None:
         on |= set(evaluation.lines.filter(claim__isnull=False, item__isnull=False).values_list("item_id", "claim_id"))
     found = {}

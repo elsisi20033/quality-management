@@ -10,6 +10,8 @@ same problem in a visit, its score counts on whoever they chose. The settings ar
 - approval.py: the approver's steps on a claim: send it to a department, ask for details, refuse
 - who_charges.py: who decides the item and who the score counts on, and which claims wait for that
 - charge.py: that decision
+- charge_form.py: what the form of that decision shows
+- suggest.py: the items it suggests first
 - flow.py: the steps of every claim: opened, answered by its department, confirmed or sent back by the branch, late
 - alert_list.py: the alerts sent and who may get them (quality/alerts/)
 - telling.py: finding the people of a claim and telling them

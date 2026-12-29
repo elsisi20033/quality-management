@@ -2,7 +2,8 @@
 {% load quality_tags %}
 {% comment %}One claim: what was reported, what waits on this person, and its log (claims/page.py).{% endcomment %}
 {% block title %}بلاغ {{ c.equipment }} | إدارة الجودة{% endblock %}
-{% block head %}<link rel="stylesheet" href="{% asset 'claims.css' %}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'claims.css' %}">{% if charge_form %}<link rel="stylesheet" href="{% asset 'claims-charge.css' %}">{% endif %}{% endblock %}
+{% block foot %}{% if charge_form %}<script src="{% asset 'claims-charge.js' %}"></script>{% endif %}{% endblock %}
 {% block content %}
 <div class="page-head">
   <div><h1>{{ c.icon }} {{ c.equipment }}</h1><p>{{ c.branch.name }} · اتفتح <bdi class="num">{{ c.opened_at|date:"Y-m-d H:i" }}</bdi> · {{ c.opener }}</p></div>
@@ -16,7 +17,8 @@
   <p class="clm-text">{{ c.problem|linebreaksbr }}</p>
   {% if c.staff_count or c.staff_shift %}<p class="muted clm-text">{% if c.staff_count %}العدد المطلوب: <bdi class="num">{{ c.staff_count }}</bdi>{% endif %}{% if c.staff_count and c.staff_shift %} · {% endif %}{% if c.staff_shift %}الشيفت: {{ c.staff_shift }}{% endif %}</p>{% endif %}
   {% if c.interim %}<p class="clm-text"><b>التصرف المؤقت:</b> {{ c.interim|linebreaksbr }}</p>{% endif %}
-  {% if c.item %}<p class="muted clm-text">البند المتأثر: {{ c.item.name }}</p>{% endif %}
+  {% with items=c.items %}{% if items|length > 1 %}<div class="muted clm-text">البنود المتأثرة:<ul class="clm-items">{% for i in items %}<li>{{ i.name }}</li>{% endfor %}</ul></div>
+  {% elif items %}<p class="muted clm-text">البند المتأثر: {{ items.0.name }}</p>{% endif %}{% endwith %}
   {% if c.charge %}<p class="clm-text">⚖️ يتحمّل على <b>{{ c.charged_to }}</b> <span class="muted">(حددها {{ c.charged_by.first_name|default:c.charged_by.username|default:"الجودة" }} · <bdi class="num">{{ c.charged_at|date:"j/n H:i" }}</bdi>)</span></p>
   {% elif quality %}<p class="muted">⚖️ مستني الجودة تحدد البند ويتحمّل على مين: {% for u in quality %}{{ u.first_name|default:u.username }}{% if not forloop.last %}، {% endif %}{% endfor %}</p>{% endif %}
   {% if c.suggested and not c.dept %}<p class="muted clm-text">صاحب البلاغ بيقترح: {{ c.suggested.name }}</p>{% endif %}

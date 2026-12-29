@@ -93,17 +93,22 @@ def _work(request, claim):
 
 
 def _charge(request, claim):
-    """The quality team's decision: `item` («none» when no item is affected) and `charge` («branch» or a department)."""
-    picked, on = request.POST.get("item", ""), request.POST.get("charge", "")
-    item = charge.find_item(charge.item_groups(claim.branch), picked)
+    """The quality team's decision: every `item` («none» when no item is affected) and `charge` («branch» or a department)."""
+    picked, on = [p for p in request.POST.getlist("item") if p], request.POST.get("charge", "")
+    groups = charge.item_groups(claim.branch)
+    items = [charge.find_item(groups, pk) for pk in dict.fromkeys(picked) if pk != "none"]   # each one once
     dept = next((d for d in charge.charge_departments() if str(d.pk) == on), None)
     errors = []
-    if item is None and picked != "none":
+    if not picked:
         errors.append("اختار البند المتأثر، أو «مفيش بند متأثر».")
+    if None in items:   # stopped, or given to a department, since the page was opened
+        errors.append("بند من اللي اخترتهم مبقاش موجود في تقييم الفرع. اختار تاني.")
+    if len(items) > 1 and not ClaimSettings.get().many_items:
+        errors.append("اختار بند واحد بس.")
     if dept is None and on != "branch":
         errors.append("اختار البلاغ يتحمّل على مين.")
     if not errors:
-        charge.decide(claim, request.user, item, dept, request.POST.get("note", "").strip())
+        charge.decide(claim, request.user, items, dept, request.POST.get("note", "").strip())
     return errors
 
 

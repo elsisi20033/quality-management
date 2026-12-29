@@ -24,9 +24,9 @@ def read_photos(files, s):
 def _same_open(branch, kind, equipment, item):
     """The branch's claims of this kind that aren't over yet about the same equipment or the same item."""
     name = " ".join(equipment.split()).casefold()
-    still_open = Claim.objects.filter(branch=branch, kind=kind).exclude(state__in=("closed", "rejected")).select_related("item")
+    still_open = Claim.objects.filter(branch=branch, kind=kind).exclude(state__in=("closed", "rejected")).select_related("item").prefetch_related("more_items")
     return [c for c in still_open
-            if " ".join(c.equipment.split()).casefold() == name or (item and c.item_id == item.pk)]
+            if " ".join(c.equipment.split()).casefold() == name or (item and item in c.items)]
 
 
 def _picked(rows, pk):

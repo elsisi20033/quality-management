@@ -48,7 +48,9 @@ class MovedItemsTests(ClaimSetup):
 
     def test_one_claim_found_in_two_visits_is_one_row(self):
         line = self.visit().lines.get(item=self.a)
-        rows = owned.moved_items([line, line], self.qm)[0]["rows"]
+        again = self.visit().lines.get(item=self.a)
+        again.evaluation_id += 1   # the same item in another visit
+        rows = owned.moved_items([line, again], self.qm)[0]["rows"]
         self.assertEqual([r["visits"] for r in rows], [2])
 
     def test_an_unapproved_report_stays_hidden(self):

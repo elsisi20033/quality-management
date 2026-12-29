@@ -1,0 +1,21 @@
+{% comment %}Every item the quality team may choose, in a sheet over the page: a tab per report, a search box and the sections
+(claims-charge.js). `f`: claims/charge_form.py.{% endcomment %}
+<dialog class="dlg{% if general.sheets %} sheet{% endif %} chg-dlg" id="chargeList" aria-labelledby="chargeListTitle">
+  <div class="chg-top">
+    <div class="chg-bar"><h2 id="chargeListTitle">{% if f.many %}اختار البنود المتأثرة{% else %}اختار البند المتأثر{% endif %}</h2><button type="button" class="chg-x" data-close-list aria-label="قفل">×</button></div>
+    <input class="input" type="search" data-find placeholder="دوّر بكلمة: تلاجة، بلاعة، إضاءة…" aria-label="دوّر في البنود" autocomplete="off">
+    {% if f.reports|length > 1 %}<div class="chg-tabs" role="group" aria-label="التقرير">{% for r in f.reports %}<button type="button" data-tab="{{ r.type.key }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">{{ r.type.icon }} {{ r.type.name }} <bdi class="num">{{ r.count }}</bdi></button>{% endfor %}</div>{% endif %}
+  </div>
+  {% for r in f.reports %}<div data-report="{{ r.type.key }}"{% if not forloop.first %} hidden{% endif %}>
+    {% if r.sections|length > 1 %}<div class="chg-secs" role="group" aria-label="القسم"><button type="button" class="on" data-section="" aria-pressed="true">كل الأقسام</button>{% for section, items in r.sections %}<button type="button" data-section="{{ section }}" aria-pressed="false">{{ section }}</button>{% endfor %}</div>{% endif %}
+    {% for section, items in r.sections %}<section data-in="{{ section }}"><h3>{{ section }}</h3>
+      {% for i in items %}<label class="chg-item" data-item="{{ i.pk }}"><input type="{% if f.many %}checkbox{% else %}radio{% endif %}" name="item" value="{{ i.pk }}"{% if i.pk in f.chosen %} checked{% endif %}>
+        <span><b data-text>{{ i.short_name|default:i.name }}</b>{% if i.short_name and i.short_name != i.name %}<small data-text>{{ i.name }}</small>{% endif %}
+          <span class="chg-meta"><span class="chg-tag{% if r.type.key == 'maintenance' %} maint{% endif %}">{{ r.type.icon }} {{ r.type.name }}</span><span>الدرجة <bdi class="num">{{ i.max_score|floatformat }}</bdi></span>{% if i.critical %}<span class="badge g-bad">بند حرج</span>{% endif %}</span></span></label>{% endfor %}</section>{% endfor %}
+  </div>{% endfor %}
+  <p class="chg-empty" data-empty hidden>مفيش بند فيه الكلمة دي. جرّب كلمة أقصر.</p>
+  <button type="button" class="btn ghost chg-wide" data-elsewhere hidden>مفيش نتيجة هنا، شوف التقرير التاني</button>
+  <label class="chg-item chg-none" data-item="{{ f.none_value }}"><input type="{% if f.many %}checkbox{% else %}radio{% endif %}" name="item" value="{{ f.none_value }}"{% if f.none %} checked{% endif %}>
+    <span><b>مفيش بند متأثر في التقييم</b><small>المشكلة مش داخلة في درجة أي بند.</small></span></label>
+  <div class="chg-foot"><button type="button" class="btn chg-wide" data-close-list data-done>تم</button></div>
+</dialog>

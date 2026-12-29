@@ -78,3 +78,4 @@ main > .card + .card{margin-top:14px}
 .clm-pick > div{flex:1;min-width:0;display:grid;gap:4px}
 .clm-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .clm-nums .stat{margin-top:0;padding:12px}
+.clm-items{margin:4px 0 0;padding-inline-start:20px}
