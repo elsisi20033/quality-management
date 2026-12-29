@@ -9,8 +9,7 @@ from .groups import visible_groups, visible_tools
 from .search import entries
 
 # settings pages that aren't a card themselves (they open from another page) → the page they belong to
-OPENED_FROM = {"bakery_schedule": "bakery_settings",
-               "guide_new": "guide_settings", "guide_edit": "guide_settings", "guide_watched": "guide_settings",
+OPENED_FROM = {"guide_new": "guide_settings", "guide_edit": "guide_settings", "guide_watched": "guide_settings",
                "monthly_summaries": "monthly", "user_edit": "users", "user_new": "users", "user_share": "users",
                "job_edit": "org", "job_new": "org", "department_edit": "org", "department_new": "org"}
 

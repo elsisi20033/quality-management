@@ -5,7 +5,7 @@
 {% block head %}<link rel="stylesheet" href="{% asset 'bakery.css' %}">{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>{% if all_branches %}المطلوب من الفرن{% else %}أوردرات العيش{% endif %}</h1><p>أرقام الأوردر المفتوح ممكن تتغير لحد آخر ميعاد. المقفول هو المطلوب إنتاجه.</p></div>
+  <div><h1>{{ title }}</h1><p>أرقام الأوردر المفتوح ممكن تتغير لحد آخر ميعاد. المقفول هو المطلوب.</p></div>
   <div class="head-acts">{% guide_button "bakery" %}{% if perm.bakery_settings.edit %}<a class="btn ghost" href="{% url 'bakery_settings' %}">الإعدادات</a>{% endif %}</div>
 </div>
 {% include "quality/bakery/_tabs.html" with tab="make" %}
@@ -16,9 +16,9 @@
 {% for o in orders %}{% with slot=o.slot %}
 <section class="card bake-order" id="{{ slot.key }}">
   {% include "quality/bakery/_title.html" with open=o.open %}
-  <p class="muted mt-4 mb-10">{% if o.open %}بيتقفل {{ slot.deadline_at|time_words }}. {% if slot.fixed %}ليه جدول ثابت.{% else %}حسب الطلب.{% endif %}{% else %}اتقفل {{ slot.deadline_at|time_words }}.{% endif %}</p>
+  <p class="muted mt-4 mb-10">{% if o.open %}بيتقفل {{ slot.deadline_at|deadline_words:today }}. {% if slot.fixed %}ليه جدول ثابت.{% else %}حسب الطلب.{% endif %}{% else %}اتقفل {{ slot.deadline_at|time_words }}.{% endif %}</p>
   {% if o.any %}
-  {% if all_branches and slot.closed %}<a class="btn ghost sm mb-10" target="_blank" href="{% url 'bakery_pdf' slot.batch.pk %}">تقرير PDF</a>{% endif %}
+  {% if o.pdf %}<a class="btn ghost sm mb-10" target="_blank" href="{% url 'bakery_pdf' slot.batch.pk %}">تقرير PDF</a>{% endif %}
   <div class="bake-total">{% for t in o.totals %}<div><b class="num">{{ t.quantity }}</b> <span>{{ t.unit }} {{ t.name }}</span></div>{% endfor %}</div>
   <div class="table-wrap"><table class="table stack bake-table">
     <thead><tr><th>الفرع</th>{% for t in o.totals %}<th>{{ t.name }}</th>{% endfor %}<th>التأكيد</th></tr></thead>

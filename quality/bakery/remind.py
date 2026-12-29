@@ -26,7 +26,7 @@ def _notes(slot, rows, now):
     codes, notes = alerts.who("bakery.remind"), []
     for row in rows:
         branch = row["branch"]
-        text = alerts.text("bakery.remind", الأوردر=time_words(slot.deliver_at), الفرع=branch.name,
+        text = alerts.text("bakery.remind", الأوردر=slot.label, الفرع=branch.name,
                            اليوم=day_words(slot.day, timezone.localdate(now)), الديدلاين=time_words(slot.deadline_at),
                            الفاضل=left_words((slot.deadline_at - now).total_seconds()), النتيجة=_otherwise(row["cells"]))
         url = f"{reverse('bakery')}?branch={branch.pk}#{slot.key}"

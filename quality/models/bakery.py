@@ -1,8 +1,9 @@
-"""«أوردرات العيش»: the breads the bakery makes, the orders of the day (each with its delivery time and its deadline), the
+"""«أوردرات العيش»: the breads in their groups, the orders of the day (each with its delivery time and its deadline), the
 fixed schedule of every branch, what each branch asked for, and the settings. The pages are in quality/bakery/."""
 import datetime
 
 from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 from .branches import Branch
@@ -12,9 +13,25 @@ from .reports import WEEK_ORDER, WEEKDAYS
 SATURDAY = 5   # the first day of the week, as Python counts the days (Monday = 0)
 
 
+class BreadGroup(models.Model):
+    """A group of breads («فينيسيا»: كايزر، باجت). An order may be for some groups only."""
+
+    name = models.CharField("المجموعة", max_length=60, unique=True)
+    order = models.PositiveIntegerField("الترتيب", default=0)
+
+    class Meta:
+        verbose_name = "مجموعة عيش"
+        verbose_name_plural = "مجموعات العيش"
+        ordering = ["order", "pk"]
+
+    def __str__(self):
+        return self.name
+
+
 class BreadType(models.Model):
     """A kind of bread the branches order («شامي», «حبة كاملة»)."""
 
+    group = models.ForeignKey(BreadGroup, null=True, blank=True, on_delete=models.SET_NULL, related_name="breads", verbose_name="المجموعة")
     name = models.CharField("نوع العيش", max_length=60, unique=True)
     unit = models.CharField("بيتعد بالـ", max_length=20, default="رغيف", help_text="رغيف، كيس، طاولة …")
     active = models.BooleanField("نشط", default=True)
@@ -23,7 +40,7 @@ class BreadType(models.Model):
     class Meta:
         verbose_name = "نوع عيش"
         verbose_name_plural = "أنواع العيش"
-        ordering = ["order", "pk"]
+        ordering = ["group__order", "group", "order", "pk"]
 
     def __str__(self):
         return self.name
@@ -33,18 +50,32 @@ class BakeryRound(models.Model):
     """One of the day's orders: delivered at `time`, and closed for changes at `deadline` (the last time the clock shows
     it before the delivery: 01:00 for 06:00 is the same night, 22:00 for 06:00 is the evening before)."""
 
-    time = models.TimeField("ميعاد الأوردر", unique=True)
+    name = models.CharField("اسم الأوردر", max_length=40, blank=True)   # «الفينيسيا»; empty: called by its time alone
+    time = models.TimeField("ميعاد الأوردر")
     deadline = models.TimeField("آخر ميعاد للتعديل")
+    groups = models.ManyToManyField(BreadGroup, blank=True, related_name="rounds", verbose_name="المجموعات")   # none: every bread
+    to_store = models.BooleanField("بيروح للمخزن مش للفرن", default=False)
+    # an order closed a day before its delivery has to show earlier than the others; empty: as in the settings
+    opens_hours = models.PositiveIntegerField("يظهر قبل التسليم بـ (ساعة)", null=True, blank=True,
+                                              validators=[MinValueValidator(1), MaxValueValidator(168)])
     fixed = models.BooleanField("ليه جدول ثابت", default=False)
     active = models.BooleanField("شغال", default=True)
 
     class Meta:
         verbose_name = "ميعاد أوردر عيش"
         verbose_name_plural = "مواعيد أوردرات العيش"
-        ordering = ["time"]
+        ordering = ["time", "name"]
+        constraints = [models.UniqueConstraint(fields=["time", "name"], name="one_round_per_time_and_name",
+                                               violation_error_message="فيه أوردر تاني في نفس الميعاد. اكتب اسم للأوردر ده.")]
+
+    @property
+    def label(self):
+        """What people call it: «6 صباحا», «الفينيسيا 12 ظهرا»."""
+        from ..bakery.times import order_label   # here: the bread pages import the models
+        return order_label(self.name, self.time)
 
     def __str__(self):
-        return f"أوردر {self.time:%H:%M}"
+        return f"أوردر {self.name} {self.time:%H:%M}" if self.name else f"أوردر {self.time:%H:%M}"
 
 
 class BreadStanding(models.Model):
@@ -71,6 +102,9 @@ class BakeryBatch(models.Model):
 
     round = models.ForeignKey(BakeryRound, null=True, blank=True, on_delete=models.SET_NULL, related_name="batches",
                               verbose_name="الأوردر")
+    # as the order was when it closed: its time may be changed or deleted afterwards
+    name = models.CharField("اسم الأوردر", max_length=40, blank=True)
+    to_store = models.BooleanField("للمخزن", default=False)
     day = models.DateField("اليوم", db_index=True)
     deliver_at = models.DateTimeField("ميعاد التسليم", db_index=True)
     deadline_at = models.DateTimeField("آخر ميعاد")

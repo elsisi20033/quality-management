@@ -81,7 +81,7 @@ def context(request):
         "complaints_link": _complaints_link(user),
         "claims_link": _claims_link(user),
         # everyone who may open the bread orders: ordering, following or making them
-        "bakery_link": can(user, "bread_order.view") or can(user, "bread_make.view"),
+        "bakery_link": any(can(user, f"{part}.view") for part in ("bread_order", "bread_make", "bread_store")),
     }
     # the menu under the person's name (account_menu.py), worked out only if a page shows it
     ctx["menu_groups"] = SimpleLazyObject(lambda: account_menu.groups(ctx))

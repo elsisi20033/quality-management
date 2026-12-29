@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from ..models import BakeryBatch, BakeryRound
 from .common import settings
-from .times import slot_times
+from .times import order_label, slot_times
 
 
 class Slot:
@@ -18,6 +18,13 @@ class Slot:
         self.deliver_at, self.deadline_at = deliver_at, deadline_at
         if self.closed:   # as the bakery was told, whatever the settings became
             self.deliver_at, self.deadline_at = batch.deliver_at, batch.deadline_at
+        its = batch if self.closed else bakery_round
+        self.name, self.to_store = its.name, its.to_store
+
+    @property
+    def label(self):
+        """What people call it: «6 صباحا», «الفينيسيا 12 ظهرا»."""
+        return order_label(self.name, self.deliver_at)
 
     @property
     def closed(self):
@@ -47,7 +54,7 @@ def slots_of_days(days):
     batches = list(BakeryBatch.objects.filter(day__in=days).select_related("round"))
     found = {(batch.round_id, batch.day): batch for batch in batches}
     slots = [slot_of(r, day, found.pop((r.pk, day), None))
-             for r in BakeryRound.objects.filter(active=True) for day in days]
+             for r in BakeryRound.objects.filter(active=True).prefetch_related("groups") for day in days]
     slots += [Slot(batch.round, batch.day, batch.deliver_at, batch.deadline_at, batch)
               for batch in batches if batch.closed_at and (batch.round is None or not batch.round.active)]
     return sorted(slots, key=lambda slot: slot.deliver_at)
@@ -61,10 +68,15 @@ def days_around(now, hours=0):
 
 
 def coming(now):
-    """The orders not delivered yet, as far ahead as the settings say."""
-    hours = settings().ahead_hours
-    until = now + datetime.timedelta(hours=hours)
-    return [slot for slot in slots_of_days(days_around(now, hours)) if now < slot.deliver_at <= until]
+    """The orders not delivered yet, as far ahead as the settings say, or as the order itself says."""
+    usual = settings().ahead_hours
+    rounds = BakeryRound.objects.filter(active=True).exclude(opens_hours=None)
+    hours = max([usual, *rounds.values_list("opens_hours", flat=True)])
+
+    def shows(slot):
+        before = slot.round.opens_hours if slot.round and slot.round.opens_hours else usual
+        return now < slot.deliver_at <= now + datetime.timedelta(hours=before)
+    return [slot for slot in slots_of_days(days_around(now, hours)) if shows(slot)]
 
 
 def due(now):

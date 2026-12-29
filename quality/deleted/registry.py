@@ -48,6 +48,7 @@ KEPT = {
     "quality.ClaimUrgency": "درجة استعجال (البلاغات)",
     "quality.ClaimStaffProblem": "نوع مشكلة عمالة (البلاغات)",
     "quality.MaintenanceType": "نوع صيانة",
+    "quality.BreadGroup": "مجموعة عيش",
     "quality.BreadType": "نوع عيش",
     "quality.BakeryRound": "ميعاد أوردر عيش",
     "quality.BreadStanding": "كمية في جدول العيش الثابت",

@@ -1,4 +1,5 @@
 {% load bakery_tags %}
-{# One order's title: its time and day, and whether it may still be changed. #}
-<div class="bake-head"><h2 class="card-title m-0">{{ slot.deliver_at|time_words }} <span class="muted">{{ slot.day|day_words:today }}</span></h2>
-  {% if open %}<span class="badge g-good">مفتوح</span>{% else %}<span class="badge bake-off">اتقفل</span>{% endif %}</div>
+{# One order's title: its name, time and day, whether it goes to the store, and whether it may still be changed. #}
+<div class="bake-head"><h2 class="card-title m-0">{{ slot.label }} <span class="muted">{{ slot.day|day_words:today }}</span></h2>
+  <span class="bake-badges">{% if slot.to_store %}<span class="badge g-mid">للمخزن</span>{% endif %}
+  {% if open %}<span class="badge g-good">مفتوح</span>{% else %}<span class="badge bake-off">اتقفل</span>{% endif %}</span></div>
