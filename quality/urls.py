@@ -56,6 +56,7 @@ urlpatterns = [
     path("settings/early/", early.early_settings, name="early_settings"),
     path("stockouts/", stockouts.stockouts_page, name="stockouts"),
     path("stockouts/report/", stockouts.stockout_report, name="stockout_report"),
+    path("stockouts/past/", stockouts.stockout_past, name="stockout_past"),
     path("stockouts/<int:pk>/back/", stockouts.stockout_back, name="stockout_back"),
     path("stockouts/<int:pk>/delete/", stockouts.stockout_delete, name="stockout_delete"),
     path("stoppages/", stoppages.stoppages_page, name="stoppages"),

@@ -108,7 +108,7 @@ class EndingTests(StockoutSetup):
         self.client.post(url, {"action": "closing", name: ""})   # 24 hours again
         self.branch.refresh_from_db()
         self.assertIsNone(self.branch.closes_at)
-        values = {"enabled": "on", "bar_title": "خلص", "refresh_seconds": 30, "bar_products": 1, "back_hours": 1, "page_days": 3}
+        values = {"enabled": "on", "bar_title": "خلص", "refresh_seconds": 30, "bar_products": 1, "back_hours": 1, "past_days": 30, "page_days": 3}
         self.client.post(url, {**values, "spans": "90، 15"})
         self.assertEqual(StockoutSettings.get().span_minutes, [15, 90])
         for wrong in ("ساعة", "0", "99999"):
