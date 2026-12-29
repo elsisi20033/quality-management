@@ -109,6 +109,10 @@ def _models():
         m.ProductGroup: ("stockout_settings", "مجموعة منتجات", {}),
         m.StockoutSettings: ("stockout_settings", "إعدادات لاست المنتجات", {"no_add": True}),
         m.Stockout: ("stockout", "تبليغ منتج خلصان", {"deletes_only": True}),
+        m.StoppageReason: ("stoppage_settings", "سبب توقف", {}),
+        m.StoppageSettings: ("stoppage_settings", "إعدادات توقف العمل", {"no_add": True}),
+        # its changes too: they change how long a place was stopped
+        m.Stoppage: ("stoppage", "توقف عن العمل", {}),
         m.ComplaintOption: ("complaint_data", "اختيار في الشكاوى", {}),
         m.ComplaintType: ("complaint_data", "نوع مشكلة (شكاوى)", {}),
         m.ComplaintCause: ("complaint_data", "سبب أولي (شكاوى)", {}),

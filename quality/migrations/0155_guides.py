@@ -11,7 +11,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("quality", "0152_updating_page"),
+        ("quality", "0154_stoppage_start"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

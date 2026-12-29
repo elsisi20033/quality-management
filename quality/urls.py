@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from . import absent, alerts, audit, bakery, brand, builder, causes, claims, exports, complaints, general_page, guides, hub, insights, legal, live, main_menu_page, maint, monitor, monthly, monthly_summary, offline_visits, owned, passkeys, push, pwa, quick_search, suppliers, accounts, analysis, api, api_more, approval, dashboard_details, department_board, digest, early, errors, readings, oauth, plans, presence, security, stockouts, tracking, undo, views
+from . import absent, alerts, audit, bakery, brand, builder, causes, claims, exports, complaints, general_page, guides, hub, insights, legal, live, main_menu_page, maint, monitor, monthly, monthly_summary, offline_visits, owned, passkeys, push, pwa, quick_search, suppliers, accounts, analysis, api, api_more, approval, dashboard_details, department_board, digest, early, errors, readings, oauth, plans, presence, security, stockouts, stoppages, tracking, undo, views
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -58,6 +58,12 @@ urlpatterns = [
     path("stockouts/report/", stockouts.stockout_report, name="stockout_report"),
     path("stockouts/<int:pk>/back/", stockouts.stockout_back, name="stockout_back"),
     path("stockouts/<int:pk>/delete/", stockouts.stockout_delete, name="stockout_delete"),
+    path("stoppages/", stoppages.stoppages_page, name="stoppages"),
+    path("stoppages/add/", stoppages.stoppage_add, name="stoppage_add"),
+    path("stoppages/<int:pk>/", stoppages.stoppage_edit, name="stoppage_edit"),
+    path("stoppages/<int:pk>/back/", stoppages.stoppage_back, name="stoppage_back"),
+    path("stoppages/<int:pk>/delete/", stoppages.stoppage_delete, name="stoppage_delete"),
+    path("settings/stoppages/", stoppages.stoppage_settings, name="stoppage_settings"),
     path("live/stockouts/", stockouts.stockout_bar, name="stockout_bar"),
     path("settings/stockouts/", stockouts.stockout_settings, name="stockout_settings"),
     path("bakery/", bakery.order_page, name="bakery"),

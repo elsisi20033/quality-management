@@ -1,7 +1,7 @@
 """How many times and how long each product and each branch was out, from a list of stockouts."""
 
 
-def _total(outs, name_of, now):
+def add_up(outs, name_of, now):
     """[{"name", "count", "seconds", "width"}], the longest first (`width`: the bar, against the longest)."""
     rows = {}
     for out in outs:
@@ -17,6 +17,6 @@ def _total(outs, name_of, now):
 
 def totals(outs, now):
     """{"products": …, "branches": …, "seconds": all of them together}. What is still out counts until `now`."""
-    return {"products": _total(outs, lambda out: out.product_name, now),
-            "branches": _total(outs, lambda out: out.branch.name, now),
+    return {"products": add_up(outs, lambda out: out.product_name, now),
+            "branches": add_up(outs, lambda out: out.branch.name, now),
             "seconds": sum(out.seconds(now) for out in outs)}

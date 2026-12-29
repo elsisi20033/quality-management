@@ -40,6 +40,8 @@ def _all_groups(p, sees_alerts):
                   "claim_settings", p["claim_settings"]["edit"], words="بلاغ صيانة تشغيل عمالة موارد بشرية عطل استعجال"),
             _page("لاست المنتجات", "قايمة المنتجات الخلصانة، والشريط اللي بيظهر عند الكول سنتر", "stockout_settings",
                   p["stockout_settings"]["edit"], words="منيو خلص نفد كول سنتر متوفر"),
+            _page("توقف العمل", "أسباب توقف الفروع والكول سنتر، وتنبيهات التوقف", "stoppage_settings",
+                  p["stoppage_settings"]["edit"], words="واقف عطل قفل كول سنتر سبب مدة"),
             _page("أوردرات العيش", "مواعيد الفرن والديدلاين، أنواع العيش، والجدول الثابت", "bakery_settings",
                   p["bakery_settings"]["edit"], words="فرن خبز شامي حبة كاملة رغيف توريد جدول ديدلاين"),
             _page("بديل الإجازات", "مين ياخد خطوات مين وقت الغياب", "substitutes", p["substitutes"]["view"],

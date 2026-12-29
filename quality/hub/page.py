@@ -17,7 +17,7 @@ OPENED_FROM = {"bakery_schedule": "bakery_settings",
 # the URL names with a card in «الإعدادات»: checked first, so the other pages of the app cost nothing
 CARDS = {"setup", "general_settings", "targets", "approval_settings", "cause_types", "substitutes",
          "complaint_settings", "supplier_data", "users", "org", "alert_settings", "digests", "monthly", "early_settings", "absent_settings",
-         "claim_settings", "guide_settings", "legal_settings", "stockout_settings", "bakery_settings", "security",
+         "claim_settings", "guide_settings", "legal_settings", "stockout_settings", "stoppage_settings", "bakery_settings", "security",
          "api_docs", "trash", "syslog", "server", "errors"}
 
 

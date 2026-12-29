@@ -14,7 +14,7 @@ from django.utils import timezone
 from .. import clock
 from ..models import (AbsentPerson, ApprovalPolicy, BakeryBatch, BakeryRound, Branch, BreadOrder, BreadStanding, BreadType, CauseType, Claim, ClaimSettings, Complaint, CorrectiveAction, Department, DeptAction,
                       Evaluation, EvaluationLine, GuideVideo, LegalCase, MaintenanceType, MenuProduct, Notification, Passkey, PlannedVisit, ProductGroup, Profile,
-                      Stockout)
+                      Stockout, Stoppage)
 from ..page_memo import once
 from ..presence_labels import PAGES
 from .helpers import make_item, setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
@@ -75,6 +75,11 @@ class Growth:
             for ended in (None, now):
                 Stockout.objects.create(branch=branch, product=product, product_name=product.name, reported_by=user,
                                         ended_at=ended, ended_by=user if ended else None)
+            for ended in (None, now):
+                Stoppage.objects.create(branch=branch, reason_name="قطع كهرباء", started_at=now, created_by=user,
+                                        ended_at=ended, ended_by=user if ended else None)
+                if ended or not Stoppage.objects.filter(branch=None, ended_at=None).exists():
+                    Stoppage.objects.create(started_at=now, ended_at=ended, created_by=user)   # the call centre's
             self.add_bread(branch, user, today)
             Notification.objects.create(user=self.boss, text="تنبيه", url="/")
             GuideVideo.objects.create(title=f"فيديو {self.made}", file="guides/x.mp4", jobs=["admin", "inspector"],

@@ -9,13 +9,7 @@
   <div class="acts"><button class="btn">عرض</button></div>
 </form>
 {% if log %}
-<div class="grid g2 mt-14">
-  {% for title, rows in totals_shown %}<section class="card">
-    <h3 class="card-title">{{ title }}</h3>
-    {% for r in rows %}<div class="out-total"><div><b>{{ r.name }}</b><span class="muted"><bdi class="num">{{ r.count }}</bdi> {% if r.count == 1 %}مرة{% else %}مرات{% endif %} · {{ r.seconds|duration }}</span></div>
-      <div class="bar bad"><span style="--w:{{ r.width }}%"></span></div></div>{% endfor %}
-  </section>{% endfor %}
-</div>
+{% include "quality/stockouts/_totals.html" %}
 <section class="card mt-14">
   <h3 class="card-title">كل المرات <bdi class="num muted">{{ count }}</bdi></h3>
   <table class="table stack">

@@ -4,7 +4,7 @@ from .endpoints import (
     complaint_dashboard, complaint_lists, complaint_photo, complaints, bread_orders, critical_item, critical_photo, dashboard,
     deleted_items, department_items, departments, early_warnings, errors, item_analysis, jobs, legal_case, legal_cases, logins,
     monthly_file, monthly_summaries, notifications, people, periodic, plan, plan_followup, readings,
-    saved_report, saved_reports, server, settings, stockouts, substitutes, supplier_lists, supplier_photo, supplier_report,
+    saved_report, saved_reports, server, settings, stockouts, stoppages, substitutes, supplier_lists, supplier_photo, supplier_report,
     supplier_reports, syslog, targets, team, trash, weekly_file,
 )
 
@@ -86,6 +86,10 @@ ROUTES = [
      "log (default: the last 30 days) with how long each product and branch was out",
      [("branch", "integer", "branch id"), ("from", "date", ""), ("to", "date", ""), ("limit", "integer", "max 500"),
       ("offset", "integer", "")]),
+    ("stoppages", "api_stoppages", stoppages, "When the branches and the call centre stopped working: what is stopped now, "
+     "and a period's log (default: the last 30 days) with the reasons and how long each place was stopped",
+     [("place", "string", "branch id, or centre = the call centre"), ("from", "date", ""), ("to", "date", ""),
+      ("limit", "integer", "max 500"), ("offset", "integer", "")]),
     ("bread-orders", "api_bread_orders", bread_orders, "Bread orders from the bakery: the coming ones, or those of a day: "
      "delivery time, deadline, whether it is closed, and each branch's quantities",
      [("day", "date", "default: the orders not delivered yet")]),
