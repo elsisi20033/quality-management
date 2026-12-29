@@ -25,6 +25,7 @@
 - bakery.py: «أوردرات العيش»: the breads, the times and deadlines, the fixed schedule, what each branch asked for, the settings
 - legal.py: «المحاضر» of the legal affairs: the records, their rulings and the lists of penalties and endings
 - stockouts.py: «لاست المنتجات»: the products, when each ran out in a branch and was back, and the settings
+- guides.py: «فيديوهات الشرح»: the explainer videos, who watched each one, and the settings
 - builder.py: reports people build themselves in «صانع التقارير», saved and shared
 - deleted.py: what was deleted (other than reports), kept so it can be restored from «المحذوفات»
 
@@ -82,5 +83,6 @@ from .bakery import (
     BakeryBatch, BakeryRound, BakerySettings, BreadOrder, BreadOrderLine, BreadStanding, BreadType,
 )
 from .stockouts import MenuProduct, ProductGroup, Stockout, StockoutSettings
+from .guides import GuideSettings, GuideVideo, GuideView
 from .builder import SavedReport
 from .deleted import DeletedRecord

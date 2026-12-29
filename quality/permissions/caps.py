@@ -106,6 +106,7 @@ AREAS = [
     ("api", "مفاتيح الـAPI", "يشوف التوثيق والمفاتيح / يعمل مفتاح / يلغي مفتاح أو ربط", ("view", "edit", "delete")),
     ("server", "🖥 موارد الجهاز", "المعالج والذاكرة والمساحة وحالة الخدمات والنسخ الاحتياطية، وتنبيه في اللوحة",
      ("view",)),
+    ("guide_settings", "إعدادات فيديوهات الشرح", "يضيف الفيديوهات ويحدد كل فيديو لمين، ويشوف مين اتفرج ويفكّر الباقي", ("edit",)),
     ("general", "⚙ الإعدادات العامة",
      "الدرجات، أيام الإجازة، الزيارة الليلية، الصور، الموقع، خطة الزيارات، التحليل وحدود موارد الجهاز",
      ("view", "edit")),
@@ -129,7 +130,7 @@ CAP_GROUPS = [
      ("complaint", "complaint_feedback", "complaint_charge", "complaint_cause", "complaint_talk", "complaint_who", "complaint_phone", "complaint_safety",
       "complaint_data")),
     ("legal", "⚖️", "الشئون القانونية", ("legal", "legal_data")),
-    ("people", "👥", "المستخدمين والفريق", ("users", "jobs", "substitutes", "team", "departments", "team_map")),
+    ("people", "👥", "المستخدمين والفريق", ("users", "jobs", "substitutes", "team", "departments", "team_map", "guide_settings")),
     ("system", "🔒", "الحماية والنظام", ("syslog", "trash", "api", "server", "general")),
 ]
 

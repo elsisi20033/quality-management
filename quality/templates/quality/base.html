@@ -1,4 +1,4 @@
-{% load static quality_tags hub_tags stockout_tags %}<!doctype html>
+{% load static quality_tags hub_tags stockout_tags guide_tags %}<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -57,7 +57,7 @@
 {% if undo %}<div class="toast stay undo" data-seconds="{{ undo.seconds|stringformat:"d" }}"><span>{{ undo.text }}</span><form method="post" action="{% url 'undo' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button>تراجع</button></form></div>{% endif %}</div>{% endif %}{% endif %}
 
 {% if user.is_authenticated and not offline_copy and not must_change and request.resolver_match.url_name != "capa" %}<div data-fresh="todo" data-fresh-from="{% url 'todo_bar' %}" data-fresh-one="مطلوب منك إجراء تصحيحي جديد، اعرضه" data-fresh-many="مطلوب منك # إجراءات تصحيحية جديدة، اعرضها">{% include "quality/_todo_bar.html" %}</div>{% endif %}
-<main{% if back %} data-warn-unsaved{% endif %}>{% if back %}<a class="set-back" href="{{ back.url }}">→ الإعدادات{% if back.title %} › {{ back.title }}{% endif %}</a>{% endif %}{% block content %}{% endblock %}</main>
+<main{% if back %} data-warn-unsaved{% endif %}>{% if back %}<a class="set-back" href="{{ back.url }}">→ الإعدادات{% if back.title %} › {{ back.title }}{% endif %}</a>{% endif %}{% guide_card %}{% block content %}{% endblock %}</main>
 <script>
 // phones: the bottom nav is 1 or 2 lines tall (long labels wrap), so tell the CSS its real height;
 // sticky action bars (CAPA send/accept, entry dock) sit above it instead of under it

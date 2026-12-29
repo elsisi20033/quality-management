@@ -49,5 +49,7 @@ NOT_IN_API = {
     "quick_search": "a way to the other pages: what it finds is in their own endpoints",
     "settings": "only links to the settings pages", "notification_kinds": OWN,
     "offline_page": "the visits kept on the person's phone: the same visits are in api_evaluations",
-    "help": "a guide", "privacy": "a text", "api_docs": "the API's own page",
+    "help": "a guide", "guides": "videos that explain the app: watched in it",
+    "guide_settings": "which explainer video is for whom: nothing about the work", "guide_new": FORM, "guide_edit": FORM,
+    "guide_watched": "who watched an explainer video: nothing about the work", "privacy": "a text", "api_docs": "the API's own page",
 }

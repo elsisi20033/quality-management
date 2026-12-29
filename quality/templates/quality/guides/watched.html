@@ -1,0 +1,23 @@
+{% extends "quality/base.html" %}
+{% load guide_tags quality_tags %}
+{% comment %}«مين اتفرج» (guides/watched.py).{% endcomment %}
+{% block title %}مين اتفرج: فيديوهات الشرح{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'settings.css' %}"><link rel="stylesheet" href="{% asset 'guides.css' %}">{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>مين اتفرج</h1><p>كل واحد وفيديو وظيفته.</p></div>
+  <div class="head-acts"><a class="btn ghost" href="{% url 'guide_settings' %}">كل الفيديوهات</a></div></div>
+{% if not rows %}<section class="card"><p class="muted m-0">مفيش حد ليه فيديو وظيفة لسه. ضيف الفيديوهات الأول.</p></section>{% else %}
+<div class="guide-sum mb-14"><div class="card stat"><div class="lbl">اتفرجوا</div><div class="val num">{{ done }}</div></div>
+  <div class="card stat"><div class="lbl">بدأوا</div><div class="val num">{{ started }}</div></div>
+  <div class="card stat"><div class="lbl">لسه</div><div class="val num">{{ never }}</div></div></div>
+<section class="card mb-14"><h2 class="card-title">كل وظيفة</h2>
+  {% for j in jobs %}<div class="guide-job"><b>{{ j.name }}</b><span class="muted"><bdi class="num">{{ j.done }}</bdi> من <bdi class="num">{{ j.all }}</bdi></span><span class="guide-part" style="--w:{{ j.percent }}%"><i></i></span></div>{% endfor %}
+</section>
+<section class="card"><div class="page-head"><h2 class="card-title m-0">لسه متفرجوش</h2>
+  {% if to_remind %}<form method="post" action="{% url 'guide_remind' %}">{% csrf_token %}<button class="btn">ابعت تذكير لـ<bdi class="num">{{ to_remind }}</bdi></button></form>{% endif %}</div>
+  {% for r in late %}<div class="q-row"><span class="q-main"><b>{{ r.user.get_full_name|default:r.user.username }}</b>
+    <span class="muted">{{ r.job }}{% if r.view.reminded_at %} · اتبعتله تذكير <bdi class="num">{{ r.view.reminded_at|date:"j/n" }}</bdi>{% endif %}</span></span>
+    {% if r.view.at %}<span class="badge g-mid">وقف عند <bdi class="num">{{ r.view.at|minutes }}</bdi></span>{% else %}<span class="badge g-bad">لسه</span>{% endif %}</div>
+  {% empty %}<p class="muted m-0">كلهم اتفرجوا.</p>{% endfor %}
+</section>{% endif %}
+{% endblock %}

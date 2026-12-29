@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from . import absent, alerts, audit, bakery, brand, builder, causes, claims, exports, complaints, general_page, hub, insights, legal, live, main_menu_page, maint, monitor, monthly, monthly_summary, offline_visits, owned, passkeys, push, pwa, quick_search, suppliers, accounts, analysis, api, api_more, approval, dashboard_details, department_board, digest, early, errors, readings, oauth, plans, presence, security, stockouts, tracking, undo, views
+from . import absent, alerts, audit, bakery, brand, builder, causes, claims, exports, complaints, general_page, guides, hub, insights, legal, live, main_menu_page, maint, monitor, monthly, monthly_summary, offline_visits, owned, passkeys, push, pwa, quick_search, suppliers, accounts, analysis, api, api_more, approval, dashboard_details, department_board, digest, early, errors, readings, oauth, plans, presence, security, stockouts, tracking, undo, views
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -133,6 +133,15 @@ urlpatterns = [
     path("api/v1/shifts", api.shifts, name="api_shifts"),
     path("api/v1/openapi.json", api.openapi, name="api_openapi"),
     *[path("api/v1/" + p, view, name=name) for p, name, view, _, _ in api_more.ROUTES],
+    path("guides/", guides.guides_page, name="guides"),
+    path("guides/<int:pk>/seen/", guides.guide_seen, name="guide_seen"),
+    path("guides/<int:pk>/hide/", guides.guide_hide, name="guide_hide"),
+    path("settings/guides/", guides.guide_settings, name="guide_settings"),
+    path("settings/guides/new/", guides.guide_edit, name="guide_new"),
+    path("settings/guides/<int:pk>/", guides.guide_edit, name="guide_edit"),
+    path("settings/guides/<int:pk>/delete/", guides.guide_delete, name="guide_delete"),
+    path("settings/guides/watched/", guides.guide_watched, name="guide_watched"),
+    path("settings/guides/remind/", guides.guide_remind, name="guide_remind"),
     path("help/", views.help_page, name="help"),
     path("setup/", views.setup, name="setup"),
     path("settings/", hub.settings_hub, name="settings"),

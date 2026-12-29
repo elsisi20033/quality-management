@@ -16,7 +16,7 @@ The files:
 - reports_list.py, plan_list.py, periodic_list.py, security_list.py, exports_list.py: the alerts of the parts that aren't packages
   (reports, the visit plan, the weekly and monthly reports, security, the background PDF / Excel); the approval cycle's are in
   workflow/alert_list.py, the complaints' in complaints/alerts.py and the early warnings' in early/alert_list.py, the claims' in claims/alert_list.py, the bread orders' in bakery/alert_list.py, the products that ran out in stockouts/alert_list.py,
-  the app's faults' in errors/alert_list.py
+  the app's faults' in errors/alert_list.py, the explainer videos' in guides/alert_list.py
 
 Everything is imported here, so the rest of the app writes `from . import alerts` and `alerts.text(...)`."""
 from .registry import PART_MODULES, Alert, parts, part, alert, may

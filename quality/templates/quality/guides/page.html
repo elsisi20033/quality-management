@@ -1,0 +1,23 @@
+{% extends "quality/base.html" %}
+{% load guide_tags %}
+{% comment %}«فيديوهات الشرح»: this person's own videos (guides/page.py).{% endcomment %}
+{% block title %}فيديوهات الشرح | إدارة الجودة{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>فيديوهات الشرح</h1><p>فيديو شغلك، وبعده المواضيع اللي تخصك.</p></div>
+  {% if perm.guide_settings.edit %}<div class="head-acts"><a class="btn ghost" href="{% url 'guide_settings' %}">الإعدادات</a></div>{% endif %}</div>
+{% for v in job_videos %}<section class="card guide-hero mb-14">
+  <button type="button" class="guide-poster" {% include "quality/guides/_data.html" %}>
+    <span class="guide-go">{% include "quality/guides/_play.html" %}</span><b>{{ v.title }}</b></button>
+  <div class="guide-under"><span class="muted"><bdi class="num">{{ v.seconds|minutes }}</bdi> دقيقة · حوالي <bdi class="num">{{ v.size_mb }}</bdi> ميجا</span>
+    {% include "quality/guides/_state.html" with say_new=1 %}</div>
+</section>{% endfor %}
+{% if topics %}<section class="card">
+  <h2 class="card-title">مواضيع تخصك</h2>
+  {% for v in topics %}<button type="button" class="guide-line" {% include "quality/guides/_data.html" %}>
+    <span class="guide-poster small">{% include "quality/guides/_play.html" %}</span>
+    <span class="guide-txt"><b>{{ v.title }}</b><small><bdi class="num">{{ v.seconds|minutes }}</bdi> دقيقة · <bdi class="num">{{ v.size_mb }}</bdi> ميجا</small></span>
+    {% include "quality/guides/_state.html" %}</button>{% endfor %}
+</section>{% endif %}
+{% if not job_videos and not topics %}<section class="card"><p class="muted m-0">مفيش فيديوهات لوظيفتك لسه.</p></section>{% endif %}
+{% include "quality/guides/_player.html" %}
+{% endblock %}

@@ -1,0 +1,32 @@
+/* «فيديوهات الشرح» (quality/guides/): the green cover, the card on the first page, the list, the player, who watched. */
+.guide-poster{position:relative;display:grid;place-items:center;align-content:center;gap:4px;flex:none;border:0;border-radius:12px;background:#0b7058;color:#fff;cursor:pointer;overflow:hidden;font:inherit}
+.guide-poster::before{content:"";position:absolute;top:0;inset-inline:0;height:4px;background:linear-gradient(to left,#ffc72c 0 33%,#22b58c 33% 66%,#d3204a 66%)}
+.guide-poster svg{width:20px;height:20px;fill:currentColor}
+.guide-poster.small{width:64px;height:64px}
+.guide-hero{padding:0;overflow:hidden}
+.guide-hero .guide-poster{width:100%;min-height:210px;padding:24px 18px;border-radius:0;gap:12px;text-align:center}
+.guide-hero .guide-poster b{font-size:24px;line-height:1.4}
+.guide-hero .guide-poster .guide-go{width:60px;height:60px;border-radius:50%;background:#fff;color:#0b7058;display:grid;place-items:center}
+html[data-theme="dark"] .guide-hero .guide-poster .guide-go{background:#d9efe7}
+.guide-hero .guide-go svg{width:26px;height:26px}
+.guide-hero .guide-under{padding:14px 18px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+.guide-line{display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.guide-line:last-child{border-bottom:0}
+.guide-card .guide-txt,.guide-line .guide-txt{flex:1;min-width:0}
+.guide-txt b,.guide-txt small{display:block;overflow-wrap:anywhere}
+.guide-txt b{font-size:16px}
+.guide-txt small{font-size:13px;color:var(--ink-2)}
+.guide-part{height:4px;margin-top:6px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+.guide-part i{display:block;height:100%;width:var(--w);background:var(--brand)}
+.guide-card{display:flex;align-items:center;gap:12px;margin-bottom:14px;padding:14px}
+.guide-card .guide-x{width:44px;height:44px;flex:none;align-self:flex-start;margin:-6px;border:0;border-radius:12px;background:none;color:var(--ink-2);font-size:20px;cursor:pointer}
+.guide-card .btn{margin-top:8px}
+.guide-dlg video{display:block;width:100%;height:min(62dvh,600px);background:#0b7058;border-radius:12px;object-fit:contain;margin:10px 0}
+.guide-job{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.guide-job:last-child{border-bottom:0}
+.guide-job .guide-part{grid-column:1/-1;height:8px;margin:0}
+.guide-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.guide-sum .stat{padding:12px 14px}
+.guide-sum .stat{margin:0}
+.guide-btn svg{width:16px;height:16px;fill:currentColor}
+.guide-now{display:block;width:100%;max-width:220px;aspect-ratio:9/16;margin:0 0 8px;background:#0b7058;border-radius:12px}
+.guide-row:has(.guide-btn){margin-bottom:10px}
