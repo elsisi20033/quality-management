@@ -43,6 +43,11 @@ class BarTests(OpenPageTests):
         Stockout.objects.filter(pk=out.pk).update(ended_at=timezone.now())
         expect(bar).to_have_count(0)
 
+    def bar_height(self):
+        """Read in one step inside the page: the page puts a new bar in the place of the first one as soon as it opens,
+        and a bar found just before that is gone when it is measured."""
+        return self.page.evaluate("document.querySelector('.out-bar').getBoundingClientRect().height")
+
     def test_it_is_small_and_can_be_hidden(self):
         def add(n):
             Stockout.objects.create(branch=self.branches[0], product=self.products[n], product_name=f"منتج {n}")
@@ -50,10 +55,10 @@ class BarTests(OpenPageTests):
         self.page.set_viewport_size({"width": 1280, "height": 720})
         self.open("help")
         bar = self.page.locator(".out-bar")
-        self.assertLess(bar.bounding_box()["height"], 50)
+        self.assertLess(self.bar_height(), 50)
         self.page.get_by_role("button", name="إخفاء").click()
         expect(bar.locator(".out-list")).to_be_hidden()
-        self.assertLess(bar.bounding_box()["height"], 36)
+        self.assertLess(self.bar_height(), 36)
         self.open("help")
         expect(bar.locator(".out-list")).to_be_hidden()   # on the next page too
         add(1)
