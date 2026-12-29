@@ -28,6 +28,7 @@ from .org_data import data_jobs, data_people, data_periodic, data_plan, periodic
 from .saved import data_saved_report, data_saved_reports
 from .settings_data import data_settings
 from .stockouts import data_stockouts
+from .stoppages import data_stoppages
 from .summaries import data_summaries
 from .suppliers import (
     data_supplier_lists,
@@ -239,6 +240,13 @@ def plan_followup(request):
 def stockouts(request):
     g = request.GET
     return _json(data_stockouts(_b(request), g.get("from"), g.get("to"), g.get("branch"), g.get("limit"), g.get("offset"),
+                                user=_u(request)))
+
+
+@endpoint
+def stoppages(request):
+    g = request.GET
+    return _json(data_stoppages(_b(request), g.get("from"), g.get("to"), g.get("place"), g.get("limit"), g.get("offset"),
                                 user=_u(request)))
 
 

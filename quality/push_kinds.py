@@ -15,6 +15,7 @@ KINDS = [
     ("claims", "🛠 البلاغات", "بلاغ جديد أو مستني موافقتك، رد الإدارة عليه، أو اتأخر"),
     ("bakery", "🍞 أوردرات العيش", "أوردر قرب يتقفل والفرع معملوش، والمطلوب من الفرن أو المخزن"),
     ("stockouts", "⛔ لاست المنتجات", "منتج خلص في فرع، أو اتوفر تاني"),
+    ("stoppages", "⏸ توقف العمل", "فرع أو الكول سنتر وقف عن العمل، أو رجع يشتغل"),
     ("early", "📉 الإنذار المبكر", "تقييم فرع نزل أو شكاويه زادت"),
     ("absent", "💤 الحسابات الغايبة", "حد من فريقك بطّل يفتح البرنامج وعنده شغل واقف"),
     ("plan", "📅 خطة الزيارات", "اتضافلك زيارة، أو زيارة مخططة متعملتش"),
@@ -28,7 +29,7 @@ KINDS = [
 CODES = [code for code, _, _ in KINDS]
 
 # a link's start → its kind (the first that matches)
-_BY_URL = [("/bakery/", "bakery"), ("/stockouts/", "stockouts"), ("/early/", "early"), ("/claims/", "claims"), ("/complaints/", "complaints"), ("/critical/", "critical"), ("/plan/", "plan"), ("/trash/", "trash"),
+_BY_URL = [("/bakery/", "bakery"), ("/stockouts/", "stockouts"), ("/stoppages/", "stoppages"), ("/early/", "early"), ("/claims/", "claims"), ("/complaints/", "complaints"), ("/critical/", "critical"), ("/plan/", "plan"), ("/trash/", "trash"),
            ("/weekly/", "periodic"), ("/exports/", "exports"), ("/monthly/", "periodic"), ("/settings/security/", "security")]
 
 
@@ -84,6 +85,8 @@ def possible(user):
         ok.add("bakery")
     if "stockout.view" in caps or "stockout_bar.view" in caps:
         ok.add("stockouts")
+    if "stoppage.view" in caps or "stoppage_centre.view" in caps:
+        ok.add("stoppages")
     if "early.view" in caps:
         ok.add("early")
     if "geo.view" in caps:

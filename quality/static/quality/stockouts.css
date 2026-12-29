@@ -51,6 +51,7 @@
 .out-part{margin:22px 0 4px;font-size:16px}
 .out-product{display:grid;grid-template-columns:minmax(0,1fr) 80px 150px auto auto;gap:8px;align-items:center;margin:0;padding:10px 0;border-top:1px solid var(--line)}
 .out-product.no-active{grid-template-columns:minmax(0,1fr) 80px auto}
+.out-product.stop-reason{grid-template-columns:minmax(0,1fr) 80px auto auto auto}
 form + .out-product{margin-top:14px}
 .out-product + .out-product{margin-top:0}
 .out-product.off > .input{opacity:.55}
