@@ -102,6 +102,7 @@ def _models():
         m.Supplier: ("supplier_data", "مورد", {}),
         m.RejectReason: ("supplier_data", "سبب رفض / ملاحظة قبول", {}),
         m.BakeryRound: ("bakery_settings", "ميعاد أوردر عيش", {}),
+        m.BreadGroup: ("bakery_settings", "مجموعة عيش", {}),
         m.BreadType: ("bakery_settings", "نوع عيش", {}),
         m.BreadStanding: ("bakery_settings", "كمية في جدول العيش الثابت", {}),
         m.BakerySettings: ("bakery_settings", "إعدادات أوردرات العيش", {"no_add": True}),

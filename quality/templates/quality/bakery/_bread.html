@@ -1,6 +1,6 @@
 {# One kind of bread in the settings, or the empty form that adds one. #}
 <form method="post" class="bake-line">{% csrf_token %}<input type="hidden" name="list" value="bread">{% if not new %}<input type="hidden" name="pk" value="{{ f.instance.pk|stringformat:'d' }}">{% endif %}
-  <label class="wide">{% if new %}نوع جديد{% else %}النوع{% endif %}{{ f.name }}</label><label>بيتعد بالـ{{ f.unit }}</label><label class="tiny">الترتيب{{ f.order }}</label>
+  <label class="wide">{% if new %}نوع جديد{% else %}النوع{% endif %}{{ f.name }}</label><label class="wide">المجموعة{{ f.group }}</label><label>بيتعد بالـ{{ f.unit }}</label><label class="tiny">الترتيب{{ f.order }}</label>
   <label class="chip-chk">{{ f.active }} نشط</label>
   {% include "quality/bakery/_line_buttons.html" with ask="تمسح النوع ده من القايمة والجدول الثابت؟" %}
 </form>

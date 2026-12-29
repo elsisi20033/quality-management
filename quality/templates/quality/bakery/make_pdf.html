@@ -25,7 +25,7 @@
 <table class="grid make">
   <thead><tr><th>الفرع</th>{% for t in totals %}<th class="c">{{ t.name }} ({{ t.unit }})</th>{% endfor %}</tr></thead>
   <tbody>{% for r in rows %}<tr><td class="item-label">{{ r.branch.name }}</td>{% for c in r.cells %}<td class="c num q">{{ c.quantity }}</td>{% endfor %}</tr>{% endfor %}
-    <tr class="all"><td>إجمالي الإنتاج</td>{% for t in totals %}<td class="c num q">{{ t.quantity }}</td>{% endfor %}</tr></tbody>
+    <tr class="all"><td>{% if slot.to_store %}الإجمالي{% else %}إجمالي الإنتاج{% endif %}</td>{% for t in totals %}<td class="c num q">{{ t.quantity }}</td>{% endfor %}</tr></tbody>
 </table>
 </body>
 </html>

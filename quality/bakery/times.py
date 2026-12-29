@@ -31,10 +31,21 @@ def time_words(value):
     return f"\u2068{value.hour % 12 or 12}{minutes}\u2069 {part}"
 
 
+def order_label(name, moment):
+    """What an order is called: its name if it has one, and its time."""
+    return f"{name} {time_words(moment)}".strip()
+
+
 def day_words(day, today):
     """«النهارده», «بكرة», «امبارح», or the date."""
     near = {0: "النهارده", 1: "بكرة", -1: "امبارح"}.get((day - today).days)
     return near or f"\u2068{day:%d/%m}\u2069"
+
+
+def deadline_words(moment, today):
+    """A deadline that isn't today says its day too: «4 عصرا بكرة»."""
+    day = timezone.localtime(moment).date()
+    return time_words(moment) if day == today else f"{time_words(moment)} {day_words(day, today)}"
 
 
 def left_words(seconds):

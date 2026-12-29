@@ -28,3 +28,7 @@
 .bake-name{flex:0 0 90px;align-self:center}
 .bake-acts{display:flex;gap:6px;margin-inline-start:auto}
 @media(max-width:720px){.bake-name{flex-basis:100%}}
+.bake-badges{display:flex;flex-wrap:wrap;gap:6px}
+.bake-group{margin:14px 0 6px;font-size:15px;color:var(--ink-2)}
+.bake-chips{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px;min-width:0;margin:0;padding:0;border:0}
+.bake-chips legend{padding:0;margin-bottom:4px;font-size:13px;color:var(--ink-2)}

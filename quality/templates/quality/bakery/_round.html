@@ -1,8 +1,9 @@
 {% load bakery_tags %}
-{# One order's time and deadline in the settings, or the empty form that adds one. #}
+{# One order in the settings (its time, deadline, groups and where it goes), or the empty form that adds one. #}
 <form method="post" class="bake-line">{% csrf_token %}<input type="hidden" name="list" value="round">{% if not new %}<input type="hidden" name="pk" value="{{ f.instance.pk|stringformat:'d' }}">{% endif %}
-  <b class="bake-name">{% if new %}ميعاد جديد{% else %}{{ f.instance.time|time_words }}{% endif %}</b>
-  <label>الأوردر{{ f.time }}</label><label>آخر ميعاد{{ f.deadline }}</label>
-  <label class="chip-chk">{{ f.fixed }} جدول ثابت</label><label class="chip-chk">{{ f.active }} شغال</label>
-  {% include "quality/bakery/_line_buttons.html" with ask="تمسح الميعاد ده وجدوله الثابت؟" %}
+  <b class="bake-name">{% if new %}أوردر جديد{% else %}{{ f.instance.label }}{% endif %}</b>
+  <label>الاسم{{ f.name }}</label><label>التسليم{{ f.time }}</label><label>آخر ميعاد{{ f.deadline }}</label><label>يظهر قبلها (ساعة){{ f.opens_hours }}</label>
+  <fieldset class="bake-chips"><legend>العيش اللي فيه</legend>{% for box in f.groups %}<label class="chip-chk">{{ box.tag }} {{ box.choice_label }}</label>{% endfor %}</fieldset>
+  <label class="chip-chk">{{ f.to_store }} للمخزن مش للفرن</label><label class="chip-chk">{{ f.fixed }} جدول ثابت</label><label class="chip-chk">{{ f.active }} شغال</label>
+  {% include "quality/bakery/_line_buttons.html" with ask="تمسح الأوردر ده وجدوله الثابت؟" %}
 </form>

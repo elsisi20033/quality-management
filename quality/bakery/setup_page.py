@@ -1,14 +1,14 @@
-"""«الإعدادات › أوردرات العيش»: the times of the orders with their deadlines, the kinds of bread, the numbers, and the
+"""«الإعدادات › أوردرات العيش»: the times of the orders with their deadlines, the groups and kinds of bread, the numbers, and the
 alert sent."""
 from django import forms
 from django.contrib import messages
+from django.core.exceptions import NON_FIELD_ERRORS
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
 from .. import undo
-from ..models import BakeryRound, BakerySettings, BreadType
+from ..models import BakeryRound, BakerySettings, BreadGroup, BreadType
 from ..permissions import require
-from .times import time_words
 
 # the fields people change, and the ones under «اختيارات أكتر»
 BASIC = ["enabled", "alert_pdf", "remind_minutes"]
@@ -22,18 +22,33 @@ def _time_field():
 class RoundForm(forms.ModelForm):
     class Meta:
         model = BakeryRound
-        fields = ["time", "deadline", "fixed", "active"]
-        widgets = {"time": _time_field(), "deadline": _time_field()}
-        error_messages = {"time": {"unique": "فيه أوردر تاني في نفس الميعاد."}}
+        fields = ["name", "time", "deadline", "groups", "to_store", "opens_hours", "fixed", "active"]
+        widgets = {"time": _time_field(), "deadline": _time_field(), "groups": forms.CheckboxSelectMultiple,
+                   "name": forms.TextInput(attrs={"class": "input", "placeholder": "اختياري"}),
+                   "opens_hours": forms.TextInput(attrs={"class": "input num", "inputmode": "numeric", "placeholder": "زي الباقي"})}
+
+
+class GroupForm(forms.ModelForm):
+    class Meta:
+        model = BreadGroup
+        fields = ["name", "order"]
+        widgets = {"name": forms.TextInput(attrs={"class": "input"}),
+                   "order": forms.TextInput(attrs={"class": "input num", "inputmode": "numeric"})}
+        error_messages = {"name": {"unique": "المجموعة دي موجودة قبل كده."}}
 
 
 class BreadForm(forms.ModelForm):
     class Meta:
         model = BreadType
-        fields = ["name", "unit", "order", "active"]
+        fields = ["name", "group", "unit", "order", "active"]
         widgets = {"name": forms.TextInput(attrs={"class": "input"}), "unit": forms.TextInput(attrs={"class": "input"}),
+                   "group": forms.Select(attrs={"class": "input"}),
                    "order": forms.TextInput(attrs={"class": "input num", "inputmode": "numeric"})}
         error_messages = {"name": {"unique": "النوع ده موجود قبل كده."}}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["group"].empty_label = "من غير مجموعة"
 
 
 class NumbersForm(forms.ModelForm):
@@ -50,11 +65,12 @@ class NumbersForm(forms.ModelForm):
 
 
 # what the page keeps a list of: the name in the form → (model, form, its place in the page)
-LISTS = {"round": (BakeryRound, RoundForm, "rounds"), "bread": (BreadType, BreadForm, "breads")}
+LISTS = {"round": (BakeryRound, RoundForm, "rounds"), "group": (BreadGroup, GroupForm, "groups"),
+         "bread": (BreadType, BreadForm, "breads")}
 
 
 def _called(row):
-    return f"أوردر {time_words(row.time)}" if isinstance(row, BakeryRound) else f"«{row.name}»"
+    return f"أوردر {row.label}" if isinstance(row, BakeryRound) else f"«{row.name}»"
 
 
 def _change_list(request, model, form_class):
@@ -69,7 +85,8 @@ def _change_list(request, model, form_class):
     if form.is_valid():
         messages.success(request, f"اتحفظ {_called(form.save())}.")
     else:
-        messages.error(request, " ".join(f"{form[name].label}: {errors[0]}" for name, errors in form.errors.items()))
+        messages.error(request, " ".join(
+            errors[0] if name == NON_FIELD_ERRORS else f"{form[name].label}: {errors[0]}" for name, errors in form.errors.items()))
 
 
 @require("bakery_settings.edit")
@@ -85,10 +102,11 @@ def bakery_settings(request):
         return redirect("bakery_settings")
     s = BakerySettings.get()
     # by the working day: 6 in the morning first, midnight last
-    rounds = sorted(BakeryRound.objects.all(), key=lambda r: (r.time < s.day_start, r.time))
+    rounds = sorted(BakeryRound.objects.prefetch_related("groups"), key=lambda r: (r.time < s.day_start, r.time))
     unique = {"auto_id": False}   # many small forms in one page: their fields have no ids
     return render(request, "quality/bakery/settings.html", {
         "rounds": [RoundForm(instance=r, **unique) for r in rounds], "new_round": RoundForm(**unique),
+        "groups": [GroupForm(instance=g, **unique) for g in BreadGroup.objects.all()], "new_group": GroupForm(**unique),
         "breads": [BreadForm(instance=b, **unique) for b in BreadType.objects.all()], "new_bread": BreadForm(**unique),
         "form": form, "basic": [form[name] for name in BASIC], "more": [form[name] for name in MORE],
         "more_wrong": any(form[name].errors for name in MORE)})

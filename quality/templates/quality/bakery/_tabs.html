@@ -1,6 +1,7 @@
-{# The two pages of «أوردرات العيش»: what a branch asks for, and what the bakery makes. #}
-{% if perm.bread_order.view %}<nav class="chips bake-tabs" aria-label="أوردرات العيش">
-  <a class="chip{% if tab == 'order' %} on{% endif %}" href="{% url 'bakery' %}"{% if tab == 'order' %} aria-current="page"{% endif %}>طلب الفرع</a>
-  <a class="chip{% if tab == 'make' %} on{% endif %}" href="{% url 'bakery_make' %}"{% if tab == 'make' %} aria-current="page"{% endif %}>{% if perm.bread_make.view %}المطلوب من الفرن{% else %}كل الأوردرات{% endif %}</a>
-</nav>{% endif %}
+{# The pages of «أوردرات العيش»: what a branch asks for, what is needed for each order, and the fixed schedule. #}
+<nav class="chips bake-tabs" aria-label="أوردرات العيش">
+  {% if perm.bread_order.view %}<a class="chip{% if tab == 'order' %} on{% endif %}" href="{% url 'bakery' %}"{% if tab == 'order' %} aria-current="page"{% endif %}>طلب الفرع</a>{% endif %}
+  {% if perm.bread_order.view or perm.bread_make.view or perm.bread_store.view %}<a class="chip{% if tab == 'make' %} on{% endif %}" href="{% url 'bakery_make' %}"{% if tab == 'make' %} aria-current="page"{% endif %}>{{ make_title }}</a>{% endif %}
+  {% if perm.bread_schedule.edit %}<a class="chip{% if tab == 'schedule' %} on{% endif %}" href="{% url 'bakery_schedule' %}"{% if tab == 'schedule' %} aria-current="page"{% endif %}>جدول التوريد</a>{% endif %}
+</nav>
 {% if not s.enabled %}<div class="note-box mb-14">أوردرات العيش مقفولة من الإعدادات.</div>{% endif %}
