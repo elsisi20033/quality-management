@@ -26,10 +26,10 @@ class _Server(ThreadedWSGIServer):
         super().__init__(address, _Request, **options)
 
     def set_app(self, app):
-        turn = threading.Lock()
+        self.turn = threading.Lock()
 
         def one_at_a_time(environ, start_response):
-            with turn:
+            with self.turn:
                 return app(environ, start_response)
         super().set_app(one_at_a_time)
 
@@ -41,6 +41,12 @@ class _ServerThread(LiveServerThread):
 class BrowserTests(StaticLiveServerTestCase):
     """Every test that opens the app in a real browser is made from this one."""
     server_thread_class = _ServerThread
+
+    def between_answers(self):
+        """`with self.between_answers():` around what a test writes while a page is open. The test has a database connection
+        of its own once the browser has started, and SQLite refuses its write («database table is locked») while the server
+        is still answering something the page asked for in the background."""
+        return self.server_thread.httpd.turn
 
     def lose_connection(self, phone):
         """The browser `phone` is told that there is no connection, and the server stops answering it too: a page that is
