@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("quality", "0159_bread_groups_start"),
+        ("quality", "0160_stockout_past_days"),
     ]
 
     operations = [
