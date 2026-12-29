@@ -143,6 +143,7 @@ ACTIONS = {
     "complaint_lookup",   # the complaint form asks it for the customer's earlier complaints
     "supplier_delete", "legal_delete", "user_delete", "user_toggle", "user_invite", "job_delete",
     "claim_act", "claim_batch_act", "claim_delete",   # a claim's buttons: approving, maintenance's answer, the branch's confirmation, deleting it
+    "stoppage_bar",   # an open page asking for the bar of the places that stopped working
     "stockout_bar",   # an open page asking for the bar of the products that ran out
     "stoppage_add", "stoppage_back", "stoppage_delete",   # a branch or the call centre stopped, it works again, a mistake deleted
     "stockout_report", "stockout_back", "stockout_delete",   # a product ran out, it is back, a mistake deleted

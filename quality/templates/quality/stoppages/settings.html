@@ -25,7 +25,7 @@
 </section>
 <form method="post" novalidate>{% csrf_token %}
   <section class="card set-sec mt-14">
-    <h2 class="card-title">التسجيل</h2>
+    <h2 class="card-title">التسجيل والشريط</h2>
     <div class="grid g2">{% for f in basic %}{% include "quality/_setting_field.html" %}{% endfor %}</div>
     <details class="set-more"{% if more_wrong %} open{% endif %}><summary><span>اختيارات أكتر (<bdi class="num">{{ more|length }}</bdi>)</span></summary>
       <div class="grid g2">{% for f in more %}{% include "quality/_setting_field.html" %}{% endfor %}</div></details>
