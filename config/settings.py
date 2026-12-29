@@ -144,7 +144,7 @@ FORMAT_MODULE_PATH = ["config.formats"]
 # Uploaded photos (stored on the server's disk; DB keeps the path)
 MEDIA_URL = "/media/"
 MEDIA_ROOT = Path(os.environ.get("DJANGO_MEDIA_ROOT", BASE_DIR / "media"))
-# behind nginx: Django checks permission, nginx sends the file (internal location, see deploy/nginx.conf)
+# behind nginx: Django checks permission, nginx sends the file (internal location, see deploy/nginx/default.conf)
 MEDIA_ACCEL_PREFIX = os.environ.get("DJANGO_MEDIA_ACCEL_PREFIX", "")
 # a full evaluation posts 3 fields per item plus photos
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 10000

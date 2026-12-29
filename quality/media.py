@@ -147,7 +147,7 @@ def _send(photo, small=False):
     prefix = getattr(settings, "MEDIA_ACCEL_PREFIX", "")
     if prefix:
         # no Cache-Control here: nginx keeps it on its own answer even when it then fails to read the file, and
-        # browsers kept that 403 / 404 for a day. nginx adds it on a photo it did send (deploy/nginx.conf).
+        # browsers kept that 403 / 404 for a day. nginx adds it on a photo it did send (deploy/nginx/default.conf).
         response = HttpResponse(content_type="image/jpeg")
         response["X-Accel-Redirect"] = prefix.rstrip("/") + "/" + quote(name)
         return response

@@ -9,6 +9,8 @@ case "${1:-web}" in
     find /data/media \( -type d ! -perm -0755 -o -type f ! -perm -0644 \) -exec chmod u+rwX,go+rX {} + 2>/dev/null \
       || echo "warning: some photos under /data/media could not be made readable" >&2
     python manage.py migrate --noinput
+    # the «updating» page nginx shows while this container is stopped, next time (quality/updating.py)
+    python manage.py write_updating_page || echo "warning: the updating page was not written" >&2
     exec gunicorn config.wsgi:application --config deploy/gunicorn.conf.py
     ;;
   mcp)

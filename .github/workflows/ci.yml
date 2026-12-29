@@ -69,4 +69,15 @@ jobs:
       - name: nginx config is valid
         run: |
           docker run --rm --add-host web:127.0.0.1 --add-host mcp:127.0.0.1 \
-            -v "$PWD/deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro" nginx:1.27-alpine nginx -t
+            -v "$PWD/deploy/nginx:/etc/nginx/conf.d:ro" nginx:1.27-alpine nginx -t
+      - name: While the app is stopped, nginx shows the «updating» page
+        run: |
+          mkdir -p media/updating
+          echo 'UPDATING<!--# if expr="$arg_sent = yes" --> SENT<!--# endif -->' > media/updating/page.html
+          docker run -d --name front --add-host web:127.0.0.1 --add-host mcp:127.0.0.1 -p 8090:80 \
+            -v "$PWD/deploy/nginx:/etc/nginx/conf.d:ro" -v "$PWD/media:/data/media:ro" nginx:1.27-alpine
+          for i in $(seq 20); do curl -fs localhost:8090/nginx-health && break; sleep 0.5; done
+          show() { curl -s -w ' %{http_code}' "$@" | tr -d '\n'; }
+          [ "$(show localhost:8090/complaints/)" = "UPDATING 503" ]
+          [ "$(show localhost:8090/login/)" = "UPDATING 503" ]
+          [ "$(show -d a=1 localhost:8090/complaints/new/)" = "UPDATING SENT 503" ]

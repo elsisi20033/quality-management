@@ -7,6 +7,7 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect, render
 
+from . import updating
 from .images import InvalidImage, shrink
 from .complaints.videos import KIND_CHOICES as VIDEO_KIND_CHOICES
 from .models import WEEKDAYS, GeneralSettings
@@ -41,6 +42,7 @@ SECTIONS = [
     ("offline", "📴", "الفتح من غير نت", ["offline_visits", "offline_capa", "offline_hours"], ["offline_days"]),
     ("exports", "📄", "تقارير PDF والإكسيل", ["export_background", "export_keep_days"],
      ["export_parallel", "export_stuck_min", "export_reports", "export_waiting"]),
+    ("updating", "🔄", "رسالة وقت التحديث", ["update_title", "update_text"], ["update_sent_text", "update_seconds"]),
     ("errors", "🐞", "أخطاء البرنامج", ["errors_keep_days"], []),
 ]
 # the sections that set where green and yellow start: (the green field, the yellow field, whether less is better).
@@ -49,7 +51,7 @@ SCALES = {"grades": ("grade_good", "grade_mid", False), "ontime": ("ontime_good"
           "suppliers": ("reject_good", "reject_mid", True)}
 SERVER = ("server", "🖥", "حدود موارد الجهاز")
 
-# the most one request may carry (deploy/nginx.conf: client_max_body_size 300m), with room for the rest of the form
+# the most one request may carry (deploy/nginx/default.conf: client_max_body_size 300m), with room for the rest of the form
 UPLOAD_LIMIT_MB = 290
 
 # the readings of «موارد الجهاز» and their names, for the server section
@@ -211,6 +213,7 @@ def general_settings(request):
     form = GeneralForm(request.POST if sent else None, request.FILES if sent else None, instance=s, only=only)
     if request.method == "POST" and form.is_valid():
         form.save()
+        updating.write()   # its words, the app's name and the logo are written inside it
         messages.success(request, "اتحفظت الإعدادات.")
         return redirect(request.get_full_path())
     return render(request, "quality/general.html", {"form": form, "only": only, "sections": form.sections(),
