@@ -1,0 +1,33 @@
+{% extends "quality/base.html" %}
+{% load stockout_tags %}
+{% comment %}«توقف العمل»: writing a stoppage, what is stopped now, and the log (stoppages/page.py).{% endcomment %}
+{% block title %}توقف العمل | إدارة الجودة{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>توقف العمل</h1>
+    <p>الفروع والكول سنتر: وقفوا إمتى، قد إيه، وليه.</p></div>
+  {% if perm.stoppage_settings.edit %}<div class="head-acts"><a class="btn ghost" href="{% url 'stoppage_settings' %}">الإعدادات</a></div>{% endif %}
+</div>
+{% if not s.enabled %}<div class="note-box mb-14">تسجيل توقف جديد مقفول من الإعدادات.</div>{% endif %}
+
+<section class="card">
+  <h2 class="card-title">واقف دلوقتي</h2>
+  <div data-fresh-copy="stop-empty">{% if not open %}<p class="muted m-0">كله شغال.</p>{% endif %}</div>
+  <div data-fresh="stoppages">{% for o in open %}
+    <div class="out-row" data-fresh-id="p{{ o.pk|stringformat:'d' }}">
+      <div class="out-what"><b data-fresh-mark>{{ o.place }}</b>
+        <span>{{ o.reason_name|default:"السبب لسه مش معروف" }}{% if o.note %}: {{ o.note }}{% endif %}</span>
+        <span class="muted">من <bdi class="num">{{ o.started_at|clock }}</bdi>{% if o.started_at|date:"Y-m-d" != now|date:"Y-m-d" %} يوم <bdi class="num">{{ o.started_at|date:"Y-m-d" }}</bdi>{% endif %}{% if o.created_by %} · {{ o.created_by|person }}{% endif %}</span></div>
+      <bdi class="num out-timer" data-since="{{ o.started_at|date:'U' }}">{{ o|out_for:now }}</bdi>
+      {% if o.branch_id and perm.stoppage.edit or not o.branch_id and perm.stoppage_centre.edit %}<a class="btn ghost" href="{% url 'stoppage_edit' o.pk %}">تعديل</a>
+      <form method="post" action="{% url 'stoppage_back' o.pk %}">{% csrf_token %}<button class="btn">رجع يشتغل</button></form>{% endif %}
+    </div>{% endfor %}</div>
+</section>
+
+{% if form %}<form method="post" action="{% url 'stoppage_add' %}" class="card mt-14" novalidate>{% csrf_token %}
+  <h2 class="card-title">سجّل توقف</h2>
+  {% include "quality/stoppages/_fields.html" %}
+  <button class="btn">تسجيل</button>
+</form>{% endif %}
+{% include "quality/stoppages/_log.html" %}
+{% endblock %}

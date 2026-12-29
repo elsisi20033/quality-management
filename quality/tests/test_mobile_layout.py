@@ -181,6 +181,12 @@ class MobileLayoutTests(BrowserTests):
             product = MenuProduct.objects.create(name=product_name, group=group)
             Stockout.objects.create(branch=branch, product=product, product_name=product_name, started_at=opened,
                                     until=timezone.now() + timezone.timedelta(hours=2), reported_by=user)
+        # stoppages (quality/stoppages/): of the branch (its number opens the edit page) and of the call centre
+        from ..models import Stoppage, StoppageReason
+        StoppageReason.objects.create(name=name[:100])
+        Stoppage.objects.create(pk=self.evaluation.pk, branch=branch, reason_name="x" * 60, note=name * 2, started_at=opened,
+                                created_by=user)
+        Stoppage.objects.create(started_at=opened, ended_at=timezone.now(), created_by=user)
         # bread orders (quality/bakery/): a long name, big quantities, and one changed by the branch
         self.bread_orders(user, branch)
         # a long paragraph on «ملخص الشهر» (of the month that ended: the page opens on it)

@@ -1,0 +1,8 @@
+{% load stockout_tags %}{# How many times and how long, longest first: `totals_shown` = [(title, rows of stockouts/summary.add_up)]. Also in «توقف العمل». #}
+<div class="grid g2 mt-14">
+  {% for title, rows in totals_shown %}<section class="card">
+    <h3 class="card-title">{{ title }}</h3>
+    {% for r in rows %}<div class="out-total"><div><b>{{ r.name }}</b><span class="muted"><bdi class="num">{{ r.count }}</bdi> {% if r.count == 1 %}مرة{% else %}مرات{% endif %} · {{ r.seconds|duration }}</span></div>
+      <div class="bar bad"><span style="--w:{{ r.width }}%"></span></div></div>{% endfor %}
+  </section>{% endfor %}
+</div>

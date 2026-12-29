@@ -45,9 +45,11 @@ body.auth{min-height:100vh;display:grid;place-items:center;background:radial-gra
   .nav:has(> .nav-rest.many) svg{display:block}
 }
 @media(min-width:721px) and (max-width:1060px){.nav:has(> .nav-rest.many) a{padding:7px 6px}}
-@media(min-width:721px) and (max-width:960px){.nav:has(> .nav-rest.many) a{padding:6px 4px;font-size:12px}}
-@media(min-width:721px) and (max-width:820px){.nav:has(> .nav-rest.many) a{padding:6px 2px;font-size:11px}}
-@media(min-width:721px) and (max-width:767px){.topbar .in:has(.nav-rest.many){gap:4px;padding-inline:6px}.nav:has(> .nav-rest.many){gap:0;padding-inline:2px}}
+@media(min-width:721px) and (max-width:1040px){.nav:has(> .nav-rest.many) a{padding:6px 4px;font-size:12px}}
+@media(min-width:721px) and (max-width:900px){.nav:has(> .nav-rest.many) a{padding:6px 2px;font-size:11px}}
+@media(min-width:721px) and (max-width:820px){.topbar .in:has(.nav-rest.many){gap:4px;padding-inline:6px}.nav:has(> .nav-rest.many){gap:0;padding-inline:2px}.nav:has(> .nav-rest.many) a{padding-inline:1px}}
+/* the narrowest tablets: the logo without the name beside it */
+@media(min-width:721px) and (max-width:790px){.topbar .in:has(.nav-rest.many) .logo{font-size:0}}
 
 /* the most links (a system admin's): a name of two words goes on two lines only where one line doesn't fit */
 @media(min-width:721px){

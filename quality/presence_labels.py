@@ -47,6 +47,8 @@ PAGES = {
     "bakery_make": "بيشوف المطلوب من الفرن",
     "bakery_pdf": "بيفتح تقرير الفرن PDF",
     "stockouts": "بيتابع لاست المنتجات",
+    "stoppages": "بيتابع توقف العمل",
+    "stoppage_edit": "بيعدّل توقف عن العمل",
     "digests": "في التقرير الأسبوعي",
     "digest_file": "بيقرا التقرير الأسبوعي",
     "monthly": "في التقرير الشهري",
@@ -94,6 +96,7 @@ PAGES = {
     "complaint_settings": "في إعدادات الشكاوى",
     "early_settings": "في إعدادات الإنذار المبكر",
     "absent_settings": "في إعدادات الحسابات الغايبة",
+    "stoppage_settings": "في إعدادات توقف العمل",
     "stockout_settings": "في إعدادات لاست المنتجات",
     "claim_settings": "في إعدادات البلاغات",
     "bakery_settings": "في إعدادات أوردرات العيش",
@@ -136,6 +139,7 @@ ACTIONS = {
     "supplier_delete", "legal_delete", "user_delete", "user_toggle", "user_invite", "job_delete",
     "claim_act", "claim_batch_act", "claim_delete",   # a claim's buttons: approving, maintenance's answer, the branch's confirmation, deleting it
     "stockout_bar",   # an open page asking for the bar of the products that ran out
+    "stoppage_add", "stoppage_back", "stoppage_delete",   # a branch or the call centre stopped, it works again, a mistake deleted
     "stockout_report", "stockout_back", "stockout_delete",   # a product ran out, it is back, a mistake deleted
     "maint_sort",   # saving which maintenance problems are structural and which are inside the branch
     "bakery_save",   # a branch saving its quantities of an order

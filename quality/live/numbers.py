@@ -34,7 +34,13 @@ def _stockouts(user, tab):
     return [f"s{pk}" for pk in open_now(user).values_list("pk", flat=True)] if can(user, "stockout.view") else []
 
 
-LISTS = {"stockouts": _stockouts, "todo": _todo, "approvals": _approvals, "notifications": _notifications}
+def _stoppages(user, tab):
+    """«واقف دلوقتي» on the page «توقف العمل»."""
+    from ..stoppages.common import open_now
+    return [f"p{pk}" for pk in open_now(user).values_list("pk", flat=True)]
+
+
+LISTS = {"stoppages": _stoppages, "stockouts": _stockouts, "todo": _todo, "approvals": _approvals, "notifications": _notifications}
 
 
 def answer(user, shown):
