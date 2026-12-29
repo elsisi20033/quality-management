@@ -5,7 +5,7 @@ import unittest
 
 from django.utils import timezone
 
-from ..models import MenuProduct, Role, Stockout, StockoutSettings
+from ..models import MenuProduct, Role, Stockout, StockoutSettings, Stoppage, StoppageSettings
 from .helpers import setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
 from .test_live_browser import OpenPageTests
 
@@ -42,6 +42,23 @@ class BarTests(OpenPageTests):
         expect(self.page.locator("[data-out-lost]")).to_be_hidden()
         Stockout.objects.filter(pk=out.pk).update(ended_at=timezone.now())
         expect(bar).to_have_count(0)
+
+    def test_the_bar_of_the_stopped_places_is_hidden_alone(self):
+        """Both bars are on the page: hiding one leaves the other, and the new one comes by itself too."""
+        role = Role.objects.get(code="approver")
+        role.caps = [*role.caps, "stoppage.view", "stoppage_bar.view"]
+        role.save()
+        StoppageSettings.objects.update_or_create(pk=StoppageSettings.get().pk, defaults={"refresh_seconds": 5})
+        Stockout.objects.create(branch=self.branches[0], product=self.products[0], product_name="كفتة")
+        self.open("help")
+        stopped, out = self.page.locator("#stoppageBar"), self.page.locator("#stockoutBar")
+        expect(stopped.locator(".out-bar")).to_have_count(0)
+        Stoppage.objects.create(branch=self.branches[0], reason_name="قطع كهرباء", started_at=timezone.now())
+        expect(stopped).to_contain_text("قطع كهرباء")
+        stopped.get_by_role("button", name="إخفاء").click()
+        self.open("help")
+        expect(stopped.locator(".out-list")).to_be_hidden()
+        expect(out.locator(".out-list")).to_be_visible()
 
     def bar_height(self):
         """Read in one step inside the page: the page puts a new bar in the place of the first one as soon as it opens,

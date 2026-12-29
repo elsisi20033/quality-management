@@ -201,6 +201,55 @@ class AlertTests(StoppageSetup):
         self.assertEqual(self.told(), set())
 
 
+class BarTests(StoppageSetup):
+    """The bar on top of every page: as the one of the products that ran out."""
+
+    def setUp(self):
+        super().setUp()
+        for code in ("calls", "branch_manager"):
+            role = Role.objects.get(code=code)
+            role.caps = sorted({*role.caps, "stoppage_bar.view"})
+            role.save()
+        forget_roles()
+
+    def bar(self, who=None):
+        self.client.force_login(who or self.agent)
+        return self.client.get(reverse("stoppage_bar"))
+
+    def test_it_shows_on_every_page_until_the_place_works_again(self):
+        self.add(reason=self.power)
+        self.client.force_login(self.agent)
+        for page in ("help", "notifications"):
+            self.assertContains(self.client.get(reverse(page)), "قطع كهرباء")
+        self.assertContains(self.bar(), self.branch.name)
+        self.back(Stoppage.objects.get())
+        self.assertEqual(self.bar().content.strip(), b"")
+
+    def test_each_sees_only_their_places_and_only_with_the_permission(self):
+        self.add(self.agent, place="centre")
+        self.assertContains(self.bar(), "السبب لسه مش معروف")
+        self.assertEqual(self.bar(self.bm).content.strip(), b"")
+        self.assertEqual(self.bar(self.insp).status_code, 403)
+
+    def test_hidden_until_another_place_stops(self):
+        self.add(reason=self.power)
+        self.client.force_login(self.agent)
+        self.client.cookies["stop_hidden"] = self.bar().context["bar"]["key"]
+        self.assertContains(self.bar(), "out-bar is-hidden")
+        Stoppage.objects.create(started_at=self.now)
+        self.assertNotContains(self.bar(), "is-hidden")
+
+    def test_the_settings_change_it(self):
+        self.add(reason=self.power)
+        self.setting(bar_title="مقفول دلوقتي", can_hide=False, refresh_seconds=40)
+        self.assertContains(self.bar(), "مقفول دلوقتي")
+        self.assertNotContains(self.bar(), "data-out-hide")
+        self.assertContains(self.client.get(reverse("help")), 'data-seconds="40"')
+        self.setting(bar_on=False)
+        self.assertEqual(self.bar().content.strip(), b"")
+        self.assertNotContains(self.client.get(reverse("help")), "stoppageBar")
+
+
 class LogTests(StoppageSetup):
     def setUp(self):
         super().setUp()
@@ -254,7 +303,7 @@ class SettingsTests(StoppageSetup):
         self.assertFalse(StoppageReason.objects.filter(pk=fire.pk).exists())
 
     def test_the_settings_change_the_page(self):
-        values = {"enabled": "on", "centre_name": "خدمة العملاء", "back_days": 60, "page_days": 3}   # the reason isn't needed
+        values = {"enabled": "on", "bar_title": "واقف", "refresh_seconds": 15, "centre_name": "خدمة العملاء", "back_days": 60, "page_days": 3}   # the reason isn't needed
         self.post(**values)
         self.add(start=self.ago(days=30), end=self.ago(days=29))
         self.assertEqual(Stoppage.objects.count(), 1)
@@ -280,3 +329,4 @@ class StartingPermissionTests(ApprovalSetup):
         self.assertIn("viewer", having("stoppage_centre.view"))
         self.assertNotIn("viewer", having("stoppage.edit"))
         self.assertNotIn("branch_manager", having("stoppage_centre.view"))
+        self.assertEqual(having("stoppage_bar.view"), having("stoppage.view") | having("stoppage_centre.view"))

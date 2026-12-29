@@ -1,0 +1,5 @@
+{% load stockout_tags %}{# The bars on top of every page: the products that ran out (stockouts/bar.py) and the places that stopped working (stoppages/bar.py). stockouts.js asks for each one again every data-seconds. #}
+{% if perm.stockout_bar.view %}{% stockout_refresh as out_every %}{% endif %}{% if perm.stoppage_bar.view %}{% stoppage_refresh as stop_every %}{% endif %}
+{% if out_every or stop_every %}<div data-out-lost hidden role="status"><div class="out-lost">النت فاصل، والشريط اللي فوق ممكن يكون اتغيّر.</div></div>{% endif %}
+{% if stop_every %}<div id="stoppageBar" data-bar="stop_hidden" data-url="{% url 'stoppage_bar' %}" data-seconds="{{ stop_every|stringformat:"d" }}">{% stoppages_now request as bar %}{% include "quality/stockouts/_bar.html" %}</div>{% endif %}
+{% if out_every %}<div id="stockoutBar" data-bar="out_hidden" data-url="{% url 'stockout_bar' %}" data-seconds="{{ out_every|stringformat:"d" }}">{% stockouts_now request as bar %}{% include "quality/stockouts/_bar.html" %}</div>{% endif %}
