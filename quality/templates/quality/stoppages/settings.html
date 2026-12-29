@@ -1,0 +1,36 @@
+{% extends "quality/base.html" %}
+{% load alert_tags quality_tags %}
+{% comment %}«الإعدادات › توقف العمل» (stoppages/setup_page.py).{% endcomment %}
+{% block title %}توقف العمل: الإعدادات{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'settings.css' %}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>توقف العمل</h1><p>أسباب التوقف اللي بيتختار منها، والتنبيهات. مين يسجّل ومين يشوف بيتحدد من صلاحيات كل وظيفة.</p></div>
+  {% if perm.stoppage.view or perm.stoppage_centre.view %}<div class="head-acts"><a class="btn ghost" href="{% url 'stoppages' %}">افتح الصفحة</a></div>{% endif %}
+</div>
+<section class="card" id="reasons">
+  <h2 class="card-title">أسباب التوقف <bdi class="num muted">{{ reasons|length }}</bdi></h2>
+  <p class="muted">«لازم تفاصيل»: السبب ده مبيتحفظش من غير ما يتكتب إيه اللي حصل. لو مسحت سبب، التوقفات القديمة بتفضل بيه.</p>
+  {% for r in reasons %}<form method="post" class="out-product stop-reason{% if not r.active %} off{% endif %}">{% csrf_token %}<input type="hidden" name="pk" value="{{ r.pk }}">
+    <input class="input sm" name="name" value="{{ r.name }}" maxlength="100" aria-label="السبب" required>
+    <input class="input sm num" name="order" value="{{ r.order }}" inputmode="numeric" aria-label="الترتيب">
+    <label class="chip-chk"><input type="checkbox" name="needs_note" value="1"{% if r.needs_note %} checked{% endif %}> لازم تفاصيل</label>
+    <label class="chip-chk"><input type="checkbox" name="active" value="1"{% if r.active %} checked{% endif %}> نشط</label>
+    <span class="out-acts"><button class="btn sm" name="action" value="save">حفظ</button>
+      <button class="btn sm ghost danger" name="action" value="delete" formnovalidate{% if not general.easy_undo %} onclick="return confirm('تمسح السبب ده؟')"{% endif %}>مسح</button></span>
+  </form>{% endfor %}
+  <form method="post" class="out-product no-active">{% csrf_token %}<input type="hidden" name="action" value="add">
+    <input class="input sm" name="name" maxlength="100" placeholder="سبب جديد" aria-label="سبب جديد" required>
+    <span class="out-acts"><button class="btn sm">إضافة</button></span></form>
+</section>
+<form method="post" novalidate>{% csrf_token %}
+  <section class="card set-sec mt-14">
+    <h2 class="card-title">التسجيل</h2>
+    <div class="grid g2">{% for f in basic %}{% include "quality/_setting_field.html" %}{% endfor %}</div>
+    <details class="set-more"{% if more_wrong %} open{% endif %}><summary><span>اختيارات أكتر (<bdi class="num">{{ more|length }}</bdi>)</span></summary>
+      <div class="grid g2">{% for f in more %}{% include "quality/_setting_field.html" %}{% endfor %}</div></details>
+  </section>
+  <div class="capa-bar"><button class="btn">حفظ الإعدادات</button></div>
+</form>
+{% part_alerts "stoppages" %}
+{% endblock %}

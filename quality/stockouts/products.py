@@ -28,7 +28,7 @@ def _clean_name(text, model):
     return " ".join(text.split())[:model._meta.get_field("name").max_length]
 
 
-def _last_order(model):
+def last_order(model):
     return model.objects.aggregate(last=Max("order"))["last"] or 0
 
 
@@ -38,7 +38,7 @@ def _chosen_group(request):
     return ProductGroup.objects.filter(pk=pk).first() if pk.isdecimal() else None
 
 
-def _save(request, row):
+def save_row(request, row):
     """Keep the name and the order written in the form, unless another one has this name."""
     name, order = _clean_name(request.POST.get("name", ""), type(row)), request.POST.get("order", "")
     if not name:
@@ -55,7 +55,7 @@ def _save(request, row):
         messages.error(request, f"«{name}» موجود قبل كده.")
 
 
-def _delete(request, row):
+def delete_row(request, row):
     row.delete()   # the log keeps a product's name; a group's products stay, in no group
     undo.deleted(request, f"اتمسح «{row.name}».")
 
@@ -67,7 +67,7 @@ def add_products(request):
     there = set(MenuProduct.objects.filter(name__in=names).values_list("name", flat=True))
     new = [name for name in names if name not in there]
     group = _chosen_group(request)
-    for place, name in enumerate(new, _last_order(MenuProduct) + 1):
+    for place, name in enumerate(new, last_order(MenuProduct) + 1):
         MenuProduct.objects.create(name=name, order=place, group=group)
     if not names:
         messages.error(request, "اكتب اسم منتج واحد على الأقل.")
@@ -81,23 +81,23 @@ def add_products(request):
 def save_product(request):
     product = get_object_or_404(MenuProduct, pk=request.POST.get("pk"))
     product.active, product.group = bool(request.POST.get("active")), _chosen_group(request)
-    _save(request, product)
+    save_row(request, product)
 
 
 def delete_product(request):
-    _delete(request, get_object_or_404(MenuProduct, pk=request.POST.get("pk")))
+    delete_row(request, get_object_or_404(MenuProduct, pk=request.POST.get("pk")))
 
 
 def add_group(request):
-    _save(request, ProductGroup(order=_last_order(ProductGroup) + 1))
+    save_row(request, ProductGroup(order=last_order(ProductGroup) + 1))
 
 
 def save_group(request):
-    _save(request, get_object_or_404(ProductGroup, pk=request.POST.get("pk")))
+    save_row(request, get_object_or_404(ProductGroup, pk=request.POST.get("pk")))
 
 
 def delete_group(request):
-    _delete(request, get_object_or_404(ProductGroup, pk=request.POST.get("pk")))
+    delete_row(request, get_object_or_404(ProductGroup, pk=request.POST.get("pk")))
 
 
 # the buttons of the settings page: what the form sends → (what it does, its place in the page)

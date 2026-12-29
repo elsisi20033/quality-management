@@ -89,6 +89,16 @@ async def list_stockouts(date_from: str | None = None, date_to: str | None = Non
 
 
 @server.tool(annotations=READ_ONLY)
+async def list_stoppages(date_from: str | None = None, date_to: str | None = None, place: str | None = None,
+                         limit: int = 100, offset: int = 0) -> dict:
+    """When the branches and the call centre stopped working. `open_now`: still stopped. `results`: every stoppage that
+    started between the dates (default: the last 30 days), newest first, with `place`, `reason`, `note`, `from` / `to` /
+    `minutes`; `places` and `reasons`: how many times and how many minutes in all. `place`: a branch id, or «centre» for
+    the call centre."""
+    return await _run(api_more.data_stoppages, date_from, date_to, place, limit, offset)
+
+
+@server.tool(annotations=READ_ONLY)
 async def list_bread_orders(day: str | None = None) -> dict:
     """Bread orders the bakery sends to the branches. Default: the orders not delivered yet; `day` (YYYY-MM-DD): the orders
     of that day. Each has `deliver_at`, `deadline`, `closed` (nothing changes any more: this is what is made), `totals` per
