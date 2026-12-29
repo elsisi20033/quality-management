@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("quality", "0157_stoppage_bar_caps"),
+        ("quality", "0159_bread_groups_start"),
     ]
 
     operations = [
