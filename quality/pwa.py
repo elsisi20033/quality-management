@@ -11,12 +11,12 @@ from django.views.decorators.http import require_GET
 
 STATIC = Path(__file__).resolve().parent / "static" / "quality"
 # files the form needs, with the same ?v= the pages use (bump both together)
-ASSET_VERSIONS = {"base.css": "10", "pages.css": "20", "features.css": "20", "entry.js": "25", "entry-photos.js": "4", "photo-picker.js": "4", "photo-viewer.js": "2", "photo-draw.js": "1",
+ASSET_VERSIONS = {"base.css": "11", "pages.css": "20", "features.css": "21", "entry.js": "25", "entry-photos.js": "4", "photo-picker.js": "4", "photo-viewer.js": "2", "photo-draw.js": "1",
                   "entry-save.js": "7", "capa.css": "6", "capa.js": "8", "capa-boxes.js": "1", "capa-offline.js": "3", "offline.js": "12", "offline-visits.js": "4", "geo.js": "6", "push.js": "3",
                   "contact-pick.js": "1", "exports.js": "4", "builder.js": "1",
                   "followup.css": "9", "order-list.js": "1", "verify.js": "2", "by-time.css": "2", "claims.css": "6", "legal.css": "1", "legal-form.js": "1", "complaint.css": "1", "complaint-filters.css": "1", "claims-form.js": "1", "maint.css": "1", "capa-follow.css": "2",
                   "settings.css": "4", "settings.js": "2", "account-menu.css": "2", "account-menu.js": "1",
-                  "main-menu.css": "2", "main-menu.js": "1", "menu-order.js": "1",
+                  "main-menu.css": "3", "main-menu.js": "1", "menu-order.js": "1",
                   "toasts.js": "3", "unsaved.js": "1", "field-errors.js": "1", "util.css": "1",
                   "motion.css": "2", "motion.js": "2", "live-filter.js": "2", "easier.css": "3", "changes.js": "1",
                   "entry-next.js": "1", "quick-search.js": "2", "quick-approve.js": "2", "live.js": "2", "ahead.js": "1",

@@ -203,6 +203,18 @@
 .set-head{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:800;margin:0 0 12px}
 .set-head small{display:block;font-size:13px;font-weight:400}
 @media(max-width:760px){.sup-filters{grid-template-columns:1fr 1fr}.sup-filters .acts{grid-column:1/-1}.sup-tbl{display:block;overflow-x:auto}}
+/* phones: each product / supplier is a block, its name (.full) across the whole width so it is never cut off */
+@media(max-width:720px){
+  .sup-tbl.stack tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding:14px 0}
+  .sup-tbl.stack tr:first-child{padding-top:0}
+  .sup-tbl.stack td{padding:0;min-width:0;overflow-wrap:anywhere}
+  .sup-tbl.stack .full{grid-column:1/-1}
+  .sup-tbl.stack td[data-label]::before{display:block;margin-bottom:4px}
+  .sup-tbl.stack .input.sm{width:100%;height:44px}
+  .sup-tbl.stack .sup-row-acts{display:flex;gap:8px}
+  .sup-tbl.stack .sup-row-acts .btn{margin:0}
+}
+@media(min-width:1080px){.sup-tbl.stack input[name=name]{min-width:210px}}
 @media(max-width:980px){.grid.g2.sup-sum{grid-template-columns:1fr}}
 .chip.g-mid{color:var(--mid-ink);background:var(--mid-soft);border-color:transparent}
 .grid.sup-5{grid-template-columns:repeat(5,1fr)}

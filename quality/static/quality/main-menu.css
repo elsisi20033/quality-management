@@ -18,8 +18,9 @@
   .topbar .nav .nav-rest.nav-rest a{flex-direction:row;justify-content:flex-start;gap:12px;min-height:46px;padding:0 12px;font-size:15px;line-height:1.4;text-align:start}
   .nav-rest svg{width:20px;height:20px;color:var(--brand)}
 }
-/* the narrowest phones: the links and «المزيد» share the width */
+/* the narrowest phones: smaller links, and with «المزيد» they all share the width */
 @media(max-width:380px){
+  .topbar .nav > a{padding:6px 2px;font-size:11px}
   .topbar .nav:has(> .nav-more:not([hidden])) > a,.nav-more:not([hidden]){flex:1 1 0;min-width:0;padding:6px 2px;font-size:11px}
 }
 

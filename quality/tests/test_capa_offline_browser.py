@@ -178,11 +178,13 @@ class CapaOfflineBrowserTests(BrowserTests):
         self.open_phone()
         self.goto(self.path)
         self.wait_true(self.KEPT, 1)
-        set_general(offline_capa=0)
+        with self.between_answers():
+            set_general(offline_capa=0)
         self.goto(reverse("help"))
         self.wait_true(self.NO_COPIES)
 
-        set_general(offline_capa=3)
+        with self.between_answers():
+            set_general(offline_capa=3)
         self.goto(reverse("help"))
         self.wait_true(self.KEPT, 1)
         self.phone.clear_cookies()   # as when the account is opened on another phone, or stopped
