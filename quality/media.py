@@ -1,4 +1,4 @@
-"""Uploaded photos (and the videos of complaints): served only to logged-in users who may see the photo's branch.
+"""Uploaded photos (and the videos of complaints and the explainer videos): served only to logged-in users who may see the photo's branch.
 
 Without a front proxy (dev, systemd service) Django streams the file itself. Behind nginx (Docker),
 set DJANGO_MEDIA_ACCEL_PREFIX=/_protected_media/ and Django only checks permission, then hands the
@@ -29,6 +29,8 @@ def photo_file(request, path):
         return _complaint_photo(request, path)
     if path.startswith("claims/"):   # a fault reported to maintenance
         return _claim_photo(request, path)
+    if path.startswith("guides/"):   # an explainer video
+        return _guide_video(request, path)
     photo = LinePhoto.objects.filter(image=path).select_related("line__evaluation").first()
     evaluation = photo.line.evaluation if photo else None
     if photo is None:   # a corrective action's after-fix photo
@@ -81,13 +83,25 @@ def _complaint_video(request, path):
     video = ComplaintVideo.objects.filter(file=path).first()
     if video is None or not scoped(request.user).filter(pk=video.complaint_id).exists():
         raise Http404
-    kind = content_type(video.kind)
+    return _send_video(request, video.file, content_type(video.kind))
+
+
+def _guide_video(request, path):
+    from .guides import may_watch
+    from .models import GuideVideo
+    video = GuideVideo.objects.filter(file=path).first()
+    if video is None or not may_watch(request.user, video):
+        raise Http404
+    return _send_video(request, video.file, "video/mp4")
+
+
+def _send_video(request, stored, kind):
     prefix = getattr(settings, "MEDIA_ACCEL_PREFIX", "")
     if prefix:   # nginx sends it (and answers the player's «Range» requests itself)
         response = HttpResponse(content_type=kind)
-        response["X-Accel-Redirect"] = prefix.rstrip("/") + "/" + quote(video.file.name)
+        response["X-Accel-Redirect"] = prefix.rstrip("/") + "/" + quote(stored.name)
         return response
-    return _ranged(request, video.file, kind)
+    return _ranged(request, stored, kind)
 
 
 RANGE_RE = re.compile(r"bytes=(\d*)-(\d*)$")

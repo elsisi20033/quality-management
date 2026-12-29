@@ -139,6 +139,12 @@ class MobileLayoutTests(BrowserTests):
         away = User.objects.create_user("away", first_name=name[:60])
         Profile.objects.create(user=away, role="branch_manager")
         AbsentPerson.objects.create(user=away, reports=120, claims=85, items=40, late=99)
+        # explainer videos (quality/guides/): the card, the button of a page, «مين اتفرج» with someone who didn't
+        from ..guides.places import PLACES
+        from ..models import GuideVideo
+        for_all = {"file": "guides/x.mp4", "jobs": ["admin", "branch_manager"], "seconds": 100}
+        GuideVideo.objects.create(title=name, for_job=True, **for_all)
+        GuideVideo.objects.create(title=name, places=[key for key, _ in PLACES], **for_all)
         # claims (quality/claims/): waiting on maintenance and late, and waiting for the branch; one in the report
         from ..models import Claim, ClaimSettings
         ClaimSettings.objects.update_or_create(pk=ClaimSettings.get().pk, defaults={"department": dept})

@@ -1,5 +1,5 @@
 {% extends "quality/base.html" %}
-{% load quality_tags %}
+{% load quality_tags guide_tags %}
 {% block title %}الإجراء التصحيحي: {{ e.branch }} {{ e.date|date:"Y-m-d" }}{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% asset 'capa.css' %}">{% endblock %}
 {% block content %}
@@ -10,7 +10,7 @@
       {% if time_left %} · <b>{{ time_left }}</b>{% endif %}</p>
     {% if writer and closes_at %}<p class="m-0 mt-4 c-bad">{% if pol.send_ready %}🔒 آخر ميعاد <b class="num">{{ closes_at|date:"Y-m-d H:i" }}</b>: الجاهز هيروح للمراجعة، والناقص هيتقفل من غير إجراء ويتسجل على مدير الفرع.{% else %}🔒 لو الإجراء مااتبعتش لحد <b class="num">{{ closes_at|date:"Y-m-d H:i" }}</b> الزيارة هتتقفل بالبنود زي ما هي وتتسجل على مدير الفرع.{% endif %}</p>{% endif %}
   </div>
-  <a class="btn ghost" href="{% url 'detail' e.pk %}">← الزيارة</a>
+  <div class="head-acts">{% guide_button "capa" %}<a class="btn ghost" href="{% url 'detail' e.pk %}">← الزيارة</a></div>
 </div>
 
 {% if writer %}

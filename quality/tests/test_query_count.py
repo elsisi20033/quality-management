@@ -13,7 +13,7 @@ from django.utils import timezone
 
 from .. import clock
 from ..models import (AbsentPerson, ApprovalPolicy, BakeryBatch, BakeryRound, Branch, BreadOrder, BreadStanding, BreadType, CauseType, Claim, ClaimSettings, Complaint, CorrectiveAction, Department, DeptAction,
-                      Evaluation, EvaluationLine, LegalCase, MaintenanceType, MenuProduct, Notification, Passkey, PlannedVisit, ProductGroup, Profile,
+                      Evaluation, EvaluationLine, GuideVideo, LegalCase, MaintenanceType, MenuProduct, Notification, Passkey, PlannedVisit, ProductGroup, Profile,
                       Stockout, Stoppage)
 from ..page_memo import once
 from ..presence_labels import PAGES
@@ -82,6 +82,8 @@ class Growth:
                     Stoppage.objects.create(started_at=now, ended_at=ended, created_by=user)   # the call centre's
             self.add_bread(branch, user, today)
             Notification.objects.create(user=self.boss, text="تنبيه", url="/")
+            GuideVideo.objects.create(title=f"فيديو {self.made}", file="guides/x.mp4", jobs=["admin", "inspector"],
+                                      for_job=self.made % 2 == 0, seconds=60)
             Passkey.objects.create(user=self.boss, credential=f"key-{self.made}", public_key="x", device="iPhone · Safari")
 
     def pages(self):

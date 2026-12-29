@@ -91,6 +91,8 @@ def _models():
         m.MonthlySettings: ("digest", "إعدادات التقرير الشهري", {"no_add": True}),
         m.EarlySettings: ("early", "إعدادات الإنذار المبكر", {"no_add": True}),
         m.AbsentSettings: ("users", "إعدادات الحسابات الغايبة", {"no_add": True}),
+        m.GuideSettings: ("guide_settings", "إعدادات فيديوهات الشرح", {"no_add": True}),
+        m.GuideVideo: ("guide_settings", "فيديو شرح", {}),
         m.ClaimSettings: ("claim_settings", "إعدادات البلاغات", {"no_add": True}),
         m.ClaimPolicy: ("claim_settings", "خطوات اعتماد البلاغات", {"no_add": True}),
         m.ClaimStaffProblem: ("claim_settings", "نوع مشكلة عمالة (البلاغات)", {}),

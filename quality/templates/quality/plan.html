@@ -1,10 +1,11 @@
 {% extends "quality/base.html" %}
-{% load alert_tags %}
+{% load alert_tags guide_tags %}
 {% block title %}خطة الزيارات | إدارة الجودة{% endblock %}
 {% block content %}
 <div class="page-head">
   <div><h1>خطة الزيارات</h1>
     <p>{% if planner %}وزّع زيارات الأسبوع على اللي تحتك: مين يزور أنهي فرع وفي أنهي يوم. كل زيارة بتتعلّم «اتعملت» لوحدها أول ما المشرف يحفظ التقرير للفرع ده.{% else %}الزيارات اللي مديرك حطها لك الأسبوع ده، وإيه اللي اتعمل منها.{% endif %}</p></div>
+  {% guide_button "plan" %}
   <nav class="week-nav">
     <a class="btn ghost sm" href="?week={{ prev|date:'Y-m-d' }}{% if who %}&who={{ who }}{% endif %}">→ الأسبوع اللي فات</a>
     <b class="num">{{ start|date:"j/n" }} – {{ end|date:"j/n/Y" }}</b>

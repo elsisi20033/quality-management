@@ -1,0 +1,24 @@
+{% extends "quality/base.html" %}
+{% load guide_tags quality_tags %}
+{% comment %}One explainer video: adding it or changing it (guides/setup_page.py guide_edit).{% endcomment %}
+{% block title %}{% if video %}{{ video.title }}{% else %}فيديو جديد{% endif %}: فيديوهات الشرح{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'settings.css' %}"><link rel="stylesheet" href="{% asset 'guides.css' %}">{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{% if video %}{{ video.title }}{% else %}فيديو جديد{% endif %}</h1></div>
+  <div class="head-acts"><a class="btn ghost" href="{% url 'guide_settings' %}">كل الفيديوهات</a></div></div>
+{% if form.errors %}<div class="note-box forced">⚠️ فيه حاجات محتاجة تتصلّح تحت.</div>{% endif %}
+<form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}
+  <section class="card set-sec">
+    {% include "quality/_setting_field.html" with f=form.title %}
+    {% if video %}<video class="guide-now" src="{{ video.file.url }}" controls playsinline preload="none"></video>
+    <p class="muted mb-8"><bdi class="num">{{ video.seconds|minutes }}</bdi> دقيقة · <bdi class="num">{{ video.size_mb }}</bdi> ميجا · اترفع يوم <bdi class="num">{{ video.uploaded_at|date:"j/n/Y" }}</bdi>. عشان تبدّله اختار ملف جديد:</p>{% endif %}
+    {% include "quality/_setting_field.html" with f=form.upload %}
+    {% include "quality/_setting_field.html" with f=form.jobs %}
+    {% include "quality/_setting_field.html" with f=form.places %}
+    {% include "quality/_setting_field.html" with f=form.order %}
+    {% for r in switches %}{% include "quality/settings/_row.html" %}{% endfor %}
+  </section>
+  <div class="capa-bar"><button class="btn">حفظ</button></div>
+</form>
+{% if video %}<form method="post" action="{% url 'guide_delete' video.pk %}" class="mt-14"{% if not general.easy_undo %} onsubmit="return confirm('تمسح الفيديو؟')"{% endif %}>{% csrf_token %}<button class="btn ghost">مسح الفيديو</button></form>{% endif %}
+{% endblock %}

@@ -1,5 +1,5 @@
 {% extends "quality/base.html" %}
-{% load static quality_tags %}
+{% load static quality_tags guide_tags %}
 {% block title %}{{ new_entry.label|default:"تسجيل جديد" }} | إدارة الجودة{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% asset 'claims.css' %}">{% endblock %}
 {% block content %}
@@ -11,6 +11,7 @@
     {% if perm.branches.edit %}<a class="btn" href="{% url 'setup' %}">إضافة الفروع والبنود</a>{% else %}<p class="muted">اطلب من مسؤول النظام يضيفهم.</p>{% endif %}
   </div>
 {% else %}
+<div class="head-acts guide-row">{% guide_button "entry" %}</div>
 {# once the branch is chosen, a phone starts at the form: the other reports and branches are one tap away #}
 <details class="phone-fold"{% if not branch %} open{% endif %}><summary>تقرير أو فرع تاني</summary>
 <script>if(innerWidth>720) document.currentScript.parentNode.open=true;</script>

@@ -1,9 +1,10 @@
 {% extends "quality/base.html" %}
+{% load guide_tags %}
 {% block title %}تقييم الموردين | إدارة الجودة{% endblock %}
 {% block content %}
 <div class="page-head">
   <div><h1>تقييم الموردين</h1><p>تقارير الاستلام: الكمية اللي وصلت واللي اترفضت وأسباب الرفض لكل مورد.</p></div>
-  {% if perm.supplier.edit %}<a class="btn" href="{% url 'supplier_new' %}">+ تقييم استلام جديد</a>{% endif %}
+  <div class="head-acts">{% if perm.supplier.edit %}<a class="btn" href="{% url 'supplier_new' %}">+ تقييم استلام جديد</a>{% endif %}{% guide_button "suppliers" %}</div>
 </div>
 
 <form class="card filters sup-filters" method="get" data-live>

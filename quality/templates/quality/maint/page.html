@@ -1,5 +1,5 @@
 {% extends "quality/base.html" %}
-{% load quality_tags %}
+{% load quality_tags guide_tags %}
 {% comment %}«توجيه وتقرير الصيانة»: the problems on maintenance by type and branch, and picking each one's type (maint/page.py).{% endcomment %}
 {% block title %}توجيه وتقرير الصيانة | إدارة الجودة{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% asset 'claims.css' %}"><link rel="stylesheet" href="{% asset 'maint.css' %}">{% endblock %}
@@ -8,6 +8,7 @@
 <div class="page-head">
   <div><h1>توجيه وتقرير الصيانة</h1><p>كل المشاكل المفتوحة على الصيانة، من البلاغات ومن الزيارات. حدد نوع كل مشكلة، وطلّع تقرير بكل نوع.</p></div>
   <div class="head-acts">
+    {% guide_button "maint" %}
     {% if perm.claim.view %}<a class="btn ghost" href="{% url 'claims' %}">البلاغات</a>{% endif %}
     {% if perm.claim_settings.edit %}<a class="btn ghost" href="{% url 'claim_settings' %}">الإعدادات</a>{% endif %}
   </div>
