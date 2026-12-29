@@ -1,0 +1,5 @@
+{# One group of breads in the settings, or the empty form that adds one. #}
+<form method="post" class="bake-line">{% csrf_token %}<input type="hidden" name="list" value="group">{% if not new %}<input type="hidden" name="pk" value="{{ f.instance.pk|stringformat:'d' }}">{% endif %}
+  <label class="wide">{% if new %}مجموعة جديدة{% else %}المجموعة{% endif %}{{ f.name }}</label><label class="tiny">الترتيب{{ f.order }}</label>
+  {% include "quality/bakery/_line_buttons.html" with ask="تمسح المجموعة؟ أنواع العيش اللي فيها بتفضل من غير مجموعة." %}
+</form>

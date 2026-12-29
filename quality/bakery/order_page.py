@@ -11,15 +11,16 @@ from ..models import BreadOrder
 from ..permissions import can, require
 from .closing import close_due, locked_batch, write_lines
 from .common import order_branches, settings
+from .make_page import page_title
 from .sheet import sheet
 from .slots import coming
 from .times import time_words
 
 
-@require("bread_order.view", "bread_make.view")
+@require("bread_order.view", "bread_make.view", "bread_store.view")
 def order_page(request):
     if not can(request.user, "bread_order.view"):
-        return redirect("bakery_make")   # the bakery: its page is the other one
+        return redirect("bakery_make")   # the bakery and the store: their page is the other one
     close_due()
     now, branches = timezone.now(), list(order_branches(request.user))
     chosen = request.GET.get("branch", "")
@@ -29,7 +30,8 @@ def order_page(request):
     orders = [{**one, "row": one["rows"][0] if one["rows"] else None, "open": one["slot"].open(now),
                "left": (one["slot"].deadline_at - now).total_seconds()} for one in found]
     return render(request, "quality/bakery/order.html", {
-        "s": s, "branches": branches, "branch": branch, "orders": orders, "today": timezone.localdate()})
+        "s": s, "branches": branches, "branch": branch, "orders": orders, "today": timezone.localdate(),
+        "make_title": page_title(request.user)})
 
 
 def _quantities(request, cells, most):
@@ -55,7 +57,7 @@ def _chosen_slot(request):
 @transaction.atomic
 def _save(request, slot, branch):
     """Write the branch's quantities. Returns what is wrong, or "" when it is saved."""
-    late = f"أوردر {time_words(slot.deliver_at)} اتقفل الساعة {time_words(slot.deadline_at)}، ومينفعش يتعدل."
+    late = f"أوردر {slot.label} اتقفل الساعة {time_words(slot.deadline_at)}، ومينفعش يتعدل."
     if not slot.open(timezone.now()):
         return late
     slot.batch = locked_batch(slot)
@@ -88,6 +90,6 @@ def order_save(request):
     if error:
         messages.error(request, error)
     else:
-        messages.success(request, f"اتحفظ أوردر {time_words(slot.deliver_at)} لفرع {branch.name}.")
+        messages.success(request, f"اتحفظ أوردر {slot.label} لفرع {branch.name}.")
     where = f"?branch={branch.pk}" if branch else ""
     return redirect(reverse("bakery") + where + (f"#{slot.key}" if slot else ""))

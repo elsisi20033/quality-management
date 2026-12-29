@@ -1,5 +1,5 @@
-"""Closing an order at its deadline: its quantities are written down for good and the bakery is told what to make. Done by
-the app's clock every minute (reminders.run_soon), and by the bread pages before they show anything."""
+"""Closing an order at its deadline: its quantities are written down for good and the bakery (or the store) is told what is
+needed. Done by the app's clock every minute (reminders.run_soon), and by the bread pages before they show anything."""
 from django.db import transaction
 from django.utils import timezone
 
@@ -49,6 +49,7 @@ def _close(slot, now):
             order = row["order"] or BreadOrder.objects.create(batch=batch, branch=row["branch"])
             write_lines(order, row["cells"])
     batch.deliver_at, batch.deadline_at, batch.closed_at = slot.deliver_at, slot.deadline_at, now
+    batch.name, batch.to_store = slot.name, slot.to_store
     batch.save()
     if found["any"] and now < slot.deliver_at:   # nothing to make, or it is too late to: nobody is told
         tell_make(slot, found["totals"])

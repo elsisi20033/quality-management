@@ -81,7 +81,7 @@ from .exports import EXPORT_FORMATS, EXPORT_STATUSES, export_path, ReportExport,
 from .system import ResourceSample, ClockBeat, AuditEntry, SecuritySettings, LoginEvent, PageHit, BlockedIP
 from .errors import AppError
 from .bakery import (
-    BakeryBatch, BakeryRound, BakerySettings, BreadOrder, BreadOrderLine, BreadStanding, BreadType,
+    BakeryBatch, BakeryRound, BakerySettings, BreadGroup, BreadOrder, BreadOrderLine, BreadStanding, BreadType,
 )
 from .stockouts import MenuProduct, ProductGroup, Stockout, StockoutSettings
 from .guides import GuideSettings, GuideVideo, GuideView

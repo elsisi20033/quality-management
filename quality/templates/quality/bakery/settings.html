@@ -5,14 +5,19 @@
 {% block head %}<link rel="stylesheet" href="{% asset 'settings.css' %}"><link rel="stylesheet" href="{% asset 'bakery.css' %}">{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>أوردرات العيش</h1><p>مواعيد الأوردرات، آخر ميعاد لكل واحد، وأنواع العيش.</p></div>
-  <div class="head-acts"><a class="btn" href="{% url 'bakery_schedule' %}">الجدول الثابت</a></div>
+  <div><h1>أوردرات العيش</h1><p>مواعيد الأوردرات، آخر ميعاد لكل واحد، ومجموعات العيش وأنواعه.</p></div>
+  {% if perm.bread_schedule.edit %}<div class="head-acts"><a class="btn" href="{% url 'bakery_schedule' %}">الجدول الثابت</a></div>{% endif %}
 </div>
 <section class="card" id="rounds">
   <h2 class="card-title">المواعيد</h2>
-  <p class="muted mt-0">آخر ميعاد بيتحسب قبل التسليم على طول: <bdi>01:00</bdi> لأوردر <bdi>06:00</bdi> يبقى نفس الليلة، و<bdi>22:00</bdi> يبقى الليلة اللي قبلها.</p>
+  <p class="muted mt-0">آخر ميعاد بيتحسب قبل التسليم على طول: <bdi>01:00</bdi> لأوردر <bdi>06:00</bdi> يبقى نفس الليلة، و<bdi>22:00</bdi> يبقى الليلة اللي قبلها. الأوردر اللي مش متعلّم فيه على أي مجموعة بيبقى فيه كل العيش.</p>
   {% for f in rounds %}{% include "quality/bakery/_round.html" %}{% endfor %}
   {% include "quality/bakery/_round.html" with f=new_round new=True %}
+</section>
+<section class="card mt-14" id="groups">
+  <h2 class="card-title">مجموعات العيش</h2>
+  {% for f in groups %}{% include "quality/bakery/_group.html" %}{% endfor %}
+  {% include "quality/bakery/_group.html" with f=new_group new=True %}
 </section>
 <section class="card mt-14" id="breads">
   <h2 class="card-title">أنواع العيش</h2>

@@ -7,18 +7,19 @@ On a phone the table turns: the days go down and the orders across (.bake-week i
 {% block content %}
 <div class="page-head">
   <div><h1>جدول توريد العيش{% if branch %}: {{ branch.name }}{% endif %}</h1><p>الكميات دي بتروح لوحدها كل أسبوع، إلا لو الفرع عدّلها قبل آخر ميعاد. الأوردر اللي الفرع حفظه خلاص مبيتغيرش من هنا.</p></div>
-  <div class="head-acts">{% guide_button "bakery_schedule" %}<a class="btn ghost" href="{% url 'bakery_settings' %}">المواعيد والأنواع</a></div>
+  <div class="head-acts">{% guide_button "bakery_schedule" %}{% if perm.bakery_settings.edit %}<a class="btn ghost" href="{% url 'bakery_settings' %}">المواعيد والأنواع</a>{% endif %}</div>
 </div>
+{% include "quality/bakery/_tabs.html" with tab="schedule" %}
 {% if branches|length > 1 %}<nav class="chips mb-14 bake-branches" aria-label="الفرع">{% for b in branches %}<a class="chip{% if b == branch %} on{% endif %}" href="?branch={{ b.pk|stringformat:'d' }}"{% if b == branch %} aria-current="page"{% endif %}>{{ b.name }}</a>{% endfor %}</nav>{% endif %}
 {% if not branch %}<section class="card"><p class="muted m-0">مفيش فروع بيع شغالة.</p></section>
-{% elif not has_rounds %}<section class="card"><p class="muted m-0">مفيش أوردر متعلّم عليه «جدول ثابت». <a href="{% url 'bakery_settings' %}">علّم عليه من المواعيد</a></p></section>
+{% elif not tables %}<section class="card"><p class="muted m-0">مفيش أوردر متعلّم عليه «جدول ثابت».{% if perm.bakery_settings.edit %} <a href="{% url 'bakery_settings' %}">علّم عليه من المواعيد</a>{% endif %}</p></section>
 {% else %}
 <form method="post" data-warn-unsaved>{% csrf_token %}<input type="hidden" name="branch" value="{{ branch.pk|stringformat:'d' }}">
   {% for t in tables %}<section class="card bake-order">
-    <h2 class="card-title">{{ t.bread.name }} <small class="muted">({{ t.bread.unit }})</small></h2>
+    <h2 class="card-title">{{ t.bread.name }} <small class="muted">({{ t.bread.unit }}){% if t.bread.group %} {{ t.bread.group.name }}{% endif %}</small></h2>
     <div class="bake-week-box"><div class="bake-week">
       <span class="muted">الميعاد</span>{% for day in days %}<b>{{ day }}</b>{% endfor %}
-      {% for r in t.rows %}<b>{{ r.round.time|time_words }}</b>{% for c in r.cells %}<input class="input num" name="{{ c.name }}" value="{{ c.quantity|stringformat:'d' }}" aria-label="{{ t.bread.name }}، {{ r.round.time|time_words }}، {{ c.day }}" inputmode="numeric" pattern="[0-9٠-٩]*" autocomplete="off">{% endfor %}{% endfor %}
+      {% for r in t.rows %}<b>{{ r.round.label }}</b>{% for c in r.cells %}<input class="input num" name="{{ c.name }}" value="{{ c.quantity|stringformat:'d' }}" aria-label="{{ t.bread.name }}، {{ r.round.label }}، {{ c.day }}" inputmode="numeric" pattern="[0-9٠-٩]*" autocomplete="off">{% endfor %}{% endfor %}
     </div></div>
   </section>{% endfor %}
   <button class="btn mt-14">حفظ جدول {{ branch.name }}</button>
