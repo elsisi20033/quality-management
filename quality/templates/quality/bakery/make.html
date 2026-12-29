@@ -1,12 +1,12 @@
 {% extends "quality/base.html" %}
-{% load quality_tags bakery_tags %}
+{% load quality_tags bakery_tags guide_tags %}
 {% comment %}What the bakery makes for every order, by branch, and any earlier day (bakery/make_page.py).{% endcomment %}
 {% block title %}المطلوب من الفرن | إدارة الجودة{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% asset 'bakery.css' %}">{% endblock %}
 {% block content %}
 <div class="page-head">
   <div><h1>{{ title }}</h1><p>أرقام الأوردر المفتوح ممكن تتغير لحد آخر ميعاد. المقفول هو المطلوب.</p></div>
-  {% if perm.bakery_settings.edit %}<div class="head-acts"><a class="btn ghost" href="{% url 'bakery_settings' %}">الإعدادات</a></div>{% endif %}
+  <div class="head-acts">{% guide_button "bakery" %}{% if perm.bakery_settings.edit %}<a class="btn ghost" href="{% url 'bakery_settings' %}">الإعدادات</a>{% endif %}</div>
 </div>
 {% include "quality/bakery/_tabs.html" with tab="make" %}
 <form method="get" class="card filters mb-14">

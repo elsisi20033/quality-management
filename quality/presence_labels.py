@@ -98,6 +98,10 @@ PAGES = {
     "absent_settings": "في إعدادات الحسابات الغايبة",
     "stoppage_settings": "في إعدادات توقف العمل",
     "stockout_settings": "في إعدادات لاست المنتجات",
+    "guide_settings": "في إعدادات فيديوهات الشرح",
+    "guide_new": "بيضيف فيديو شرح",
+    "guide_edit": "بيعدّل فيديو شرح",
+    "guide_watched": "بيشوف مين اتفرج على فيديوهات الشرح",
     "claim_settings": "في إعدادات البلاغات",
     "bakery_settings": "في إعدادات أوردرات العيش",
     "bakery_schedule": "في الجدول الثابت للعيش",
@@ -114,6 +118,7 @@ PAGES = {
     "notification_kinds": "بيظبط إشعارات الموبايل",
     "offline_page": "بيشوف المحفوظ على الموبايل",
     "help": "بيقرا شرح النظام",
+    "guides": "في فيديوهات الشرح",
     "privacy": "بيقرا سياسة الخصوصية",
     "api_docs": "في صفحة الـAPI",
 }
@@ -151,4 +156,5 @@ ACTIONS = {
     # signing in with a finger or a face: the page's script calls these
     "passkey_login_options", "passkey_login", "passkey_options", "passkey_add", "passkey_remove",
     "alert_save", "error_fixed",
+    "guide_seen", "guide_hide", "guide_delete", "guide_remind",   # an explainer video: where the person stopped, its card closed, deleting it, the reminder
 }

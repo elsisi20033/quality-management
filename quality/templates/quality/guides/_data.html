@@ -1,0 +1,1 @@
+{# What a button that plays `v` carries for guides.js. #}data-guide="{{ v.file.url }}" data-title="{{ v.title }}" data-seen="{% url 'guide_seen' v.pk %}" data-at="{% if v.view.done_at %}0{% else %}{{ v.view.at|default:0|stringformat:'d' }}{% endif %}"

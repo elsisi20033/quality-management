@@ -26,6 +26,7 @@
 - legal.py: «المحاضر» of the legal affairs: the records, their rulings and the lists of penalties and endings
 - stoppages.py: «توقف العمل»: each time a branch or the call centre stopped working and why, the reasons and the settings
 - stockouts.py: «لاست المنتجات»: the products, when each ran out in a branch and was back, and the settings
+- guides.py: «فيديوهات الشرح»: the explainer videos, who watched each one, and the settings
 - builder.py: reports people build themselves in «صانع التقارير», saved and shared
 - deleted.py: what was deleted (other than reports), kept so it can be restored from «المحذوفات»
 
@@ -83,6 +84,7 @@ from .bakery import (
     BakeryBatch, BakeryRound, BakerySettings, BreadGroup, BreadOrder, BreadOrderLine, BreadStanding, BreadType,
 )
 from .stockouts import MenuProduct, ProductGroup, Stockout, StockoutSettings
+from .guides import GuideSettings, GuideVideo, GuideView
 from .stoppages import Stoppage, StoppageReason, StoppageSettings
 from .builder import SavedReport
 from .deleted import DeletedRecord

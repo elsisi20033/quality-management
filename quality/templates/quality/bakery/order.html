@@ -1,12 +1,12 @@
 {% extends "quality/base.html" %}
-{% load quality_tags bakery_tags %}
+{% load quality_tags bakery_tags guide_tags %}
 {% comment %}«أوردرات العيش»: the branch reviews, changes or asks for its bread (bakery/order_page.py).{% endcomment %}
 {% block title %}أوردرات العيش | إدارة الجودة{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% asset 'bakery.css' %}">{% endblock %}
 {% block content %}
 <div class="page-head">
   <div><h1>أوردرات العيش</h1><p>راجع الكميات وعدّلها قبل آخر ميعاد لكل أوردر. بعده الفرن أو المخزن بيشتغل على الأرقام دي.</p></div>
-  {% if perm.bakery_settings.edit %}<div class="head-acts"><a class="btn ghost" href="{% url 'bakery_settings' %}">الإعدادات</a></div>{% endif %}
+  <div class="head-acts">{% guide_button "bakery" %}{% if perm.bakery_settings.edit %}<a class="btn ghost" href="{% url 'bakery_settings' %}">الإعدادات</a>{% endif %}</div>
 </div>
 {% include "quality/bakery/_tabs.html" with tab="order" %}
 {% if branches|length > 1 %}<nav class="chips mb-14 bake-branches" aria-label="الفرع">{% for b in branches %}<a class="chip{% if b == branch %} on{% endif %}" href="?branch={{ b.pk|stringformat:'d' }}"{% if b == branch %} aria-current="page"{% endif %}>{{ b.name }}</a>{% endfor %}</nav>

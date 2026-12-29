@@ -1,0 +1,8 @@
+{% load quality_tags %}{# The window every explainer video plays in (guides.js). Once in a page: guide_tags.py sees to it. #}
+<link rel="stylesheet" href="{% asset 'guides.css' %}">
+<dialog class="dlg{% if general.sheets %} sheet{% endif %} guide-dlg" id="guideDlg" aria-labelledby="guideTitle">
+  <h2 id="guideTitle"></h2>
+  <video controls playsinline preload="none"></video>
+  <div class="dlg-acts"><a class="btn ghost" href="{% url 'guides' %}">كل الفيديوهات</a><button type="button" class="btn ghost" data-guide-close>قفل</button></div>
+</dialog>
+<script src="{% asset 'guides.js' %}"></script>

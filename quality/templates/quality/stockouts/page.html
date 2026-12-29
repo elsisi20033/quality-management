@@ -1,12 +1,12 @@
 {% extends "quality/base.html" %}
-{% load stockout_tags %}
+{% load stockout_tags guide_tags %}
 {% comment %}«لاست المنتجات»: reporting, what is out now, and the log (stockouts/page.py).{% endcomment %}
 {% block title %}لاست المنتجات | إدارة الجودة{% endblock %}
 {% block content %}
 <div class="page-head">
   <div><h1>لاست المنتجات</h1>
     <p>بلّغ أول ما منتج يخلص، ودوس «اتوفر» أول ما يرجع. وبتظهر على طول في الشريط فوق كل الصفحات.</p></div>
-  {% if perm.stockout_settings.edit %}<div class="head-acts"><a class="btn ghost" href="{% url 'stockout_settings' %}">الإعدادات</a></div>{% endif %}
+  <div class="head-acts">{% guide_button "stockouts" %}{% if perm.stockout_settings.edit %}<a class="btn ghost" href="{% url 'stockout_settings' %}">الإعدادات</a>{% endif %}</div>
 </div>
 {% if not s.enabled %}<div class="note-box mb-14">التبليغ مقفول من الإعدادات، والشريط مش ظاهر لحد.</div>{% endif %}
 {% if reports %}{% include "quality/stockouts/_form.html" %}{% endif %}

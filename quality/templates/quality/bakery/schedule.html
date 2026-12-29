@@ -1,5 +1,5 @@
 {% extends "quality/base.html" %}
-{% load quality_tags bakery_tags %}
+{% load quality_tags bakery_tags guide_tags %}
 {% comment %}The fixed schedule of one branch: a table for each bread, the orders by the days of the week (bakery/schedule_page.py).
 On a phone the table turns: the days go down and the orders across (.bake-week in bakery.css).{% endcomment %}
 {% block title %}جدول توريد العيش{% endblock %}
@@ -7,7 +7,7 @@ On a phone the table turns: the days go down and the orders across (.bake-week i
 {% block content %}
 <div class="page-head">
   <div><h1>جدول توريد العيش{% if branch %}: {{ branch.name }}{% endif %}</h1><p>الكميات دي بتروح لوحدها كل أسبوع، إلا لو الفرع عدّلها قبل آخر ميعاد. الأوردر اللي الفرع حفظه خلاص مبيتغيرش من هنا.</p></div>
-  {% if perm.bakery_settings.edit %}<div class="head-acts"><a class="btn ghost" href="{% url 'bakery_settings' %}">المواعيد والأنواع</a></div>{% endif %}
+  <div class="head-acts">{% guide_button "bakery_schedule" %}{% if perm.bakery_settings.edit %}<a class="btn ghost" href="{% url 'bakery_settings' %}">المواعيد والأنواع</a>{% endif %}</div>
 </div>
 {% include "quality/bakery/_tabs.html" with tab="schedule" %}
 {% if branches|length > 1 %}<nav class="chips mb-14 bake-branches" aria-label="الفرع">{% for b in branches %}<a class="chip{% if b == branch %} on{% endif %}" href="?branch={{ b.pk|stringformat:'d' }}"{% if b == branch %} aria-current="page"{% endif %}>{{ b.name }}</a>{% endfor %}</nav>{% endif %}

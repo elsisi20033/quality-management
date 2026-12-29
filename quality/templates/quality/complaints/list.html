@@ -1,5 +1,5 @@
 {% extends "quality/base.html" %}
-{% load quality_tags %}
+{% load quality_tags guide_tags %}
 {% block head %}<link rel="stylesheet" href="{% asset 'complaint-filters.css' %}">{% endblock %}
 {% block title %}شكاوى العملاء | إدارة الجودة{% endblock %}
 {% block content %}
@@ -8,6 +8,7 @@
   <div style="display:flex;gap:8px;flex-wrap:wrap">
     {% if total and perm.export.view %}<a class="btn ghost" href="?{{ query }}{% if query %}&{% endif %}export=xlsx">Excel</a>{% endif %}
     {% if perm.complaint.edit %}<a class="btn" href="{% url 'complaint_new' %}">+ شكوى جديدة</a>{% endif %}
+    {% guide_button "complaints" %}
   </div>
 </div>
 

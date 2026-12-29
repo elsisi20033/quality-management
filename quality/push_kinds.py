@@ -22,6 +22,7 @@ KINDS = [
     ("location", "📍 مكان حفظ التقرير", "تقرير اتحفظ بعيد عن الفرع"),
     ("trash", "🗑 المحذوفات", "حد مسح تقرير"),
     ("periodic", "📊 التقارير الأسبوعية والشهرية", "التقرير جاهز"),
+    ("guides", "🎬 فيديوهات الشرح", "تذكير بفيديو الشرح بتاع وظيفتك"),
     ("exports", "📄 تقارير PDF والإكسيل", "التقرير اللي طلبته جاهز"),
     ("security", "🔐 الحماية", "محاولات دخول مش طبيعية"),
     ("other", "🔔 باقي التنبيهات", "أي تنبيه تاني"),
@@ -29,7 +30,7 @@ KINDS = [
 CODES = [code for code, _, _ in KINDS]
 
 # a link's start → its kind (the first that matches)
-_BY_URL = [("/bakery/", "bakery"), ("/stockouts/", "stockouts"), ("/stoppages/", "stoppages"), ("/early/", "early"), ("/claims/", "claims"), ("/complaints/", "complaints"), ("/critical/", "critical"), ("/plan/", "plan"), ("/trash/", "trash"),
+_BY_URL = [("/guides/", "guides"), ("/bakery/", "bakery"), ("/stockouts/", "stockouts"), ("/stoppages/", "stoppages"), ("/early/", "early"), ("/claims/", "claims"), ("/complaints/", "complaints"), ("/critical/", "critical"), ("/plan/", "plan"), ("/trash/", "trash"),
            ("/weekly/", "periodic"), ("/exports/", "exports"), ("/monthly/", "periodic"), ("/settings/security/", "security")]
 
 
@@ -70,7 +71,7 @@ def possible(user):
         return set(CODES)
     team = bool(role and descendants(role))   # managers hear of their team's deletions, late reports …
     reports = any(c.startswith("report.") for c in caps) or team
-    ok = {"other"}
+    ok = {"other", "guides"}
     if reports:
         ok |= {"approval", "capa", "critical"}
     if any(c.startswith("complaint") and not c.startswith("complaint_data") for c in caps):

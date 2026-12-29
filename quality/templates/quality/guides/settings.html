@@ -1,0 +1,24 @@
+{% extends "quality/base.html" %}
+{% load alert_tags guide_tags quality_tags %}
+{% comment %}«الإعدادات › فيديوهات الشرح» (guides/setup_page.py).{% endcomment %}
+{% block title %}فيديوهات الشرح: الإعدادات{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'settings.css' %}"><link rel="stylesheet" href="{% asset 'guides.css' %}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>فيديوهات الشرح</h1><p>الفيديوهات اللي الناس بتشوفها جوه البرنامج، وكل فيديو لمين.</p></div>
+  <div class="head-acts"><a class="btn" href="{% url 'guide_new' %}">+ فيديو جديد</a><a class="btn ghost" href="{% url 'guide_watched' %}">مين اتفرج</a></div>
+</div>
+<form method="post" novalidate>{% csrf_token %}
+  <section class="card set-sec">
+    {% for r in switches %}{% include "quality/settings/_row.html" %}{% endfor %}
+    <details class="set-more"{% if more_wrong %} open{% endif %}><summary><span>اختيارات أكتر (<bdi class="num">{{ more|length }}</bdi>)</span></summary>
+      <div class="grid g2">{% for f in more %}{% include "quality/_setting_field.html" %}{% endfor %}</div></details>
+    <button class="btn">حفظ الإعدادات</button>
+  </section>
+</form>
+{% for title, videos in groups %}<h2 class="set-title">{{ title }} <span class="chip num">{{ videos|length }}</span></h2>
+{% if videos %}<div class="set-list">{% for v in videos %}<a class="set-line" href="{% url 'guide_edit' v.pk %}"><span class="set-txt"><b>{{ v.title }}</b>
+  <small>{{ v.job_names }} · <bdi class="num">{{ v.seconds|minutes }}</bdi> دقيقة · <bdi class="num">{{ v.size_mb }}</bdi> ميجا</small></span>{% if not v.active %}<span class="badge g-bad">متوقف</span>{% endif %}</a>{% endfor %}</div>
+{% else %}<section class="card"><p class="muted m-0">مفيش فيديوهات هنا لسه.</p></section>{% endif %}{% endfor %}
+{% part_alerts "guides" %}
+{% endblock %}

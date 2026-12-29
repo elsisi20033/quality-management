@@ -1,0 +1,6 @@
+{% load guide_tags %}{% if video %}<section class="card guide-card" id="guideCard">
+  <button type="button" class="guide-poster small" {% include "quality/guides/_data.html" with v=video %} aria-label="شغّل فيديو {{ video.title }}">{% include "quality/guides/_play.html" %}</button>
+  <div class="guide-txt"><b>{{ title }}</b><small>{{ video.title }}، <bdi class="num">{{ video.seconds|minutes }}</bdi> دقيقة</small>
+    <button type="button" class="btn sm" {% include "quality/guides/_data.html" with v=video %}>{% if video.view.at %}كمّل الفيديو{% else %}اتفرج دلوقتي{% endif %}</button></div>
+  <button type="button" class="guide-x" data-guide-hide="{% url 'guide_hide' video.pk %}" aria-label="اقفل الكارت">✕</button>
+</section>{% if player %}{% include "quality/guides/_player.html" %}{% endif %}{% endif %}
