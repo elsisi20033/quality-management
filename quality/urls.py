@@ -64,6 +64,7 @@ urlpatterns = [
     path("stoppages/<int:pk>/back/", stoppages.stoppage_back, name="stoppage_back"),
     path("stoppages/<int:pk>/delete/", stoppages.stoppage_delete, name="stoppage_delete"),
     path("settings/stoppages/", stoppages.stoppage_settings, name="stoppage_settings"),
+    path("live/stoppages/", stoppages.stoppage_bar, name="stoppage_bar"),
     path("live/stockouts/", stockouts.stockout_bar, name="stockout_bar"),
     path("settings/stockouts/", stockouts.stockout_settings, name="stockout_settings"),
     path("bakery/", bakery.order_page, name="bakery"),

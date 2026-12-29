@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("quality", "0155_guides"),
+        ("quality", "0157_stoppage_bar_caps"),
     ]
 
     operations = [

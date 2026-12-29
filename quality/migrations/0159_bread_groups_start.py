@@ -64,6 +64,6 @@ def start(apps, schema_editor):
 
 class Migration(migrations.Migration):
 
-    dependencies = [("quality", "0156_bread_groups")]
+    dependencies = [("quality", "0158_bread_groups")]
 
     operations = [migrations.RunPython(start, migrations.RunPython.noop)]

@@ -9,8 +9,8 @@ from ..permissions import require
 from ..stockouts.products import delete_row, last_order, save_row
 
 # the fields people change, and the ones under «اختيارات أكتر»
-BASIC = ["enabled", "need_reason"]
-MORE = ["centre_name", "back_days", "page_days"]
+BASIC = ["enabled", "need_reason", "bar_on", "bar_title"]
+MORE = ["can_hide", "refresh_seconds", "centre_name", "back_days", "page_days"]
 
 
 class SettingsForm(forms.ModelForm):
@@ -20,7 +20,8 @@ class SettingsForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["centre_name"].widget.attrs["class"] = "input"
+        for name in ("bar_title", "centre_name"):
+            self.fields[name].widget.attrs["class"] = "input"
         for field in self.fields.values():
             if isinstance(field, forms.IntegerField):
                 field.widget.attrs.update({"class": "input num", "inputmode": "numeric"})

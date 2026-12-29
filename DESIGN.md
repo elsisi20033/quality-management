@@ -22,8 +22,8 @@ calm, the same shape on every page, and nothing moves unless the person did some
 - `window.QAHaptic` (`haptics.js`, Android only) follows something the person did, never something that arrives.
 - What comes by itself while a page is open (a new report to approve) never moves the page: it waits behind the button
   of `live.js`, «وصل 2 جداد، اعرضهم», and takes its place, marked «جديد», when the person presses it.
-- One exception: the bar of the products that ran out (`stockouts.js`) shows and goes by itself, because the call centre
-  must not sell what is finished.
+- One exception: the bars on top of the page (`stockouts.js`: the products that ran out, the places that stopped working)
+  show and go by themselves, because the call centre must not sell what is finished or from a closed branch.
 - A filter form (`method="get"`) gets `data-live`: the result changes without loading the page (`live-filter.js`).
   Only on a page whose scripts are inside its content or listen on `document`, because the content is replaced.
 

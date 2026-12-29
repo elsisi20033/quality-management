@@ -88,6 +88,11 @@ class Stockout(models.Model):
     def __str__(self):
         return f"{self.product_name} ({self.branch})"
 
+    @property
+    def bar_text(self):
+        """What the bar on top of the pages says under the branch's name."""
+        return self.product_name
+
     def seconds(self, now=None):
         """How long it was out (until now while it still is)."""
         end = self.ended_at or min(filter(None, (now or timezone.now(), self.until)))

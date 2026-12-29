@@ -24,7 +24,7 @@ class GroupSetup(BakerySetup):
     def setUp(self):
         super().setUp()
         self.kaiser = BreadType.objects.create(name="كيزر", order=3)
-        import_module("quality.migrations.0157_bread_groups_start").start(apps, None)
+        import_module("quality.migrations.0159_bread_groups_start").start(apps, None)
         self.venezia = BakeryRound.objects.get(name="الفينيسيا")
         Role.objects.create(code="keeper", name="أمين", parent=Role.objects.get(code="admin"), caps=["bread_store.view"])
         self.set_caps("branch_manager", ["bread_order.view", "bread_order.edit", "bread_schedule.edit"])
@@ -160,7 +160,7 @@ class StartTests(GroupSetup):
         for code, caps in jobs.items():
             Role.objects.create(code=code, name="أمين مخزن" if code == "s_store" else code, caps=caps)
         BakeryRound.objects.filter(name="الفينيسيا").delete()
-        import_module("quality.migrations.0157_bread_groups_start").start(apps, None)
+        import_module("quality.migrations.0159_bread_groups_start").start(apps, None)
         forget_roles()
         asked = ("bread_schedule.edit", "bakery_settings.edit", "bread_store.view")
         people = [self.user(code, code) for code in jobs]

@@ -64,6 +64,11 @@ class Stoppage(models.Model):
         """The branch's name, or the call centre's."""
         return self.branch.name if self.branch_id else StoppageSettings.current().centre_name
 
+    @property
+    def bar_text(self):
+        """What the bar on top of the pages says under the place's name."""
+        return self.reason_name or "السبب لسه مش معروف"
+
     def seconds(self, now=None):
         """How long it was stopped (until now while it still is)."""
         return max(0, int(((self.ended_at or now or timezone.now()) - self.started_at).total_seconds()))
@@ -77,6 +82,12 @@ class StoppageSettings(models.Model):
                                    help_text="بيظهر كده في الصفحة والتنبيهات.")
     need_reason = models.BooleanField("السبب لازم يتكتب قبل قفل التوقف", default=True,
                                       help_text="وقت ما المكان يقف ينفع السبب يتساب فاضي لحد ما يتعرف.")
+    bar_on = models.BooleanField("شريط فوق كل الصفحات", default=True,
+                                 help_text="بيقول مين واقف دلوقتي وليه، لكل اللي معاه صلاحية «شريط توقف العمل».")
+    bar_title = models.CharField("عنوان الشريط", max_length=60, default="واقف عن العمل دلوقتي")
+    can_hide = models.BooleanField("كل واحد يقدر يخفي الشريط عنده", default=True,
+                                   help_text="بيفضل منه سطر صغير، وبيرجع لوحده لو مكان جديد وقف.")
+    refresh_seconds = _num("الشريط يتحدّث كل (ثانية)", 15, 5, 300)
     back_days = _num("أقدم توقف ينفع يتسجل (يوم)", 7, 1, 365, "علشان تقدر تسجل توقف حصل قبل كده.")
     page_days = _num("السجل يفتح على آخر (يوم)", 30, 1, 365)
 

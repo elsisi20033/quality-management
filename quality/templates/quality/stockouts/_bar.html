@@ -1,8 +1,8 @@
-{% load stockout_tags %}{# The bar of «لاست المنتجات», on top of every page (base.html) and asked for again by stockouts.js, which also fills in the timers and does the two buttons. Hidden by this person = one thin line, until another product runs out (bar.py). #}
+{% load stockout_tags %}{# The bar of «لاست المنتجات» and the one of «توقف العمل» (stoppages/bar.py), on top of every page (base.html) and asked for again by stockouts.js, which also fills in the timers and does the two buttons. Hidden by this person = one thin line, until something new comes (bar.py). #}
 {% if bar %}<section class="out-bar{% if bar.hidden %} is-hidden{% endif %}" aria-label="{{ bar.title }}" data-out-key="{{ bar.key }}"><div class="in">
   <div class="out-head"><b>{{ bar.title }}</b> <bdi class="num out-count">{{ bar.count }}</bdi></div>
   <div class="out-list">{% for b in bar.branches %}<div class="out-branch"><b class="out-name">{{ b.name }}</b>
-    <ul>{% for o in b.rows %}<li><b>{{ o.product_name }}</b> <span>من <bdi class="num">{{ o.started_at|clock }}</bdi>{% if o.until %} لحد <bdi class="num">{{ o.until|clock }}</bdi>{% endif %}</span> <bdi class="num out-timer" data-since="{{ o.started_at|date:'U' }}"></bdi></li>{% endfor %}
+    <ul>{% for o in b.rows %}<li><b>{{ o.bar_text }}</b> <span>من <bdi class="num">{{ o.started_at|clock }}</bdi>{% if o.until %} لحد <bdi class="num">{{ o.until|clock }}</bdi>{% endif %}</span> <bdi class="num out-timer" data-since="{{ o.started_at|date:'U' }}"></bdi></li>{% endfor %}
     {% if b.more %}<li class="out-more">و<bdi class="num">{{ b.more }}</bdi> كمان</li>{% endif %}</ul></div>{% endfor %}</div>
-  <div class="out-btns">{% if perm.stockout.view %}<a href="{% url 'stockouts' %}">التفاصيل</a>{% endif %}{% if bar.can_hide %}<button type="button" data-out-hide>إخفاء</button><button type="button" data-out-show>إظهار</button>{% endif %}</div>
+  <div class="out-btns">{% if bar.url %}<a href="{{ bar.url }}">التفاصيل</a>{% endif %}{% if bar.can_hide %}<button type="button" data-out-hide>إخفاء</button><button type="button" data-out-show>إظهار</button>{% endif %}</div>
 </div></section>{% endif %}
