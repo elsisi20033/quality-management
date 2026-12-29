@@ -35,12 +35,3 @@ def goes_to(a, pol):
         return None
     dept = a.cause_type.department
     return dept if _takes_items(dept) else None
-
-
-def dept_people(dept, branch):
-    """The active people in the jobs of `dept` itself who see `branch`. A department under another one that has no jobs
-    yet: the people of the bigger one (they answer for it, see inbox_page.answers_for)."""
-    from ..alerts import job_people
-    from ..permissions import own_jobs
-    jobs = own_jobs(dept.pk) or own_jobs(dept.parent_id or dept.pk)
-    return job_people([f"role:{code}" for code in jobs], branch)

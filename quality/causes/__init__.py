@@ -12,6 +12,7 @@
 Each part can be switched off and its numbers changed from «إعدادات الاعتماد» (ApprovalPolicy). One file per part:
 
 - common.py: whether the cause type list is in use, the departments the branch can pick, and the department an item goes to
+- reach.py: who in a department hears of an item, and which branches' items a person of it sees
 - types_page.py: «أنواع الأسباب»: adding, renaming, ordering, switching off and deleting cause types
 - routing.py: sending items to their department, its answer, and the alert when it's late
 - inbox_page.py: the department's answer to an item (the list is on «الاعتماد»)
@@ -19,7 +20,8 @@ Each part can be switched off and its numbers changed from «إعدادات ال
 - habit.py: escalating a branch that keeps closing visits without a corrective action
 
 Everything is imported here, so the rest of the app writes `from . import causes` and `causes.route_items(...)`."""
-from .common import types_on, active_types, choice_departments, goes_to, dept_people
+from .common import types_on, active_types, choice_departments, goes_to
+from .reach import dept_people, items_reaching
 from .types_page import cause_types
 from .routing import route_items, route_accepted, answer, sweep_departments, open_items
 from .inbox_page import dept_items, dept_item_answer
