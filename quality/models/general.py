@@ -212,6 +212,16 @@ class GeneralSettings(models.Model):
                          "وكمان الزيارة اللي بتتفتح والنت شغال نسختها بتتجدد على طول.")
     offline_days = _num("المحفوظ على الموبايل يتمسح بعد (يوم)", 14, 1, 90,
                         "نسخ الزيارات اللي متجددتش، والمسودات اللي محدش كمّلها. اللي مستني يترفع مش بيتمسح.")
+    # the page shown while a new version is installed (updating.py)
+    update_title = models.CharField("عنوان رسالة التحديث", max_length=60, default="جاري تحديث البرنامج",
+                                    help_text="بتظهر للناس بدل صفحة الخطأ لحد ما التحديث يخلص.")
+    update_text = models.CharField("الكلام اللي تحت العنوان", max_length=200,
+                                   default="دقيقة أو اتنين والبرنامج يرجع. الصفحة هتفتح لوحدها، مش محتاج تعمل حاجة.")
+    update_sent_text = models.CharField(
+        "لو كان بيحفظ حاجة وقت التحديث", max_length=200,
+        default="اللي كنت بتحفظه لسه ماوصلش. لما البرنامج يرجع هيظهر زرار يرجّعك للصفحة، راجعها واحفظ تاني.",
+        help_text="بيظهر مكان الكلام اللي فوق للي داس حفظ أو إرسال والبرنامج بيتحدّث.")
+    update_seconds = _num("الصفحة تجرّب تفتح كل (ثانية)", 5, 2, 60)
     # «الأخطاء» (quality/errors/)
     errors_keep_days = _num("الخطأ اللي محصلش تاني يتمسح بعد (يوم)", 90, 7, 730)
     # the server's limits (warning, danger) per reading

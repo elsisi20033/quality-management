@@ -83,7 +83,7 @@ def icon_file(name):
     return out
 
 
-def _web_logo():
+def web_logo():
     """A web-sized copy of the uploaded logo (at most 300 pixels), or None."""
     logo = _logo_path()
     if logo is None:
@@ -101,7 +101,7 @@ def _web_logo():
 
 def brand_logo():
     """The logo for the pages (a URL) and for the PDF reports (a file:// path), or None for the plain shield."""
-    web = _web_logo()
+    web = web_logo()
     if web is None:
         return {"brand_logo": None, "brand_logo_file": None}
     return {"brand_logo": reverse("brand_logo") + f"?v={int(web.stat().st_mtime)}", "brand_logo_file": web.as_uri()}
@@ -132,7 +132,7 @@ def icon(request, name):
 @login_not_required
 @require_GET
 def logo(request):
-    web = _web_logo()
+    web = web_logo()
     if web is None:
         raise Http404
     return _image(web)

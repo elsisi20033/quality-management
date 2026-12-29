@@ -24,6 +24,13 @@ worked() {  # $1 = env, $2 = commit: remember it and its image, forget the oldes
   done
 }
 
+# $1 = env: nginx reads its settings again and looks up the new web / mcp containers, without stopping. (A restart
+# leaves nobody to answer for up to 10 seconds, not even with the «updating» page.) Settings with a mistake in them
+# are refused, and it goes on with the ones it has.
+reload_nginx() {
+  deploy/docker.sh "$1" exec -T nginx sh -c 'nginx -t && nginx -s reload' < /dev/null
+}
+
 roll_back() {  # $1 = env, $2 = «reviewed» when someone looked at the changes of the database
   local env="$1" reviewed="${2:-}" list=".git/quality-good-$1" now to changed
   now="$(cat ".git/quality-now-$env" 2>/dev/null || true)"
@@ -48,11 +55,11 @@ roll_back() {  # $1 = env, $2 = «reviewed» when someone looked at the changes 
     echo "== backup of prod before going back"
     deploy/backup.sh prod
   fi
-  git reset --hard --quiet "$to"   # docker-compose.yml and nginx.conf of that version
+  git reset --hard --quiet "$to"   # docker-compose.yml and nginx settings of that version
   docker tag "quality-app:$env-$to" "$(image_of "$env")"
   started "$env" "$to"
   deploy/docker.sh "$env" up -d --no-build --wait --remove-orphans
-  deploy/docker.sh "$env" restart nginx
+  reload_nginx "$env"
   # the version left behind isn't one to go back to
   { grep -vx "$now" "$list" || true; } > "$list.new" && mv "$list.new" "$list"
   deploy/docker.sh "$env" ps

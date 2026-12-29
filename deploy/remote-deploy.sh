@@ -55,9 +55,9 @@ echo "== building and starting $ENV"
 started "$ENV" "$COMMIT"
 deploy/docker.sh "$ENV" up -d --build --wait --remove-orphans
 worked "$ENV" "$COMMIT"
-# nginx's image never changes, so `up` leaves it running on the old deploy/nginx.conf (a bind-mounted file that
-# git replaces): restart it so config changes apply and it looks up the new web / mcp containers (~1 s)
-deploy/docker.sh "$ENV" restart nginx
+# nginx's image never changes, so `up` leaves it running with the old settings and the old web / mcp containers'
+# addresses: it reads them again without stopping. Until then it shows the «updating» page (quality/updating.py)
+reload_nginx "$ENV"
 deploy/docker.sh "$ENV" ps
 docker image prune -f >/dev/null || true
 echo "== $ENV deployed"

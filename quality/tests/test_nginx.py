@@ -1,4 +1,4 @@
-"""The front proxy's settings (deploy/nginx.conf): pages and styles leave compressed, live answers and the pages that
+"""The front proxy's settings (deploy/nginx/default.conf): pages and styles leave compressed, live answers and the pages that
 carry one-time codes don't. (That nginx accepts the file is checked by CI, in the docker job.)"""
 import re
 
@@ -10,7 +10,7 @@ COMMENT = re.compile(r"#[^\n]*")
 
 class CompressionTests(SimpleTestCase):
     def setUp(self):
-        self.text = COMMENT.sub("", (settings.BASE_DIR / "deploy" / "nginx.conf").read_text(encoding="utf-8"))
+        self.text = COMMENT.sub("", (settings.BASE_DIR / "deploy" / "nginx" / "default.conf").read_text(encoding="utf-8"))
 
     def test_pages_styles_and_scripts_are_compressed(self):
         before_the_server = self.text.split("server {")[0]

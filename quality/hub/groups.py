@@ -97,6 +97,8 @@ def _all_groups(p, sees_alerts):
             _page("الصور والفيديو", "العدد والحجم في التقارير والشكاوى", "general_settings", general, "?s=photos"),
             _page("الفتح من غير نت", "الزيارات والإجراءات اللي بتتحفظ على الموبايل", "general_settings", general,
                   "?s=offline", "أوفلاين النت فاصل زيارات محفوظة"),
+            _page("رسالة وقت التحديث", "اللي بيظهر للناس والبرنامج بيتحدّث", "general_settings", general,
+                  "?s=updating", "جاري التحديث نسخة جديدة واقف"),
             _page("اختيارات فنية", "مكان الموبايل، ملفات PDF والإكسيل، صانع التقارير، حدود الجهاز",
                   "general_settings", general, "?s=geo,exports,builder,errors,server"),
             _page("الحماية", "الدخول بالبصمة، والأجهزة والشبكات والدول المسموحة", "security", p["syslog"]["view"],
