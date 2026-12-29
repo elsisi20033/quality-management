@@ -29,6 +29,10 @@ def moved_lines(branch_ids, start, end, kinds, hide=False, dept=None):
         "-evaluation__date", "-pk")
 
 
+def _name(line):
+    return (line.item.short_name if line.item else "") or line.item_name
+
+
 def moved_items(lines, user):
     """[{"dept", "open", "late", "done", "rows"}] by department, from the moved ones of `lines` (newest first).
 
@@ -44,15 +48,17 @@ def moved_items(lines, user):
         # a line whose claim was deleted since stands by itself
         key = (l.department_id, l.claim_id or f"line {l.pk}")
         if key in rows:
-            rows[key]["visits"] += 1
+            rows[key]["reports"].add(l.evaluation_id)
+            rows[key]["names"].append(_name(l))
             continue
         claim = l.claim
         rows[key] = {
-            "line": l, "dept": l.department, "claim": claim, "visits": 1, "may_open": l.claim_id in seen,
-            "name": (l.item.short_name if l.item else "") or l.item_name,
+            "line": l, "dept": l.department, "claim": claim, "reports": {l.evaluation_id}, "may_open": l.claim_id in seen,
+            "names": [_name(l)],
             "open": claim is not None and claim.state not in DONE, "late": claim is not None and claim.late}
     groups = {}
     for row in rows.values():
+        row["visits"], row["name"] = len(row["reports"]), "، ".join(dict.fromkeys(row["names"]))   # each item once
         g = groups.setdefault(row["dept"].pk, {"dept": row["dept"], "open": 0, "late": 0, "done": 0, "rows": []})
         g["open" if row["open"] else "done"] += 1
         g["late"] += row["late"]

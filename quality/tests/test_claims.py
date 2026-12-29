@@ -372,11 +372,11 @@ class ClaimSettingsTests(ClaimSetup):
         page = self.client.get(reverse("claim_settings"))
         form, urgencies = page.context["form"], page.context["urgencies"]
         data = {"enabled": "on", "department": self.dept.pk, "score_on": "on", "kinds": ["quality"],
-                "max_photos": 3, "max_problems": 4, "evidence_days": 10,
+                "max_photos": 3, "max_problems": 4, "suggest_items": 2, "evidence_days": 10,
                 "report_photos": 2, "report_most": 50, "report_note": "برجاء المعاينة"}
         self.assertEqual(set(form.fields) - set(data), {"need_photo", "working_days", "evidence_item", "ops_on", "ops_score_on",
                                                         "staff_on", "hr_department",
-                                                        "quality_decides", "moved_in_level", "charge_moves",
+                                                        "quality_decides", "many_items", "moved_in_level", "charge_moves",
                                                         "ops_departments", "sort_remember"})
         data.update({"u-TOTAL_FORMS": urgencies.total_form_count(), "u-INITIAL_FORMS": urgencies.initial_form_count()})
         for i, u in enumerate(ClaimUrgency.objects.all()):

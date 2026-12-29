@@ -101,6 +101,10 @@ class ClaimSettings(models.Model):
         "الجودة هي اللي بتحدد البند والتحميل", default=True,
         help_text="أول ما البلاغ يوصل للإدارة، تيم الجودة ومديرهم بيتبلّغوا يحددوا البند المتأثر ويتحمّل على مين. "
                   "لو مقفول، اللي بيفتح البلاغ بيختار البند.")
+    many_items = models.BooleanField("ينفع يتحدد أكتر من بند للبلاغ", default=True,
+                                     help_text="كل البنود بتتحمّل على نفس الجهة. لو مقفول، بند واحد بس.")
+    suggest_items = _num("عدد البنود المقترحة للجودة", 3, 0, 10,
+                         "الأقرب لكلام البلاغ وللي اتحدد قبل كده. صفر = من غير اقتراحات.")
     charge_moves = models.BooleanField(
         "البلاغ يتحوّل للإدارة اللي اتحمّلت عليها", default=True,
         help_text="هي اللي ترد عليه، طالما الإدارة الأولى لسه ماردتش. لو مقفول، يفضل عند الإدارة الأولى.")
@@ -220,6 +224,7 @@ class Claim(models.Model):
     # the item of the report the fault affects: chosen by the quality team (or the opener, see ClaimSettings)
     item = models.ForeignKey(Item, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
                              verbose_name="البند المتأثر")
+    more_items = models.ManyToManyField(Item, blank=True, related_name="+", verbose_name="بنود متأثرة كمان")   # read `items`
     maint_type = models.ForeignKey(MaintenanceType, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
                                    verbose_name="نوع الصيانة")
     # who its score counts on, as the quality team decided (claims/charge.py); empty: not decided yet
@@ -281,6 +286,11 @@ class Claim(models.Model):
         if self.dept:
             return self.dept.name
         return "الصيانة" if self.is_maintenance else "الموافقة"
+
+    @property
+    def items(self):
+        """Every item it affects, the first one chosen first. For a list of claims: prefetch `more_items`."""
+        return ([self.item] if self.item else []) + [i for i in self.more_items.all() if i.pk != self.item_id]
 
     @property
     def charged_to(self):

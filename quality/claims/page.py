@@ -8,7 +8,7 @@ from .. import undo
 from ..models import Branch, Claim, ClaimSettings, Evaluation, MaintenanceType
 from ..permissions import allowed_branches, can, require, scope_reports
 from .buttons import actions
-from .charge import charge_departments, item_groups
+from .charge_form import charge_form
 from .common import departments_for, may_confirm, may_work, ready_kinds, visible, workable
 from .who_agrees import _agrees, approvers, how_many
 from .who_charges import _charges, chargeable, chargers, waits_for_quality
@@ -75,9 +75,7 @@ def claim_detail(request, pk):
         "visits": seen.select_related("branch"),   # where the supervisor found the same problem
         "may": may, "departments": departments_for(claim) if "route" in may else [],
         "waits_for": approvers(claim) if claim.state == "approve" else [],
-        "charge_groups": item_groups(claim.branch) if "charge" in may else [],
-        "charge_moves": ClaimSettings.get().charge_moves and claim.state == "new",
-        "charge_departments": charge_departments() if "charge" in may else [],
+        "charge_form": charge_form(claim) if "charge" in may else None,
         "quality": chargers(claim) if waits_for_quality(claim) else [],
         "maint_types": _maintenance_types(request.user, claim), "maint_key": f"c{claim.pk}",
         "can_delete": can(request.user, "claim.delete"),

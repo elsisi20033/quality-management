@@ -9,7 +9,9 @@ from .common import _need, _page
 def _claim(c, seen):
     return {"id": c.pk, "kind": c.kind, "department": c.side if c.dept or c.is_maintenance else None, "sent_together": c.batch_id,
             "sent_to_department_at": c.routed_at, "branch": _branch(c.branch), "equipment": c.equipment, "problem": c.problem,
-            "interim": c.interim, "people_needed": c.staff_count, "shift": c.staff_shift, "item": c.item.name if c.item else None, "urgency": c.urgency_name,
+            "interim": c.interim, "people_needed": c.staff_count, "shift": c.staff_shift, "item": c.item.name if c.item else None,
+            "items": [i.name for i in c.items],   # every item it affects; `item` is the first of them
+            "urgency": c.urgency_name,
             "maintenance_type": c.maint_type.name if c.maint_type else None,   # structural, or inside the branch
             "counts_on": c.charged_to or None, "counts_on_decided_at": c.charged_at,   # the quality team's decision
             "state": c.state, "state_label": c.state_label, "opened_by": c.opener, "opened_at": c.opened_at,
@@ -53,7 +55,7 @@ def _claims(bqs, user):
 def _whole(qs):
     """With everything `_claim` reads."""
     return (qs.select_related("branch", "item", "urgency", "opened_by", "dept", "charge_dept", "maint_type")
-            .prefetch_related("events__user", "lines", "photos"))
+            .prefetch_related("events__user", "lines", "photos", "more_items"))
 
 
 def _reports_seen(claims, user):

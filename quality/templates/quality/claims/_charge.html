@@ -1,17 +1,26 @@
-{% load quality_tags %}{% comment %}The quality team's decision: which item the claim affects and who its score counts on (claims/charge.py). Open while
-nothing is decided, folded behind a button after that.{% endcomment %}
+{% load quality_tags %}{% comment %}The quality team's decision: which items the claim affects and who their score counts on (claims/charge_form.py gives
+`f`, charge.py saves it). Open while nothing is decided, folded behind a button after that. The rows of the items on the card
+(`data-picks`) are made by claims-charge.js from the ones in the list (_charge_list.html), which are what is sent.{% endcomment %}
+{% with f=charge_form %}
 <section class="card clm-do">
   {% if not c.charge %}<div class="card-title">حدد البند، ويتحمّل على مين</div>{% endif %}
   <details class="clm-charge"{% if not c.charge %} open{% endif %}><summary class="btn ghost"{% if not c.charge %} hidden{% endif %}>تغيير البند أو التحميل</summary>
-  <form method="post" action="{% url 'claim_act' c.pk %}">{% csrf_token %}<input type="hidden" name="do" value="charge">
-    <div class="field"><label for="c-it">البند المتأثر *</label>
-      <select class="input" id="c-it" name="item" required><option value="">اختار البند</option>
-        <option value="none"{% if c.charge and not c.item_id %} selected{% endif %}>مفيش بند متأثر في التقييم</option>
-        {% for title, items in charge_groups %}<optgroup label="{{ title }}">{% for i in items %}<option value="{{ i.pk }}"{% if c.item_id == i.pk %} selected{% endif %}>{{ i.name|truncatechars:90 }}</option>{% endfor %}</optgroup>{% endfor %}</select></div>
-    <div class="field"><span class="lbl-t">يتحمّل على مين؟ *</span><div class="chips cmp-pick">
-      <label class="chip-chk"><input type="radio" name="charge" value="branch" required{% if c.charge == "branch" %} checked{% endif %}> <span>الفرع</span></label>
-      {% for d in charge_departments %}<label class="chip-chk"><input type="radio" name="charge" value="{{ d.pk }}"{% if c.charge_dept_id == d.pk %} checked{% endif %}> <span>{{ d }}</span></label>{% endfor %}</div></div>
-    <div class="field"><label for="c-cn">ملاحظة</label><textarea class="input" id="c-cn" name="note" rows="2" maxlength="200"></textarea></div>
-    <p class="muted">البلاغ بيظهر في الزيارة على البند ده بس، ودرجته بتتحسب على اللي تختاره لحد ما الإدارة تحل المشكلة. التقارير اللي اتحفظت قبل كده مش بتتغيّر.{% if charge_moves %} ولو اخترت إدارة غير اللي عندها البلاغ، هيتحوّل لها وهي اللي ترد عليه.{% endif %}</p>
-    <button class="btn">حفظ</button></form></details>
+  <form method="post" action="{% url 'claim_act' c.pk %}" id="chargeForm" data-suggested="{{ f.suggested }}" data-now="{{ f.now }}">{% csrf_token %}<input type="hidden" name="do" value="charge">
+    <fieldset class="chg-part"><legend>{% if f.many %}البنود المتأثرة{% else %}البند المتأثر{% endif %} *</legend>
+      <p class="muted chg-hint" data-hint></p>
+      <div data-picks></div>
+      <button type="button" class="btn ghost chg-wide" data-open-list>{% if f.suggested %}بنود تانية{% else %}كل البنود{% endif %}</button>
+      <p class="chg-err" data-no-item role="alert" hidden>{% if f.many %}اختار بند واحد على الأقل، أو «مفيش بند متأثر».{% else %}اختار البند، أو «مفيش بند متأثر».{% endif %}</p></fieldset>
+    <fieldset class="chg-part"><legend>يتحمّل على مين؟ *</legend>
+      <div class="chg-two">{% for w in f.usual %}<label class="chg-who"><input type="radio" name="charge" value="{{ w.value }}" required data-name="{{ w.name }}" data-moves="{{ w.moves|default:'' }}"{% if w.chosen %} checked{% endif %}>
+        <span>{{ w.name }}<small>{% if w.value == "branch" %}الدرجة تفضل عليه{% else %}البلاغ عندها دلوقتي{% endif %}</small></span></label>{% endfor %}</div>
+      {% if f.others %}<details class="chg-rest"{% if f.other_chosen %} open{% endif %}><summary class="btn ghost chg-wide">إدارة تانية</summary>
+        <div class="chips cmp-pick">{% for w in f.others %}<label class="chip-chk"><input type="radio" name="charge" value="{{ w.value }}" data-name="{{ w.name }}" data-moves="{{ w.moves|default:'' }}"{% if w.chosen %} checked{% endif %}> <span>{{ w.name }}</span></label>{% endfor %}</div></details>{% endif %}</fieldset>
+    <details class="chg-note"><summary>إضافة ملاحظة</summary><textarea class="input" name="note" rows="2" maxlength="200" aria-label="ملاحظة"></textarea></details>
+    <div class="chg-says" data-says role="status" hidden></div>
+    {% if c.charge %}<p class="muted">التقارير اللي اتحفظت قبل كده مش بتتغيّر.</p>{% endif %}
+    <button class="btn chg-wide">حفظ</button>
+    {% include "quality/claims/_charge_list.html" %}
+  </form></details>
 </section>
+{% endwith %}
