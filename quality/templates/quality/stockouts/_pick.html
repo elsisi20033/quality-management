@@ -1,0 +1,7 @@
+{# The products to tick, under their groups, with a search (stockouts.js). `picked`: the ones ticked already; `errors`: what is wrong. #}
+<fieldset class="out-pick" data-out-products><legend>المنتج (ممكن أكتر من واحد)</legend>
+  <input class="input mb-8" type="search" data-out-search placeholder="دوّر على منتج" aria-label="دوّر على منتج">
+  <div class="out-groups">{% for g in form_products %}<div class="out-group" role="group" aria-label="{{ g.name }}"><b>{{ g.name }}</b>
+    <div class="chips mt-0">{% for p in g.products %}<label class="chip-chk"><input type="checkbox" name="product" value="{{ p.pk }}"{% if p.pk|stringformat:"d" in picked %} checked{% endif %}> <span>{{ p.name }}</span></label>{% endfor %}</div></div>{% endfor %}</div>
+  {% for e in errors %}<div class="field-err" role="alert">{{ e }}</div>{% endfor %}
+</fieldset>

@@ -86,6 +86,25 @@ class BarTests(OpenPageTests):
         self.open("help")
         expect(bar.locator(".out-list")).to_be_visible()
 
+    def test_writing_one_from_before(self):
+        self.open("stockouts")
+        form = self.page.locator("#past")
+        expect(form.locator("form")).to_be_hidden()
+        form.locator("summary").click()
+        form.locator("[data-out-search]").fill("رقم 3")
+        expect(form.locator(".chip-chk:visible")).to_have_count(1)
+        expect(self.page.locator(".out-form").get_by_text("منتج رقم 4")).to_be_visible()   # each form has its own search
+        form.locator(".chip-chk:visible").click()
+        start = timezone.localtime() - datetime.timedelta(hours=5)
+        form.locator("[name=branch]").select_option(str(self.branches[0].pk))
+        form.locator("[name=started_at]").fill(f"{start:%Y-%m-%dT%H:%M}")
+        form.get_by_role("button", name="سجّل").click()
+        expect(form.locator(".field-err")).to_be_in_viewport()   # no end was written
+        form.locator("[name=ended_at]").fill(f"{start + datetime.timedelta(hours=2):%Y-%m-%dT%H:%M}")
+        form.get_by_role("button", name="سجّل").click()
+        expect(self.page.locator(".table")).to_contain_text("منتج رقم 3")
+        self.assertEqual(Stockout.objects.get().seconds(), 2 * 3600)
+
     def test_until_when_follows_the_branch(self):
         closing = self.branches[0]
         closing.closes_at = datetime.time(2, 0)

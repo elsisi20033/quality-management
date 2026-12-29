@@ -12,11 +12,7 @@
     <div class="field"><label for="outStart">خلص من الساعة</label><input id="outStart" class="input num" type="time" name="start">
       <small class="muted">سيبها فاضية لو خلص دلوقتي.</small></div>
   </div>
-  <fieldset class="out-pick" data-out-products><legend>المنتج (ممكن أكتر من واحد)</legend>
-    <input class="input mb-8" type="search" data-out-search placeholder="دوّر على منتج" aria-label="دوّر على منتج">
-    <div class="out-groups">{% for g in form_products %}<div class="out-group" role="group" aria-label="{{ g.name }}"><b>{{ g.name }}</b>
-      <div class="chips mt-0">{% for p in g.products %}<label class="chip-chk"><input type="checkbox" name="product" value="{{ p.pk }}"> <span>{{ p.name }}</span></label>{% endfor %}</div></div>{% endfor %}</div>
-  </fieldset>
+  {% include "quality/stockouts/_pick.html" %}
   <fieldset class="out-pick" data-out-ends><legend>خلصان لحد إمتى؟</legend>
     <div class="chips mt-0">{% for code, label in end_choices %}<label class="chip-chk"><input type="radio" name="ends" value="{{ code }}"{% if forloop.first %} checked{% endif %}> <span>{{ label }}{% if code == "day" %} <bdi class="num" data-out-closes></bdi>{% endif %}</span></label>{% endfor %}</div>
     {% if spans %}<div class="field out-span"><label for="outMinutes">المدة من دلوقتي</label><select id="outMinutes" class="input" name="minutes">{% for minutes, seconds in spans %}<option value="{{ minutes }}">{{ seconds|duration }}</option>{% endfor %}</select></div>{% endif %}

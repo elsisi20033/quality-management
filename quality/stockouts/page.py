@@ -1,5 +1,5 @@
 """The page «لاست المنتجات»: saying that a product ran out, what is out now with «اتوفر», and the log of a period with
-how long each product was out."""
+how long each product was out. Writing one that is over already is in past.py."""
 import datetime
 
 from django.shortcuts import render
@@ -33,6 +33,11 @@ def log_filter(user, start, end, branch="", product=""):
 
 @require("stockout.view")
 def stockouts_page(request):
+    return show_page(request)
+
+
+def show_page(request, past=None):
+    """`past`: the form of past.py just sent, when something in it is wrong."""
     s, now, user = settings(), timezone.now(), request.user
     end_due(now)
     today = timezone.localdate()
@@ -45,10 +50,14 @@ def stockouts_page(request):
     products = list(MenuProduct.objects.all())
     found = totals(log, now)
     reports = s.enabled and can(user, "stockout.edit")
+    form_products = grouped(p for p in products if p.active) if reports else []
+    places = form_branches(user) if reports else []
+    if past is None and form_products and places:
+        past = PastForm(user=user)
     return render(request, "quality/stockouts/page.html", {
         "s": s, "now": now, "open": open_now(user).select_related("reported_by"),
-        "reports": reports, "form_branches": form_branches(user) if reports else [],
-        "form_products": grouped(p for p in products if p.active) if reports else [],
+        "reports": reports, "form_branches": places, "form_products": form_products,
+        "past": past, "past_times": [past["started_at"], past["ended_at"]] if past else [],
         "end_choices": [choice for choice in CHOICES if choice[0] != SPAN or s.span_minutes],
         "spans": [(minutes, minutes * 60) for minutes in s.span_minutes],
         "log": log[:MOST_ROWS], "more": max(0, len(log) - MOST_ROWS), "count": len(log),
@@ -56,3 +65,7 @@ def stockouts_page(request):
         "start": start, "end": end, "chosen": chosen, "products": grouped(products),
         "branches": allowed_branches(user, Branch.objects.filter(active=True, type="sales")),
     })
+
+
+# imported last: past.py needs show_page from here
+from .past import PastForm  # noqa: E402

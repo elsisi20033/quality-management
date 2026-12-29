@@ -6,7 +6,8 @@
    - «إخفاء» makes the bar one thin line for this person. The cookie (its name is in data-bar) says what they hid, so the server
      (stockouts/bar.py) draws the next page the same way, and shows the bar again when something new comes
    - in the form, «لآخر اليوم» says when the chosen branch closes, and hides for a branch that works 24 hours
-   - the search over the products in the form */
+   - the search over the products in each form
+   - the form of what was out before: the page opens on what is wrong in it */
 (function () {
   const lost = document.querySelector('[data-out-lost]');
   const two = (number) => String(number).padStart(2, '0');
@@ -73,13 +74,19 @@
   }
   if (branch && closes) { branch.addEventListener('change', showClosing); showClosing(); }
 
-  const search = document.querySelector('[data-out-search]');
-  if (search) search.addEventListener('input', () => {
-    const words = search.value.trim().split(/\s+/);
-    document.querySelectorAll('[data-out-products] .chip-chk').forEach((chip) => {
-      chip.hidden = !chip.querySelector('input').checked && !words.every((word) => chip.textContent.includes(word));
+  document.querySelectorAll('[data-out-products]').forEach((pick) => {
+    const search = pick.querySelector('[data-out-search]');
+    search.addEventListener('input', () => {
+      const words = search.value.trim().split(/\s+/);
+      pick.querySelectorAll('.chip-chk').forEach((chip) => {
+        chip.hidden = !chip.querySelector('input').checked && !words.every((word) => chip.textContent.includes(word));
+      });
+      // a group with nothing found goes with its name
+      pick.querySelectorAll('.out-group').forEach((group) => { group.hidden = !group.querySelector('.chip-chk:not([hidden])'); });
     });
-    // a group with nothing found goes with its name
-    document.querySelectorAll('.out-group').forEach((group) => { group.hidden = !group.querySelector('.chip-chk:not([hidden])'); });
   });
+
+  // «سجّل لاست حصل قبل كده» came back with something wrong: it is far down the page, so open the page on it
+  const wrong = document.querySelector('.out-past .field-err');
+  if (wrong) wrong.scrollIntoView({ block: 'center', behavior: 'instant' });   // a smooth one may be cut short by the page's loading
 })();

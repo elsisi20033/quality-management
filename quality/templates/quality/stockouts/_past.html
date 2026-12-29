@@ -1,0 +1,13 @@
+{# Writing down products that were out before and are back (stockouts/past.py). Closed until it is needed. #}
+<details class="card mt-14 out-past" id="past"{% if past.is_bound %} open{% endif %}>
+  <summary>سجّل لاست حصل قبل كده</summary>
+  <p class="muted">لمنتج كان خلصان ورجع ومحدش بلّغ وقتها. بيتحسب في السجل بس، ومبيبعتش تنبيه لحد.</p>
+  <form method="post" action="{% url 'stockout_past' %}" novalidate>{% csrf_token %}
+    <div class="field"><label for="{{ past.branch.id_for_label }}">{{ past.branch.label }}</label>{{ past.branch }}{% for e in past.branch.errors %}<div class="field-err" role="alert">{{ e }}</div>{% endfor %}</div>
+    <div class="grid g2">{% for field in past_times %}
+      <div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for e in field.errors %}<div class="field-err" role="alert">{{ e }}</div>{% endfor %}</div>{% endfor %}
+    </div>
+    {% include "quality/stockouts/_pick.html" with picked=past.picked errors=past.product.errors %}
+    <button class="btn mt-14">سجّل</button>
+  </form>
+</details>

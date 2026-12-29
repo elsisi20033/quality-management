@@ -146,7 +146,7 @@ ACTIONS = {
     "stoppage_bar",   # an open page asking for the bar of the places that stopped working
     "stockout_bar",   # an open page asking for the bar of the products that ran out
     "stoppage_add", "stoppage_back", "stoppage_delete",   # a branch or the call centre stopped, it works again, a mistake deleted
-    "stockout_report", "stockout_back", "stockout_delete",   # a product ran out, it is back, a mistake deleted
+    "stockout_report", "stockout_past", "stockout_back", "stockout_delete",   # a product ran out, one from before, it is back, deleted
     "maint_sort",   # saving which maintenance problems are structural and which are inside the branch
     "bakery_save",   # a branch saving its quantities of an order
     "department_delete",
