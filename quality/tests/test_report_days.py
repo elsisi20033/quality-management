@@ -123,5 +123,5 @@ class ReportDaysTests(LoggedIn):
 
         from ..models import GeneralSettings
         set_general(dash_order=["trend", "kpi", "weak"])
-        importlib.import_module("quality.migrations.0162_report_follow_card").after_the_numbers(apps, None)
+        importlib.import_module("quality.migrations.0163_report_follow_card").after_the_numbers(apps, None)
         self.assertEqual(GeneralSettings.get().dash_order, ["trend", "kpi", "days", "weak"])

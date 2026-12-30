@@ -22,7 +22,7 @@ def after_the_numbers(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("quality", "0161_claim_more_items"),
+        ("quality", "0162_job_also_answers"),
     ]
 
     operations = [
