@@ -71,6 +71,17 @@ def own_jobs(dept_id):
     return [code for code, r in roles().items() if r.department_id == dept_id]
 
 
+def also_answers(code):
+    """The ids of the other departments whose items the job `code` answers too (chosen on the job's page)."""
+    r = roles().get(code)
+    return set(r.also_answers or ()) if r else set()
+
+
+def jobs_also_answering(dept_id):
+    """The job codes of other departments that answer this department's items too."""
+    return [code for code, r in roles().items() if dept_id in (r.also_answers or ()) and r.department_id != dept_id]
+
+
 def department_family(job):
     """The id of the biggest department `job` (a Role) is in: التشغيل for a job in الصيانة under it. None when it has
     no department."""
