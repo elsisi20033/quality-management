@@ -65,6 +65,9 @@ class Role(models.Model):
     # the department this job is in (الجودة، التشغيل...); empty = above the departments (مدير النظام)
     department = models.ForeignKey(Department, null=True, blank=True, on_delete=models.SET_NULL,
                                    related_name="jobs", verbose_name="الإدارة")
+    # the ids of other departments whose items («بنود الإدارات») this job answers too, in its people's own branches:
+    # the head chef is in التشغيل and answers الإنتاج as well (causes/inbox_page.py, causes/reach.py)
+    also_answers = models.JSONField("بيرد كمان على بنود", default=list, blank=True)
 
     class Meta:
         verbose_name = "وظيفة"

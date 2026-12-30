@@ -153,6 +153,8 @@ class JobForm(forms.Form):
     help = forms.CharField(label="وصف قصير", max_length=200, required=False)
     parent = forms.ChoiceField(label="تتبع مين في الهيكل", required=False)
     department = forms.ChoiceField(label="الإدارة", required=False)
+    # other departments whose items («بنود الإدارات») this job answers besides its own
+    also_answers = forms.TypedMultipleChoiceField(label="بيرد كمان على بنود", required=False, coerce=int)
     caps = forms.MultipleChoiceField(label="الصلاحيات", required=False, widget=forms.CheckboxSelectMultiple)
     home = forms.ChoiceField(label="الصفحة الأساسية", required=False, widget=forms.Select(attrs={"class": "input"}),
                              choices=[("", "لوحة التحكم"), *[x for x in LANDINGS if x[0] != "dashboard"]])
@@ -171,6 +173,9 @@ class JobForm(forms.Form):
         self.fields["department"].choices = [("", "من غير إدارة")] + [
             (str(d.pk), d.full_name) for d in Department.in_order()
             if (d.active and not d.cost_only) or d.pk == current]
+        picked = instance.also_answers if instance else []
+        self.fields["also_answers"].choices = [
+            (d.pk, d.full_name) for d in Department.in_order() if (d.active and not d.cost_only) or d.pk in picked]
 
     def clean_name(self):
         from ..models import Role
@@ -204,15 +209,28 @@ class JobForm(forms.Form):
             before = str(getattr(self.instance, "department_id", None) or "")
             if (data.get("department") or "") != before:
                 self._check_department(data.get("department") or "")
+        self._clean_also_answers(data)
         data["caps"] = [c for c in all_caps() if c in caps]
         return data
 
-    def _check_department(self, dept):
+    def _clean_also_answers(self, data):
+        """The other departments' items: never the job's own department (it answers those already)."""
+        before = set(self.instance.also_answers if self.instance else [])
+        if "also_sent" not in self.data:   # a page opened before this choice existed: keep what is saved
+            data["also_answers"] = sorted(before)
+            return
+        picked = {pk for pk in data.get("also_answers") or [] if str(pk) != (data.get("department") or "")}
+        if role_of(self.actor) != "admin":
+            for pk in picked ^ before:
+                self._check_department(str(pk), "also_answers")
+        data["also_answers"] = sorted(picked)
+
+    def _check_department(self, dept, field="department"):
         own = role_of(self.actor)
         below = set(descendants(own))
         covered = {str(r.department_id) for code, r in roles().items() if code in below | {own} and r.department_id}
         if (self.instance is not None and self.instance.code not in below) or (dept and dept not in covered):
-            self.add_error("department", "تقدر تغيّر بس إدارة وظيفة تحتك، ولإدارة عندك.")
+            self.add_error(field, "تقدر تغيّر بس إدارة وظيفة تحتك، ولإدارة عندك.")
 
 
 def _start_department(params):
@@ -268,12 +286,14 @@ def job_edit(request, pk=None):
                 job.name, job.help, job.caps, job.home = d["name"], d["help"], d["caps"], d.get("home") or ""
                 job.parent = Role.objects.filter(pk=d["parent"]).first() if d["parent"] else None
                 job.department_id = int(d["department"]) if d.get("department") else None
+                job.also_answers = d["also_answers"]
                 job.save()
             messages.success(request, f"تم حفظ وظيفة «{job.name}».")
             return redirect("org")
     else:
         initial = {"name": job.name, "help": job.help, "caps": job.caps, "home": job.home,
-                   "parent": str(job.parent_id or ""), "department": str(job.department_id or "")} if job else {
+                   "also_answers": job.also_answers, "parent": str(job.parent_id or ""),
+                   "department": str(job.department_id or "")} if job else {
             "parent": request.GET.get("parent", ""), "department": _start_department(request.GET),
             "caps": _department_caps(_start_department(request.GET))}
         form = JobForm(initial=initial, instance=job, actor=request.user)
@@ -283,6 +303,7 @@ def job_edit(request, pk=None):
     return render(request, "quality/job_form.html", {
         "form": form, "obj": job, "people": people,
         **cap_matrix(ticked, mine),
+        "also_picked": {str(pk) for pk in form["also_answers"].value() or []},
         "can_save": can(request.user, "jobs.edit"),
     })
 

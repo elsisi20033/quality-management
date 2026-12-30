@@ -2,12 +2,15 @@
 
 An item goes to the people of its department who follow its branch (a delivery supervisor hears of their own branches
 only). When nobody in the department follows that branch (the warehouse, purchasing and production have no sales
-branches), it goes to everyone in the department: they see the item and answer it, but nothing else of the branch."""
+branches), it goes to everyone in the department: they see the item and answer it, but nothing else of the branch.
+
+A job of another department that answers this one's items too (Role.also_answers) gets those of its people's own
+branches only, on top of the department's people: it never takes an item away from them."""
 from django.db.models import Q, prefetch_related_objects
 
 from ..models import Branch
 from ..page_memo import once
-from ..permissions import allowed_branches, allowed_ids, own_jobs
+from ..permissions import allowed_branches, allowed_ids, jobs_also_answering, own_jobs
 
 
 def _jobs_of(dept):
@@ -21,7 +24,9 @@ def dept_people(dept, branch):
     """The active people who hear of an item sent to `dept` from `branch`. (See the top of the file.)"""
     from ..alerts import job_people
     jobs = _jobs_of(dept)
-    return job_people(jobs, branch) or job_people(jobs)
+    people = job_people(jobs, branch) or job_people(jobs)
+    also = [f"role:{code}" for code in jobs_also_answering(dept.pk)]
+    return people + [u for u in (job_people(also, branch) if also else []) if u not in people]
 
 
 def _unfollowed_branches(dept):
