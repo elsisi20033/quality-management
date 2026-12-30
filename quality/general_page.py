@@ -32,7 +32,7 @@ SECTIONS = [
     ("geo", "📍", "مكان الموبايل والاتصال", ["geo_accuracy_m"],
      ["geo_stale_min", "geo_same_place_m", "online_minutes"]),
     ("analysis", "📊", "الخطة واللوحة والتحليل", ["dashboard_period", "analysis_period", "plan_days"],
-     ["analysis_top", "problem_branches", "procedure_rate", "capa_suggestions", "dash_capa", "dash_capa_rows"]),
+     ["analysis_top", "problem_branches", "procedure_rate", "capa_suggestions", "dash_capa", "dash_capa_rows", "dash_days"]),
     ("dashboard", "🧩", "ترتيب لوحة المتابعة", ["dash_order"], []),
     ("menu", "☰", "ترتيب القايمة الرئيسية", ["menu_order", "menu_phone", "menu_own"], []),
     ("followup", "🧭", "الشكاوى في الزيارات واقتراحات الخطة", ["complaint_days", "plan_suggest"],

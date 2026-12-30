@@ -37,7 +37,8 @@ def _alerts(user):
 def _report_types():
     from ..models import report_types
     return [{"key": k, "name": t.name, "mode": t.mode, "period": t.period, "seen_by": t.audience, "active": t.active,
-             "due_time": t.due_time, "due_days": t.due_days, "department": t.department.name if t.department else None}
+             "due_time": t.due_time, "due_days": t.due_days, "department": t.department.name if t.department else None,
+             "dashboard_card": t.follow}
             for k, t in report_types().items()]
 
 

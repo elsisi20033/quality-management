@@ -81,6 +81,12 @@ def branch_kinds_seen(user):
     return [k for k in kinds_seen(user) if k not in chain]
 
 
+def dashboard_scope(user, kind):
+    """Whose reports of this type the dashboard counts for `user`: None = everyone's; for a report seen by person,
+    their own and their team's only (see visit_authors), so its numbers never give away someone else's report."""
+    return visit_authors(user) if kind in chain_kinds() else None
+
+
 def scope_reports(user, qs):
     """Reports this user may open: only the types they may see; most by branch, those seen by person (branch
     visits) by their author, the managers above them in the chart and whoever sees every branch."""

@@ -51,6 +51,8 @@ def handle(request, kind):
         t.audience = _choice(post, "audience", AUDIENCES, "branch")
         t.active = bool(post.get("active")) if t.pk else True
     _due(post, t)
+    if "follow_sent" in post:   # not sent (an older page) = kept
+        t.follow = bool(post.get("follow"))
     # its department (the built-in ones too): any department, or none; not sent (an older page) = kept
     if "department" in post:
         dept = post.get("department", "")

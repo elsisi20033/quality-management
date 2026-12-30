@@ -11,8 +11,8 @@ from django.utils import timezone
 from .dashboard import D0, _q, grade, load_visits, period
 from .insights import Targets, mark
 from .labels import auto_short
-from .models import LOCATION_TYPES, Item, report_of, rtype
-from .permissions import allowed_branches, branch_kinds_seen, unapproved_hidden
+from .models import LOCATION_TYPES, Item, any_report, rtype
+from .permissions import allowed_branches, dashboard_scope, kinds_seen, unapproved_hidden
 
 VISITS = 20   # the latest visits written under one item, so a year of all the branches still opens quickly
 
@@ -52,8 +52,8 @@ def _items(visits, branches, section, key):
 def dashboard_details(request):
     """The page. Its address: the dashboard's own choices, with `section`, `item` and `branch` (all optional)."""
     params, user = request.GET, request.user
-    kinds = branch_kinds_seen(user)
-    report = report_of(params.get("report"))
+    kinds = kinds_seen(user)
+    report = any_report(params.get("report"))
     if report not in kinds:   # a report this person may not see: their first one, as on the dashboard
         report = kinds[0] if kinds else report
     preset, start, end = period(params, timezone.localdate())
@@ -66,7 +66,8 @@ def dashboard_details(request):
     branch = branches.get(int(asked)) if asked.isdecimal() else None
     section, key = params.get("section", ""), params.get("item", "")
 
-    visits = load_visits([branch.pk] if branch else list(branches), start, end, report, unapproved_hidden(user))
+    visits = load_visits([branch.pk] if branch else list(branches), start, end, report, unapproved_hidden(user),
+                         authors=dashboard_scope(user, report))
     items = _items(visits, branches, section, key)
     shorts = dict(Item.objects.filter(pk__in=[it["item_id"] for it in items if it["item_id"]])
                   .values_list("pk", "short_name"))

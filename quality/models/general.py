@@ -159,6 +159,8 @@ class GeneralSettings(models.Model):
     dash_capa = models.BooleanField("متابعة الإجراءات التصحيحية في اللوحة", default=True,
                                     help_text="جزء في لوحة المتابعة بيبيّن كل فرع بيرد على الإجراءات وفي ميعادها ولا لأ.")
     dash_capa_rows = _num("عدد الفروع في متابعة الإجراءات", 10, 3, 100, "الأضعف الأول.")
+    dash_days = _num("كارد «اتعمل ولا لأ»: آخر كام يوم (أو أسبوع) يظهروا", 31, 7, 366,
+                     "المربعات اللي تظهر لكل فرع. لو الفترة أطول، العدد بيفضل محسوب على الفترة كلها.")
     dash_order = models.JSONField("ترتيب أجزاء لوحة المتابعة", default=_dash_order, blank=True)
     # the main menu (main_menu.py)
     menu_order = models.JSONField("ترتيب أيقونات القايمة", default=_menu_order, blank=True)

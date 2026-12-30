@@ -10,7 +10,7 @@ The tabs themselves are drawn by the template `_report_tabs.html`."""
 from django.urls import reverse
 
 from ..models import report_types
-from ..permissions import branch_kinds_seen, report_choices, sees_report
+from ..permissions import kinds_seen, report_choices, sees_report
 
 # page → (the reports page it sits beside, the complaints page of its tab)
 PAGES = {"dashboard": ("dashboard", "complaint_dashboard"), "list": ("list", "complaints"),
@@ -20,9 +20,9 @@ PAGES = {"dashboard": ("dashboard", "complaint_dashboard"), "list": ("list", "co
 def report_tabs(user, page):
     """The report tabs this person sees on `page` ('dashboard', 'list' or 'entry'), as on the reports page itself."""
     types = report_types()
-    if page == "dashboard":   # the dashboard is by branch: reports seen by person (branch visits) aren't on it
-        kinds = branch_kinds_seen(user)
-        return [t for t in types.values() if not t.by_chain and t.key in kinds]
+    if page == "dashboard":
+        kinds = kinds_seen(user)
+        return [t for t in types.values() if t.key in kinds]
     if page == "list":
         return [t for t in types.values() if sees_report(user, t)]
     return [types[k] for k in report_choices(user)]
