@@ -1,7 +1,10 @@
 """«بلاغ جديد»: a branch writes one problem or several and sends them together; each becomes a claim of its own. It warns
-when one is already open about the same thing. Reading one problem of the form is in form_problem.py."""
+when one is already open about the same thing. The page's script (claims-form.js) sends it and gets JSON back, so what was
+written stays on the phone when the connection is weak. Reading one problem of the form is in form_problem.py."""
 from django.contrib import messages
-from django.shortcuts import redirect, render
+from django.http import JsonResponse
+from django.shortcuts import redirect, render, resolve_url
+from django.template.loader import render_to_string
 
 from ..models import Branch, Claim, ClaimSettings, ClaimStaffProblem, ClaimUrgency
 from ..permissions import allowed_branches, require
@@ -26,6 +29,26 @@ def _send(user, branch, problems):
     return said, ("claim_detail", claim.pk)
 
 
+def by_script(request):
+    """Sent by the page's script (QAOffline.send), which waits for JSON."""
+    return request.headers.get("X-Entry-Sync") == "1"
+
+
+def _open(request, page):
+    """Opens `page` (a url's name and its arguments): the script is told its address and opens it itself."""
+    if by_script(request):
+        return JsonResponse({"ok": True, "url": resolve_url(*page)})
+    return redirect(*page)
+
+
+def _wrong_answer(problems, branch, too_many, s):
+    """What the script shows: the errors of the whole form, and for each problem the box to put in its card."""
+    errors = [f"أقصى عدد مشاكل في المرة {s.max_problems}."] if too_many else []
+    errors += [] if branch else ["اختار الفرع."]
+    boxes = [{"row": p.n, "html": render_to_string("quality/claims/_problem_wrong.html", {"p": p}).strip()} for p in problems]
+    return JsonResponse({"errors": errors, "fields": boxes}, status=422)
+
+
 @require("claim.edit")
 def claim_new(request):
     s = ClaimSettings.get()
@@ -36,7 +59,7 @@ def claim_new(request):
                 else [Problem("0", {"p0-kind": first})])
     if any(p.kind not in ready for p in problems):
         messages.error(request, "النوع ده من البلاغات مقفول، أو لسه إدارته متحددتش في الإعدادات.")
-        return redirect("claims")
+        return _open(request, ["claims"])
     branches = list(allowed_branches(request.user, Branch.objects.filter(active=True)))
     picked = request.POST.get("branch") or request.GET.get("branch")
     branch = next((b for b in branches if str(b.pk) == picked), None)
@@ -53,7 +76,9 @@ def claim_new(request):
         if not any(p.errors or p.same for p in problems):
             said, page = _send(request.user, branch, problems)
             messages.success(request, said)
-            return redirect(*page)
+            return _open(request, page)
+    if request.method == "POST" and by_script(request):
+        return _wrong_answer(problems, branch, too_many, s)
     return render(request, "quality/claims/form.html", {
         "kinds": [(code, label, Claim.ICONS[code]) for code, label in Claim.KINDS if code in ready], "s": s,
         "branches": branches, "branch": branch, "problems": problems, "blank": Problem("__n__", {"p__n__-kind": first}),

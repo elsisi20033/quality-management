@@ -4,10 +4,7 @@ claims-form.js switches it off for the others so it isn't sent.{% endcomment %}
 <details class="card clm-prob" data-problem open>
   <summary><b><bdi class="num" data-no>{{ forloop.counter|default:1 }}</bdi> · <span data-title>{{ p.title|default:"مشكلة جديدة" }}</span></b></summary>
   <input type="hidden" name="row" value="{{ p.n }}">
-  {% if p.errors %}<div class="note-box forced clm-same" role="alert">{% for e in p.errors %}<div>⚠️ {{ e }}</div>{% endfor %}</div>{% endif %}
-  {% if p.same %}<div class="note-box forced clm-same" role="alert"><b>فيه بلاغ مفتوح لنفس الحاجة:</b>
-    {% for c in p.same %}<a href="{% url 'claim_detail' c.pk %}">{{ c.equipment }}: {{ c.problem|truncatechars:80 }} (<bdi class="num">{{ c.opened_at|date:"j/n" }}</bdi>)</a>{% endfor %}
-    <label class="chip-chk"><input type="checkbox" name="{{ x }}same_ok" value="1"> دي مشكلة تانية، ابعته برضه</label></div>{% endif %}
+  <div data-wrong>{% include "quality/claims/_problem_wrong.html" %}</div>
   {% if kinds|length > 1 %}<div class="field"><span class="lbl-t">المشكلة تبع إيه؟ *</span>
     <div class="chips cmp-pick">{% for code, label, icon in kinds %}<label class="chip-chk"><input type="radio" name="{{ x }}kind" value="{{ code }}" data-kind{% if code == p.kind %} checked{% endif %}> <span>{{ icon }} {{ label }}</span></label>{% endfor %}</div></div>
   {% else %}<input type="hidden" name="{{ x }}kind" value="{{ p.kind }}" data-kind>{% endif %}

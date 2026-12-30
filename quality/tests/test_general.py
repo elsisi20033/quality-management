@@ -83,7 +83,7 @@ class GeneralSettingsTests(LoggedIn):
         Branch.objects.create(name="البحر")
         self.change(photos_item=2, image_side=900)
         r = self.client.get(reverse("entry"))
-        self.assertContains(r, 'data-photo-side="900"')
+        self.assertContains(r, 'data-side="900"')
 
     def test_location_and_server_limits(self):
         from ..monitor import level

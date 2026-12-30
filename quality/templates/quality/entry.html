@@ -48,7 +48,7 @@
 </div>
 </details>
 
-<form method="post" id="f" enctype="multipart/form-data" novalidate data-report="{{ report }}"{% if rt.checklist %} data-checklist{% endif %}{% if need_photo %} data-need-photo{% endif %} data-photo-side="{{ general.image_side }}" data-grade-good="{{ general.grade_good }}" data-grade-mid="{{ general.grade_mid }}">{% csrf_token %}
+<form method="post" id="f" enctype="multipart/form-data" novalidate data-report="{{ report }}"{% if rt.checklist %} data-checklist{% endif %}{% if need_photo %} data-need-photo{% endif %} data-grade-good="{{ general.grade_good }}" data-grade-mid="{{ general.grade_mid }}">{% csrf_token %}
   <input type="hidden" name="report" value="{{ report }}">
   <input type="hidden" name="geo_start_lat"><input type="hidden" name="geo_start_lng"><input type="hidden" name="geo_start_acc"><input type="hidden" name="geo_start_at">
   <input type="hidden" name="form_at" value="{{ form_at }}">{# when the form was opened: a fault reported after it doesn't count #}

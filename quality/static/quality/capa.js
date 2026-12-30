@@ -118,7 +118,7 @@
     let problem = '';
     let chain = Promise.resolve();
     files.forEach((f) => {
-      chain = chain.then(() => shrinkPhoto(f)).then((small) => sendPhoto(card, sent, small)).catch((err) => {
+      chain = chain.then(() => window.QAShrink(f)).then((small) => sendPhoto(card, sent, small)).catch((err) => {
         keep.push(f);
         problem = err && err.errors ? err.errors.join(' ') : 'الصورة مارفعتش، هتترفع مع «حفظ»';
       });
@@ -161,22 +161,6 @@
     box.name = 'del_' + sent.name;
     box.value = photo.id;
     picker.before(thumb);
-  }
-
-  // a phone photo is made small before it goes up (as on the «new report» page)
-  function shrinkPhoto(file) {
-    const MAX_SIDE = 1600;
-    if (!file.type.startsWith('image/') || !window.createImageBitmap) return Promise.resolve(file);
-    return createImageBitmap(file, { imageOrientation: 'from-image' }).then((bmp) => {
-      const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
-      const c = document.createElement('canvas');
-      c.width = Math.round(bmp.width * scale);
-      c.height = Math.round(bmp.height * scale);
-      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-      return new Promise((done) => c.toBlob(done, 'image/jpeg', 0.82));
-    }).then((blob) => (blob && blob.size < file.size
-      ? new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }) : file))
-      .catch(() => file);
   }
 
   // «لسه فاضل»: shown after «إرسال» with something missing
