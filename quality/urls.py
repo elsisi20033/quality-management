@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from . import absent, alerts, audit, bakery, brand, builder, causes, claims, exports, complaints, general_page, guides, hub, insights, legal, live, main_menu_page, maint, monitor, monthly, monthly_summary, offline_visits, owned, passkeys, push, pwa, quick_search, suppliers, accounts, analysis, api, api_more, approval, dashboard_details, department_board, digest, early, errors, readings, oauth, plans, presence, security, stockouts, stoppages, tracking, undo, views
+from . import absent, alerts, audit, bakery, brand, builder, causes, claims, exports, complaints, general_page, guides, hub, insights, legal, live, main_menu_page, maint, monitor, monthly, monthly_summary, offline_visits, owned, passkeys, push, pwa, quick_search, suppliers, accounts, analysis, api, api_more, approval, dashboard_details, department_board, digest, early, errors, readings, oauth, plans, presence, security, spelling, stockouts, stoppages, tracking, undo, views
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -108,6 +108,9 @@ urlpatterns = [
     path("team/map/", tracking.live_map, name="live_map"),
     path("team/map/data/", tracking.live_data, name="live_data"),
     path("org/", accounts.org_chart, name="org"),
+    path("settings/spelling/", spelling.spelling_settings, name="spelling_settings"),
+    path("settings/spelling/try/", spelling.spelling_try, name="spelling_try"),
+    path("spelling/check/", spelling.spelling_check, name="spelling_check"),
     path("settings/absent/", absent.absent_settings, name="absent_settings"),
     path("team/", accounts.team, name="team"),
     path("org/jobs/new/", accounts.job_edit, name="job_new"),

@@ -1,0 +1,5 @@
+{% comment %}Under a field whose spelling is corrected (spelling-fix.js fills it). `typed_<field>`: what was typed before the correction.{% endcomment %}
+{% if on %}<div class="fx" data-spelling="{{ place }}" data-for="{{ field_id }}" data-url="{% url 'spelling_check' %}" data-save-wait="{{ save_wait }}">
+  <input type="hidden" name="typed_{{ name }}" value="{{ typed }}">
+  <div data-panel role="status" aria-live="polite"></div>
+</div>{% endif %}

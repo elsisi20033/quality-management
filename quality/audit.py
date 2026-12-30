@@ -26,6 +26,7 @@ YES, NO, EMPTY = "أيوه", "لأ", "—"
 SKIP = {"id", "last_login", "date_joined", "last_seen", "last_opened", "activity", "updated_at", "updated_by", "created_at",
         "last_used_at", "uses", "key_hash", "prefix", "created_by", "builtin", "missed_sent", "planned_by",
         "session_key"}
+SECRET = {"password", "gemini_key", "groq_key"}   # that it changed is written, never what it is
 FALLBACK_LABELS = {"order": "الترتيب", "username": "اسم الدخول", "first_name": "الاسم", "last_name": "اسم العائلة",
                    "email": "الإيميل", "is_active": "الحساب شغال", "is_superuser": "مدير نظام كامل",
                    "is_staff": "يدخل لوحة Django", "password": "كلمة السر", "key": "الكود", "routes": "مين يتبلغ في التقرير ده بس",
@@ -126,6 +127,7 @@ def _models():
         m.ApiToken: ("api", "مفتاح API", {"fields": ("name", "user", "active")}),
         m.SecuritySettings: ("syslog", "إعدادات الحماية", {"no_add": True}),
         m.AlertSetting: ("syslog", "إعداد تنبيه", {}),
+        m.SpellingSettings: ("general", "إعدادات تصحيح الكتابة", {"no_add": True}),
         m.GeneralSettings: ("general", "الإعدادات العامة", {"no_add": True}),
         # only moving to / from the trash (always saved with update_fields), so ordinary saves cost nothing
         m.Evaluation: ("trash", "تقرير", {"fields": ("deleted_at",), "no_add": True, "update_fields_only": True}),
@@ -180,7 +182,7 @@ def _kind_label(key):
 
 
 def _text(f, value):
-    if f.name == "password":
+    if f.name in SECRET:
         return "••••"
     if value is None or value == "" or value == []:
         return EMPTY
@@ -224,7 +226,7 @@ def _diff(model, fields, old, new):
         a, b = old.get(f.name), new.get(f.name)
         if a == b or (a in (None, "") and b in (None, "")):
             continue
-        if f.name == "password":
+        if f.name in SECRET:
             out.append({"field": _label(model, f), "old": "", "new": "اتغيرت"})
         elif f.name == "caps" and (isinstance(a, list) or isinstance(b, list)):
             if model.__name__ == "Profile" and (a is None or b is None):   # the job's <-> ticked one by one

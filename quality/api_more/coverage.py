@@ -48,6 +48,7 @@ NOT_IN_API = {
     "passkeys": OWN, "menu_order": OWN,
     "exports": "files the person asked for: their numbers are in the reports", "export_file": "same as exports",
     "quick_search": "a way to the other pages: what it finds is in their own endpoints",
+    "spelling_settings": "the AI services' keys and how they are used: nothing about the work",
     "settings": "only links to the settings pages", "notification_kinds": OWN,
     "offline_page": "the visits kept on the person's phone: the same visits are in api_evaluations",
     "help": "a guide", "guides": "videos that explain the app: watched in it",

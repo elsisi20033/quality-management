@@ -1,0 +1,29 @@
+/* «تصحيح الكتابة»: the panel under a field whose spelling is corrected (spelling-fix.js), and what was typed before the
+   correction on the saved record. */
+.fx{margin-top:8px;scroll-margin:90px 0 110px}   /* clear of the bars at the top and the bottom */
+.fx-card button:focus-visible,.fx-link:focus-visible,.fx-orig summary:focus-visible{outline:3px solid var(--brand-2);outline-offset:2px}
+.fx-line{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;min-height:44px;margin:0;font-size:14px;color:var(--ink-2)}
+.fx-line.ok{color:var(--good-ink);font-weight:700}
+.fx-line.nudge{color:var(--mid-ink);font-weight:700}
+.fx-line.busy::before{content:"";width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:fx-turn .8s linear infinite}
+@keyframes fx-turn{to{rotate:1turn}}
+.fx-link{min-height:44px;padding:0 4px;border:0;background:none;color:var(--brand);font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+
+.fx-card{padding:14px;border:1.5px solid var(--brand);border-radius:var(--radius-sm);background:var(--surface)}
+.fx-card + .fx-card{margin-top:10px}
+.fx-card h3{font-size:16px;font-weight:800}
+.fx-text{margin:6px 0 0;font-size:16px;line-height:2.5;overflow-wrap:anywhere}
+.fx-word{position:relative;padding:3px 8px;border:0;border-radius:8px;background:var(--brand-soft);color:var(--brand);font:inherit;line-height:1.6;font-weight:700;cursor:pointer}
+.fx-word::after{content:"";position:absolute;inset:-6px 0}   /* a finger needs more than the word's height */
+.fx-word del{color:var(--ink-2);font-size:14px;font-weight:400}
+.fx-word ins{text-decoration:none}
+.fx-word.kept{background:none;color:var(--ink);font-weight:400;box-shadow:inset 0 0 0 1px var(--muted)}
+.fx-hint,.fx-why{margin:6px 0 0;font-size:13px;color:var(--ink-2)}
+.fx-why{font-size:14px}
+.fx-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.fx-acts .btn{flex:1 1 auto}
+.fx-ask{border-color:var(--mid-strong);background:var(--mid-soft)}
+.fx-ask h3,.fx-ask .fx-why{color:var(--mid-ink)}
+.fx-orig{margin-top:8px}
+.fx-orig summary{display:flex;align-items:center;min-height:44px;font-size:14px;font-weight:700;color:var(--brand);cursor:pointer}
+@media(prefers-reduced-motion:reduce){.fx-line.busy::before{animation:none}}

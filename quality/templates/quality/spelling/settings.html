@@ -1,0 +1,32 @@
+{% extends "quality/base.html" %}
+{% load quality_tags %}
+{% comment %}«الإعدادات › تصحيح الكتابة» (spelling/setup_page.py).{% endcomment %}
+{% block title %}تصحيح الكتابة: الإعدادات{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'settings.css' %}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>تصحيح الكتابة</h1>
+    <p>الموظف يخلّص كتابة، يشوف التصحيح ويوافق عليه قبل الحفظ.</p></div>
+</div>
+{% if form.errors %}<div class="note-box forced mb-14">⚠️ فيه حاجات محتاجة تتصلّح تحت.</div>{% endif %}
+{% if not any_key %}<div class="note-box forced mb-14">التصحيح مش هيشتغل غير لما تحط مفتاح واحد على الأقل.</div>{% endif %}
+<form method="post" novalidate autocomplete="off">{% csrf_token %}
+  <section class="card set-sec">
+    <h2 class="card-title">التصحيح</h2>
+    <div class="grid g2">{% for f in basic %}{% include "quality/_setting_field.html" %}{% endfor %}</div>
+    <details class="set-more"{% if more_wrong %} open{% endif %}><summary><span>اختيارات أكتر (<bdi class="num">{{ more|length }}</bdi>)</span></summary>
+      <div class="grid g2">{% for f in more %}{% include "quality/_setting_field.html" %}{% endfor %}</div></details>
+  </section>
+  <section class="card set-sec">
+    <h2 class="card-title">المفاتيح</h2>
+    <p class="muted m-0 mb-12">الكلام بيتبعت للخدمة من غير الأرقام الطويلة، وفي الشكاوى من غير اسم العميل والمندوب المسجلين. أي اسم مكتوب جوه الكلام نفسه هيتبعت. وجوجل ممكن تستخدم اللي بيوصلها على الخطة المجانية وتقراه.</p>
+    <div class="grid g2">{% for f, drop in keys %}<div>{% include "quality/_setting_field.html" %}{% if drop %}{% include "quality/_setting_field.html" with f=drop %}{% endif %}</div>{% endfor %}</div>
+  </section>
+  <div class="capa-bar"><button class="btn">حفظ الإعدادات</button></div>
+</form>
+{% if any_key %}<form method="post" action="{% url 'spelling_try' %}" class="card mt-14">{% csrf_token %}
+  <h2 class="card-title">جرّب المفاتيح</h2>
+  <p class="muted m-0 mb-12">بنبعت جملة تجربة لكل خدمة، ونقولك ردت ولا لأ. احفظ الأول لو غيّرت حاجة.</p>
+  <button class="btn ghost">جرّب</button>
+</form>{% endif %}
+{% endblock %}

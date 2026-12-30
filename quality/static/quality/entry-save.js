@@ -110,7 +110,7 @@
       if (el.type === 'radio' || el.type === 'checkbox') {
         const opt = form.querySelector('[name="' + CSS.escape(k) + '"][value="' + CSS.escape(v) + '"]');
         if (opt) opt.checked = true;
-      } else if (el.tagName === 'TEXTAREA' || el.type === 'number' || (el.type === 'hidden' && k.startsWith('geo_start_'))) {
+      } else if (el.tagName === 'TEXTAREA' || el.type === 'number' || (el.type === 'hidden' && /^(geo_start|typed)_/.test(k))) {
         el.value = v;
         el.dispatchEvent(new Event('input', { bubbles: true }));
       }

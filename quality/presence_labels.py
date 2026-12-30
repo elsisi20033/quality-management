@@ -96,6 +96,7 @@ PAGES = {
     "complaint_settings": "في إعدادات الشكاوى",
     "early_settings": "في إعدادات الإنذار المبكر",
     "absent_settings": "في إعدادات الحسابات الغايبة",
+    "spelling_settings": "في إعدادات تصحيح الكتابة",
     "stoppage_settings": "في إعدادات توقف العمل",
     "stockout_settings": "في إعدادات لاست المنتجات",
     "guide_settings": "في إعدادات فيديوهات الشرح",
@@ -141,6 +142,7 @@ ACTIONS = {
     # buttons on a complaint, a supplier report, a person or a job
     "complaint_delete", "complaint_photo_delete", "complaint_video_delete",
     "complaint_lookup",   # the complaint form asks it for the customer's earlier complaints
+    "spelling_check", "spelling_try",   # a form asking for the spelling of what was typed; trying the services' keys
     "supplier_delete", "legal_delete", "user_delete", "user_toggle", "user_invite", "job_delete",
     "claim_act", "claim_batch_act", "claim_delete",   # a claim's buttons: approving, maintenance's answer, the branch's confirmation, deleting it
     "stoppage_bar",   # an open page asking for the bar of the places that stopped working

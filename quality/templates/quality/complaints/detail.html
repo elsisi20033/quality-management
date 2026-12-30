@@ -1,7 +1,7 @@
 {% extends "quality/base.html" %}
 {% load quality_tags %}
 {% block title %}شكوى {{ c.pk }} | إدارة الجودة{% endblock %}
-{% block head %}<link rel="stylesheet" href="{% asset 'complaint.css' %}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'complaint.css' %}"><link rel="stylesheet" href="{% asset 'spelling-fix.css' %}">{% endblock %}
 {% comment %}One complaint. The wide column: the problem itself, what this person has to write, then «المتابعات».
 The narrow one: the facts, the WhatsApp message, and the forms used now and then (folded). On a phone they follow each
 other in this order.{% endcomment %}

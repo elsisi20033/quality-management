@@ -1,6 +1,7 @@
 {% extends "quality/base.html" %}
-{% load quality_tags %}
+{% load quality_tags spelling_tags %}
 {% block title %}{% if c %}تعديل شكوى {{ c.pk }}{% else %}شكوى جديدة{% endif %} | إدارة الجودة{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'spelling-fix.css' %}">{% endblock %}
 {% block content %}
 <div class="page-head">
   <div><h1>{% if c %}تعديل الشكوى رقم {{ c.pk }}{% else %}شكوى جديدة{% endif %}</h1>
@@ -58,7 +59,8 @@
     <div class="note-box forced" id="capaNote" hidden>⚠️ النوع ده بيطلب إجراء تصحيحي من الفرع: مدير الفرع هيتبلغ.</div>
     <div class="note-box forced" id="staffNote" hidden></div>
     <div class="field"><label for="f-details">تفاصيل الشكوى *</label>
-      <textarea class="input" id="f-details" name="details" rows="4" placeholder="اكتب اللي العميل قاله بالظبط…">{{ d.details|default:'' }}</textarea></div>
+      <textarea class="input" id="f-details" name="details" rows="4" placeholder="اكتب اللي العميل قاله بالظبط…">{{ d.details|default:'' }}</textarea>
+      {% spelling "complaint_details" "f-details" "details" %}</div>
     <div class="field"><label for="f-photos">صور (اختياري، لحد {{ max_photos }})</label>
       {% if c and c.photos.all %}<div class="thumbs sup-thumbs sup-old">{% for p in c.photos.all %}
         <label class="sup-ph"><img src="{{ p.image.url }}" alt="صورة" loading="lazy"><span class="chk-mini"><input type="checkbox" name="remove_photo" value="{{ p.pk }}"> امسحها</span></label>
@@ -98,7 +100,8 @@
       {% else %}<p class="m-0"><b>{{ c.charge_label }}</b>{% if c.warning %} · الشكوى تنبيه{% endif %} <span class="muted">(بيتغيّر من مدير الكول سنتر أو المشرفين{% if c.charge_to == "branch" or c.charge_to == "driver" or c.charge_to == "agent" %} من صفحة الشكوى{% endif %})</span></p>{% endif %}
     </div>
     <p class="muted m-0 mb-12 fs-13">📎 الشكوى بتبقى «موثقة» لوحدها لما يكون فيها صور.</p>
-    <div class="field"><label for="f-notes">ملاحظات إضافية</label><textarea class="input" id="f-notes" name="notes" rows="2">{{ d.notes|default:'' }}</textarea></div>
+    <div class="field"><label for="f-notes">ملاحظات إضافية</label><textarea class="input" id="f-notes" name="notes" rows="2">{{ d.notes|default:'' }}</textarea>
+      {% spelling "complaint_notes" "f-notes" "notes" %}</div>
   </div>
   {% if root_form %}<div class="card">
     <div class="card-title"><span class="cmp-n">5</span> المسؤولية والسبب الجذري <small class="muted">(اختياري، وممكن بعد الحفظ من صفحة الشكوى)</small></div>
@@ -108,7 +111,7 @@
 </form>
 {{ types|json_script:"cmpTypes" }}{{ d.extra_causes|default_if_none:""|json_script:"cmpExtraCauses" }}{{ d.extra_responsibles|default_if_none:""|json_script:"cmpExtraResps" }}{{ needs_comp|json_script:"cmpNeedsComp" }}{{ has_cost|json_script:"cmpHasCost" }}{{ needs_order_no|json_script:"cmpNeedsOrderNo" }}
 {% if errors %}{{ errors|json_script:"cmpWrong" }}{% endif %}
-<script src="{% asset 'field-errors.js' %}"></script>
+<script src="{% asset 'field-errors.js' %}"></script><script src="{% asset 'spelling-fix.js' %}"></script>
 <script>
 (function(){
   const touched={};   // what the person chose by hand: an earlier complaint doesn't change it
