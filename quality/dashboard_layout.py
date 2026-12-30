@@ -10,6 +10,7 @@ from .order_list import put_in_shape
 # The list is also the starting order (GeneralSettings.dash_order's default).
 BLOCKS = [
     ("kpi", "الأرقام (المتوسط والزيارات والمشاكل)", False),
+    ("days", "التقرير اتعمل ولا لأ (كل يوم أو كل أسبوع)", False),
     ("capa", "متابعة الإجراءات التصحيحية", False),
     ("trend", "اتجاه النسبة", True),
     ("branches", "ترتيب الفروع", True),
@@ -24,7 +25,7 @@ BLOCKS = [
 HALF = {key for key, _, half in BLOCKS if half}
 
 # parts that only show when they have something (the others always show, with an «empty» line when needed)
-SHOWN_WHEN = {"capa": "capa", "matrix": "matrix", "company": "company", "owned": "owned", "moved": "moved"}
+SHOWN_WHEN = {"days": "days", "capa": "capa", "matrix": "matrix", "company": "company", "owned": "owned", "moved": "moved"}
 
 
 def default_order():

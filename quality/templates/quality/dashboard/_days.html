@@ -1,0 +1,16 @@
+{# «اتعمل ولا لأ» on the dashboard (report_days.py): each branch's days (or weeks) with and without the report. Its look is in report-days.css. #}
+{% load quality_tags %}
+<link rel="stylesheet" href="{% asset 'report-days.css' %}">
+<section class="card" id="report-days">
+  <div class="card-title rd-title">{% if days.weekly %}اتعمل الأسبوع ده ولا لأ{% else %}اتعمل كل يوم ولا لأ{% endif %} <span class="muted">{{ report_label }}</span></div>
+  {% if days.now %}<p class="rd-now"><b>{% if days.weekly %}الأسبوع ده (<bdi class="num">{{ days.now|date:"j/n" }}</bdi> لحد <bdi class="num">{{ days.now_end|date:"j/n" }}</bdi>){% else %}النهارده{% endif %}:</b>
+    <span class="badge {% if days.now_done == days.expected %}g-good{% else %}g-mid{% endif %}">اتعمل في <bdi class="num">{{ days.now_done }}</bdi> من <bdi class="num">{{ days.expected }}</bdi> فرع</span></p>{% endif %}
+  <ul class="rd-legend"><li><i class="rd-done">✓</i>اتعمل</li><li><i class="rd-missed">✗</i>ماتعملش</li>{% if days.now %}<li><i class="rd-waiting">…</i>{% if days.weekly %}الأسبوع لسه ماخلصش{% else %}لسه النهارده{% endif %}</li>{% endif %}</ul>
+  {% for r in days.rows %}<div class="rd-row">
+    <div class="rd-head"><b class="rd-name">{{ r.branch.name }}</b>
+      {% if days.weekly and r.now %}{% if r.now.report %}<span class="badge g-good">✓ اتعمل {{ r.now.report.date|date:"l" }} <bdi class="num">{{ r.now.report.date|date:"j/n" }}</bdi></span>{% else %}<span class="badge g-mid">لسه ماتعملش الأسبوع ده</span>{% endif %}{% endif %}
+      {% if r.total %}<span class="muted">اتعمل <bdi class="num">{{ r.done }}</bdi> من <bdi class="num">{{ r.total }}</bdi> {% if days.weekly %}أسبوع{% else %}يوم{% endif %}{% if r.missed %} · <b class="c-bad">ناقص <bdi class="num">{{ r.missed }}</bdi></b>{% endif %}</span>{% endif %}</div>
+    <div class="rd-cells">{% for c in r.cells %}{% if c.report.id %}<a href="{% url 'detail' c.report.id %}"{% else %}<span{% endif %} class="rd-cell rd-{{ c.state }}" title="{% if days.weekly %}أسبوع {% endif %}{{ c.name }} {{ c.day|date:'j/n/Y' }}: {% if c.state == 'done' %}اتعمل{% elif c.state == 'missed' %}ماتعملش{% else %}لسه{% endif %}"><bdi class="num">{{ c.day|date:"j/n" }}</bdi><small>{% if c.state == "done" %}✓{% elif c.state == "missed" %}✗{% else %}…{% endif %}</small>{% if c.report.id %}</a>{% else %}</span>{% endif %}{% endfor %}</div>
+  </div>{% endfor %}
+  <p class="muted rd-note">الحساب من <bdi class="num">{{ days.since|date:"j/n/Y" }}</bdi>{% if days.weekly %}، وتاريخ كل أسبوع هو السبت اللي بيبدأ بيه{% endif %}.{% if days.shown < days.slots %} الظاهر آخر <bdi class="num">{{ days.shown }}</bdi> {% if days.weekly %}أسبوع{% else %}يوم{% endif %}، والعدد محسوب على الفترة كلها.{% endif %}</p>
+</section>

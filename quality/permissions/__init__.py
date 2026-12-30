@@ -20,7 +20,7 @@ from .roles import (
 )
 from .scope import (
     own_branches, own_ids, working_branches, allowed_ids, allowed_branches,
-    team_branches, visit_authors, chain_kinds, kinds_seen, branch_kinds_seen, scope_reports,
+    team_branches, visit_authors, chain_kinds, kinds_seen, branch_kinds_seen, dashboard_scope, scope_reports,
     UNAPPROVED, sees_unapproved, unapproved_hidden, unapproved_q, hide_unapproved, sees_visits, can_fill, sees_report, sees_team_map,
     report_choices, branch_allowed,
 )

@@ -30,6 +30,8 @@
   </div>
   {% if t.pk %}<label class="check"><input type="checkbox" name="active" {% if t.active %}checked{% endif %}> شغال (لو اتقفل: محدش يقدر يعمل تقرير جديد، والقديم بيفضل)</label>{% endif %}
   {% endif %}
+  <input type="hidden" name="follow_sent" value="1">
+  <label class="check"><input type="checkbox" name="follow" {% if not t or t.follow %}checked{% endif %}> كارد «اتعمل ولا لأ» في لوحة المتابعة (كل فرع: الأيام أو الأسابيع اللي التقرير اتعمل فيها واللي ماتعملش)</label>
   {% if not t.per_person and not t.by_chain %}
   <fieldset class="rt-due" data-period="{{ t.period|default:'day' }}"><legend>معاد التقرير</legend>
     <p class="muted">لو التقرير معملش لحد المعاد ده، اللي بيعمله للفرع ومديره بيتبلغوا، والفرع بيظهر في اللوحة في «الفروع اللي معملتش». سيب الساعة فاضية لو مش عاوز تنبيه.</p>

@@ -14,7 +14,7 @@ from .dates import day_of
 from .insights import Targets, company_problems, few_visits, mark
 from .labels import auto_short
 from .permissions import unapproved_q
-from .models import LOCATION_TYPES, Evaluation, EvaluationLine, Item, report_of, report_types, rtype
+from .models import LOCATION_TYPES, Evaluation, EvaluationLine, Item, any_report, report_of, report_types, rtype
 from .report import STATUS, problem_status
 
 D0 = Decimal("0")
@@ -82,10 +82,11 @@ def hides(hide, kind):
     return hide is True or bool(hide) and kind in hide
 
 
-def load_visits(branch_ids, start, end, kind="quality", hide=False, dept=None):
+def load_visits(branch_ids, start, end, kind="quality", hide=False, dept=None, authors=None):
     """Visits (oldest first) with their lines, read as plain values (one query). `hide`: leave out the visits not
     approved yet: True, or the report types to do it for (permissions.unapproved_hidden). The branch's lines only: the items of
-    another department (quality/owned/) are left out, or, with `dept` (its id), only that department's are read."""
+    another department (quality/owned/) are left out, or, with `dept` (its id), only that department's are read.
+    `authors`: only the visits of these people (a report seen by person: permissions.dashboard_scope)."""
     from .owned.common import moved_count   # here: owned/ reads this file
     rows = (EvaluationLine.objects
             .filter(evaluation__branch_id__in=branch_ids, evaluation__date__gte=start, evaluation__date__lte=end,
@@ -93,6 +94,8 @@ def load_visits(branch_ids, start, end, kind="quality", hide=False, dept=None):
     rows = rows.filter(department_id=dept) if dept else rows.filter(department__isnull=True)
     if dept and not moved_count():   # what a claim moved to the department is listed, not rated (owned/moved.py)
         rows = rows.filter(claimed_at__isnull=True)
+    if authors is not None:
+        rows = rows.filter(evaluation__created_by_id__in=authors)
     if hides(hide, kind):
         rows = rows.exclude(unapproved_q("evaluation__"))
     rows = (rows.order_by("evaluation__date", "evaluation_id", "id")
@@ -198,8 +201,9 @@ def _label_indexes(n, every):
     return idx
 
 
-def build(branches_qs, params, today, hide=False, kinds=None):
-    """`hide`: leave out the visits not approved yet (see load_visits)."""
+def build(branches_qs, params, today, hide=False, kinds=None, authors_of=None):
+    """`hide`: leave out the visits not approved yet (see load_visits). `kinds`: the report types this person may see
+    (None = every type seen by branch); `authors_of(report)`: whose reports of it are counted (None = everyone's)."""
     preset, start, end = period(params, today)
     type_ = params.get("type") if params.get("type") in dict(LOCATION_TYPES) else ""
     scope = branches_qs.filter(active=True)
@@ -214,13 +218,15 @@ def build(branches_qs, params, today, hide=False, kinds=None):
     ids = [b.pk for b in branches]
     by_id = {b.pk: b for b in branches}
 
-    report = report_of(params.get("report"))
+    report = report_of(params.get("report")) if kinds is None else any_report(params.get("report"))
     if kinds is not None and report not in kinds:   # a report this person may not see: their first one
         report = kinds[0] if kinds else report
-    visits = load_visits(ids, start, end, report, hide)
+    authors = authors_of(report) if authors_of else None
+    visits = load_visits(ids, start, end, report, hide, authors=authors)
     span = (end - start).days + 1
     prev_end = start - datetime.timedelta(days=1)
-    prev_visits = load_visits(ids, prev_end - datetime.timedelta(days=span - 1), prev_end, report, hide)
+    prev_visits = load_visits(ids, prev_end - datetime.timedelta(days=span - 1), prev_end, report, hide,
+                              authors=authors)
 
     labels = dict(Item.objects.filter(pk__in={l["item_id"] for v in visits for l in v["lines"] if l["item_id"]})
                   .values_list("pk", "short_name"))
@@ -233,6 +239,8 @@ def build(branches_qs, params, today, hide=False, kinds=None):
     for v in visits:
         per_branch[v["branch"]].append(v)
     last_qs = Evaluation.objects.filter(branch_id__in=ids, kind=report, date__lte=end)
+    if authors is not None:
+        last_qs = last_qs.filter(created_by_id__in=authors)
     if hides(hide, report):
         last_qs = last_qs.exclude(unapproved_q())
     last_ever = dict(last_qs
@@ -347,8 +355,8 @@ def build(branches_qs, params, today, hide=False, kinds=None):
         "preset": preset, "default_preset": default_preset(), "presets": PRESETS.items(), "start": start, "end": end, "today": today,
         "type": type_, "types": LOCATION_TYPES, "branch": chosen, "branch_choices": branch_choices, "branch_ids": ids,
         "report": report, "report_label": rtype(report).name,
-        # the dashboard is by branch: reports seen by person (branch visits) aren't on it
-        "tab_types": [t for t in report_types().values() if not t.by_chain and (kinds is None or t.key in kinds)],
+        "by_chain": rtype(report).by_chain, "authors": authors,
+        "tab_types": [t for t in report_types().values() if (not t.by_chain if kinds is None else t.key in kinds)],
         "kpi": {
             "avg": avg, "grade": grade(avg), "prev_avg": prev_avg,
             "delta": (avg - prev_avg) if (avg is not None and prev_avg is not None) else None,

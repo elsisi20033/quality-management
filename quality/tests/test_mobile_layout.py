@@ -13,7 +13,7 @@ from django.contrib.auth.models import User
 from django.test import Client
 from django.urls import NoReverseMatch, reverse
 
-from ..models import Branch, Evaluation, GeneralSettings, Item, ItemScope, SecuritySettings
+from ..models import BUILTIN_REPORTS, Branch, Evaluation, GeneralSettings, Item, ItemScope, ReportType, SecuritySettings
 from ..presence_labels import PAGES
 from .browser import BrowserTests
 from .helpers import setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
@@ -30,7 +30,8 @@ NOT_SCREENS = {"login", "report_pdf", "report_xlsx", "builder_pdf", "maint_pdf",
 WITH_QUERY = [("builder", "?data=complaints&run=1&c=date&c=branch&c=type&c=details&fk=type&fo=eq&fv=x"),
               ("builder", "?data=evaluations&run=1&g1=branch&g2=date&p2=week&m=avg:pct&m=min:pct"),
               ("complaint_settings", "?tab=time"), ("complaints", "?verified=none"), ("settings", "?g=system"),
-              ("general_settings", "?s=analysis,dashboard"), ("general_settings", "?s=menu"), ("approval_settings", "?report=maintenance")]
+              ("general_settings", "?s=analysis,dashboard"), ("general_settings", "?s=menu"), ("approval_settings", "?report=maintenance"),
+              ("dashboard", "?report=maintenance&p=year")]
 
 # The narrowest phones in use are 320 px wide (iPhone SE); 393 px is a common Android phone.
 PHONES = [{"width": 320, "height": 640}, {"width": 393, "height": 851}]
@@ -69,6 +70,13 @@ class MobileLayoutTests(BrowserTests):
         self.evaluation = Evaluation.objects.create(branch=branch, date=datetime.date.today(), created_by=user,
                                                    status="capa")
         self.followup_data(user, branch)
+        # «اتعمل ولا لأ» on the dashboard, with a year of weeks (report_days.py)
+        for key, spec in BUILTIN_REPORTS.items():   # the database may have been emptied by a browser test before
+            ReportType.objects.update_or_create(key=key, defaults={**spec, "builtin": True, "follow": True})
+        ItemScope.objects.create(item=Item.objects.create(name="التكييف", kind="maintenance"),
+                                 location_type=branch.type, max_score=1)
+        Evaluation.objects.create(branch=branch, date=datetime.date.today() - datetime.timedelta(days=300),
+                                  kind="maintenance", created_by=user)
         client = Client()
         client.force_login(user)
         self.session = client.cookies["sessionid"].value

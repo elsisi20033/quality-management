@@ -29,11 +29,11 @@ LOCATION_TYPES = [
 # in the chart and those who see everything); more are added from «الفروع والبنود» (ReportType).
 BUILTIN_REPORTS = {
     "quality": {"name": "تقييم جودة", "icon": "✅", "period": "day", "audience": "branch",
-                "order": 1},
+                "order": 1, "follow": False},
     "maintenance": {"name": "تقرير صيانة", "icon": "🛠", "period": "week", "audience": "branch",
-                    "order": 2},
+                    "order": 2, "follow": False},
     "visit": {"name": "زيارة فرع", "icon": "🏬", "period": "person", "audience": "chain",
-              "order": 3},
+              "order": 3, "follow": False},
 }
 
 
@@ -117,6 +117,8 @@ class ReportType(models.Model):
     # Monday = 0; empty = every day); a weekly one by `due_time` on `due_days[0]` of its week. No time = no alert.
     due_time = models.TimeField("آخر معاد", null=True, blank=True)
     due_days = models.JSONField(default=list, blank=True)
+    # the dashboard's card «اتعمل ولا لأ»: each branch's days (or weeks) with and without this report (report_days.py)
+    follow = models.BooleanField("كارد «اتعمل ولا لأ» في اللوحة", default=True)
     # the department whose report it is (الجودة، التشغيل...): its dashboard counts it; empty = no department
     department = models.ForeignKey("Department", null=True, blank=True, on_delete=models.SET_NULL,
                                    related_name="report_types", verbose_name="الإدارة")

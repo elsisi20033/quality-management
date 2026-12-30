@@ -6,8 +6,9 @@ from django.utils import timezone
 
 from ..permissions import (
     allowed_branches,
-    branch_kinds_seen,
     can,
+    dashboard_scope,
+    kinds_seen,
     landing,
     role_caps,
     role_of,
@@ -28,21 +29,24 @@ def home(request):
 
 
 def dashboard_view(request):
-    from .. import dashboard, dashboard_details, dashboard_layout, claims, early, owned
+    from .. import dashboard, dashboard_details, dashboard_layout, claims, early, owned, report_days
     from ..complaints import complaints_instead
     if go := complaints_instead(request, "dashboard"):   # the «💬 الشكاوى» tab
         return go
     from ..reminders import due_today
     branches = allowed_branches(request.user)
-    kinds = branch_kinds_seen(request.user)
+    kinds = kinds_seen(request.user)
     if not kinds:
         branches = branches.none()
     data = dashboard.build(branches, request.GET, timezone.localdate(), hide=unapproved_hidden(request.user),
-                           kinds=kinds)
+                           kinds=kinds, authors_of=lambda kind: dashboard_scope(request.user, kind))
+    everyone = data["authors"] is None   # the parts below count everyone's reports, not one team's
     data["same"] = dashboard_details.same_view(data)   # for the links behind the numbers
-    data["capa"] = _capa_follow(request.user, data)
-    data["owned"] = owned.dashboard_parts(data, hide=unapproved_hidden(request.user))   # e.g. delivery items
-    data["moved"] = owned.dashboard_moved(data, request.user, hide=unapproved_hidden(request.user))   # from the claims
+    data["capa"] = _capa_follow(request.user, data) if everyone else None
+    data["owned"] = owned.dashboard_parts(data, hide=unapproved_hidden(request.user)) if everyone else []   # e.g. delivery items
+    data["moved"] = (owned.dashboard_moved(data, request.user, hide=unapproved_hidden(request.user))   # from the claims
+                     if everyone else [])
+    data["days"] = report_days.dashboard_card(request.user, data)   # was it done every day / this week
     data["blocks"] = dashboard_layout.blocks(data)   # the parts of the page, in the order of the settings
     data["due"] = due_today(request.user, branches.filter(active=True)) if can(request.user, "due_watch.view") else []
     data["claims"] = claims.dashboard_card(request.user)   # faults waiting on maintenance, or on the branch
