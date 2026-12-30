@@ -1,0 +1,6 @@
+{% comment %}What stops one problem of «بلاغ جديد» from being sent (`p`: claims/form_problem.py): what is missing, or an open claim about
+the same thing. Also the answer to claims-form.js, which puts it in the problem's card and keeps the photos.{% endcomment %}
+{% if p.errors %}<div class="note-box forced clm-same" role="alert">{% for e in p.errors %}<div>⚠️ {{ e }}</div>{% endfor %}</div>{% endif %}
+{% if p.same %}<div class="note-box forced clm-same" role="alert"><b>فيه بلاغ مفتوح لنفس الحاجة:</b>
+  {% for c in p.same %}<a href="{% url 'claim_detail' c.pk %}">{{ c.equipment }}: {{ c.problem|truncatechars:80 }} (<bdi class="num">{{ c.opened_at|date:"j/n" }}</bdi>)</a>{% endfor %}
+  <label class="chip-chk"><input type="checkbox" name="{{ p.prefix }}same_ok" value="1"> دي مشكلة تانية، ابعته برضه</label></div>{% endif %}

@@ -23,6 +23,7 @@
   <template>{% include "quality/claims/_problem.html" with p=blank %}</template>
   {% for code, names in known %}<datalist id="known-{{ code }}">{% for k in names %}<option value="{{ k }}">{% endfor %}</datalist>{% endfor %}
   <button type="button" class="btn ghost clm-add" data-add hidden>+ مشكلة كمان</button>
+  <div class="note-box forced clm-same" role="alert" data-not-sent hidden></div>
   <button class="btn clm-send" data-send>ابعت البلاغ</button>
 </form>
 {% endif %}

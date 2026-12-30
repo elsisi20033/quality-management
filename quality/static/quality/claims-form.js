@@ -1,5 +1,6 @@
 /* «بلاغ جديد» (claims/form.html): several problems in one form. Each one is a card (_problem.html) numbered by its
-   hidden `row`; a new card is copied from the <template>, and the ones before it fold to their title. */
+   hidden `row`; a new card is copied from the <template>, and the ones before it fold to their title. The page stays open until the
+   server has answered: when the connection is weak, what was written and the photos are still there to send again. */
 (function () {
   const form = document.getElementById('claimForm');
   if (!form) return;
@@ -7,6 +8,7 @@
   const template = form.querySelector('template');
   const add = form.querySelector('[data-add]');
   const send = form.querySelector('[data-send]');
+  const notSent = form.querySelector('[data-not-sent]');
   const max = parseInt(form.dataset.max, 10);
   const cards = () => [...list.querySelectorAll('[data-problem]')];
   let next = 1 + Math.max(...cards().map((c) => Number(c.querySelector('[name=row]').value)));
@@ -31,6 +33,12 @@
     const type = card.querySelector('fieldset:not([disabled]) [name$=staff_type]:checked');
     const name = type && about ? type.nextElementSibling.textContent + ': ' + about : about;
     card.querySelector('[data-title]').textContent = name || 'مشكلة جديدة';
+  }
+
+  function say(text) {
+    notSent.textContent = text;
+    notSent.hidden = !text;
+    if (text) notSent.scrollIntoView({ block: 'center' });
   }
 
   function count() {
@@ -74,9 +82,55 @@
     const card = e.target.closest('[data-problem]');
     if (card) card.open = true;
   }, true);
+
+  // what the form sends, its photos made small (photo-shrink.js)
+  function entries() {
+    const filled = [...new FormData(form)].filter(([, value]) => !(value instanceof File && !value.size));
+    return Promise.all(filled.map(async ([name, value]) => [name, value instanceof File ? await window.QAShrink(value) : value]));
+  }
+
+  // the server didn't take it: each problem's card says what is wrong with it
+  function showWrong({ errors, fields }) {
+    let first = null;
+    fields.forEach(({ row, html }) => {
+      const card = cards().find((c) => c.querySelector('[name=row]').value === row);
+      if (!card) return;
+      const box = card.querySelector('[data-wrong]');
+      const another = box.querySelector('[name$=same_ok]:checked, [name$=same_ok][type=hidden]');   // «دي مشكلة تانية» was said already
+      box.innerHTML = html;
+      if (another && !box.querySelector('[name$=same_ok]')) {
+        another.type = 'hidden';
+        box.append(another);
+      }
+      if (!html) return;
+      card.open = true;
+      first = first || card;
+    });
+    say(['البلاغ متبعتش، وفيه حاجة محتاجة مراجعة فوق.', ...errors].join(' '));
+    if (first) first.scrollIntoView({ block: 'start' });
+  }
+
   // one tap = one claim, even on a slow connection
-  form.addEventListener('submit', () => { send.disabled = true; });
-  addEventListener('pageshow', () => { send.disabled = false; });
+  function busy(on) {
+    send.disabled = on;
+    send.classList.toggle('busy', on);   // motion.css turns a ring in it
+    if (on) send.textContent = 'بيتبعت…'; else count();
+  }
+
+  form.addEventListener('submit', async (e) => {
+    if (!window.QAOffline) { send.disabled = true; return; }   // a very old browser: plain form post
+    e.preventDefault();
+    say('');
+    busy(true);
+    const answer = await window.QAOffline.send(await entries(), { url: form.action });
+    if (answer.ok) { location.href = answer.data.url; return; }
+    busy(false);
+    if (answer.invalid) showWrong(answer);
+    else if (answer.login) say('البلاغ متبعتش: لازم تدخل بحسابك تاني. افتح البرنامج في صفحة تانية وادخل، وبعدين ارجع هنا وابعته.');
+    else if (answer.network) say('النت ضعيف والبلاغ متبعتش. اللي كتبته والصور لسه موجودين، دوس «ابعت» تاني.');
+    else say('البرنامج مردش والبلاغ متبعتش. اللي كتبته والصور لسه موجودين، جرّب تاني بعد شوية.');
+  });
+  addEventListener('pageshow', () => busy(false));
 
   cards().forEach(showKind);
   count();

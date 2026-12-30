@@ -1,13 +1,10 @@
 /* The «new report» form, part 2 of 3: the note and photo panels of each item. Photos are made smaller on the phone
-   before they are sent. Part 1 is entry.js, part 3 entry-save.js. */
+   before they are sent (photo-shrink.js). Part 1 is entry.js, part 3 entry-save.js. */
 (function () {
   const E = window.QAEntry;
   const { $, needsNote, toast } = E;
 
   /* ---------- per-item note & photo panels ---------- */
-  // the longest edge comes from «الإعدادات العامة»; the quality here is only for sending (the server makes the
-  // final copy with its own quality setting)
-  const MAX_SIDE = parseInt(document.getElementById('f').dataset.photoSide, 10) || 1600, QUALITY = 0.82;
   const photoApi = {};   // item id -> add already-compressed photos (draft restore)
   const supportsDT = (() => { try { new DataTransfer(); return true; } catch (e) { return false; } })();
 
@@ -63,7 +60,7 @@
       for (const file of files.slice(0, Math.max(room, 0))) {
         const thumb = newThumb();
         E.pendingPhotos++;
-        const small = await compress(file);
+        const small = await window.QAShrink(file);
         E.pendingPhotos--;
         showPicked(thumb, small);
       }
@@ -111,26 +108,6 @@
       }
     };
   });
-
-  async function compress(file) {
-    if (!file.type.startsWith('image/')) return file;
-    try {
-      const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
-      const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
-      const c = document.createElement('canvas');
-      c.width = Math.round(bmp.width * scale);
-      c.height = Math.round(bmp.height * scale);
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(0, 0, c.width, c.height);
-      ctx.drawImage(bmp, 0, 0, c.width, c.height);
-      const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', QUALITY));
-      if (!blob || blob.size >= file.size) return file;
-      return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
-    } catch (e) {
-      return file; // e.g. HEIC on desktop Chrome — server will handle or reject it
-    }
-  }
 
   E.photoApi = photoApi;   // entry-save.js puts the photos of a restored draft back
 })();
