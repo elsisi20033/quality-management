@@ -23,6 +23,7 @@ from ..models import (
 from ..permissions import own_branches, report_choices
 from ..tracking import on_report_saved
 from .entry_form import (
+    _branches_doing,
     _entry_context,
     _existing,
     _lock_state,
@@ -194,6 +195,7 @@ def entry(request):
     branch_id = request.GET.get("branch")
     date_str = request.GET.get("date") or datetime.date.today().isoformat()
     selected, item_notes, notes, existing, other, readings = {}, {}, "", None, None, {}
+    branches = _branches_doing(branches, report)
     branch = next((b for b in branches if str(b.pk) == branch_id), None)
     items = items_for_type(branch.type, report) if branch else []
     # a quality visit: the day's visit, or the night visit with night=1 (without it: by the time it is now)
@@ -220,7 +222,7 @@ def entry(request):
     return _entry_context(
         request, branches, items, selected=selected, notes_by_item=item_notes,
         photos_by_item=_photos_by_item(existing),
-        branch_id=int(branch_id) if branch_id and branch_id.isdigit() else None,
+        branch_id=branch.pk if branch else None,
         date=date_str, notes=notes, existing=existing, report=report, night=night, other=other,
         night_auto=asked_night is None and existing is None and other is None, readings=readings,
     )

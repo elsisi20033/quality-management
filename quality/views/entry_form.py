@@ -14,6 +14,7 @@ from ..complaints.visits import visit_complaints
 from ..general import current as general
 from ..models import (
     Evaluation,
+    ItemScope,
     LinePhoto,
     Scales,
     is_night_time,
@@ -55,6 +56,15 @@ def parse_reading(raw):
 def reading_rating(item, value):
     """The rating a reading gets: inside the item's range = its top rating, outside = its lowest."""
     return item.rating.top if item.in_range(value) else min(item.rating.values)
+
+
+def _branches_doing(branches, report):
+    """The branches to choose from: a report added in the settings lists only those whose type has items in it (the
+    bakery's checklist: the bakery alone). All of them while it has no items yet, and for the app's own reports."""
+    if rtype(report).builtin:
+        return branches
+    types = set(ItemScope.objects.filter(item__kind=report, item__active=True).values_list("location_type", flat=True))
+    return [b for b in branches if b.type in types] or branches
 
 
 def _entry_context(request, branches, items, *, selected, notes_by_item, photos_by_item, branch_id, date, notes,
