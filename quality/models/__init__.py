@@ -21,6 +21,7 @@
 - general.py: «الإعدادات العامة»: grades, weekend, night visits, photos, location, plan, server limits
 - early.py: the early warnings (a branch's rating dropped, its complaints rose) and their settings
 - absent.py: people who don't open the app, the work stopped at them, and their settings
+- spelling.py: the settings of the AI spelling correction
 - claims.py: «البلاغات»: faults reported to maintenance before a visit, their photos, log and settings
 - bakery.py: «أوردرات العيش»: the breads, the times and deadlines, the fixed schedule, what each branch asked for, the settings
 - legal.py: «المحاضر» of the legal affairs: the records, their rulings and the lists of penalties and endings
@@ -58,6 +59,7 @@ from .owned import DeptAction
 from .planning import PlannedVisit, Target
 from .early import EarlySettings, EarlyWarning
 from .absent import AbsentPerson, AbsentSettings
+from .spelling import SpellingSettings
 from .claims import (Claim, ClaimBatch, ClaimEvent, ClaimPhoto, ClaimPolicy, ClaimSettings, ClaimStaffProblem,
                      ClaimUrgency, MaintenanceType)
 from .legal import LegalCase, LegalEnding, LegalPenalty

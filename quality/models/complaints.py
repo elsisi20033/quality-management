@@ -163,6 +163,8 @@ class Complaint(models.Model):
                                        related_name="complaints")
     driver = models.CharField("اسم المندوب", max_length=120, blank=True)
     details = models.TextField("تفاصيل الشكوى")
+    # what the person typed before a spelling correction they accepted: {field: text} (quality/spelling/)
+    typed = models.JSONField("النص قبل التصحيح", default=dict, blank=True, editable=False)
     action = models.CharField("الإجراء المتخذ", max_length=100)
     reply = models.CharField("رد العميل", max_length=100)
     compensated = models.BooleanField("تم تعويض العميل", default=False)

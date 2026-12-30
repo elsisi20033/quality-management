@@ -97,7 +97,7 @@
 {% endif %}
 
 {% if e.notes %}
-<div class="card mt-14"><div class="card-title">ملاحظات</div><div>{{ e.notes|linebreaksbr }}</div></div>
+<div class="card mt-14"><div class="card-title">ملاحظات</div><div>{{ e.notes|linebreaksbr }}</div>{% if e.typed_notes %}{% include "quality/spelling/_typed.html" with text=e.typed_notes %}{% endif %}</div>
 {% endif %}
 
 {% if owned %}{% include "quality/owned/_report_levels.html" %}{% endif %}
@@ -119,6 +119,7 @@
     {% if l.note or l.photos.all %}
     <div class="line-extra">
       {% if l.note %}<div class="note">{{ l.note|linebreaksbr }}</div>{% endif %}
+      {% if l.typed_note %}{% include "quality/spelling/_typed.html" with text=l.typed_note %}{% endif %}
       {% if l.photos.all %}<div class="thumbs">{% for p in l.photos.all %}
         <span class="ph-wrap"><a href="{{ p.image.url }}"><img src="{{ p.image.url }}" alt="صورة {{ l.item_name }}" loading="lazy"></a>
         {% if can_edit %}{% url 'line_photo_delete' p.pk as del_url %}{% include "quality/_photo_del.html" with url=del_url %}{% endif %}</span>

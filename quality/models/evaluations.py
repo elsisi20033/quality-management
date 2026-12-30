@@ -48,6 +48,7 @@ class Evaluation(models.Model):
     kind = models.CharField("التقرير", max_length=20, default="quality", db_index=True)
     week_start = models.DateField(null=True, blank=True, editable=False)   # weekly reports only
     notes = models.TextField("ملاحظات", blank=True)
+    typed_notes = models.TextField(blank=True, editable=False)   # `notes` before the spelling correction (spelling/)
     # a night visit (quality visits): ticked by itself from 8 PM to 3 AM, and whoever edits the visit can change it
     night = models.BooleanField("زيارة ليلية", default=False, db_index=True)
     created_by = models.ForeignKey(
@@ -224,6 +225,7 @@ class EvaluationLine(models.Model):
     label = models.CharField(max_length=60, blank=True)
     problem = models.BooleanField(default=False)
     note = models.TextField("ملاحظة", blank=True)
+    typed_note = models.TextField(blank=True, editable=False)   # `note` before the spelling correction (spelling/)
     # a reading item: the number typed and the allowed range then (the rating follows from them)
     value = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
     min_value = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)

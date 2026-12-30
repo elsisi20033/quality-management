@@ -12,7 +12,7 @@ from django.views.decorators.http import require_GET
 STATIC = Path(__file__).resolve().parent / "static" / "quality"
 # files the form needs, with the same ?v= the pages use (bump both together)
 ASSET_VERSIONS = {"base.css": "11", "pages.css": "21", "features.css": "21", "entry.js": "25", "entry-photos.js": "5", "photo-shrink.js": "1", "photo-picker.js": "5", "photo-viewer.js": "2", "photo-draw.js": "1",
-                  "entry-save.js": "7", "capa.css": "6", "capa.js": "9", "capa-boxes.js": "1", "capa-offline.js": "3", "offline.js": "12", "offline-visits.js": "4", "geo.js": "6", "push.js": "3",
+                  "entry-save.js": "8", "capa.css": "6", "capa.js": "9", "capa-boxes.js": "1", "capa-offline.js": "3", "offline.js": "12", "offline-visits.js": "4", "geo.js": "6", "push.js": "3",
                   "contact-pick.js": "1", "exports.js": "4", "builder.js": "1",
                   "followup.css": "9", "order-list.js": "1", "verify.js": "2", "by-time.css": "2", "claims.css": "7", "claims-charge.css": "1", "claims-charge.js": "1", "legal.css": "1", "legal-form.js": "1", "complaint.css": "1", "complaint-filters.css": "1", "claims-form.js": "2", "maint.css": "1", "capa-follow.css": "2", "report-days.css": "1",
                   "settings.css": "4", "settings.js": "2", "account-menu.css": "2", "account-menu.js": "1",
@@ -21,7 +21,8 @@ ASSET_VERSIONS = {"base.css": "11", "pages.css": "21", "features.css": "21", "en
                   "motion.css": "2", "motion.js": "2", "live-filter.js": "2", "easier.css": "3", "changes.js": "1",
                   "entry-next.js": "1", "quick-search.js": "2", "quick-approve.js": "2", "live.js": "2", "ahead.js": "1",
                   "tips.js": "1", "bakery.css": "3", "stockouts.css": "6", "stockouts.js": "6", "capa-answers.js": "1", "passkeys.js": "1", "passkeys.css": "1",
-                  "sheet.css": "1", "sheet.js": "1", "skeleton.css": "1", "skeleton.js": "1", "haptics.js": "1", "guides.css": "1", "guides.js": "1", "notifications.js": "1"}
+                  "sheet.css": "1", "sheet.js": "1", "skeleton.css": "1", "skeleton.js": "1", "haptics.js": "1", "guides.css": "1", "guides.js": "1", "notifications.js": "1",
+                  "spelling-fix.css": "1", "spelling-fix.js": "1"}
 SW_FILES = ["sw.js", "sw-visits.js", "sw-capa.js", "sw-ahead.js"]   # the service worker's parts, joined in this order into /sw.js
 PRECACHE = [
     *(static(f"quality/{name}") + f"?v={v}" for name, v in ASSET_VERSIONS.items()),

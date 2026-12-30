@@ -20,6 +20,7 @@ from ..models import (
     is_night_time,
     rtype,
 )
+from ..spelling import first_typed
 from ..tracking import parse_point
 from .entry_form import _existing, _lock_state
 
@@ -56,6 +57,7 @@ def _save_entry(request, branch, date, items, ratings, item_notes, new_photos, d
         evaluation.percent_before = None if created else before["percent"]   # for _entry_saved
         previous = "" if created else evaluation.status
         evaluation.notes = request.POST.get("notes", "").strip()
+        evaluation.typed_notes = first_typed(evaluation.typed_notes, request.POST.get("typed_notes"), evaluation.notes)
         if night is not None:
             evaluation.night = night
         if created:
@@ -69,6 +71,7 @@ def _save_entry(request, branch, date, items, ratings, item_notes, new_photos, d
             line.section, line.item_name, line.max_score = item.section, item.name, item.max_score
             r = ratings[item.pk]
             line.rating, line.note, line.out_of = r, item_notes[item.pk], item.rating.top
+            line.typed_note = first_typed(line.typed_note, request.POST.get(f"typed_note_{item.pk}"), line.note)
             line.label, line.problem = item.rating.label(r), item.rating.is_problem(r)
             line.value = readings.get(item.pk) if item.measured else None
             line.min_value, line.max_value = (item.min_value, item.max_value) if item.measured else (None, None)

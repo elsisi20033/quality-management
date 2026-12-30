@@ -16,6 +16,7 @@ from ..general import current as general
 from ..images import InvalidImage, shrink
 from ..models import CARE_CENTRE, EMPLOYEE_PAYERS, Branch, Complaint, ComplaintPhoto, ComplaintResponsible, ComplaintVideo
 from ..permissions import allowed_branches, can, require
+from ..spelling import keep_typed
 from .common import (
     PHONE_RE,
     _date,
@@ -44,7 +45,8 @@ from .alerts import notify_new
 FIELDS = ("phone", "customer", "branch", "channel", "order_no", "order_time", "complaint_time", "type", "cause",
           "responsible", "driver", "details", "action", "reply", "compensated", "comp_type", "comp_cost",
           "notes", "date", "charge", "charge_driver", "driver_reason", "driver_asked_by",
-          "charge_agent", "agent_code", "agent_reason", "agent_asked_by")
+          "charge_agent", "agent_code", "agent_reason", "agent_asked_by",
+          "typed_details", "typed_notes")   # as typed before a spelling correction (quality/spelling/)
 
 
 def _extras(post, key, allowed, main):
@@ -278,6 +280,8 @@ def complaint_form(request, pk=None):
                     obj.comp_type = d["comp_type"] if comp else ""
                     obj.comp_cost = (cost or 0) if comp and d["comp_type"] in has_cost else 0
                     obj.notes = d["notes"]
+                    for field in ("details", "notes"):
+                        obj.typed = keep_typed(obj.typed, field, d["typed_" + field], d[field])
                     old_charge = (obj.charge_to, obj.warning)
                     if may_charge:
                         obj.charge_to, obj.warning = d["charge"], d["warning"]
