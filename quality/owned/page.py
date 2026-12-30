@@ -11,7 +11,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from .. import workflow
-from ..causes.inbox_page import answers_for
+from ..causes.inbox_page import answers_items_of
 from ..causes.reach import items_reaching
 from ..models import DeptAction
 from ..permissions import can, require, role_of
@@ -19,7 +19,8 @@ from .actions import accept, reject, send
 
 
 def _may_write(user, a):
-    return a.waiting_dept and can(user, "dept_items.edit") and (role_of(user) == "admin" or a.dept_id in answers_for(user))
+    return a.waiting_dept and can(user, "dept_items.edit") and (
+        role_of(user) == "admin" or a.dept_id in answers_items_of(user))
 
 
 @require("dept_items.view")

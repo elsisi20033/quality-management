@@ -25,6 +25,15 @@
       </select>
       {% for e in form.department.errors %}<div class="field-err">{{ e }}</div>{% endfor %}
       <div class="muted mt-6">الإدارة اللي الوظيفة دي تبعها (الجودة، التشغيل، الدليفري، الكول سنتر...). الإدارات بتتضاف من الهيكل التنظيمي.</div></div>
+    <div class="field mt-12"><label>بيرد كمان على بنود إدارات تانية</label>
+      <input type="hidden" name="also_sent" value="1">
+      <div class="branch-checks">
+        {% for v, label in form.fields.also_answers.choices %}
+        <label class="bcheck"><input type="checkbox" name="also_answers" value="{{ v }}"{% if v|stringformat:"s" in also_picked %} checked{% endif %}><span>{{ label }}</span></label>
+        {% endfor %}
+      </div>
+      {% for e in form.also_answers.errors %}<div class="field-err">{{ e }}</div>{% endfor %}
+      <div class="muted mt-6">بيشوف بنود الإدارات دي ويرد عليها في فروعه، مع ناسها. محتاج صلاحية «بنود الإدارات: يعدّل».</div></div>
     {% if obj %}<div class="mt-14"><div class="card-title fs-15">على الوظيفة دي ({{ people|length }})</div>
       <div class="org-people">{% for p in people %}<a class="person" {% if perm.users.view %}href="{% url 'user_edit' p.user.pk %}"{% endif %}>{{ p.user.first_name|default:p.user.username }}</a>{% empty %}<span class="muted">مفيش حد لسه.</span>{% endfor %}</div></div>{% endif %}
   </div>

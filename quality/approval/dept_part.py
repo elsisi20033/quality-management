@@ -40,16 +40,17 @@ def who(user):
 
 def shows_for(user):
     """Whether this person sees the departments' part of the page at all."""
-    return can(user, "dept_items.view") and any(who(user))
+    from ..causes.inbox_page import sees_all, sees_items_of
+    return can(user, "dept_items.view") and (sees_all(user) or bool(sees_items_of(user)))
 
 
 def _shown(user, picked=None):
     """The ids of the departments whose items to show: the `picked` one when this person may see it, else every one
     they see (None = no limit: whoever sees all the departments)."""
-    from ..causes.inbox_page import seen_departments, sees_all
+    from ..causes.inbox_page import sees_items_of, sees_all
     if sees_all(user):
         return {picked} if picked else None
-    seen = seen_departments(user)
+    seen = sees_items_of(user)
     return {picked} if picked in seen else seen
 
 
@@ -98,8 +99,8 @@ def _mark_openable(user, rows):
 def waiting_on(user):
     """«مطلوب منك»: the items this person's department must answer, and the actions they may accept or reject."""
     from ..causes import open_items
-    from ..causes.inbox_page import answers_for
-    mine = answers_for(user)
+    from ..causes.inbox_page import answers_items_of
+    mine = answers_items_of(user)
     now = timezone.now()
     rows = []
     for a in _owned(user).filter(state__in=("open", "returned", "sent")).order_by("asked_at"):
@@ -128,12 +129,12 @@ def items_in(user, state, picked=None):
 
 def every_item(user, params):
     """The list of every item this person may see, with the filters of the page («بنود الإدارات»)."""
-    from ..causes.inbox_page import answers_for, seen_departments
-    mine, (_, every) = answers_for(user), who(user)
+    from ..causes.inbox_page import answers_items_of, sees_items_of
+    mine, (_, every) = answers_items_of(user), who(user)
     state = params.get("dstate") if params.get("dstate") in dict(LIST_STATES) else "open"
     picked = params.get("dept", "")
     # more than one department to choose from: every one, or a department and the ones under it
-    choices = list(Department.working() if every else Department.in_order().filter(pk__in=seen_departments(user)))
+    choices = list(Department.working() if every else Department.in_order().filter(pk__in=sees_items_of(user)))
     choices = choices if every or len(choices) > 1 else []
     dept_id = int(picked) if choices and picked.isdigit() else None
     owned, causes = items_in(user, state, dept_id)
@@ -219,5 +220,5 @@ def part(user, params, sees_visits):
         "dept": Department.objects.filter(pk=mine).first() if mine else None,
         "only_dept": not sees_visits,   # a department's people: no visits on their page
         "sent": list(_of(_owned(user), _shown(user)).filter(state="sent").order_by("-sent_at")[:MOST_ROWS])
-        if mine and not every else [],
+        if not every else [],
     }
