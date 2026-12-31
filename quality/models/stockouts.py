@@ -88,11 +88,6 @@ class Stockout(models.Model):
     def __str__(self):
         return f"{self.product_name} ({self.branch})"
 
-    @property
-    def bar_text(self):
-        """What the bar on top of the pages says under the branch's name."""
-        return self.product_name
-
     def seconds(self, now=None):
         """How long it was out (until now while it still is)."""
         end = self.ended_at or min(filter(None, (now or timezone.now(), self.until)))
@@ -111,7 +106,7 @@ class StockoutSettings(models.Model):
     bar_title = models.CharField("عنوان الشريط", max_length=60, default="منتجات خلصانة دلوقتي",
                                  help_text="الشريط اللي بيظهر فوق كل الصفحات عند الكول سنتر.")
     refresh_seconds = _num("الشريط يتحدّث كل (ثانية)", 15, 5, 300)
-    bar_products = _num("أقصى عدد منتجات لكل فرع في الشريط", 12, 1, 100, "الباقي بيتفتح من «التفاصيل».")
+    bar_products = _num("أقصى عدد منتجات في الشريط", 30, 1, 100, "الباقي بيتفتح من «التفاصيل».")
     can_hide = models.BooleanField("كل واحد يقدر يخفي الشريط عنده", default=True,
                                    help_text="بيفضل منه سطر صغير، وبيرجع لوحده لو منتج جديد خلص.")
     back_hours = _num("أقدم وقت ينفع يتسجل (ساعة)", 12, 1, 48,

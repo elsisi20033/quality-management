@@ -6,7 +6,7 @@ from django.utils import timezone
 
 from .. import reminders
 from ..models import MenuProduct, Notification, Stockout, StockoutSettings
-from ..stockouts import end_due
+from ..stockouts import clock, end_due
 from ..stockouts.ending import closing_after
 from .helpers import setUpModule, tearDownModule  # noqa: F401  (run before / after this file's tests)
 from .test_stockouts import StockoutSetup
@@ -30,7 +30,7 @@ class EndingTests(StockoutSetup):
         self.ask("span", "60")
         out = Stockout.objects.get()
         self.assertAlmostEqual((out.until - timezone.now()).total_seconds(), 3600, delta=30)
-        self.assertContains(self.bar(), "لحد")
+        self.assertContains(self.client.get(reverse("stockouts")), clock(out.until))
         end_due()
         out.refresh_from_db()
         self.assertIsNone(out.ended_at)   # not yet

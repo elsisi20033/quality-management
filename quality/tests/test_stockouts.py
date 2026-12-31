@@ -168,11 +168,10 @@ class ClockTests(StockoutSetup):
         self.assertEqual(written, ["12:30\u00a0AM", "9:05\u00a0AM", "12:00\u00a0PM", "1:56\u00a0PM"])
         self.assertEqual(clock(None), "")
 
-    def test_in_the_bar_the_page_and_the_alert(self):
+    def test_in_the_page_and_the_alert(self):
         self.report(self.kofta)
         shown = clock(Stockout.objects.get().started_at)
-        self.assertContains(self.bar(), shown)
-        self.assertContains(self.client.get(reverse("stockouts")), shown, count=3)   # the bar, what is out now, the log
+        self.assertContains(self.client.get(reverse("stockouts")), shown, count=2)   # what is out now, the log
         self.assertIn(shown, self.agent.notifications.get().text)
 
 
@@ -201,6 +200,28 @@ class HiddenBarTests(StockoutSetup):
         self.setting(can_hide=False)
         self.assertFalse(self.bar_class())
         self.assertNotContains(self.bar(), "data-out-hide")
+
+
+class BarByProductTests(StockoutSetup):
+    def test_each_product_once_with_its_branches_and_no_time(self):
+        self.report(self.kofta, who=self.ops, start="")
+        self.report(self.kofta, self.rice, branch=self.other, who=self.ops)
+        r = self.bar()
+        both = sorted([self.branch, self.other], key=lambda b: (b.order, b.name))
+        self.assertEqual(r.context["bar"]["products"], [{"name": "كفتة", "places": [b.name for b in both]},
+                                                        {"name": "أرز", "places": [self.other.name]}])
+        self.assertEqual(r.context["bar"]["count"], 2)   # products, not reports
+        self.assertContains(r, "كفتة", count=1)
+        self.assertNotContains(r, "data-since")
+        self.back(Stockout.objects.get(product=self.kofta, branch=self.other), who=self.ops)
+        self.assertEqual(self.bar().context["bar"]["products"][0], {"name": "كفتة", "places": [self.branch.name]})
+
+    def test_a_hidden_bar_is_back_when_the_same_product_runs_out_in_another_branch(self):
+        self.report(self.kofta)
+        self.client.cookies["out_hidden"] = self.bar().context["bar"]["key"]
+        self.assertTrue(self.bar().context["bar"]["hidden"])
+        self.report(self.kofta, branch=self.other, who=self.ops)
+        self.assertFalse(self.bar().context["bar"]["hidden"])
 
 
 class AlertTests(StockoutSetup):

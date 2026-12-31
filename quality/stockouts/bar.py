@@ -1,5 +1,5 @@
-"""The bar on top of every page for the call centre («stockout_bar.view»): what is out now, by branch. An open page
-asks for it again every few seconds (static/quality/stockouts.js).
+"""The bar on top of every page for the call centre («stockout_bar.view»): each product that is out now
+with its branches. An open page asks for it again every few seconds (static/quality/stockouts.js).
 
 A person may hide it: it becomes one thin line, on this device only. The cookie HIDDEN keeps which products were out then,
 so the bar comes back by itself when another one runs out."""
@@ -23,23 +23,29 @@ def bar_start(request, found, title, can_hide, cookie):
     return {"title": title, "count": len(found), "key": f"{mine}-{'.'.join(now)}", "can_hide": can_hide, "hidden": hidden}
 
 
+def by_product(found):
+    """[{"name", "places"}]: each product once, with the branches it is out in. The one out the longest comes first."""
+    products = {}
+    for out in found:
+        products.setdefault(out.product_name, set()).add(out.branch)
+    return [{"name": name, "places": [branch.name for branch in sorted(places, key=lambda one: (one.order, one.name))]}
+            for name, places in products.items()]
+
+
 def bar_rows(request):
-    """bar_start with "url" (the page behind «التفاصيل», "" for who may not open it) and "branches": [{"name", "rows",
-    "more"}], or None when there is nothing to show."""
+    """bar_start with "url" (the page behind «التفاصيل», "" for who may not open it), "products" (by_product) and "more"
+    (how many products didn't fit), or None when there is nothing to show. The times are on the page only."""
     user = request.user
     s = settings()
     if not s.enabled or not can(user, "stockout_bar.view"):
         return None
-    branches = {}
     found = list(open_now(user))
-    for out in found:
-        branches.setdefault(out.branch, []).append(out)
     if not found:
         return None
-    return {**bar_start(request, found, s.bar_title, s.can_hide, HIDDEN),
-            "url": reverse("stockouts") if can(user, "stockout.view") else "", "branches": [
-        {"name": branch.name, "rows": rows[:s.bar_products], "more": max(0, len(rows) - s.bar_products)}
-        for branch, rows in sorted(branches.items(), key=lambda pair: (pair[0].order, pair[0].name))]}
+    products = by_product(found)
+    return {**bar_start(request, found, s.bar_title, s.can_hide, HIDDEN), "count": len(products),
+            "url": reverse("stockouts") if can(user, "stockout.view") else "",
+            "products": products[:s.bar_products], "more": max(0, len(products) - s.bar_products)}
 
 
 @require_GET

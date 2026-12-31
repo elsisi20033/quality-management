@@ -7,10 +7,11 @@
 .out-list{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:4px 16px;max-height:30vh;overflow-y:auto}
 .out-branch{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0;max-width:100%}
 .out-name{font-size:14px;min-width:0;overflow-wrap:anywhere}
-.out-branch ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 6px;min-width:0}
-.out-branch li{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;min-width:0;padding:1px 10px;border:1px solid var(--bad);border-radius:8px;background:var(--surface);font-size:13px;overflow-wrap:anywhere}
-.out-branch li > b{font-size:16px;min-width:0}
-.out-more{align-self:center}
+.out-list ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 6px;min-width:0}
+.out-list li{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;min-width:0;padding:1px 10px;border:1px solid var(--bad);border-radius:8px;background:var(--surface);font-size:13px;overflow-wrap:anywhere}
+.out-list li > b{font-size:16px;min-width:0}
+.out-products span{font-weight:700}
+.out-list .out-more{align-self:center}
 .out-timer{font-weight:800;white-space:nowrap}
 .out-btns{display:flex;align-items:center;gap:14px;flex:none}
 .out-btns > *{padding:6px 0;border:0;background:none;color:inherit;font:inherit;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
