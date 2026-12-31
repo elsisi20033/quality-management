@@ -32,10 +32,13 @@ class BarTests(OpenPageTests):
         out = Stockout.objects.create(branch=self.branches[0], product=self.products[0], product_name="كفتة مشوية",
                                       started_at=timezone.now() - timezone.timedelta(minutes=65))
         expect(bar).to_contain_text("كفتة مشوية")   # nobody pressed anything
-        timer = bar.locator(".out-timer")
+        self.open("stockouts")   # how long it is out is on the page only, not in the bar
+        expect(bar.locator(".out-timer")).to_have_count(0)
+        timer = self.page.locator(".out-row .out-timer")
         expect(timer).to_contain_text("1:05:")
         before = timer.inner_text()
         expect(timer).not_to_have_text(before)
+        self.open("help")
         self.lose_connection(self.page.context)
         expect(self.page.locator("[data-out-lost]")).to_be_visible()
         self.get_connection_back(self.page.context)

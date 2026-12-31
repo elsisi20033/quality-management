@@ -20,7 +20,7 @@ def refresh_seconds():
 
 
 def stopped_rows(request):
-    """What the bar shows this person, in the shape of stockouts.bar_rows, or None when there is nothing to show."""
+    """What the bar shows this person: bar_start with "url" and "branches" [{"name", "rows"}], or None when there is nothing to show."""
     s, user = StoppageSettings.current(), request.user
     if not s.bar_on or not can(user, "stoppage_bar.view"):
         return None
@@ -29,7 +29,7 @@ def stopped_rows(request):
         return None
     return {**bar_start(request, found, s.bar_title, s.can_hide, HIDDEN),
             "url": reverse("stoppages") if may_open(user) else "",
-            "branches": [{"name": one.place, "rows": [one], "more": 0} for one in found]}
+            "branches": [{"name": one.place, "rows": [one]} for one in found]}
 
 
 @require_GET
