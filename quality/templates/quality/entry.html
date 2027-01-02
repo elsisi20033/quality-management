@@ -1,7 +1,7 @@
 {% extends "quality/base.html" %}
 {% load static quality_tags guide_tags spelling_tags %}
 {% block title %}{{ new_entry.label|default:"تسجيل جديد" }} | إدارة الجودة{% endblock %}
-{% block head %}<link rel="stylesheet" href="{% asset 'claims.css' %}"><link rel="stylesheet" href="{% asset 'spelling-fix.css' %}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'claims.css' %}"><link rel="stylesheet" href="{% asset 'spelling-fix.css' %}">{% if certs %}<link rel="stylesheet" href="{% asset 'hr.css' %}">{% endif %}{% endblock %}
 {% block content %}
 {% if not branches %}
   <div class="card empty">
@@ -134,7 +134,7 @@
     <div class="items">
       {% for item in items %}{% with sel=selected|get:item.pk %}
       {% with note=item_notes|get:item.pk photos=item_photos|get:item.pk was=beside.lines|get:item.pk ready=beside.notes|get:item.pk %}
-      <div class="item{% if item.pk in missing %} missing{% endif %}" data-max="{{ item.max_score|stringformat:"s" }}" data-top="{{ item.rating.top }}"{% if item.measured %} data-measured{% endif %}>
+      <div class="item{% if item.pk in missing %} missing{% endif %}" data-max="{{ item.max_score|stringformat:"s" }}" data-top="{{ item.rating.top }}"{% if item.measured %} data-measured{% endif %}{% if certs.auto and certs.item == item.pk %} data-staff{% endif %}>
         <div class="item-main">
           <div class="name">{% if item.critical %}<span class="badge g-bad crit" title="لو اتقيّم 0 مدير التشغيل بيتبلّغ على طول">حرج</span> {% endif %}{{ item.name }}{% if item.pk in complaint_items %} <span class="cmp-mark" title="فيه شكوى عميل على الفرع مرتبطة بالبند ده">💬 فيه شكوى</span>{% endif %}{% if item.pk in claim_items %} <span class="clm-mark">🛠 مبلّغ عنه</span>{% endif %}{% if claim_evidence.item == item.pk %} <span class="clm-mark">🛠 الفرع بعت <bdi class="num">{{ claim_evidence.count }}</bdi> بلاغ في آخر <bdi class="num">{{ claim_evidence.days }}</bdi> يوم</span>{% endif %}{% if not rt.checklist %}<small class="num">الدرجة العظمى: {{ item.max_score|floatformat:"-2" }}</small>{% endif %}</div>
           {% if was %}{% include "quality/previous/_beside.html" %}{% endif %}
@@ -147,13 +147,14 @@
             <span class="muted">المسموح {{ item.range_label }}</span>
             <span class="reading-state" data-reading-state></span>
           </div>{% endif %}
-          <div class="seg{% if rt.checklist %} chk{% endif %}{% if item.measured %} seg-auto{% endif %}" role="radiogroup" aria-label="{{ item.name }}"{% if item.measured %} hidden{% endif %}>
+          <div class="seg{% if rt.checklist %} chk{% endif %}{% if item.measured or certs.auto and certs.item == item.pk %} seg-auto{% endif %}" role="radiogroup" aria-label="{{ item.name }}"{% if item.measured or certs.auto and certs.item == item.pk %} hidden{% endif %}>
             {% for o in item.rating.choices %}
             <input type="radio" id="i{{ item.pk }}_{{ o.value }}" name="item_{{ item.pk }}" value="{{ o.value }}" {% if sel == o.value %}checked{% endif %}{% if o.problem %} data-problem{% endif %}>
             <label for="i{{ item.pk }}_{{ o.value }}" class="r{{ o.tone }}">{% if rt.checklist %}<b>{% if o.problem %}✗{% else %}✓{% endif %}</b>{% else %}<b>{{ o.value }}</b>{% endif %}{{ o.label }}</label>
             {% endfor %}
           </div>
         </div>
+        {% if certs.item == item.pk %}{% include "quality/hr/_form_list.html" %}{% endif %}
         <div class="extras">
           <button type="button" class="xbtn{% if note %} has{% endif %}" data-open="note" aria-expanded="false">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>
@@ -232,6 +233,7 @@ document.addEventListener('change',function(e){
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>حفظ</button>
 </div></div>
 <script src="{% asset 'entry.js' %}"></script>{# the form in three parts, in this order #}
+{% if certs %}<script src="{% asset 'entry-staff.js' %}"></script>{% endif %}
 <script src="{% asset 'entry-photos.js' %}"></script>
 <script src="{% asset 'entry-save.js' %}"></script>
 {% if report == "quality" %}<script src="{% asset 'spelling-fix.js' %}"></script>{% endif %}

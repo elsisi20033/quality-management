@@ -63,6 +63,7 @@ from .spelling import SpellingSettings
 from .claims import (Claim, ClaimBatch, ClaimEvent, ClaimPhoto, ClaimPolicy, ClaimSettings, ClaimStaffProblem,
                      ClaimUrgency, MaintenanceType)
 from .legal import LegalCase, LegalEnding, LegalPenalty
+from .hr import HealthCheck, HrBranch, HrEmployee, HrSettings
 from .periodic import (
     DigestSettings, digest_path, WeeklyDigest, _delete_digest_file, _monthly_roles, _monthly_branch_roles,
     MonthlySettings, monthly_path, MonthlyReport, _delete_monthly_file, MonthlySummary,

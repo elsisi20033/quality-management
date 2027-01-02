@@ -11,7 +11,7 @@ from django.views.decorators.http import require_GET
 
 STATIC = Path(__file__).resolve().parent / "static" / "quality"
 # files the form needs, with the same ?v= the pages use (bump both together)
-ASSET_VERSIONS = {"base.css": "11", "pages.css": "21", "features.css": "21", "entry.js": "25", "entry-photos.js": "5", "photo-shrink.js": "1", "photo-picker.js": "5", "photo-viewer.js": "2", "photo-draw.js": "1",
+ASSET_VERSIONS = {"base.css": "11", "pages.css": "21", "features.css": "21", "entry.js": "26", "entry-staff.js": "1", "hr.css": "1", "entry-photos.js": "5", "photo-shrink.js": "1", "photo-picker.js": "5", "photo-viewer.js": "2", "photo-draw.js": "1",
                   "entry-save.js": "8", "capa.css": "6", "capa.js": "9", "capa-boxes.js": "1", "capa-offline.js": "3", "offline.js": "12", "offline-visits.js": "4", "geo.js": "6", "push.js": "3",
                   "contact-pick.js": "1", "exports.js": "4", "builder.js": "1",
                   "followup.css": "9", "order-list.js": "1", "verify.js": "2", "by-time.css": "2", "claims.css": "7", "claims-charge.css": "1", "claims-charge.js": "1", "legal.css": "1", "legal-form.js": "1", "complaint.css": "1", "complaint-filters.css": "1", "claims-form.js": "2", "maint.css": "1", "capa-follow.css": "2", "report-days.css": "1",

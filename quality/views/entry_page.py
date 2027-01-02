@@ -9,7 +9,7 @@ from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils import timezone
 
-from .. import claims
+from .. import claims, hr
 from ..general import current as general
 from ..images import InvalidImage, shrink
 from ..models import (
@@ -81,8 +81,15 @@ def entry(request):
         readings, typed = {}, {}
         need_photo = _need_photo(report)
         no_photo = []
+        certs = hr.read_marks(request.POST, items)   # who has a health certificate, when the form had the names
         for item in items:
-            if item.measured:   # a reading: the rating follows from the number, whatever the phone chose
+            by_names = certs is not None and certs.item_id == item.pk
+            if by_names and certs.unmarked:
+                missing.append(item)
+                errors.append(f"«{item.name}»: فيه {len(certs.unmarked)} موظف من غير علامة.")
+            elif by_names and certs.auto:
+                ratings[item.pk] = certs.rating(item.rating)
+            elif item.measured:   # a reading: the rating follows from the number, whatever the phone chose
                 typed[item.pk] = request.POST.get(f"value_{item.pk}", "").strip()[:20]
                 reading = parse_reading(typed[item.pk])
                 if reading is None:
@@ -166,7 +173,8 @@ def entry(request):
         try:
             evaluation, created = _save_entry(request, branch, date, items, ratings, item_notes, new_photos,
                                               delete_ids, client_id, offline, report,
-                                              edit_reason if lock == "reason" else "", existing, night, readings, claimed)
+                                              edit_reason if lock == "reason" else "", existing, night, readings, claimed,
+                                              certs)
         except _LockedMeanwhile as locked:   # approved while this request was being checked
             if as_json:
                 return JsonResponse({"ok": False, "errors": [_locked_text(locked.evaluation)], "missing": []},

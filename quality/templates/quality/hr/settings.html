@@ -1,0 +1,45 @@
+{% extends "quality/base.html" %}
+{% load quality_tags %}
+{% comment %}«الإعدادات › الشهادات الصحية وربط الـHR» (hr/setup_page.py).{% endcomment %}
+{% block title %}الشهادات الصحية وربط الـHR: الإعدادات{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'settings.css' %}"><link rel="stylesheet" href="{% asset 'hr.css' %}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>الشهادات الصحية وربط الـHR</h1>
+    <p>أسامي موظفين الفرع بتيجي من سيستم الـHR، وتظهر جوه بند الشهادات الصحية.</p></div>
+</div>
+{% if form.errors %}<div class="note-box forced mb-14">⚠️ فيه حاجات محتاجة تتصلّح تحت.</div>{% endif %}
+{% if saved.problem %}<div class="note-box forced mb-14">⚠️ {{ saved.problem }}</div>{% endif %}
+<form method="post" novalidate autocomplete="off">{% csrf_token %}
+  <section class="card set-sec">
+    <h2 class="card-title">الربط</h2>
+    <details class="set-more"{% if not ready %} open{% endif %}><summary><span>أجيب المفتاح منين؟</span></summary>
+      <ol class="hr-steps">
+        <li>في سيستم الـHR اعمل مستخدم جديد للربط، يشوف كل الفروع، وصلاحياته «الموظفين» و«الحضور» و«الإجازات» يشوف بس.</li>
+        <li>علّم له على السماح بالـAPI من صفحته.</li>
+        <li>من صفحة «API و MCP» اعمل مفتاح بصلاحيات المستخدم ده، وانسخه هنا.</li>
+      </ol>
+      <p class="muted m-0">متعملش المفتاح بحساب مدير النظام، علشان المرتبات ما تتبعتش أصلاً.</p></details>
+    <div class="grid g2 mt-14">{% for f in link %}{% include "quality/_setting_field.html" %}{% endfor %}</div>
+  </section>
+  <section class="card set-sec mt-14">
+    <h2 class="card-title">قايمة الأسامي</h2>
+    <div class="grid g2">{% for f in list %}{% include "quality/_setting_field.html" %}{% endfor %}</div>
+    <details class="set-more"{% if more_wrong %} open{% endif %}><summary><span>اختيارات أكتر (<bdi class="num">{{ more|length }}</bdi>)</span></summary>
+      <div class="grid g2">{% for f in more %}{% include "quality/_setting_field.html" %}{% endfor %}</div></details>
+  </section>
+  {% if hr_branches %}<section class="card set-sec mt-14" id="branches">
+    <h2 class="card-title">الفروع</h2>
+    <p class="muted m-0 mb-12">كل فرع في الـHR يبقى أنهي فرع هنا. اللي متساب فاضي موظفينه مش هيظهروا.</p>
+    {% for b in hr_branches %}<label class="hr-branch"><span><b>{{ b.name }}</b> <small class="muted"><bdi class="num">{{ b.people }}</bdi> موظف</small></span>
+      <select class="input" name="hr_branch_{{ b.pk }}"><option value="">مش مربوط</option>
+        {% for here in branches %}<option value="{{ here.pk }}"{% if here.pk == b.branch_id %} selected{% endif %}>{{ here.name }}</option>{% endfor %}</select></label>{% endfor %}
+  </section>{% endif %}
+  <div class="capa-bar"><button class="btn">حفظ الإعدادات</button></div>
+</form>
+{% if ready %}<form method="post" action="{% url 'hr_sync_now' %}" class="card mt-14">{% csrf_token %}
+  <h2 class="card-title">آخر تحديث من الـHR</h2>
+  <p class="muted m-0 mb-12">{% if saved.synced_at %}<bdi class="num">{{ saved.synced_at|date:"j/n H:i" }}</bdi>. بيتحدّث لوحده كل <bdi class="num">{{ saved.sync_minutes }}</bdi> دقيقة.{% else %}لسه ما اتقراش منه حاجة.{% endif %} احفظ الأول لو غيّرت حاجة.</p>
+  <button class="btn ghost">حدّث دلوقتي</button>
+</form>{% endif %}
+{% endblock %}

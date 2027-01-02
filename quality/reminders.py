@@ -261,6 +261,11 @@ def run_soon():
     except Exception:
         logging.getLogger(__name__).exception("products that ran out: ending failed")
     try:
+        from .hr import sync_soon
+        sync_soon()
+    except Exception:
+        logging.getLogger(__name__).exception("copying the HR system's employees failed")
+    try:
         from .errors import tidy as tidy_errors
         tidy_errors()
     except Exception:

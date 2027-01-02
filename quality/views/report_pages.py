@@ -9,7 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
-from .. import causes, owned, previous, workflow
+from .. import causes, hr, owned, previous, workflow
 from ..approval import approval_context
 from ..complaints.visits import visit_complaints
 from ..models import (
@@ -156,6 +156,7 @@ def evaluation_detail(request, pk):
     return render(request, "quality/detail.html", {
         "e": evaluation, "sections": sections, "score": score, "max_total": max_total, "percent": percent,
         "counts": counts, "top": top,
+        "certs": hr.board(evaluation),   # {line: the employees' health certificates}
         "changes": previous.changes(request.user, evaluation, lines),   # against the branch's report before it
         "visit_info": None if evaluation.deleted_at else visit_info(request.user, evaluation),
         # each department's own percentage, outside the branch's, and where its corrective actions are

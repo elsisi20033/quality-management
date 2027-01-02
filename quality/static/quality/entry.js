@@ -84,6 +84,7 @@
   function update() {
     flagNotes();
     showClaims();
+    if (E.staff) E.staff();   // entry-staff.js: an item rated from the employees' certificates
     const t = tally(items);
     const pct = t.max ? (t.score / t.max) * 100 : 0;
     const progress = t.count ? (t.done / t.count) * 100 : 0;
@@ -210,8 +211,8 @@
       syncFoldAll();
     });
     sec.querySelector('[data-allgood]').addEventListener('click', () => {
-      // only what isn't rated yet: a problem already marked stays (and a reading has to be typed)
-      const left = [...sec.querySelectorAll('.item:not([data-measured])')].filter((it) => !ratingOf(it));
+      // only what isn't rated yet: a problem already marked stays (a reading has to be typed, and certificates marked by name)
+      const left = [...sec.querySelectorAll('.item:not([data-measured], [data-staff])')].filter((it) => !ratingOf(it));
       left.forEach((it) => {
         it.querySelector('.seg input[value="' + topOf(it) + '"]').checked = true;
         it.classList.remove('missing');

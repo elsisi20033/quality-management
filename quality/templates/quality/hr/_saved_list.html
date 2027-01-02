@@ -1,0 +1,10 @@
+{% comment %}On the report's page, under the health certificates' item (hr/saved.py). `c`: the item's people.{% endcomment %}
+<div class="line-extra hr-saved">
+  <p class="m-0"><b class="num">{{ c.have }}</b> شهادة موجودة من <b class="num">{{ c.total }}</b>{% if c.missing %}. مش موجودة مع: {% for p in c.missing %}<b>{{ p.name }}</b>{% if not forloop.last %}، {% endif %}{% endfor %}{% endif %}</p>
+  <details><summary>كل الأسامي</summary>
+  {% for group, rows in c.groups %}<h3 class="hr-group">{{ group }}</h3>
+  {% for p in rows %}<div class="hr-row"><div class="hr-who"><b>{{ p.name }}</b> <small class="muted">{{ p.title }}{% if p.code %} · <bdi class="num">{{ p.code }}</bdi>{% endif %}</small>
+    {% if p.state_label %}<span class="badge g-mid">كان {{ p.state_label }}</span>{% endif %}{% if p.now %}<span class="badge g-mid">{{ p.now }}</span>{% endif %}</div>
+    <span class="badge {% if p.there is True %}g-good{% elif p.there is False %}g-bad{% endif %}">{% if p.there is True %}موجودة{% elif p.there is False %}مش موجودة{% else %}من غير علامة{% endif %}</span></div>{% endfor %}{% endfor %}
+  </details>
+</div>
