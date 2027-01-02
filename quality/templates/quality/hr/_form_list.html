@@ -1,0 +1,21 @@
+{% comment %}The employees' names inside the health certificates' item on the «new report» page (hr/form_list.py, entry-staff.js).
+`cert_seen`: who was shown; `cert_need`: who must be marked.{% endcomment %}
+<div class="hr-list" data-staff-list>
+  <div class="hr-top">
+    <span class="hr-count" role="status"><b class="num" data-staff-have>0</b> موجودة · <b class="num" data-staff-missing>0</b> مش موجودة<span data-staff-left-box> · باقي <b class="num" data-staff-left>0</b></span></span>
+    <button type="button" class="btn ghost sm" data-staff-all>الباقي كله موجود ✓</button>
+  </div>
+  {% for group, rows in certs.groups %}
+  <h3 class="hr-group">{{ group }} <bdi class="num muted">{{ rows|length }}</bdi></h3>
+  {% for r in rows %}<div class="hr-row" data-person{% if r.needed %} data-needed{% endif %}>
+    <input type="hidden" name="cert_seen" value="{{ r.hr_id }}">{% if r.needed %}<input type="hidden" name="cert_need" value="{{ r.hr_id }}">{% endif %}
+    <div class="hr-who"><b>{{ r.name }}</b> <small class="muted">{{ r.title }}{% if r.code %} · <bdi class="num">{{ r.code }}</bdi>{% endif %}</small>
+      {% if r.state_label %}<span class="badge g-mid">{{ r.state_label }}</span>{% endif %}{% if r.now %}<span class="badge g-mid">{{ r.now }}</span>{% endif %}</div>
+    <div class="hr-marks" role="radiogroup" aria-label="شهادة {{ r.name }}">
+      <input type="radio" id="cert{{ r.hr_id }}_1" name="cert_{{ r.hr_id }}" value="1"{% if r.there is True %} checked{% endif %}><label for="cert{{ r.hr_id }}_1" class="r2">موجودة</label>
+      <input type="radio" id="cert{{ r.hr_id }}_0" name="cert_{{ r.hr_id }}" value="0"{% if r.there is False %} checked{% endif %}><label for="cert{{ r.hr_id }}_0" class="r0">مش موجودة</label>
+    </div>
+  </div>{% endfor %}
+  {% endfor %}
+  {% if certs.synced_at %}<p class="muted m-0 mt-10">الأسامي من الـHR، آخر تحديث <bdi class="num">{{ certs.synced_at|date:"j/n H:i" }}</bdi></p>{% endif %}
+</div>

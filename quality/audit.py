@@ -26,7 +26,7 @@ YES, NO, EMPTY = "أيوه", "لأ", "—"
 SKIP = {"id", "last_login", "date_joined", "last_seen", "last_opened", "activity", "updated_at", "updated_by", "created_at",
         "last_used_at", "uses", "key_hash", "prefix", "created_by", "builtin", "missed_sent", "planned_by",
         "session_key"}
-SECRET = {"password", "gemini_key", "groq_key"}   # that it changed is written, never what it is
+SECRET = {"password", "api_key", "gemini_key", "groq_key"}   # that it changed is written, never what it is
 FALLBACK_LABELS = {"order": "الترتيب", "username": "اسم الدخول", "first_name": "الاسم", "last_name": "اسم العائلة",
                    "email": "الإيميل", "is_active": "الحساب شغال", "is_superuser": "مدير نظام كامل",
                    "is_staff": "يدخل لوحة Django", "password": "كلمة السر", "key": "الكود", "routes": "مين يتبلغ في التقرير ده بس",
@@ -127,6 +127,7 @@ def _models():
         m.ApiToken: ("api", "مفتاح API", {"fields": ("name", "user", "active")}),
         m.SecuritySettings: ("syslog", "إعدادات الحماية", {"no_add": True}),
         m.AlertSetting: ("syslog", "إعداد تنبيه", {}),
+        m.HrSettings: ("general", "إعدادات الربط مع الـHR", {"no_add": True}),
         m.SpellingSettings: ("general", "إعدادات تصحيح الكتابة", {"no_add": True}),
         m.GeneralSettings: ("general", "الإعدادات العامة", {"no_add": True}),
         # only moving to / from the trash (always saved with update_fields), so ordinary saves cost nothing

@@ -192,6 +192,15 @@ class MobileLayoutTests(BrowserTests):
                                  state="approve", deadline=opened, staff_count=2 if kind == "staff" else None)
         self.claim_item = Item.objects.create(name=name, section="الصيانة", order=1)
         ItemScope.objects.create(item=self.claim_item, location_type=branch.type, max_score=3)
+        # the employees' names inside an item, on the form and in the report (quality/hr/)
+        from ..models import HealthCheck, HrBranch, HrEmployee, HrSettings
+        HrSettings.objects.all().delete()
+        HrSettings.objects.create(item=self.claim_item, address="https://hr.example.com", api_key="x", problem=name)
+        place = HrBranch.objects.create(hr_id=1, name=name, branch=branch)
+        line = EvaluationLine.objects.create(evaluation=self.evaluation, item_name=name, max_score=3, rating=0, problem=True)
+        for n, state in enumerate(("works", "absent")):
+            HrEmployee.objects.create(hr_id=n, name=name, title=name, code="E1050", hr_branch=place, state=state)
+            HealthCheck.objects.create(line=line, hr_id=n, name=name, title=name, branch_name="x", there=bool(n))
         self.branch = branch
         # products that ran out (quality/stockouts/): the bar on top of every page, their page and settings
         from ..models import MenuProduct, ProductGroup, Stockout

@@ -8,7 +8,7 @@ from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils import timezone
 
-from .. import claims, workflow
+from .. import claims, hr, workflow
 from ..insights import goal_text
 from ..models import (
     Branch,
@@ -32,7 +32,8 @@ class _LockedMeanwhile(Exception):
 
 
 def _save_entry(request, branch, date, items, ratings, item_notes, new_photos, delete_ids, client_id, offline,
-                report="quality", edit_reason="", existing=None, night=None, readings=None, claimed=None):
+                report="quality", edit_reason="", existing=None, night=None, readings=None, claimed=None,
+                certs=None):
     readings, claimed = readings or {}, claimed or {}   # claimed: {item id: the claim it is the same problem as}
     with transaction.atomic():
         # a maintenance report saved again in the same week updates that week's report (its date stays)
@@ -83,6 +84,8 @@ def _save_entry(request, branch, date, items, ratings, item_notes, new_photos, d
             if not (item.critical and r == 0):
                 line.critical_sent = False
             line.save()
+            if certs is not None and certs.item_id == item.pk:
+                hr.save_marks(line, certs)
             for content, original in new_photos.get(item.pk, []):
                 LinePhoto.objects.create(line=line, image=content, size_bytes=content.size,
                                          original_bytes=original)
@@ -181,7 +184,8 @@ def _snapshot(evaluation):
         lines[l.item_id or f"x{l.pk}"] = {"section": l.section, "item": l.item_name, "rating": l.rating,
                                           "note": l.note, "photos": l.n_photos,
                                           "claim": l.claimed_at and f"{timezone.localtime(l.claimed_at):%Y-%m-%d}"}
-    return {"notes": evaluation.notes, "night": evaluation.night, "lines": lines, "percent": evaluation.totals()[2]}
+    return {"notes": evaluation.notes, "night": evaluation.night, "lines": lines, "percent": evaluation.totals()[2],
+            "certs": hr.marks_of(evaluation)}
 
 
 def _diff(before, after):
@@ -208,6 +212,10 @@ def _diff(before, after):
             out.append({**base, "kind": "photos_added", "old": o["photos"], "new": n["photos"]})
         elif n["photos"] < o["photos"]:
             out.append({**base, "kind": "photos_removed", "old": o["photos"], "new": n["photos"]})
+    for key, (item, name, mark) in after["certs"].items():   # an employee's health certificate (quality/hr/)
+        was = before["certs"].get(key, (item, name, None))[2]
+        if was != mark:
+            out.append({"section": item, "item": name, "kind": "cert", "old": was, "new": mark})
     for key, o in old.items():
         if key not in new:
             out.append({"section": o["section"], "item": o["item"], "kind": "item_removed",

@@ -109,6 +109,7 @@ PAGES = {
     "claim_policy": "في خطوات اعتماد البلاغات",
     "supplier_data": "في إعدادات الموردين",
     "legal_settings": "في إعدادات الشئون القانونية",
+    "hr_settings": "في إعدادات الربط مع الـHR",
     "targets": "في أهداف الفروع والأقسام",
     "security": "في إعدادات الأمان",
     "server": "بيتابع السيرفر",
@@ -142,6 +143,7 @@ ACTIONS = {
     # buttons on a complaint, a supplier report, a person or a job
     "complaint_delete", "complaint_photo_delete", "complaint_video_delete",
     "complaint_lookup",   # the complaint form asks it for the customer's earlier complaints
+    "hr_sync_now",   # reading the employees from the HR system now
     "spelling_check", "spelling_try",   # a form asking for the spelling of what was typed; trying the services' keys
     "supplier_delete", "legal_delete", "user_delete", "user_toggle", "user_invite", "job_delete",
     "claim_act", "claim_batch_act", "claim_delete",   # a claim's buttons: approving, maintenance's answer, the branch's confirmation, deleting it

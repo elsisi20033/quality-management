@@ -9,7 +9,7 @@ from django.shortcuts import render
 from django.utils import timezone
 
 from ..dates import day_of
-from .. import claims, previous, workflow
+from .. import claims, hr, previous, workflow
 from ..complaints.visits import visit_complaints
 from ..general import current as general
 from ..models import (
@@ -95,6 +95,8 @@ def _entry_context(request, branches, items, *, selected, notes_by_item, photos_
         # each item's rating, note and photos in the last report, and its ready notes (quality/previous/)
         "beside": previous.beside(request.user, branch, items, report, _parse_date(date),
                                   night and report == "quality", existing.pk if existing else None),
+        # the branch's employees inside the health certificates' item (quality/hr/)
+        "certs": hr.form_list(branch, items, _parse_date(date), existing, request.POST),
         # the branch's recent complaints, and the items they are about (complaints/visits.py)
         **(visit_complaints(request.user, branch, _parse_date(date) or today) if report == "quality" else {}),
         # the faults the branch reported before the visit, and whether each problem is one of them (quality/claims/)

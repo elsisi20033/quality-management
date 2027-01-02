@@ -88,8 +88,8 @@ def legacy(old, role="", has_team=False):
                                "approver_roles": {}, "capa_roles": {}})
 
 
-def make_item(name, score=1, section="", order=0, types=("sales",)):
-    item = Item.objects.create(name=name, section=section, order=order)
+def make_item(name, score=1, section="", order=0, types=("sales",), kind="quality"):
+    item = Item.objects.create(name=name, section=section, order=order, kind=kind)
     for t in types:
         ItemScope.objects.create(item=item, location_type=t, max_score=Decimal(str(score)))
     return item

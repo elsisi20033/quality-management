@@ -1,0 +1,26 @@
+/* The employees' names and their health certificates (quality/hr/): on the «new report» page, the report and the settings. */
+.hr-list{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);min-width:0}
+.hr-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.hr-count{font-size:14px;color:var(--ink-2)}
+.hr-group{margin-top:14px;font-size:14px;color:var(--ink-2)}
+.hr-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:8px 0;border-top:1px solid var(--line)}
+.hr-group + .hr-row{border-top:0}
+.hr-who{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
+.hr-who .badge{white-space:normal}
+.hr-marks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;flex:0 1 220px;min-width:0}
+.hr-marks input{position:absolute;opacity:0;pointer-events:none}
+.hr-marks label{min-height:44px;display:flex;align-items:center;justify-content:center;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink-2);font-size:14px;font-weight:700;cursor:pointer}
+.hr-marks input:checked + label{background:var(--c);border-color:var(--c);color:#fff}
+.hr-marks input:checked + label.r2{color:var(--on-brand-2)}
+.hr-marks input:focus-visible + label{outline:3px solid var(--brand-soft);outline-offset:2px}
+.item.missing .hr-row.left .hr-who > b{color:var(--bad-ink)}
+.hr-saved summary{cursor:pointer;min-height:32px}
+@media(max-width:560px){.hr-marks{flex:1 1 100%}}
+/* the settings */
+.hr-steps{margin:0 0 10px;padding-inline-start:20px;display:grid;gap:6px}
+.hr-branch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.hr-branch span{min-width:0;overflow-wrap:anywhere}
+.hr-list [hidden]{display:none}
+.hr-saved .hr-row{flex-wrap:nowrap}
+.hr-saved .hr-row > .badge{flex:none}
+.hr-saved .hr-who{flex-basis:0}
